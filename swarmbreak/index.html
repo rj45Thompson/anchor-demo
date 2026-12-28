@@ -84,13 +84,13 @@ body.voting #tally{display:none}
 <div id="edge" hidden style="position:fixed;z-index:30;width:60px;height:60px;margin:-30px 0 0 -30px;pointer-events:none"><svg viewBox="0 0 60 60"><path d="M30 4 L54 52 L30 40 L6 52 Z" fill="#ff3b3b" stroke="#fff" stroke-width="4" stroke-linejoin="round"/></svg></div>
 <div id="turn"><svg width="120" height="120" viewBox="0 0 120 120" fill="none" stroke="#ffe14d" stroke-width="5" stroke-linejoin="round"><rect x="38" y="14" width="44" height="80" rx="7" transform="rotate(-90 60 54) translate(0 0)" opacity=".35"/><rect x="38" y="20" width="44" height="80" rx="7"/><path d="M96 28a34 34 0 0 1 8 22M104 50l-9-1M104 50l4-8"/></svg><div>TURN YOUR PHONE SIDEWAYS</div></div><div id="flash"></div><div id="pop"></div><div id="fade" style="position:fixed;inset:0;background:#000;opacity:0;pointer-events:none"></div><div id="tally" hidden style="position:fixed;right:10px;bottom:10px;background:#000c;border:2px solid #ffe14d;border-radius:0;clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);padding:10px 22px;text-align:center;pointer-events:none"></div><div id="bossHp" hidden><i></i></div><button id="pauseBtn" hidden aria-label="Pause" style="position:fixed;left:calc(8px + env(safe-area-inset-left));top:8px;z-index:3;width:46px;height:46px;padding:0;border-radius:0;background:none;border:8px solid transparent;border-image:url(../swarmbreak/ui/plate.svg) 12 fill;font-size:18px">&#10074;&#10074;</button><div id="hurt" style="position:fixed;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 90px 28px #ff1a10"></div><div id="hud"></div><div id="room"></div><div id="say"></div>
 <div class="stick" id="sl"><i></i></div><div class="stick" id="sr"><i></i></div>
-<div id="cover"><h1 id="title"></h1><p id="msg">The deadliest game show on television. Up to 4 players.<br>
+<div id="cover"><h1 id="title">SMASHED TV</h1><p id="msg">The deadliest game show on television. Up to 4 players.<br>
 <b>Controllers:</b> left stick runs, right stick shoots. Push a stick to join, any time.<br>
 <b>Keyboard:</b> WASD runs, arrow keys or the mouse shoot.<br>
 <b>Phone:</b> left thumb runs, right thumb shoots.<br>
 Grab weapons and prizes. Clear the room, then follow the arrow.</p><div id="vaultline" style="margin:0 0 10px;color:#ffe14d;font-size:14px;font-weight:700"></div><div id="sideways" style="display:none;margin:0 0 12px;color:#22e4ff;font-size:14px">Turn your phone sideways for the best view</div><button id="go" disabled>Loading the studio…</button><button id="over" hidden>Start over from room 1</button>
 <div id="modes" style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;justify-content:center"><button data-m="campaign">THE SEASON</button><button data-m="arena">THE ARENA</button><button data-m="rush">BOSS RUSH</button></div><div id="cpu" style="display:flex;gap:8px;margin-top:8px;align-items:center;justify-content:center;flex-wrap:wrap"><span style="font:800 14px Cinzel,serif;letter-spacing:.1em;color:#ffe9a8">CPU PLAYERS</span><button data-cpu="0">OFF</button><button data-cpu="1">1</button><button data-cpu="2">2</button><button data-cpu="3">3</button></div>
-<div id="diffs" style="display:flex;gap:8px;margin-top:10px"><button data-d="easy">EASY</button><button data-d="normal">NORMAL</button><button data-d="hard">HARD</button></div><p style="margin:8px 0"><button id="mute">SOUND ON</button> <button id="voice"></button> <button id="online" hidden>Play online with friends</button> <button id="partyBtn" hidden></button><br><span id="link" hidden style="font-size:13px;user-select:text"></span></p><a href="../arcade/?at=swarmbreak" target="_top" style="color:#cdd5ee;font-size:14px;padding:8px 14px">&#8592; Back to the arcade</a></div>
+<div id="diffs" style="display:flex;gap:8px;margin-top:10px"><button data-d="easy">EASY</button><button data-d="normal">NORMAL</button><button data-d="hard">HARD</button></div><p style="margin:8px 0"><button id="mute">SOUND ON</button> <button id="voice">ANNOUNCER ON</button> <button id="online" hidden>Play online with friends</button> <button id="partyBtn" hidden></button><br><span id="link" hidden style="font-size:13px;user-select:text"></span></p><a href="../arcade/?at=swarmbreak" target="_top" style="color:#cdd5ee;font-size:14px;padding:8px 14px">&#8592; Back to the arcade</a></div>
 <script type="module">
 // the game's own random numbers (unseeded the browser's own): a test can seed them, so a rendered run and a headless run draw the same numbers (three.js also draws random ids while rendering)
 let rndState = null;
@@ -118,6 +118,28 @@ const view = createView($('#view'), {stage: false}), V = view.showcase, T = V.TH
 const PHONE_AA = new URLSearchParams(location.search).get('lod') === 'lo' || matchMedia('(pointer:coarse)').matches;
 { const C = V.composer; for (const rt of [C.renderTarget1, C.renderTarget2]) { rt.stencilBuffer = true; if (PHONE_AA) rt.samples = 2; rt.dispose(); } }   // phones had no edge smoothing at all (SMAA is desktop-only): 2x multisampled targets there. The scene's depth buffer gets a stencil part: the player's body marks its own pixels there, so his see-through ghost can skip them (no extra pass)
 if (PHONE_AA) setInterval(() => { const C = V.composer, want = C.renderer.getPixelRatio() >= 1 ? 2 : 0; for (const rt of [C.renderTarget1, C.renderTarget2]) if (rt.samples !== want) { rt.samples = want; rt.dispose(); } }, 1000);   // multisampling follows the phone's quality governor: off once it has dropped the pixel ratio below 1
+if (PHONE_AA) {   // a sharper picture on phones: the title screen's Low setting draws at pixel ratio 1 (void-titan/detail.js:5 + view.js:57), so the canvas was only as wide as the screen in CSS pixels. Probe UP from 1 towards the device's own ratio (cap 2) while the frame time stays calm, and step back down at once when it does not; a size that failed is not tried again. Starting low matters: void-titan's own lag shedding (perf.js, view.js:469) forces the ratio to 1 and then .75 for good when frames stay over 24 ms for 2.5 s, so a heavy first size would be thrown away
+  const R = V.composer.renderer, C = V.composer, LAD = [2, 1.75, 1.5, 1.25, 1, .85, .75], dpr = window.devicePixelRatio || 1;
+  const setPR = (r) => { R.setPixelRatio(r); C.setPixelRatio(r); };
+  let ix = LAD.findIndex((r) => r <= R.getPixelRatio()); if (ix < 0) ix = LAD.length - 1;
+  let cap = Math.max(0, LAD.findIndex((r) => r <= dpr)), win = [], sum = 0, last = performance.now(), settle = 2, good = 0, bad = 0, calm = 0;   // cap: the highest size (lowest index) still allowed
+  const cap0 = cap; if (dpr < 1) cap = ix;
+  window.__phonePR = {get pr() { return R.getPixelRatio(); }, get steps() { return ix; }, _med: 0, get med() { return this._med; }};
+  const tick = (now) => {
+    requestAnimationFrame(tick); const dt = now - last; last = now;
+    if (dt > 250 || document.hidden) return;
+    if (state !== 'play' || paused) { win = []; sum = 0; return; }   // only fights are judged (menus and loading hitch)
+    win.push(dt); sum += dt; if (sum < 1000) return;
+    win.sort((a, b) => a - b); const med = win[Math.floor(win.length * .75)]; window.__phonePR._med = +med.toFixed(1); win = []; sum = 0;   // the 75th percentile: a phone that holds 55 fps on most frames but stutters is stepped down too
+    if (settle > 0) { settle--; return; }   // the window after a change is not judged: the new size has to settle
+    const slow = med > 1000 / (LAD[ix] <= 1 ? 45 : 52);   // below a ratio of 1 only when really slow (under 45 fps)
+    bad = slow ? bad + 1 : 0;
+    if (slow && (bad >= 2 || med > 1000 / 28) && ix < LAD.length - 1) { if (LAD[ix] > 1) cap = Math.max(cap, ix + 1); ix = Math.min(LAD.length - 1, ix + (med > 1000 / 28 ? 2 : 1)); setPR(LAD[ix]); settle = 2; good = 0; bad = 0; calm = 0; }   // slow twice in a row (or very slow once): a step down; a size above 1 that failed is not probed again
+    calm = slow ? 0 : calm + 1; if (calm > 30 && cap > cap0 && ix === cap) { cap--; calm = 0; }   // a banned size is tried once more after 30 calm seconds (one hitch must not ban it for good)
+    else if (!slow && med < 1000 / 57 && ++good >= 3 && ix > cap) { ix--; setPR(LAD[ix]); settle = 2; good = 0; }   // three calm windows in a row: probe one step up
+  };
+  requestAnimationFrame(tick);
+}
 const root = new T.Group(); V.scene.add(root);
 const AX = 14, AZ = 9, DOOR_W = 3.4;   // half sizes of the arena floor, metres
 const mesh = (geo, mat, x, y, z, parent = root) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); parent.add(m); return m; };
@@ -440,13 +462,19 @@ const FOE_LOOK = {
   gunner:   {suit: [.1, .03, .4], hel: [.07, .02, .28], rim: [.3, .14, .6], vis: [1, .1, .85], glow: .05},
   brute:    {suit: [.22, .004, .003], hel: [.22, .004, .003], rim: [.5, .06, .05], vis: [1, .2, .1], glow: .04},
 };
-function foeLook(mt, kind, height) {
+// looks inside each kind's colour family: 4 suit tints and 4 helmet colours per kind (and 4 skin tones), picked from the body's own index in the pool (not the game's random numbers) and only as shader uniform values: same shader program, same draw calls
+const FOE_SUITS = {grunt: [[.03, .11, .12], [.03, .07, .17], [.05, .11, .07], [.02, .1, .1]], sprinter: [[.5, .09, .005], [.56, .17, .005], [.42, .06, .012], [.5, .12, .035]], gunner: [[.1, .03, .4], [.15, .03, .32], [.07, .03, .46], [.12, .06, .36]], brute: [[.22, .004, .003], [.3, .006, .004], [.16, .004, .007], [.25, .012, .005]]};
+const FOE_HELS = {grunt: [[.5, .25, .02], [.55, .55, .55], [.62, .46, .02], [.05, .12, .12]], sprinter: [[.36, .06, .004], [.2, .04, .006], [.55, .3, .02], [.32, .32, .32]], gunner: [[.07, .02, .28], [.3, .3, .36], [.05, .02, .15], [.14, .03, .3]]};
+const SKIN_TONE = [1, .8, 1.12, .62];
+function foeLook(mt, kind, height, n = 0) {
+  const si = n % 4, hi = (n * 3 + (n >> 2)) % 4, ki = (n * 5 + (n >> 1)) % 4;
+  mt.userData.look = si + '-' + hi + '-' + ki;
   const hum = HUMANOID[kind] ? 1 : 0, L = FOE_LOOK[kind] || FOE_LOOK.grunt, tinted = FOE_LOOK[kind] && kind !== 'grunt' ? 1 : 0;
   mt.onBeforeCompile = (sh) => {
     sh.uniforms.uH = {value: height}; sh.uniforms.uHum = {value: hum}; sh.uniforms.uTn = {value: tinted};
-    sh.uniforms.uSuit = {value: new T.Vector3(...L.suit)}; sh.uniforms.uHel = {value: new T.Vector3(...L.hel)}; sh.uniforms.uRim = {value: new T.Vector3(...L.rim)}; sh.uniforms.uVis = {value: new T.Vector3(...L.vis)}; sh.uniforms.uGlow = {value: L.glow};
+    sh.uniforms.uSuit = {value: new T.Vector3(...(FOE_SUITS[kind] ? FOE_SUITS[kind][si] : L.suit))}; sh.uniforms.uHel = {value: new T.Vector3(...(FOE_HELS[kind] ? FOE_HELS[kind][hi] : L.hel))}; sh.uniforms.uSk = {value: SKIN_TONE[ki]}; sh.uniforms.uRim = {value: new T.Vector3(...L.rim)}; sh.uniforms.uVis = {value: new T.Vector3(...L.vis)}; sh.uniforms.uGlow = {value: L.glow};
     sh.vertexShader = 'varying float vWY;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vWY = (modelMatrix * vec4(transformed, 1.0)).y;');
-    sh.fragmentShader = 'varying float vWY; uniform float uH; uniform float uHum; uniform float uTn; uniform vec3 uSuit; uniform vec3 uHel; uniform vec3 uRim; uniform vec3 uVis; uniform float uGlow;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+    sh.fragmentShader = 'varying float vWY; uniform float uH; uniform float uHum; uniform float uTn; uniform vec3 uSuit; uniform vec3 uHel; uniform vec3 uRim; uniform vec3 uVis; uniform float uGlow; uniform float uSk;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
       vec3 c0 = diffuseColor.rgb;   // the painted map as it is: skin, gloves and boots are small patches of it, read from here
       #ifdef USE_MAP
       diffuseColor.rgb = mix(c0, texture2D(map, vMapUv, 1.5).rgb, .4);   // a little of a blurred mip mixed in: less speckle from the painted detail, patches stay
@@ -456,7 +484,7 @@ function foeLook(mt, kind, height) {
       if (uHum > .5) { fl = mix(fl, dot(texture2D(map, vMapUv, 3.).rgb, vec3(.3, .55, .15)), .8); keep = max(skin, dkc * .35); }   // the gunner: the cloth's light and dark come from a blurred mip, and the near-black folds no longer punch holes in the suit (speckle)
       #endif
       if (uHum > .5) {
-        diffuseColor.rgb = mix(mix(diffuseColor.rgb * .4, c0 * .95, keep), uSuit * (.6 + fl * 1.0), .9 * (1. - keep));   // skin, gloves and boots keep their colours, the rest is the kind's suit   // the suit (grunt: charcoal; the others their own hue)
+        diffuseColor.rgb = mix(mix(diffuseColor.rgb * .4, c0 * .95 * mix(1., uSk, skin), keep), uSuit * (.6 + fl * 1.0), .9 * (1. - keep));   // skin, gloves and boots keep their colours, the rest is the kind's suit   // the suit (grunt: charcoal; the others their own hue)
         #ifdef GRUNT_PARTS
         // the grunt model wears a painted sequin suit, a grey helmet with a blue visor and grey gloves: colour by those parts, not by height (a leaning runner carried the visor band across his helmet), and read the cloth from a strongly blurred mip (the sequins were speckle)
         { vec3 cb = texture2D(map, vMapUv, 3.5).rgb; float hi = max(c0.r, max(c0.g, c0.b)), lo = min(c0.r, min(c0.g, c0.b)), grey = 1. - smoothstep(.02, .06, hi - lo), bl = dot(cb, vec3(.3, .55, .15)), head = smoothstep(.7, .74, fh);
@@ -473,7 +501,7 @@ function foeLook(mt, kind, height) {
         if (fh > .9 && fh <= .95) { diffuseColor.rgb = vec3(.9, .85, .75); visor = 1.; }               // bright visor band
         if (fh > .965) diffuseColor.rgb = vec3(.55, .55, .6);                                           // thin light top edge
         #endif
-      } else if (uTn > .5) diffuseColor.rgb = mix(c0 * .55, uSuit * (.4 + fl * .7), .9 * (1. - max(smoothstep(.05, .14, c0.r - c0.b), dkc)));   // the brute: clothing in its hue; skin and the very dark parts (boots, belt) keep their own colours
+      } else if (uTn > .5) diffuseColor.rgb = mix(c0 * .55 * uSk, uSuit * (.4 + fl * .7), .9 * (1. - max(smoothstep(.05, .14, c0.r - c0.b), dkc)));   // the brute: clothing in its hue; skin and the very dark parts (boots, belt) keep their own colours
       else diffuseColor.rgb = mix(vec3(fl), diffuseColor.rgb, .35) * .62;                           // the rest: desaturated and darker
       `).replace('#include <opaque_fragment>', `float rim = 1. - abs(dot(normalize(vNormal), normalize(vViewPosition)));
       #ifdef GRUNT_PARTS
@@ -513,7 +541,7 @@ async function fillPool(kind, k) {
     if (HUMANOID[kind]) m.traverse((o) => { if (o.isBone && /head$/i.test(o.name)) o.scale.multiplyScalar(.72); });   // heads about 30% smaller: a helmet that follows the head, not wider than the shoulders
     let mixer = null; if (clip) { mixer = new T.AnimationMixer(m); const a = mixer.clipAction(clip); a.play(); a.time = rndFx() * clip.duration; }
     // the Tripo materials come in fully metallic (metal 1 x map): a metal body only mirrors the white room, so the brute read as a pale chrome lump. Painted-looking instead: low metal, mid rough.
-    m.traverse((o) => { if (!o.isMesh) return; o.material = [].concat(o.material).map((mt) => { mt = mt.clone(); mt.metalnessMap = null; mt.roughnessMap = null; mt.metalness = k.metal ?? .12; mt.roughness = k.rough ?? .72; mt.envMapIntensity = .4; if (mt.normalScale) mt.normalScale.set(.2, .2); mt.stencilWrite = true; mt.stencilFunc = T.AlwaysStencilFunc; mt.stencilRef = 8; mt.stencilZPass = T.ReplaceStencilOp; foeLook(mt, kind, k.h); return mt; }).reduce((x, y, i, arr) => arr.length > 1 ? arr : y); });
+    m.traverse((o) => { if (!o.isMesh) return; o.material = [].concat(o.material).map((mt) => { mt = mt.clone(); mt.metalnessMap = null; mt.roughnessMap = null; mt.metalness = k.metal ?? .12; mt.roughness = k.rough ?? .72; mt.envMapIntensity = .4; if (mt.normalScale) mt.normalScale.set(.2, .2); mt.stencilWrite = true; mt.stencilFunc = T.AlwaysStencilFunc; mt.stencilRef = 8; mt.stencilZPass = T.ReplaceStencilOp; foeLook(mt, kind, k.h, n); return mt; }).reduce((x, y, i, arr) => arr.length > 1 ? arr : y); });
     const v = VARIANTS[n % VARIANTS.length];   // a crowd of types, not clones: tint + build per body, from the same model
     if (v.c) tintMul(m, v.c);
     m.scale.x *= v.s[0] * (k.w || 1); m.scale.y *= v.s[1]; m.scale.z *= v.s[2] * (k.w || 1); m.position.y *= v.s[1];
