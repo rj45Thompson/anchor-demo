@@ -879,12 +879,12 @@ function think(g, f, dt) {
     if (!f.boxing) { f.boxing = true; f.boxK = 0; f.think = Math.max(0.05, f.think - BOX_SAVE); }
     f.boxK = Math.min(1, f.boxK + dt / 0.3); spd = sp * (1 - f.boxK) + Math.min(sp, BOX_V[f.kind] || 1.2) * f.boxK;
   } else if (f.boxing && Math.abs(dx) >= (BOX_IN[f.kind] || BOX_RANGE.in) + 0.6) { f.boxing = false; f.boxK = 0; }
-  if (f.face * mx < -0.2 && Math.abs(dx) <= BACKOFF_FACE) spd = Math.min(spd, 1.5);   // backing off facing the hero: at the pace of the recorded backward step (at most about 1.8x of it)
+  if (f.face * mx < -0.2 && Math.abs(dx) <= BACKOFF_FACE) spd = Math.min(spd, BACK_V);   // backing off facing the hero (recorded backward step, played up to ~2.4x: a quick shuffle)
   f.vx = mx / d * spd; f.vz = mz / d * spd * 0.8;
   if (f.state !== 'walk') set(f, 'walk');
 }
 
-export const BACKOFF_FACE = 3.0;
+export const BACKOFF_FACE = 3.0, BACK_V = 2.0;
 export const BOX_RANGE = {in: 1.9, out: 2.5};   // run until about 1.9 m: at 2.2 m the extra arrival time tipped the blocker-against-masher guard (11 against 12 finished)
 export const BOX_IN = {};   // (legs brake and change to the boxing step at 1.9 m for everyone; the ARMS go up earlier, f.guardUp from 2.8 m, so the arrival time is unchanged)
 export const BOX_V = {pigeon: 1.25, baker: 1.0, karate: 1.25, presser: 1.1};
