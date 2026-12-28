@@ -1,9 +1,9 @@
 // The night raid's world, driven by the run's clock (js/journey.js): stars over a moonlit overcast, down through the cloud in a storm,
 // out underneath over a dark city with searchlights, fires where the bombs land.
 // The sky is a photograph (art/sky-night.jpg, graded from two Poly Haven pure skies, CC0) and so is the city (art/city.jpg, NASA ISS035-E-017335);
-// the cloud and the sea are TSL shaders, waiting for professional textures.
+// the cloud and the sea are TSL shaders over three small pictures made by art/clouds.py: how high the cloud is, how the moon lights it, how high the swell is.
 import * as THREE from 'three';
-import {Fn, texture, equirectUV, vec2, vec3, float, uniform, positionLocal, positionWorld, cameraPosition, normalize, mix, smoothstep, pow, max, dot, mx_fractal_noise_float, mx_noise_float, length, abs, exp, sin, floor, fract, uv, normalWorld} from 'three/tsl';
+import {Fn, If, Loop, Break, dFdx, dFdy, atan, texture, equirectUV, vec2, vec3, vec4, float, uniform, positionLocal, positionWorld, cameraPosition, normalize, mix, smoothstep, pow, max, dot, mx_noise_float, length, abs, exp, sin, floor, fract, uv, normalWorld} from 'three/tsl';
 import {journey, THICK} from './journey.js';
 
 // the moon, port bow, sixteen degrees up
@@ -15,8 +15,8 @@ const load = async (name) => {
   return t;
 };
 performance.mark('dday sky and city asked for');   // tests/loadsteps.py reads these marks
-const [skyTex, deckTex, seaTex] = await Promise.all([load('sky-night.jpg'), load('cloud-deck.webp'), load('sea.webp')]);
-for (const t of [deckTex, seaTex]) { t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; }
+const [skyTex, deckTex, lightTex, seaTex] = await Promise.all([load('sky-night.jpg'), load('cloud-deck.webp'), load('cloud-light.webp'), load('sea.webp')]);
+for (const t of [deckTex, lightTex, seaTex]) { t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.flipY = false; t.anisotropy = 4; }   // not flipped: down the picture is +z, as the moonlight in it was made
 skyTex.wrapS = THREE.RepeatWrapping; skyTex.generateMipmaps = false; skyTex.minFilter = THREE.LinearFilter;
 // The city is the biggest file of the game (1.9 MB) and lies under the overcast until 176 s into the raid (js/journey.js): START does not wait for it. Black until it is in.
 const cityTex = new THREE.Texture(); cityTex.colorSpace = THREE.SRGBColorSpace; cityTex.anisotropy = 8;
@@ -34,6 +34,7 @@ const moonHaze = Fn(([d]) => {   // the haze's light in direction d
   return vec3(0.085, 0.112, 0.17).mul(m.mul(m).mul(0.75).add(0.72));
 });
 
+const PHONE = !!globalThis.matchMedia?.('(pointer:coarse)').matches;
 const SPEED = 95, CITY_W = 30000, CITY_H = CITY_W * 2 / 3;
 const hash = (v) => fract(sin(dot(v, vec2(127.1, 311.7))).mul(43758.5453));
 
@@ -41,7 +42,7 @@ export function makeWorld(scene) {
   const uT = uniform(0), sun = uniform(MOON);
   // everything that changes along the run
   const uMurk = uniform(0), uUnder = uniform(0), uCity = uniform(0), uFlash = uniform(0), uFlak = uniform(0);
-  const uRun = uniform(0), uDrop = uniform(-1), uWhite = uniform(0);   // uWhite: moonlit cloud round us, bright, on the way down to a ship in trouble (js/guard.js)
+  const uRun = uniform(0), uGaps = uniform(0), uDrop = uniform(-1), uWhite = uniform(0);   // uWhite: moonlit cloud round us, bright, on the way down to a ship in trouble (js/guard.js)
 
   // the photograph's moon sits at 0.606 rad round; turn it to where ours is
   const turn = 0.606 - Math.atan2(MOON.z, MOON.x), ct = Math.cos(turn), st = Math.sin(turn);
@@ -51,8 +52,18 @@ export function makeWorld(scene) {
     const s = max(dot(d, sun), 0);
     const disc = c.add(vec3(0.8, 0.86, 1.0).mul(smoothstep(0.99992, 0.99996, s).mul(1.6)));
     if (DARK) return disc;
-    return disc.add(moonHaze(d).mul(exp(abs(d.y).mul(-3.4)))).add(vec3(0.02, 0.028, 0.05)).add(vec3(0.16, 0.2, 0.3).mul(pow(s, 14)));
+    return mix(vec3(0), disc, smoothstep(-0.01, 0.07, d.y)).add(air(d));
   });
+  const CITY_AIR = [0.115, 0.069, 0.032];
+  // the light of the air itself in direction d, and what everything far away fades into: sky, cloud, sea and city meet at the horizon because they all end in this
+  const air = Fn(([d]) => {
+    const s = max(dot(d, sun), 0), up = max(d.y, 0);
+    const above = mix(moonHaze(d), vec3(0.03, 0.04, 0.064), uCity.mul(0.72)).mul(exp(up.mul(-3.4))).add(vec3(0.02, 0.028, 0.05)).add(vec3(0.16, 0.2, 0.3).mul(pow(s, 14)))
+      .add(vec3(0.034, 0.025, 0.012).mul(uCity.mul(exp(up.mul(-9)))));
+    const below = vec3(0.012, 0.013, 0.02).add(vec3(...CITY_AIR).mul(exp(up.mul(-4)))).add(vec3(0.3, 0.33, 0.45).mul(uFlash.mul(0.12)));
+    return mix(above, below, uUnder);
+  });
+  const reach = (far, k) => max(float(1).sub(exp(far.mul(k).negate())), float(1).sub(smoothstep(1 / 62000, 1 / 16000, float(1).div(max(far, 1)))));   // how much of the air is in front of it: all of it before the edge of the plate is reached
   const murkCol = lit3([0.016, 0.02, 0.032], [0.04, 0.05, 0.075]).add(vec3(0.5, 0.56, 0.75).mul(uFlash.mul(0.55))).add(vec3(0.5, 0.2, 0.05).mul(uFlak.mul(0.12))).add(vec3(0.5, 0.57, 0.7).mul(uWhite));
 
   const skyMat = new THREE.MeshBasicNodeMaterial({side: THREE.BackSide, depthWrite: false, fog: false});
@@ -60,7 +71,7 @@ export function makeWorld(scene) {
     const d = normalize(positionLocal);
     const open = skyCol(d);
     const dark = lit3([0.004, 0.005, 0.009], [0.012, 0.013, 0.02]).add(lit3([0.05, 0.03, 0.012], [0.17, 0.1, 0.045]).mul(exp(abs(d.y).mul(DARK ? -7 : -4)))).add(vec3(0.3, 0.33, 0.45).mul(uFlash.mul(0.25)));
-    skyMat.colorNode = mix(mix(open, dark, uUnder), murkCol, uMurk);
+    skyMat.colorNode = mix(mix(open, DARK ? dark : air(d), uUnder), murkCol, uMurk);
   }
   const sky = new THREE.Mesh(new THREE.SphereGeometry(70000, 48, 32), skyMat);
   sky.renderOrder = -10;
@@ -69,22 +80,41 @@ export function makeWorld(scene) {
   // the formation flies to -z, so everything below drifts to +z
   const drift = (p, speed, scale) => vec2(p.x, p.z.sub(uT.mul(speed))).mul(scale);
 
-  // the overcast seen from above, by moonlight
-  const deck = (scale, lo, hi, speed, seed) => {
-    const m = new THREE.MeshBasicNodeMaterial({transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false});
-    const at = drift(positionWorld, speed, scale);
-    const n = mx_fractal_noise_float(vec3(at, seed), 5, 2.1, 0.52, 1).mul(0.5).add(0.5);
-    const lit = mx_fractal_noise_float(vec3(at.add(vec2(sun.x, sun.z).mul(0.06)), seed), 3, 2.1, 0.52, 1).mul(0.5).add(0.5);
-    const view = normalize(positionWorld.sub(cameraPosition));
-    const sh = smoothstep(-0.08, 0.1, n.sub(lit));
-    let c = mix(lit3([0.010, 0.014, 0.028], [0.034, 0.045, 0.075]), lit3([0.15, 0.185, 0.28], [0.25, 0.31, 0.45]), sh).mul(texture(deckTex, at.mul(0.62)).r.mul(1.55).add(0.2));   // the billows are a picture (art/SOURCES.txt)
-    c = c.add(vec3(0.32, 0.4, 0.62).mul(pow(max(dot(view, sun), 0), 7).mul(0.3)));
-    // lightning inside the layer lights it from within, in patches
-    c = c.add(vec3(0.55, 0.62, 0.9).mul(uFlash.mul(pow(n, 2)).mul(2.2)));
-    const far = length(positionWorld.xz);
-    const haze = float(1).sub(exp(far.mul(-0.000055)));
-    m.colorNode = mix(c, DARK ? vec3(0.009, 0.013, 0.028) : moonHaze(view), haze);
-    m.opacityNode = max(smoothstep(lo, hi, n), haze.mul(0.96)).mul(float(1).sub(smoothstep(42000, 58000, far))).mul(float(1).sub(uUnder)).mul(float(1).sub(uMurk));
+  // The overcast by moonlight. From above it has depth: the line of sight is followed down into the heaped-up tops until it meets one, so near heaps stand in front of far ones, and the light
+  // on them (moonlit side, blue shadow, dark gaps) was worked out beforehand in cloud-light.webp. From underneath it is a broken ceiling, thin edges bright with the moon behind them.
+  const TILE = 6000;
+  const deck = (tile, lo, hi, speed, seed, deep, low) => {
+    const m = new THREE.MeshBasicNodeMaterial({transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false}), STEPS = PHONE ? 7 : 14;
+    const hit = Fn(() => {   // rgb and how thick
+      const ray = positionWorld.sub(cameraPosition), view = normalize(ray).toVar(), far = length(positionWorld.xz).toVar();
+      const at = drift(positionWorld, speed, 1 / tile).add(seed).toVar(), gx = dFdx(at).toVar(), gy = dFdy(at).toVar();
+      const wide = texture(deckTex, at.mul(0.173).add(0.31)).r.sub(0.55).mul(0.85).toVar();   // open and closed weather, many kilometres across
+      const q = at.toVar(), h = texture(deckTex, at).r.toVar();
+      If(view.y.lessThan(0), () => {
+        const slide = view.xz.div(max(view.y.negate(), 0.14)).mul(deep / tile).toVar(), top = float(1).toVar(), over = float(1).sub(h).toVar();
+        Loop(STEPS, () => {
+          const next = top.sub(1 / STEPS).toVar(), p = at.add(slide.mul(float(1).sub(next))), k = texture(deckTex, p).grad(gx, gy).r.toVar(), gap = next.sub(k).toVar();
+          If(gap.lessThanEqual(0), () => {
+            const a = top.toVar(), b = next.toVar();   // between these two heights: halved twice, then a straight line, or steep sides show as slats
+            for (let i = 0; i < 2; i++) { const mid = a.add(b).mul(0.5).toVar(), g = mid.sub(texture(deckTex, at.add(slide.mul(float(1).sub(mid)))).grad(gx, gy).r).toVar(); If(g.lessThanEqual(0), () => { b.assign(mid); gap.assign(g); }).Else(() => { a.assign(mid); over.assign(g); }); }
+            h.assign(mix(a, b, over.div(max(over.sub(gap), 0.0001)))); q.assign(at.add(slide.mul(float(1).sub(h)))); Break(); });
+          top.assign(next); over.assign(gap); q.assign(p); h.assign(k);
+        });
+      });
+      const near = exp(far.mul(-0.00035)).toVar();
+      const fine = texture(lightTex, q.mul(5.3)).grad(gx.mul(5.3), gy.mul(5.3)).r.sub(0.5).toVar();
+      const L = texture(lightTex, q).grad(gx.mul(1.4), gy.mul(1.4)).r.add(fine.mul(near.mul(0.42))).toVar();
+      const moonward = pow(max(dot(view, sun), 0), 6).toVar(), body = h.add(wide).add(fine.mul(near.mul(0.12))).toVar();
+      const above = view.y.lessThan(0), thick = smoothstep(above.select(lo, lo - 0.02), above.select(hi, hi + 0.2), body.sub(above.select(uGaps, uGaps.mul(0.6)))).toVar();
+      const tops = mix(vec3(0.026, 0.036, 0.066), vec3(0.34, 0.415, 0.58), pow(max(L, 0), 1.5)).mul(h.mul(0.5).add(0.62)).add(vec3(0.3, 0.37, 0.56).mul(moonward.mul(L.mul(0.5).add(0.1))));
+      const under = mix(vec3(0.3, 0.365, 0.51), vec3(0.075, 0.095, 0.15), smoothstep(lo + 0.05, hi + 0.4, body)).add(vec3(0.5, 0.6, 0.86).mul(moonward.mul(float(1).sub(thick.mul(0.75)))));
+      let c = above.select(tops, under);
+      if (DARK) c = c.mul(0.5);
+      c = c.add(vec3(0.55, 0.62, 0.9).mul(uFlash.mul(h.mul(h)).mul(2.2)));   // lightning inside the layer lights it from within, in patches
+      const haze = reach(far, above.select(0.000055, 0.00012));
+      return vec4(mix(c, air(view), haze), max(thick, haze.mul(low)).mul(float(1).sub(smoothstep(42000, 58000, far))).mul(float(1).sub(uUnder)).mul(float(1).sub(uMurk)));
+    })().toVar();
+    m.colorNode = hit.rgb; m.opacityNode = hit.a;
     const mesh = new THREE.Mesh(new THREE.CircleGeometry(60000, 64), m);
     mesh.rotation.x = -Math.PI / 2;
     scene.add(mesh);
@@ -94,15 +124,15 @@ export function makeWorld(scene) {
   // the same overcast from underneath: black, stained amber by the city, lit up by lightning and flak
   const ceilMat = new THREE.MeshBasicNodeMaterial({transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false});
   {
-    const at = drift(positionWorld, SPEED, 0.00022);
-    const n = mx_fractal_noise_float(vec3(at, 5.1), 5, 2.1, 0.55, 1).mul(0.5).add(0.5);
+    const at = drift(positionWorld, SPEED, 1 / 7000);
+    const n = float(1).sub(texture(deckTex, at).r).mul(0.6).add(texture(deckTex, at.mul(0.31)).r.mul(0.5)).add(texture(lightTex, at.mul(3.1)).r.mul(0.16)).sub(0.1);
     const far = length(positionWorld.xz);
-    let c = mix(lit3([0.004, 0.005, 0.009], [0.012, 0.013, 0.02]), lit3([0.06, 0.04, 0.022], [0.15, 0.095, 0.05]), pow(n, 1.6).mul(uCity));
-    c = c.add(vec3(0.6, 0.66, 0.95).mul(uFlash.mul(pow(n, 2.5)).mul(2.4)));
+    let c = mix(lit3([0.004, 0.005, 0.009], [0.012, 0.013, 0.02]), lit3([0.06, 0.04, 0.022], [0.15, 0.095, 0.05]), pow(max(n, 0), 1.6).mul(uCity));
+    c = c.add(vec3(0.6, 0.66, 0.95).mul(uFlash.mul(pow(max(n, 0), 2.5)).mul(2.4)));
     c = c.add(vec3(0.6, 0.25, 0.06).mul(uFlak.mul(n).mul(0.16)));
-    const haze = float(1).sub(exp(far.mul(-0.00007)));
-    ceilMat.colorNode = mix(c, lit3([0.022, 0.015, 0.009], [0.12, 0.074, 0.038]), haze);
-    ceilMat.opacityNode = max(smoothstep(0.2, 0.55, n), haze).mul(float(1).sub(smoothstep(42000, 58000, far))).mul(uUnder);
+    const haze = reach(far, 0.00007);
+    ceilMat.colorNode = mix(c, air(normalize(positionWorld.sub(cameraPosition))), haze);
+    ceilMat.opacityNode = max(smoothstep(0.1, 0.45, n), haze).mul(float(1).sub(smoothstep(42000, 58000, far))).mul(uUnder);
   }
   const ceiling = new THREE.Mesh(new THREE.CircleGeometry(60000, 64), ceilMat);
   ceiling.rotation.x = -Math.PI / 2;
@@ -111,14 +141,19 @@ export function makeWorld(scene) {
   // sea first, then the city
   const groundMat = new THREE.MeshBasicNodeMaterial({fog: false});
   {
-    const view = normalize(positionWorld.sub(cameraPosition));
-    const at = drift(positionWorld, SPEED, 0.0016);
-    const w = mx_fractal_noise_float(vec3(at, uT.mul(0.03)), 4, 2.3, 0.55, 1);
-    const r = vec3(view.x, abs(view.y), view.z);
-    const glint = pow(max(dot(normalize(r.add(vec3(w, 0, w).mul(0.08))), sun), 0), 40);
-    const swell = texture(seaTex, at.mul(0.23)).r.mul(1.3).add(0.35);   // the swell is a picture (art/SOURCES.txt)
-    const sea = mix(vec3(0.002, 0.004, 0.009), vec3(0.010, 0.018, 0.034), w.mul(0.5).add(0.5)).mul(swell).add(vec3(0.6, 0.72, 1.0).mul(glint.mul(0.8).mul(float(1).sub(uUnder))));
-
+    // the sea: how the swell leans decides where the moon is seen in it. Wide and broken under the moon, a dull shine of the sky elsewhere, more of it towards the horizon
+    const seaCol = Fn(([view]) => {
+      const p = drift(positionWorld, SPEED, 1).toVar(), lean = vec2(0).toVar();
+      for (const [size, tall, vx, vz] of [[5200, 0.9, 11, 5], [1500, 0.75, -6, 9]]) {
+        const a = p.add(vec2(uT.mul(vx), uT.mul(vz))).div(size).toVar(), e = 1.5 / 512, h = texture(seaTex, a).r;
+        lean.addAssign(vec2(texture(seaTex, a.add(vec2(e, 0))).r.sub(h), texture(seaTex, a.add(vec2(0, e))).r.sub(h)).mul(tall));
+      }
+      const half = normalize(sun.sub(view)), off = half.xz.div(max(half.y, 0.05)).add(lean.mul(2.6)), rough = 0.022;
+      const glint = exp(dot(off, off).mul(-0.5 / rough));
+      const flat = max(view.y.negate().add(dot(lean, view.xz).mul(1.6)), 0), shine = pow(float(1).sub(flat).clamp(0, 1), 5).mul(0.9).add(0.03);
+      return mix(vec3(0.004, 0.0075, 0.016), air(vec3(view.x, abs(view.y), view.z)), shine).add(vec3(0.62, 0.72, 0.95).mul(glint.mul(0.85).mul(float(1).sub(uUnder))));
+    });
+    const cityCol = Fn(() => {
     // the city's own frame: its middle is under the aiming point when the clock reaches the drop
     const q = vec2(positionWorld.x, positionWorld.z.sub(500).sub(uRun.sub(360).mul(SPEED)));
     const cuv = vec2(q.x.div(CITY_W).add(0.5), float(0.5).sub(q.y.div(CITY_H)));
@@ -127,7 +162,7 @@ export function makeWorld(scene) {
     const lum = dot(ph, vec3(0.35, 0.5, 0.15));
     const dist = length(positionWorld.sub(cameraPosition));
     const near = exp(dist.mul(-0.00026));
-    let c = vec3(0.0025, 0.003, 0.005).add(pow(ph, vec3(1.35)).mul(mix(0.78, 0.3, near)));
+    let c = vec3(0.004, 0.0045, 0.007).add(pow(ph, vec3(1.35)).mul(mix(0.78, 0.3, near)));
     // single street lamps, where the photograph says there is light: what keeps it sharp from a low ball turret
     const cell = q.div(34), id = floor(cell);
     const spot = vec2(hash(id), hash(id.add(17.3))).mul(0.6).add(0.2);
@@ -151,21 +186,28 @@ export function makeWorld(scene) {
     const burn = exp(fd.mul(-8)).mul(smoothstep(0.5, 0.22, fd)).mul(flick).mul(4.5);
     c = c.add(mix(vec3(1.0, 0.36, 0.06), vec3(1.0, 0.85, 0.6), exp(max(age, 0).mul(-5))).mul(hit.mul(burst.add(burn))));
     c = c.add(vec3(0.5, 0.13, 0.02).mul(smoothstep(8, 11, uDrop).mul(exp(home.mul(-1.6)))));
-    const haze = float(1).sub(exp(length(positionWorld.xz).mul(-0.000048)));
-    c = mix(c.add(vec3(0.25, 0.27, 0.36).mul(uFlash.mul(0.06))), lit3([0.022, 0.015, 0.009], [0.12, 0.074, 0.038]), haze);
-    groundMat.colorNode = mix(mix(mix(sea, DARK ? vec3(0.009, 0.013, 0.028) : moonHaze(view), haze), c, uCity), vec3(0.54, 0.62, 0.775), uWhite);
+    return c.add(vec3(0.25, 0.27, 0.36).mul(uFlash.mul(0.06)));
+    });
+    groundMat.colorNode = Fn(() => {   // only what is to be seen is worked out: the sea, or the city, or both while the one gives way to the other
+      const view = normalize(positionWorld.sub(cameraPosition)).toVar(), c = vec3(0).toVar();
+      If(uCity.lessThan(1), () => { c.assign(seaCol(view)); });
+      If(uCity.greaterThan(0), () => { c.assign(mix(c, cityCol(), uCity)); });
+      return mix(mix(c, air(view), reach(length(positionWorld.xz), 0.000036)), vec3(0.54, 0.62, 0.775), uWhite);
+    })();
   }
   const ground = new THREE.Mesh(new THREE.CircleGeometry(65000, 96), groundMat);
   ground.rotation.x = -Math.PI / 2;
   scene.add(ground);
 
-  const deckLow = deck(0.00016, 0.4, 0.62, SPEED, 3.7), deckTop = deck(0.00027, 0.57, 0.76, SPEED, 9.2);
+  const deckLow = deck(TILE * 1.35, 0.43, 0.58, SPEED, 0.37, 600, 0.8), deckTop = deck(TILE * 0.8, 0.42, 0.6, SPEED, 0.12, 420, 0.96);
 
   // inside the cloud: two shells of torn vapour streaming past the ship
   const shell = (radius, scale, speed, thick) => {
     const m = new THREE.MeshBasicNodeMaterial({transparent: true, depthWrite: false, side: THREE.BackSide, fog: false});
     const d = normalize(positionLocal);
-    const n = mx_fractal_noise_float(vec3(d.x, d.y.mul(1.7), d.z).mul(scale).add(vec3(0, 0, uT.mul(-speed))), 4, 2.2, 0.55, 1).mul(0.5).add(0.5);
+    // the vapour lies on a tube round the line of flight, so it streams past us from the nose to the tail; dead ahead and astern, where the tube closes, it is plain mist
+    const round = max(length(d.xy), 0.02), along = d.z.div(round), w = vec2(atan(d.y, d.x).div(2 * Math.PI).mul(scale), along.mul(0.16).sub(uT.mul(speed))), blurred = abs(along).mul(0.7).add(1.5);
+    const n = mix(0.5, texture(deckTex, w).level(blurred).r.mul(0.6).add(texture(lightTex, w.mul(vec2(2, 1.7)).add(0.4)).level(blurred).r.mul(0.4)), smoothstep(7, 2, abs(along)));
     m.colorNode = murkCol.add(vec3(0.03, 0.038, 0.06).mul(n)).add(vec3(0.34, 0.36, 0.38).mul(n.sub(0.45)).mul(uWhite));
     m.opacityNode = smoothstep(0.28, 0.75, n).mul(thick).mul(uMurk);
     const mesh = new THREE.Mesh(new THREE.SphereGeometry(radius, 32, 20), m);
@@ -173,7 +215,7 @@ export function makeWorld(scene) {
     scene.add(mesh);
     return mesh;
   };
-  const shells = [shell(520, 2.6, 0.55, 0.8), shell(75, 1.9, 1.7, 0.45)];
+  const shells = [shell(520, 2, 0.22, 0.8), shell(75, 1, 0.5, 0.45)];
 
   // searchlights, standing on the city and drifting back with it
   const beamMat = new THREE.MeshBasicNodeMaterial({transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false});
@@ -232,7 +274,7 @@ export function makeWorld(scene) {
       if (shown === null || clock < shown || clock - shown > 75) shown = clock;
       else shown += (clock - shown) * (1 - Math.exp(-2.2 * dt));
       const J = battle?.sky && clock > 0 ? battle.sky : journey(shown), white = J.white || 0;   // the guard ship has a sky of its own: above the cloud, through it, under it
-      uWhite.value = white;
+      uWhite.value = white; uGaps.value = 0.17 * (J.light || 0);   // beside the bombers the cloud is broken, above and below: stars and moon over them, the moon in the sea under them
       const step = mode === 'pause' ? 0 : dt;
       uRun.value = J.run || shown;
       uMurk.value = J.murk; uUnder.value = J.under; uCity.value = J.city;
@@ -240,7 +282,7 @@ export function makeWorld(scene) {
       uFlak.value *= Math.exp(-5 * step);
 
       deckTop.position.y = J.top; deckLow.position.y = J.low ?? J.top - 600;
-      deckTop.visible = deckLow.visible = J.under < 0.99;
+      deckTop.visible = J.under < 0.99 && J.murk < 0.999; deckLow.visible = deckTop.visible && deckLow.position.y > J.ground;   // not worked out where it cannot be seen: in the white, or under the ground
       ceiling.position.y = J.bottom; ceiling.visible = J.under > 0.01;
       ground.position.y = J.ground;
       for (const s of shells) s.visible = J.murk > 0.005;

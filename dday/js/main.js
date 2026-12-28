@@ -1,7 +1,7 @@
 // D-Day: one bomb run, from a gunner's seat. This file owns the loop, the input and the screens.
 import {seenFilm} from './seen.js';
 import * as THREE from 'three';
-import {pass} from 'three/tsl';
+import {pass, renderOutput, screenCoordinate, fract, dot, vec2, vec4} from 'three/tsl';
 import {loadFx} from '../../vfx/lib/fx.js';
 import {shake as camShake, fitFov} from '../../camkit/camkit.js';
 import {makeHits} from './hits.js';
@@ -182,7 +182,10 @@ const PERF = [...PERFS].find((p) => ['bare', 'nobloom', 'noglass'].includes(p)) 
 // BloomNode keeps its level count in a private field of three r175 (pinned in index.html), read each frame: lowering it after construction is enough.
 const glow = () => { const b = bloom(color, 0.22, 0.28, 1.02); if (phone && !PERFS.has('fullbloom')) { b._nMips = 3; b.strength.value = 0.3; } return b; };
 const framed = PERF === 'bare' ? color : PERF === 'nobloom' ? storm.glass(color) : PERF === 'noglass' ? color.add(glow()) : storm.glass(color).add(glow());
-post.outputNode = phone ? framed : guncam.node(framed);
+// the last step, colours to the screen, is written out here so that half a grey level of fine grain can go on top: night sky and haze run over so few levels that they showed as bands
+const grain = fract(fract(dot(screenCoordinate.xy, vec2(0.06711056, 0.00583715))).mul(52.9829189)).sub(0.5).div(255);
+post.outputColorTransform = false;
+post.outputNode = renderOutput(phone ? framed : guncam.node(framed), renderer.toneMapping, renderer.outputColorSpace).add(vec4(grain, grain, grain, 0));
 
 const ZOOM = 2.5, FULL_SKY = !location.search.includes('nosky');   // ?nosky: only the seven attacks (tests that need a quiet sky, and before/after pictures)
 const S = {mode: 'title', station: 'ball', aim: {}, want: {}, guns: {}, firing: false, t: 0, fov: 54, zoom: false, moving: 0, next: null, fps: 0};
