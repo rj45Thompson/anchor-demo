@@ -1365,7 +1365,10 @@ export class View {
       const p0 = ps[0]; let near = null, bd = 1e9;
       for (const o of g.fighters) { if (o.team === p0.team || o.state === 'ko') continue; const dd = Math.abs(o.x - p0.x); if ((dd < 4 || (o.state === 'attack' && dd < 6)) && dd < bd) { bd = dd; near = o; } }
       const ahead = Math.max(-1, Math.min(1, (p0.vx || 0) * 0.22));
-      let fx = near ? (p0.x + near.x) / 2 : p0.x; fx = p0.x + Math.max(-0.45 * halfW, Math.min(0.45 * halfW, fx - p0.x)) + ahead;
+      let fx = near ? (p0.x + near.x) / 2 : p0.x;
+      { let lo = p0.x, hi = p0.x, n = 0; for (const o of g.fighters) { if (o.team === p0.team || o.state === 'ko' || o.away) continue; const dd = Math.abs(o.x - p0.x); if (dd < 4 || (o.state === 'attack' && dd < 6)) { lo = Math.min(lo, o.x); hi = Math.max(hi, o.x); n++; } }
+        if (n > 1 && (hi - lo) <= (this.free[1] - this.free[0]) * 2 * halfW * 0.92) fx = (lo + hi) / 2; }   // B84: with several foes the middle of the WHOLE fight sits in the free field, so none of them stands behind the stick or the buttons
+      fx = p0.x + Math.max(-0.45 * halfW, Math.min(0.45 * halfW, fx - p0.x)) + ahead;
       focus = fx + (0.5 - (this.free[0] + this.free[1]) / 2) * 2 * halfW;
     }
     const want = L + 3 < halfW * 2 ? L / 2 : Math.min(L + 1.5 - halfW, Math.max(halfW - 1.5, focus));
