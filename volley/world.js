@@ -469,7 +469,7 @@ function buildBall(src) {
   const k = BALL_R * 2.5 / Math.max(size.x, size.y, size.z);
   model.scale.multiplyScalar(k);
   model.position.sub(box3.getCenter(new T.Vector3()).multiplyScalar(k));
-  model.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  model.traverse((o) => { if (o.isMesh) { o.castShadow = true; for (const mt of [].concat(o.material)) { if (mt.metalness !== undefined) { mt.metalness = 0; mt.roughness = 0.55; } if (mt.emissive) { mt.emissive.setScalar(0.42); mt.emissiveMap = mt.map || null; mt.needsUpdate = true; } } } });   // a beach volleyball in every light: no metal (it went black without a sky to reflect), and its own colours lit from inside
   ball = new T.Group();
   ball.add(model);
   // an ink line around it, so it reads against the crowd and the scoreboard
@@ -521,6 +521,7 @@ export function effect(name, x, y, z, scale) {
   fx.play(name, {position: new T.Vector3(x, y, z), scale});
   fxFired[name] = (fxFired[name] || 0) + 1;
 }
+export function ballLook() { let r = null; ball && ball.traverse((o) => { if (o.isMesh && !r && o.material && o.material.emissive && o.material.map !== undefined && o.material !== undefined && o.material.type !== 'MeshBasicMaterial') r = {metal: o.material.metalness, emissive: o.material.emissive.r, rough: o.material.roughness, hasMap: !!o.material.map}; }); return r; }
 export function fxProbe() { return {loaded: !!fx, fired: {...fxFired}}; }
 
 export function resize(w, h, dpr, up) {
