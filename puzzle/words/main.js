@@ -174,7 +174,7 @@ function menuBunny() {   // where the bunny stands on the start screen: beside t
   const low = Math.max(r.bottom, m.querySelector('.stack').getBoundingClientRect().bottom);
   if (port) { const h = Math.min(H * .28, W * .56, H * .975 - low - 6); return h > 50 ? { x: W / 2, y: H * .975, h, turn: 0 } : null; }
   let left = r.left; for (const b of m.querySelectorAll('button')) { const q = b.getBoundingClientRect(); if (q.width && q.left < left) left = q.left; }   /* the grass left of the widest button (OPTIONS and the rest), not of the title */
-  const h = Math.min(H * .5, left * .7); return h > 44 ? { x: left * .42, y: H * .92, h, turn: .4 } : null;
+  const h = Math.min(H * .5, left * .62); return h > 40 ? { x: left * .36, y: H * .92, h, turn: .4 } : null;
 }
 function frame(t) { requestAnimationFrame(frame); const dt = Math.min(.05, (t - (lastT || t)) / 1000); lastT = t; update(dt); if (scene) { scene.t += dt; if (scene.dur && scene.t > scene.dur) scene = null; } world && world.frame(t, { G, geo, nodes, nodePos, path, moodT, levelNo, scene, menuBunny: menuBunny(), friends: fr }); draw(dt); }
 fetch('wordlist.json').then(r => r.json()).then(j => { L = j; });
