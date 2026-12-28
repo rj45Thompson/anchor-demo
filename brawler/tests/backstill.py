@@ -14,7 +14,7 @@ with sync_playwright() as pw:
     b = pw.chromium.launch(channel='chrome'); ctx = b.new_context(viewport={'width': 844, 'height': 390}, device_scale_factor=2); page = ctx.new_page(); errs = []; page.on('pageerror', lambda e: errs.append(str(e)))
     page.goto(BASE + '?autostart=story&intro=0&cloth=0'); page.wait_for_function("() => typeof __suds !== 'undefined' && __suds.mode === 'play'", timeout=180000); page.wait_for_timeout(1500)
     for kind in ('pigeon', 'baker', 'karate', 'presser'):
-        page.evaluate("([kind]) => { const g = __suds.g, C = __suds.core, p = g.players[0]; g.fighters.filter((f) => f.team === 1).forEach((f) => { f.state = 'ko'; f.hp = 0; }); g.spawnT = 1e9; g.fighters = [p]; p.hp = 1e9; p.inv = 1e9; p.x = 22; p.z = 2.2; p.face = 1; p.state = 'idle'; const f = C.spawnForTest(g, kind, 24.6, 2.2); f.hp = f.max = 1e9; f.think = 0.1; window.__ff = f; window.__hit = null; }", [kind])
+        page.evaluate("([kind]) => { const g = __suds.g, C = __suds.core, p = g.players[0]; g.fighters.filter((f) => f.team === 1).forEach((f) => { f.state = 'ko'; f.hp = 0; }); g.spawnT = 1e9; g.fighters = [p]; p.hp = 1e9; p.x = 22; p.z = 2.2; p.face = 1; p.state = 'idle'; const f = C.spawnForTest(g, kind, 24.6, 2.2); f.hp = f.max = 1e9; f.think = 0.1; window.__ff = f; window.__hit = null; }", [kind])
         frames = []; hit = None; t0 = None
         for _ in range(400):
             s = page.evaluate("() => { const f = window.__ff, p = __suds.g.players[0], V = __suds.view, a = V.screen(f.x, 1.0, f.z), pu = V.puppets.get(f.id), yaw = pu ? pu.root.rotation.y : 0; return [a.x, a.y, f.state, f.move, f.vx, f.face, Math.abs(f.x - p.x), pu ? pu.clip : null, f.t, yaw]; }")
