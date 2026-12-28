@@ -60,7 +60,7 @@ addEventListener('pointerup', lift); addEventListener('pointercancel', lift);
 const keys = {}; let charging = false, keyAim = 0;
 addEventListener('keydown', (e) => { keys[e.code] = 1; if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) { charging = true; power = 0; } } });
 addEventListener('keyup', (e) => { delete keys[e.code]; if (e.code === 'Space' && charging) { charging = false; shoot(power, keyAim); power = 0; } });
-const HALL = await inHall(scene, cab);
+const HALL = await inHall(scene, cab, {r, cam});
 if (HALL) HALL.dim(0.8);
 // a wide calm circle behind the machine: board, rim and ball stand against the dark, the hall stays lively at the edges
 { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'), g = x.createRadialGradient(128, 128, 0, 128, 128, 128); g.addColorStop(0, 'rgba(10,5,24,.96)'); g.addColorStop(.5, 'rgba(10,5,24,.92)'); g.addColorStop(1, 'rgba(10,5,24,0)'); x.fillStyle = g; x.fillRect(0, 0, 256, 256);

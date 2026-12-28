@@ -84,7 +84,7 @@ const glowTex = (() => { const c = document.createElement('canvas'); c.width = c
 const glow = new T.Mesh(new T.PlaneGeometry(0.5, 0.5), new T.MeshBasicMaterial({map: glowTex, transparent: true, depthWrite: false, depthTest: false, blending: T.AdditiveBlending})); glow.renderOrder = 8; glow.rotation.x = -Math.PI / 2; glow.visible = false; scene.add(glow);
 const beam = new T.Mesh(new T.CylinderGeometry(0.045, 0.11, 1, 24, 1, true), new T.MeshBasicMaterial({color: 0xffe9a8, transparent: true, opacity: 0.16, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide})); beam.visible = false; scene.add(beam);
 const spot = new T.SpotLight(0xfff0c0, 6, 1.4, 0.3, 0.9); spot.visible = false; scene.add(spot, spot.target);
-const HALL = await inHall(scene, cab); window.__claw.hall = HALL;   // the shared arcade hall round the machine; ?hall=0 leaves it out
+const HALL = await inHall(scene, cab, {r, cam}); window.__claw.hall = HALL;   // the shared arcade hall round the machine; ?hall=0 leaves it out
 if (HALL) { lamp.color.set(0xffc98a); lamp.intensity = 0.7; spot.intensity = 0.7; glow.material.opacity = 0.32; const f = new T.PointLight(0xffc27a, 1.5, 1.5, 1.4); f.position.set(0.05, FLOOR + 0.42, ZF + 0.42); scene.add(f); }   // light on the toys in front, no white hole in the middle
 // the heap: the toys' own colours, deeper, and dark where they touch: the underside and the bottom of the pile get less light, and every toy has a soft shadow on the floor
 for (const k of kinds) k.traverse((n) => { if (!n.isMesh) return; n.material.envMapIntensity = 0.55; n.material.onBeforeCompile = (s) => { s.uniforms.uF = {value: FLOOR};

@@ -63,7 +63,7 @@ function layout() {
   for (let i = 0; i < n; i++) cells.push({ x: (i % cols) * cw, y: Math.floor(i / cols) * ch, w: cw, h: ch });
 }
 addEventListener('resize', size); size();
-const HALL = await inHall(scene, cab0, { ready: () => mode === 'play' });   // the shared arcade hall; one hall, moved to each lane before it is drawn. ?hall=0: the old alley
+const HALL = await inHall(scene, cab0, { ready: () => mode === 'play', r, cam: new T.PerspectiveCamera(42, 1, 0.05, 60) });   // the shared arcade hall; one hall, moved to each lane before it is drawn. ?hall=0: the old alley
 for (let i = 0; i < 4; i++) {
   const X = i * SPACE, cab = cab0.clone(true), ball = ballMesh(), aim = new T.Mesh(new T.PlaneGeometry(0.035, 1.4), new T.MeshBasicMaterial({ color: 0x22e4ff, transparent: true, opacity: 0.6, depthWrite: false }));
   cab.position.x = X; aim.geometry.translate(0, 0.7, 0); aim.rotation.order = 'YXZ'; aim.rotation.x = -Math.PI / 2; aim.position.set(X, LANE + 0.012, ZB); aim.visible = false;
