@@ -874,15 +874,16 @@ function think(g, f, dt) {
   const sp = k.speed * walkFactor(f) * (goal ? 1 : (AI[f.kind]?.speed ?? 0.6)) * (f.enraged ? 1.2 : 1);
   // a foe stops running when he is near, squares up and comes in at a boxing step: run until about 2.2 m, brake over 0.3 s, then BOX_V m/s; the time this adds comes off his wait before the first blow
   let spd = sp;
-  if (goal && BOX_ON && Math.abs(dx) < (f.boxing ? BOX_RANGE.out : BOX_RANGE.in) && !f.enraged) {
+  if (goal && BOX_ON && Math.abs(dx) < (f.boxing ? (BOX_IN[f.kind] || BOX_RANGE.in) + 0.6 : (BOX_IN[f.kind] || BOX_RANGE.in)) && !f.enraged) {
     if (!f.boxing) { f.boxing = true; f.boxK = 0; f.think = Math.max(0.05, f.think - BOX_SAVE); }
     f.boxK = Math.min(1, f.boxK + dt / 0.3); spd = sp * (1 - f.boxK) + Math.min(sp, BOX_V[f.kind] || 1.2) * f.boxK;
-  } else if (f.boxing && Math.abs(dx) >= BOX_RANGE.out) { f.boxing = false; f.boxK = 0; }
+  } else if (f.boxing && Math.abs(dx) >= (BOX_IN[f.kind] || BOX_RANGE.in) + 0.6) { f.boxing = false; f.boxK = 0; }
   f.vx = mx / d * spd; f.vz = mz / d * spd * 0.8;
   if (f.state !== 'walk') set(f, 'walk');
 }
 
 export const BOX_RANGE = {in: 1.9, out: 2.5};   // run until about 1.9 m: at 2.2 m the extra arrival time tipped the blocker-against-masher guard (11 against 12 finished)
+export const BOX_IN = {presser: 2.4, karate: 2.2};   // the faster runners start braking earlier so they too stand with fists up by 1.6 m
 export const BOX_V = {pigeon: 1.25, baker: 1.0, karate: 1.25, presser: 1.1};
 const BOX_ON = !globalThis.__NOBOX, BOX_SAVE = 0.6;
 // two bodies never stay inside each other after a landing: the lander and whoever was under them part about half a metre
