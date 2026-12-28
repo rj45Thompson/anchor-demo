@@ -177,45 +177,64 @@
   ];
   // free = nothing visible under it that a player reads or taps (words by the box of the words, buttons, links, inputs) AND it crosses no frame edge: a card or panel with a border or
   // a border-image counts as taken when the pill touches its frame (a pill wholly outside is free; wholly inside, over no words, is free too).
-  function pillFree(r) {
-    var ours = '#fsPrompt,#fsBack,#fsTab,#fsHint,script,style,noscript', W = window.innerWidth, H = window.innerHeight;
-    var ov = function (b) { return b.width > 0 && b.height > 0 && b.left < r.right && b.right > r.left && b.top < r.bottom && b.bottom > r.top; };
-    var shown = function (e) { var c = window.getComputedStyle(e); return c.display !== 'none' && c.visibility !== 'hidden' && parseFloat(c.opacity) > 0.05; };
+  // The page may hold the game in a frame (arcade/play.html): the words and buttons that matter are then INSIDE the frame. A same-origin frame is read like the page itself (its boxes moved by the
+  // frame's position and scale); a frame that cannot be read (another origin, not loaded yet) makes the spot "unknown": then only the two bottom corners (spots 3 and 4) are used.
+  function pillScan(doc, win, r, tx, depth, st) {
+    var ours = '#fsPrompt,#fsBack,#fsTab,#fsHint,script,style,noscript', W = win.innerWidth, H = win.innerHeight;
+    var box = function (b) { return { left: b.left * tx.s + tx.x, right: b.right * tx.s + tx.x, top: b.top * tx.s + tx.y, bottom: b.bottom * tx.s + tx.y, width: b.width * tx.s, height: b.height * tx.s }; };
+    var ov = function (b0) { var b = box(b0); return b.width > 0 && b.height > 0 && b.left < r.right && b.right > r.left && b.top < r.bottom && b.bottom > r.top; };
+    var shown = function (e) { var c = win.getComputedStyle(e); return c.display !== 'none' && c.visibility !== 'hidden' && parseFloat(c.opacity) > 0.05; };
     var framed = function (c) {
       if (c.borderImageSource && c.borderImageSource !== 'none') return true;
       var sides = ['Top', 'Right', 'Bottom', 'Left'];
       for (var q = 0; q < 4; q++) if (parseFloat(c['border' + sides[q] + 'Width']) > 0 && c['border' + sides[q] + 'Style'] !== 'none' && !/transparent|, 0\)$/.test(c['border' + sides[q] + 'Color'])) return true;
       return false;
     };
-    try {
-      var tw = d.createTreeWalker(d.body, 4), n;                                  // the words on the page, by the box of the words themselves
-      while ((n = tw.nextNode())) {
-        if (!/\S/.test(n.nodeValue)) continue;
-        var p = n.parentElement; if (!p || (p.closest && p.closest(ours)) || !shown(p)) continue;
-        var rg = d.createRange(); rg.selectNodeContents(n); var rs = rg.getClientRects();
-        for (var i = 0; i < rs.length; i++) if (ov(rs[i])) return false;
+    var tw = doc.createTreeWalker(doc.body, 4), n;                                  // the words on the page, by the box of the words themselves
+    while ((n = tw.nextNode())) {
+      if (!/\S/.test(n.nodeValue)) continue;
+      var p = n.parentElement; if (!p || (p.closest && p.closest(ours)) || !shown(p)) continue;
+      var rg = doc.createRange(); rg.selectNodeContents(n); var rs = rg.getClientRects();
+      for (var i = 0; i < rs.length; i++) if (ov(rs[i])) return false;
+    }
+    var es = doc.querySelectorAll('button,a[href],input,select,textarea,[role=button]');
+    for (var j = 0; j < es.length; j++) { var e = es[j]; if ((e.closest && e.closest(ours)) || !shown(e)) continue; if (ov(e.getBoundingClientRect())) return false; }
+    var pics = doc.querySelectorAll('img,svg');
+    for (var pi = 0; pi < pics.length; pi++) { var pe = pics[pi]; if ((pe.closest && pe.closest(ours)) || !shown(pe)) continue; var pb = pe.getBoundingClientRect(); if (pb.width >= 24 && pb.height >= 24 && !(pb.width > W * 0.9 && pb.height > H * 0.8) && ov(pb)) return false; }      // a picture under it counts too
+    var all = doc.body.querySelectorAll('*');
+    if (all.length < 3000) for (var k = 0; k < all.length; k++) {
+      var f = all[k]; if (f.id === 'fsPrompt' || (f.closest && f.closest(ours))) continue;
+      var b = f.getBoundingClientRect(); if (!ov(b) || b.width < 24 || b.height < 24 || (b.width > W * 0.9 && b.height > H * 0.8)) continue;
+      var cs = win.getComputedStyle(f); if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) < 0.05 || !framed(cs)) continue;
+      var bb = box(b), m = 12, inside = r.left >= bb.left + m && r.right <= bb.right - m && r.top >= bb.top + m && r.bottom <= bb.bottom - m;
+      if (!inside) return false;                                                    // it touches a frame edge
+    }
+    if (depth < 2) {
+      var fr = doc.querySelectorAll('iframe,frame');
+      for (var q2 = 0; q2 < fr.length; q2++) {
+        var fe = fr[q2], fb = fe.getBoundingClientRect(); if (!ov(fb) || fb.width < 40 || fb.height < 40 || !shown(fe)) continue;
+        var cd = null, cw = null; try { cd = fe.contentDocument; cw = fe.contentWindow; } catch (x) { cd = null; }
+        if (!cd || !cd.body || !cw || !cw.innerWidth || cd.readyState === 'loading') { st.unknown = true; continue; }
+        var sc = fb.width / cw.innerWidth || 1;
+        if (!pillScan(cd, cw, r, { s: tx.s * sc, x: tx.x + fb.left * tx.s, y: tx.y + fb.top * tx.s }, depth + 1, st)) return false;
       }
-      var es = d.querySelectorAll('button,a[href],input,select,textarea,[role=button]');
-      for (var j = 0; j < es.length; j++) { var e = es[j]; if ((e.closest && e.closest(ours)) || !shown(e)) continue; if (ov(e.getBoundingClientRect())) return false; }
-      var all = d.body.querySelectorAll('*');
-      if (all.length < 3000) for (var k = 0; k < all.length; k++) {
-        var f = all[k]; if (f.id === 'fsPrompt' || (f.closest && f.closest(ours))) continue;
-        var b = f.getBoundingClientRect(); if (!ov(b) || b.width < 24 || b.height < 24 || (b.width > W * 0.9 && b.height > H * 0.8)) continue;
-        var cs = window.getComputedStyle(f); if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) < 0.05 || !framed(cs)) continue;
-        var m = 12, inside = r.left >= b.left + m && r.right <= b.right - m && r.top >= b.top + m && r.bottom <= b.bottom - m;
-        if (!inside) return false;                                                // it touches a frame edge
-      }
-    } catch (x) { return true; }
+    }
     return true;
   }
+  function pillFree(r, k) {
+    var st = { unknown: false };
+    try { if (!pillScan(d, window, r, { s: 1, x: 0, y: 0 }, 0, st)) return false; } catch (x) { return true; }
+    return !(st.unknown && (k === undefined || k < 3 || k > 4));                      // a frame it could not read: only the bottom corners
+  }
+  api.pillFree = function (r, k) { return pillFree(r, k); };      // for the pill checks
   function pillPlace(force) {
     if (!pill) return false;
-    if (!force && pill.dataset.spot) { pill.style.display = 'block'; if (pillFree(pill.getBoundingClientRect())) return true; }      // free where it is: no jump
+    if (!force && pill.dataset.spot) { pill.style.display = 'block'; if (pillFree(pill.getBoundingClientRect(), parseInt(pill.dataset.spot, 10))) return true; }      // free where it is: no jump
     for (var nar = 0; nar < 2; nar++) {                                           // the full pill in every spot first, then the narrower one (about 130 px)
       pill.style.width = nar ? '130px' : '187px'; pill.style.height = nar ? '24px' : '34px';
       for (var k = 0; k < PILL_SPOTS.length; k++) {
         pill.style.cssText += ';' + PILL_SPOTS[k]; pill.style.display = 'block';
-        if (pillFree(pill.getBoundingClientRect())) { pill.dataset.spot = k + (nar ? 'n' : ''); return true; }
+        if (pillFree(pill.getBoundingClientRect(), k)) { pill.dataset.spot = k + (nar ? 'n' : ''); return true; }
       }
     }
     delete pill.dataset.spot; return false;
@@ -224,7 +243,7 @@
     clearTimeout(pillWatch.t); var again = function (ms) { if (ms && ms.every(function (m) { return m.target === pill; })) return; clearTimeout(pillWatch.q); pillWatch.q = setTimeout(function () { if (pill && pill.style.display !== 'none') { if (!pillPlace(false)) pill.style.display = 'none'; } }, 250); };
     if (pillWatch.o) pillWatch.o.disconnect();
     try { pillWatch.o = new MutationObserver(again); pillWatch.o.observe(d.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'hidden'] }); } catch (x) { /* no observer: the resize event still moves it */ }
-    clearInterval(pillWatch.i); pillWatch.i = setInterval(function () { if (pill && pill.style.display !== 'none' && !pillFree(pill.getBoundingClientRect())) { if (!pillPlace(false)) pill.style.display = 'none'; } }, 400);      // a card that fades or slides in under it changes no attribute: look every 0.4 s while it is up
+    clearInterval(pillWatch.i); pillWatch.i = setInterval(function () { if (pill && pill.style.display !== 'none' && !pillFree(pill.getBoundingClientRect(), parseInt(pill.dataset.spot, 10))) { if (!pillPlace(false)) pill.style.display = 'none'; } }, 100);      // a card that fades or slides in under it changes no attribute: look every 0.1 s while it is up
     pillWatch.t = setTimeout(function () { if (pillWatch.o) pillWatch.o.disconnect(); clearInterval(pillWatch.i); }, 4200);
   }
   addEventListener('resize', function () { if (pill && pill.style.display !== 'none') { clearTimeout(pillWatch.q); pillWatch.q = setTimeout(function () { if (!pillPlace(false)) pill.style.display = 'none'; }, 250); } });
@@ -263,7 +282,7 @@
       d.body.appendChild(pill);
       // the lobby's early-build sign stands in the same place for its first seconds: the pill waits until it is gone, so the two never lie on each other
       var signUp = function () { try { var q = parent.document.getElementById('arcSplash') || d.getElementById('arcSplash'); return !!q && !q.hidden; } catch (e) { return false; } };
-      var tries = 0; (function later() { if (signUp() && tries++ < 20) { pill.style.display = 'none'; setTimeout(later, 300); } else pillShow(!d.fullscreenElement); })();
+      var tries = 0, born = Date.now(); (function later() { if ((signUp() && tries++ < 20) || (d.querySelector('iframe') && Date.now() - born < 1500)) { pill.style.display = 'none'; setTimeout(later, 300); } else pillShow(!d.fullscreenElement); })();      // a page that plays its game in a frame waits 1.5 s for the frame's content
     };
     if (d.body) mk(); else addEventListener('DOMContentLoaded', mk);
   }
