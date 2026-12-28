@@ -1,0 +1,15 @@
+// Drag Race dial, phone sideways: about 124 px (or as big as fits), the number crosses neither the needle's tip half nor a tick number at 1000, 3000 and 6000 rpm, START does not touch it. Browser test: node dial_clear.mjs <pw url> <page url> [still prefix]
+const [pw, url, out] = process.argv.slice(2); const { chromium } = await import(pw); const b = await chromium.launch({ channel: 'chrome', args: ['--use-gl=angle', '--enable-unsafe-swiftshader'] }); let bad = 0;
+for (const [n, vp] of [['844x390', { width: 844, height: 390 }], ['568x320', { width: 568, height: 320 }]]) {
+  const p = await (await b.newContext({ viewport: vp, hasTouch: true, isMobile: true })).newPage(); await p.goto(url); for (let w = 0; w < 60; w++) { const ready = await p.evaluate(() => { const l = document.getElementById('loading'); return !l || l.hidden || getComputedStyle(l).display === 'none' || l.classList.contains('gone') || getComputedStyle(l).opacity === '0'; }); if (ready) break; await p.waitForTimeout(1000); } await p.waitForTimeout(1500); await p.evaluate(() => { document.body.classList.add('dragmode'); });
+  for (const k of [1, 3, 6]) {
+    const r = await p.evaluate((k) => { const h = document.getElementById('hud-speed'), svg = h.querySelector('svg.tach'); if (!svg) return null; const nums = [...svg.querySelectorAll('.t-num')], tn = nums.find((t) => t.textContent === String(k)); if (!tn) return null;
+      const tb = tn.getBoundingClientRect(), cx = 110, cy = 110, bb = tn.getBBox(), lx = bb.x + bb.width / 2, ly = bb.y + bb.height / 2, ang = Math.atan2(ly - cy, lx - cx) * 180 / Math.PI; svg.querySelector('#t-needle').setAttribute('transform', 'rotate(' + (ang + 90) + ' 110 110)');
+      const m = svg.getScreenCTM(), pt = (x, y) => { const q = svg.createSVGPoint(); q.x = x; q.y = y; const z = q.matrixTransform(m); return [z.x, z.y]; }, a = ang * Math.PI / 180, tip = pt(cx + 80 * Math.cos(a), cy + 80 * Math.sin(a)), mid = pt(cx + 40 * Math.cos(a), cy + 40 * Math.sin(a));
+      const sp = document.getElementById('speed').getBoundingClientRect(), st = document.getElementById('dstart') && document.getElementById('dstart').getBoundingClientRect(), hr = h.getBoundingClientRect();
+      const hitRect = (r, x0, y0, x1, y1) => { for (let i = 0; i <= 20; i++) { const x = x0 + (x1 - x0) * i / 20, y = y0 + (y1 - y0) * i / 20; if (x > r.left && x < r.right && y > r.top && y < r.bottom) return true; } return false; };
+      const others = nums.map((t) => t.getBoundingClientRect()), ovl = (a, c) => a.left < c.right && a.right > c.left && a.top < c.bottom && a.bottom > c.top;
+      return { dial: Math.round(hr.height), needle: hitRect(sp, mid[0], mid[1], tip[0], tip[1]), tick: others.some((o) => ovl(sp, o)), start: !!st && st.width > 0 && ovl(hr, st), off: sp.bottom > innerHeight }; }, k);
+    const ok = r && !r.needle && !r.tick && !r.start && !r.off && r.dial >= (n === '844x390' ? 105 : 85); if (!ok) bad++; if (out && k === 3) await p.screenshot({ path: out + '_' + n + '.png' }); console.log((ok ? 'PASS ' : 'FAIL ') + n + ' rpm ' + k + '000: ' + JSON.stringify(r)); }
+  await p.close(); }
+await b.close(); process.exit(bad ? 1 : 0);
