@@ -183,7 +183,8 @@ const STRIKES = {hook: 'hook_left', body: 'body_cross', front: 'kick_front', jab
 const LEAD = {jab: 0.2, cross: 0.067, hook_left: 0.15, hook_right: 0.067, uppercut_right: 0.067, uppercut_left: 0.117, body_cross: 0.133, kick_front: 0.083, kick_roundhouse: 0.067, kick_left: 0.083, kick_head: 0.033, kick_push: 0.033, overhand: 0.067};
 const FOE_GRAPH = (() => { const g = JSON.parse(JSON.stringify(GRAPH)); if (g.states.loco) g.states.loco.strideScale = +(new URLSearchParams(location.search).get('fstride') || 1.0); return g; })();   // the foes' cycle at the capture's own stride (the heroes' 0.8 is a fudge their foot lock absorbs)
 const REF_SCALE = {v: 1.769}, STRIDE_NORM = !/[?&]stride=0/.test(location.search);
-const FOE_FISTS_UP = !/[?&]fists=0/.test(location.search);
+const BOX_STEP = !/[?&]box=0/.test(location.search);
+const FOE_FISTS_UP = false;   // (the layered guard looked like loose arms: removed in favour of the boxing step)
 const LAYERED = ['jab', 'cross', 'hook', 'upper', 'body'];   // hand blows ride on the arms while the legs keep walking
 // how far (metres) the body drives into each strike, out and back again around the moment it lands
 const LUNGE = {jab: 0.24, cross: 0.32, hook: 0.26, upper: 0.24, body: 0.28, kick: 0.16, heavykick: 0.24, front: 0.2, headbutt: 0.3, swing: 0.26};
@@ -271,8 +272,16 @@ function animate(p, f, dt) {
     if (s !== 'attack' && p.layer) { p.layer = null; }
     if (!(s === 'block' && moving) && !(FOE_FISTS_UP && f.team === 1 && f.player < 0 && s === 'walk' && moving) && p.guard) { a.stopLayer(p.guardName); p.guard = null; }
     if (p.kind === 'mags' || p.kind === 'dez') REF_SCALE.v = p.root.scale.x;   // the walk and run captures are timed for the heroes' size: a taller or shorter body steps a longer or shorter way per cycle
-    (p.sm ||= new Machine(a, f.team === 1 && STRIDE_NORM ? FOE_GRAPH : GRAPH)).update(dt, {mode, speed: sp * (STRIDE_NORM && f.team === 1 ? REF_SCALE.v / (p.root.scale.x || REF_SCALE.v) : 1), back: mode === 'walk' && f.vx * f.face < -0.2, t: f.t, flight: 0.48 + 0.07});
+    const boxing = BOX_STEP && f.team === 1 && f.player < 0 && s === 'walk' && moving && sp < 1.9 && !(f.vx * f.face < -0.2);   // a foe who has stopped running and comes in at the boxing step (core: BOX_V)
+    if (boxing) {   // the recorded boxing step (fists up) at the speed that matches the ground
+      const nsp = sp * (STRIDE_NORM ? REF_SCALE.v / (p.root.scale.x || REF_SCALE.v) : 1);
+      if (p.clip !== 'box') { a.play('advance', {fade: 0.28, speed: nsp / CLIP_SPEED.advance}); p.clip = 'box'; if (p.sm) p.sm.state = null; p.boxTr = a.tracks[a.tracks.length - 1]; }
+      else if (p.boxTr) p.boxTr.speed = nsp / CLIP_SPEED.advance;
+      a.footLock = true;
+    } else {
+        (p.sm ||= new Machine(a, f.team === 1 && STRIDE_NORM ? FOE_GRAPH : GRAPH)).update(dt, {mode, speed: sp * (STRIDE_NORM && f.team === 1 ? REF_SCALE.v / (p.root.scale.x || REF_SCALE.v) : 1), back: mode === 'walk' && f.vx * f.face < -0.2, t: f.t, flight: 0.48 + 0.07});
     p.clip = p.sm.state; a.footLock = p.clip === 'loco' && !(p.turnD > 0.45);   // no pinned feet while the body is turning more than ~25 degrees: the pins fought the turn and brought the feet together at the reversal (grader 12-24)
+    }
   } else if (['idle', 'walk'].includes(s) || (s === 'hurt' && f.zh)) { a.reset(); p.clip = null; if (p.sm) p.sm.state = null; }
   p.was = s;
   a.update(dt);

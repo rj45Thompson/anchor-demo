@@ -872,10 +872,18 @@ function think(g, f, dt) {
   f.face = (!goal && Math.abs(mx) > 0.35 && mx * dx < 0) ? (mx < 0 ? -1 : 1) : (dx < 0 ? -1 : 1);
   if (d < 0.12) { f.vx = f.vz = 0; if (f.state !== 'idle') set(f, 'idle'); return; }
   const sp = k.speed * walkFactor(f) * (goal ? 1 : (AI[f.kind]?.speed ?? 0.6)) * (f.enraged ? 1.2 : 1);
-  f.vx = mx / d * sp; f.vz = mz / d * sp * 0.8;
+  // a foe stops running when he is near, squares up and comes in at a boxing step: run until about 2.2 m, brake over 0.3 s, then BOX_V m/s; the time this adds comes off his wait before the first blow
+  let spd = sp;
+  if (goal && BOX_ON && Math.abs(dx) < (f.boxing ? 2.8 : 2.2) && !f.enraged) {
+    if (!f.boxing) { f.boxing = true; f.boxK = 0; f.think = Math.max(0.05, f.think - BOX_SAVE); }
+    f.boxK = Math.min(1, f.boxK + dt / 0.3); spd = sp * (1 - f.boxK) + Math.min(sp, BOX_V[f.kind] || 1.2) * f.boxK;
+  } else if (f.boxing && Math.abs(dx) >= 2.8) { f.boxing = false; f.boxK = 0; }
+  f.vx = mx / d * spd; f.vz = mz / d * spd * 0.8;
   if (f.state !== 'walk') set(f, 'walk');
 }
 
+export const BOX_V = {pigeon: 1.25, baker: 1.0, karate: 1.25, presser: 1.1};
+const BOX_ON = !globalThis.__NOBOX, BOX_SAVE = 0.6;
 // two bodies never stay inside each other after a landing: the lander and whoever was under them part about half a metre
 function separate(g, f) {
   for (const o of g.fighters) {
