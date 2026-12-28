@@ -37,6 +37,7 @@ const SPACE = 40, HX = 0.95, HZ = [-2.05, 0, 2.05], MOLE_H = 1.3;
 const holePos = (k, i = 0) => rigs[i]?.wide ? new T.Vector3(HZ[Math.floor(k / 2)], 0, k % 2 ? 0.95 : -1.05) : new T.Vector3((k % 2 ? 1 : -1) * HX, 0, HZ[Math.floor(k / 2)]);
 const KINDS = ['mole', 'gold', 'helmet', 'decoy'], SRC = { mole: 'mole-normal', gold: 'mole-golden', helmet: 'mole-helmet', decoy: 'mole-bomb' };
 const rigs = [];
+const YAW = 1.14, REACH = 1.55, FACE = 0.54;   // the hammer: the handle comes from the player's side, a little from the right; from the hand to the middle of the head; from there to its flat face
 const crumbG = new T.DodecahedronGeometry(0.07), crumbM = [0x6b4226, 0x8a5a34].map((c) => new T.MeshStandardMaterial({ color: c, roughness: 1 })), dustG = new T.RingGeometry(0.62, 1, 40);
 const lawnMat = [false, true].map((w) => new T.MeshStandardMaterial({ map: groundTex(w, (k) => [w ? HZ[Math.floor(k / 2)] : (k % 2 ? 1 : -1) * HX, w ? (k % 2 ? 0.95 : -1.05) : HZ[Math.floor(k / 2)]]), roughness: 1 }));
 for (let i = 0; i < 4; i++) {
@@ -50,7 +51,7 @@ for (let i = 0; i < 4; i++) {
     moles.push(set);
   }
   const crumbs = Array.from({ length: 24 }, (_, j) => { const m = new T.Mesh(crumbG, crumbM[j % 2]); m.visible = false; root.add(m); return { m, v: new T.Vector3(), life: 0 }; }), dust = [0, 1, 2].map(() => { const m = new T.Mesh(dustG, new T.MeshBasicMaterial({ color: 0xfff0c8, transparent: true, depthWrite: false, side: T.DoubleSide })); m.rotation.x = -Math.PI / 2; m.visible = false; root.add(m); return { m, t: 9 }; });
-  const mallet = fit(GL.mallet, 1.9, false); mallet.visible = false; const pivot = new T.Group(); pivot.add(mallet); root.add(pivot);
+  const mallet = fit(GL.mallet, 1.9, false); mallet.visible = false; const pivot = new T.Group(); pivot.add(mallet); pivot.rotation.order = 'YXZ'; pivot.rotation.y = -YAW; mallet.rotation.x = Math.PI / 2; mallet.position.set(-0.95, 0, -0.345); root.add(pivot);   // the model lies on its cheek: a quarter turn about the handle puts a flat face down
   const stars = []; for (let s = 0; s < 14; s++) { const st = fit(GL['prize-star'], 0.28, false); st.visible = false; root.add(st); stars.push({ m: st, v: new T.Vector3(), life: 0 }); }
   rigs.push({ lawn, set3, crumbs, dust, ko: [], seen: [], wide: false, X, root, moles, holes, mallet, pivot, swing: null, stars, cam: new T.PerspectiveCamera(48, 1, 0.1, 100), shake: 0, flash: 0, hp: Array.from({ length: HOLES }, () => ({ rise: 0, sink: 0, squash: 0 })) });
 }
@@ -95,7 +96,7 @@ function start(players, h, l) {
   for (const rg of rigs) for (const h of rg.holes) h.visible = true;
   if (!thin) for (const rg of rigs) rg.set3.cast(n < 3);   // three or four small lanes: only what moves throws a shadow
   $('menu').hidden = true; $('pause').hidden = false; layout();
-  window.__whomp = { end: END, get banner() { return waveT < 1.5 ? waveOf(t) + 1 : 0; }, get hits() { return hitLog; }, finish(s) { s?.slice(0, lanes.length).forEach((v, i) => { lanes[i].score = v; }); t = 1e9; }, get thin() { let cast = 0; rigs[0].root.traverse((o) => { cast += o.castShadow; }); return thin && !cast; }, lanes, cells: () => cells, holeXY, holeUV: (i, k) => { const p = holeXY(i, k), c = cells[i]; return { x: (p.x - c.x) / c.w, y: (p.y - c.y) / c.h }; }, get t() { return t; }, get clock() { return clk; }, mode: () => mode, cur };
+  window.__whomp = { end: END, get banner() { return waveT < 1.5 ? waveOf(t) + 1 : 0; }, get hits() { return hitLog; }, finish(s) { s?.slice(0, lanes.length).forEach((v, i) => { lanes[i].score = v; }); t = 1e9; }, get thin() { let cast = 0; rigs[0].root.traverse((o) => { cast += o.castShadow; }); return thin && !cast; }, lanes, cells: () => cells, holeXY, holeUV: (i, k) => { const p = holeXY(i, k), c = cells[i]; return { x: (p.x - c.x) / c.w, y: (p.y - c.y) / c.h }; }, get t() { return t; }, get clock() { return clk; }, get rigs() { return rigs; }, mode: () => mode, cur };
 }
 const setup = new CamSetup({ players: 4, source: q.get('fake') ? window.__fakeSource || (window.__fakeSource = new FakeSource((now) => (window.__pose ? window.__pose(now) : []))) : undefined, fallbackLabel: 'PLAY WITH MOUSE', onTouch: () => start(1, null, null), onReady: (h, l) => start(Math.max(1, l.n), h, l), onCancel: () => { $('menu').hidden = false; } });
 window.__setup = setup;
@@ -187,9 +188,9 @@ function animate(i, dt) {
     m.visible = rise > 0.01; m.position.set(base.x, 0.12 - MOLE_H * (1 - rise) * 1.1, base.z + (h.kind === 'decoy' && !h.hit ? 0 : 0));
     m.scale.set(1 + (1 - sq) * 0.5, sq, 1 + (1 - sq) * 0.5); m.rotation.z = h.hit ? 0 : Math.sin(h.age * 9 + k) * 0.05; m.rotation.y = Math.sin(h.age * 4 + k) * 0.25;
   }
-  if (rg.swing) {   // the mallet: held by its end on the right, comes down on the mole, rests there, lifts away
-    const s = rg.swing; s.t += dt; const p = holePos(s.k, i), low = s.hard ? 0.42 : 1.15; rg.mallet.visible = s.t < 0.36; rg.pivot.position.set(p.x + 1.5, low, p.z + 0.12);
-    rg.pivot.rotation.z = s.t < 0.05 ? -1.0 * (1 - s.t / 0.05) : s.t < 0.2 ? -0.05 * Math.sin((s.t - 0.05) * 60) * (0.2 - s.t) / 0.15 : -1.25 * E((s.t - 0.2) / 0.16); rg.mallet.position.set(-0.95, 0, 0); if (s.t >= 0.36) rg.swing = null; }
+  if (rg.swing) {   // the mallet: held by its end on the player's side, the flat face comes down on the mole, rests there, lifts away
+    const s = rg.swing; s.t += dt; const p = holePos(s.k, i), low = (s.hard ? 0.5 : 1.2) + FACE; rg.mallet.visible = s.t < 0.36; rg.pivot.position.set(p.x + REACH * Math.cos(YAW), low, p.z + REACH * Math.sin(YAW));
+    rg.pivot.rotation.z = s.t < 0.05 ? -1.0 * (1 - s.t / 0.05) : s.t < 0.2 ? -0.05 * Math.sin((s.t - 0.05) * 60) * (0.2 - s.t) / 0.15 : -1.25 * E((s.t - 0.2) / 0.16); if (s.t >= 0.36) rg.swing = null; }
   for (const c of rg.crumbs) { if (c.life <= 0) continue; c.life -= dt; c.v.y -= 9 * dt; c.m.position.addScaledVector(c.v, dt); c.m.rotation.x += dt * 9; if (c.life <= 0 || c.m.position.y < 0) { c.life = 0; c.m.visible = false; } }
   for (const d of rg.dust) { d.t += dt; const u = d.t / 0.4; d.m.visible = u < 1; if (u < 1) { d.m.scale.setScalar(0.65 + 0.6 * (1 - (1 - u) ** 2)); d.m.material.opacity = 0.5 * (1 - u); } }
   for (const s of rg.stars) { if (s.life <= 0) continue; s.life -= dt; s.v.y -= 9 * dt; s.m.position.addScaledVector(s.v, dt); s.m.rotation.y += dt * 9; s.m.scale.setScalar(Math.max(0.01, s.life / 0.7)); if (s.life <= 0) s.m.visible = false; }
