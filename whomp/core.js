@@ -4,6 +4,7 @@ export const ROUND = 60, HOLES = 6;
 export const KINDS = { mole: { pts: 10, color: '#7a5a3a' }, gold: { pts: 40, color: '#d9a82b' }, helmet: { pts: 25, color: '#8a8a96' }, decoy: { pts: -25, color: '#4a6a3a' } };
 // three waves of 20 s: each starts a little calmer than the last one ended and ends faster, with a breath of 2 s before the next
 export const WAVE = 20, WAVES = 3, REST = 2;
+const DOWN = 0.6, OUT = 0.22;   // a hit mole keeps its hole until it has gone down, so nothing comes up under the hammer; it stops counting as one that is up sooner
 export const waveOf = (t) => Math.min(WAVES - 1, Math.max(0, Math.floor(t / WAVE)));
 export const resting = (t) => t < WAVE * (WAVES - 1) && WAVE - (t % WAVE) < REST;
 const PACE = [[0, 20], [13, 38], [27, 50]], pace = (t) => { const w = waveOf(t), [a, b] = PACE[w]; return a + (b - a) * Math.min(1, Math.max(0, t / WAVE - w)); };
@@ -23,9 +24,9 @@ export class Lane {
       if (h.age > h.life) { if (!h.hit && h.kind !== 'decoy') { this.combo = 0; this.missed++; this.events.push({ ev: 'miss', i }); } this.holes[i] = null; }
     }
     this.next -= dt;
-    const up = this.holes.filter(Boolean).length;
-    if (this.next <= 0 && up < L.many && !resting(t)) {
-      const free = this.holes.map((h, i) => (h ? -1 : i)).filter((i) => i >= 0);
+    const up = this.holes.filter((h) => h && !(h.hit && h.age > OUT)).length;
+    const free = this.holes.map((h, i) => (h ? -1 : i)).filter((i) => i >= 0);
+    if (this.next <= 0 && up < L.many && free.length && !resting(t)) {
       const i = free[Math.floor(this.r() * free.length)], q = this.r();
       const kind = q < L.decoy ? 'decoy' : q < L.decoy + L.gold ? 'gold' : q < L.decoy + L.gold + L.helmet ? 'helmet' : 'mole';
       this.holes[i] = { kind, age: 0, life: kind === 'gold' ? L.up * 0.7 : kind === 'helmet' ? L.up * 1.25 : L.up, hit: false, hp: kind === 'helmet' ? 2 : 1 };
@@ -37,7 +38,7 @@ export class Lane {
     const h = this.holes[i];
     if (!h || h.hit || h.age < 0.12) return null;
     if (h.hp > 1) { h.hp--; h.dink = (h.dink || 0) + 1; this.events.push({ ev: 'dink', i }); return 'dink'; }   // a helmet takes two
-    h.hit = true; h.age = Math.max(h.age, h.life - 0.22);   // it drops away fast
+    h.hit = true; h.age = 0; h.life = DOWN;
     if (h.kind === 'decoy') { this.score = Math.max(0, this.score + KINDS.decoy.pts); this.combo = 0; this.wrong++; this.events.push({ ev: 'wrong', i }); return 'wrong'; }
     this.combo = t - this.last < 1.4 || this.combo === 0 ? this.combo + 1 : 1; this.last = t;
     this.best = Math.max(this.best, this.combo);
