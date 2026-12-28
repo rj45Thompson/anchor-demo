@@ -28,11 +28,11 @@ a.btn { display: inline-flex; align-items: center; justify-content: center; text
 #hud { position: fixed; inset: 0; pointer-events: none; }
 #hud > * { pointer-events: auto; }
 #top { position: absolute; top: calc(4px + env(safe-area-inset-top)); left: 4px; right: 4px; display: flex; gap: 4px; align-items: stretch; }
-.stat { border-image-width: 9px; border-width: 9px; flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; padding: 0 3px; line-height: 1.05; }
-.stat i { font-style: normal; font-size: 9px; letter-spacing: .12em; color: #c9a864; text-transform: uppercase; }
+.stat { border-image-width: 9px; border-width: 9px; flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; padding: 3px 3px 0; line-height: 1.05; }
+.stat i { font-style: normal; font-size: 12px; letter-spacing: .08em; color: #c9a864; text-transform: uppercase; }
 .stat b { font-size: 19px; font-variant-numeric: tabular-nums; }
 .stat.gold { flex: 1.55; } .stat.gold b { color: #ffd34d; } .stat.lives b { color: #ff7a66; }
-.stat s { text-decoration: none; position: relative; display: block; font: 600 9px Georgia, serif; color: #b6ff7a; white-space: nowrap; padding-bottom: 3px; }
+.stat s { text-decoration: none; position: relative; display: block; font: 600 12px Georgia, serif; color: #b6ff7a; white-space: nowrap; padding-bottom: 3px; }
 .stat s u { position: absolute; left: 0; bottom: 0; height: 2px; background: #b6ff7a; }
 .stat s.locked { color: #ff7a66; }
 #bMenu { align-self: center; }
@@ -66,7 +66,7 @@ body.wide #sheet.left { left: 8px; right: auto; }
 /* icon-sized sheet: the picture and the price, the name only for the chosen one */
 #sheet.mini { padding: 0 2px 2px; border-image-width: 11px; border-width: 11px; width: auto; max-width: min(70vw, 520px); }
 body.wide #sheet.mini, body.coop #sheet.mini { width: max-content; }
-#sheet.mini h3 { font-size: 12px; min-height: 0; margin: 0 38px 0 2px; }
+#sheet.mini h3 { font-size: 12px; min-height: 34px; display: flex; align-items: center; margin: 0 46px 0 2px; }      /* B51: the header row is as tall as the 44 px close button, so the button never lies on the tower cards under it */
 #sheet.mini .close { min-height: 44px; min-width: 44px; right: -6px; top: -12px; }
 #sheet.mini .info p, #sheet.mini .statline .dot { display: none; }
 #sheet.mini .statline { font-size: 10px; gap: 3px; }

@@ -822,7 +822,7 @@ export class View {
   // the screen rectangle of every road square (viewport pixels): the same quads the edge-message test uses
   pathRects() {
     const b = this.b, cv = this.canvas.getBoundingClientRect(); if (!b || !b.path) return [];
-    return b.path.map((s) => { const [c, r] = s.split(',').map(Number), xs = [], ys = []; for (const [dx, dy] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { const [px, py] = this.screen((c + dx) * b.tile, (r + dy) * b.tile, 0); xs.push(cv.left + px); ys.push(cv.top + py); } return { l: Math.min(...xs), r: Math.max(...xs), t: Math.min(...ys), b: Math.max(...ys) }; });
+    return b.path.map((s) => { const [c, r] = s.split(',').map(Number), xs = [], ys = []; for (const [dx, dy] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { const [px, py] = this.screen((c + dx) * b.tile, (r + dy) * b.tile, 0); xs.push(cv.left + px); ys.push(cv.top + py); } return { l: Math.min(...xs) - 9, r: Math.max(...xs) + 9, t: Math.min(...ys) - 9, b: Math.max(...ys) + 9 }; });      // 9 px of air round every road square (the camera shakes by up to 10 px when a boss comes in)
   }
   // the x for a w x h message in the strip under the top plates: the spot nearest the LIVES plate that touches no road square (then anywhere along the strip)
   // keeps a message off the road for as long as it is up: the camera drifts and shakes when a boss comes in, so every frame it checks its spot and steps aside if a road square comes under it
