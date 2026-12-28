@@ -17,7 +17,7 @@ JS = """async ([kind, speed]) => { const g = __suds.g, C = __suds.core, V = __su
   return rec; }"""
 with sync_playwright() as pw:
     b = pw.chromium.launch(channel='chrome'); page = b.new_page(viewport={'width': 844, 'height': 390})
-    page.goto(BASE + '?autostart=story&intro=0&cloth=0'); page.wait_for_function("() => typeof __suds !== 'undefined' && __suds.mode === 'play'", timeout=180000); page.wait_for_timeout(1200)
+    page.goto(BASE + '?autostart=story&intro=0&cloth=0' + os.environ.get('XQ', '')); page.wait_for_function("() => typeof __suds !== 'undefined' && __suds.mode === 'play'", timeout=180000); page.wait_for_timeout(1200)
     for kind, speed in (('pigeon', 3.3), ('baker', 2.5), ('karate', 4.0), ('presser', 3.6)):
         rec = page.evaluate(JS, [kind, speed]); slides = []
         for fi in (0, 1):
