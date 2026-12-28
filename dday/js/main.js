@@ -28,7 +28,7 @@ const officer = makeOfficer();
 import {makeVoice} from './voice.js';
 let partsIn; const sound = makeSound(new Promise((r) => { partsIn = r; })), voice = makeVoice(sound);
 import {makeCombat} from './combat.js';
-import {foesIn, makePlane, makeOwnShip, skinMaterial, loadModels, pickLevel, modelSize} from './planes.js';
+import {foesIn, propTurn, makePlane, makeOwnShip, skinMaterial, loadModels, pickLevel, modelSize} from './planes.js';
 import {makeWorld, skyEnvironment, loadCity} from './world.js';
 import {makeStorm} from './storm.js';
 import {makeMount, makeRounds} from './guns.js';
@@ -567,9 +567,7 @@ function step(dt) {
   if (S.mode !== 'play') voice.step(heard(), dt, S, coop.on, []);
   if (S.mode !== 'pause') poseSquad(battle.squad, dt);
   drawSquad(S.mode === 'play' ? dt : 0);
-  for (const f of friends) for (const p of f.g.userData.spin) p.rotation.z = t * 31;
-  for (const f of fighters) for (const p of f.g.userData.spin) p.rotation.z = t * 37;
-  for (const p of own.userData.spin) p.rotation.z = t * 29;
+  propTurn.value = (t * 13) % (Math.PI * 2);   // about two turns a second: what is left to see of twenty
 
   if (S.moving > 0) {
     S.moving -= dt;

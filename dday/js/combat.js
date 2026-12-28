@@ -263,6 +263,7 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
   };
   return {
     boom, puff, sizeAt: (d) => PLAIN ? 1 : planeSize(d),
+    planes,
     set cut(on) { cut = on; for (const g of planes.values()) if (g.userData.glass) { g.userData.glass.visible = on; } },
     get cut() { return cut; },
     hideOutlines() { const seen = [...planes.values()].map((g) => g.userData.hull).filter((h) => h?.visible); for (const h of seen) h.visible = false; return () => { for (const h of seen) h.visible = true; }; },
@@ -413,7 +414,6 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
         if (e.state === 'down') g.rotateZ(e.fallT * 3.2);
         // the flash sits a little toward the eye, or his own airframe hides it
         if (fl.visible) { g.updateMatrixWorld(); fl.position.copy(g.worldToLocal(camera.getWorldPosition(p))).setLength(14); }
-        for (const s of g.userData.spin) s.rotation.z = clock * 40;
         const hurt = e.state === 'down' ? 1 : 1 - e.hp / (e.hp0 || ENEMY.hp[e.kind]);
         if (g.userData.glass) { g.userData.glass.visible = cut; g.userData.crack.visible = cut && hurt > 0.45; }
         g.userData.puff -= dt;

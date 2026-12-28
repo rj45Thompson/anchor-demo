@@ -1,7 +1,7 @@
 // The aircraft, built in code: lathed fuselages, airfoil-thick wings, nacelles, props. Nose to -z, metres, span on x.
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {vec3, float, uv, length, smoothstep, color as tslColor, texture as tslTexture, normalWorld, saturate, pow} from 'three/tsl';
+import {vec3, float, uniform, mix, cos, atan, uv, length, smoothstep, color as tslColor, texture as tslTexture, normalWorld, saturate, pow} from 'three/tsl';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {paintMarkings} from './markings.js';
@@ -39,54 +39,53 @@ function moonlit(mat) {
 // Measured off each file from the front and from above (the generators do not put engines where the drawings do). x: the engines.
 // Ahead of the cowling everything outside `spinner` is blade, for `slab` metres; further back, to `back`, only what reaches past `cowl`.
 const PROPS = {
-  b17: {hub: {0: [-10.6, -1.08, -5.35]}, x: [-10.9, -7.5, -3.7, 3.6, 7.8], slabs: [1.15, 0.55, 0.55, 0.55, 0.55], spinner: 0.34, slab: 0.55, back: 1.5, cowl: 0.92},
+  b17: {turn: 0.45, hub: {0: [-10.6, -1.08, -5.35]}, x: [-10.9, -7.5, -3.7, 3.6, 7.8], slabs: [1.15, 0.55, 0.55, 0.55, 0.55], spinner: 0.34, slab: 0.55, back: 1.5, cowl: 0.92},
   b24: {x: [-11.6, -6.2, 6.2, 11.9], spinner: 1.02, slab: 0.3, back: 1.5, cowl: 1.05},
   spitfire: {x: [0], spinner: 0.48, slab: 1.25, back: 2.3, cowl: 0.8},
   p47: {x: [0], spinner: 0.3, slab: 0.62, back: 1.2, cowl: 0.95},
   bf109: {x: [0], spinner: 0.3, slab: 0.7, back: 1.25, cowl: 0.66},
   fw190: {x: [0], spinner: 0.34, slab: 0.68, back: 1.2, cowl: 0.9},
 };
-function removeProps(kind, root, span) {
+const hubs = new Map();   // where the turning ones go: measured off the finest model there is
+function removeProps(kind, root, span, full) {
   const P = PROPS[kind];
   if (!P) return;
-  const found = findHubs(kind, root, span).map((h, e) => (P.hub?.[e] ? [...P.hub[e], h[3]] : h)), v = new THREE.Vector3();
+  root.updateMatrixWorld(true);
+  const v = new THREE.Vector3(), meshes = [];   // every corner in metres, worked out once
   root.traverse((n) => {
     if (!n.isMesh) return;
-    const geo = n.geometry, a = geo.attributes.position, idx = geo.index, keep = [];
-    const blade = new Uint8Array(a.count);
-    for (let i = 0; i < a.count; i++) {
-      v.fromBufferAttribute(a, i).applyMatrix4(n.matrixWorld);
-      for (const [e, [x, y, z, r]] of found.entries()) {
-        const d = Math.hypot(v.x - x, v.y - y), ahead = v.z - (z - 0.12);
-        if (d < r + 0.6 && ((ahead < (P.slabs ? P.slabs[e] : P.slab) && d > P.spinner) || (ahead < P.back && d > P.cowl))) { blade[i] = 1; break; }
-      }
-    }
-    const at = (i) => (idx ? idx.getX(i) : i), count = idx ? idx.count : a.count;
-    for (let i = 0; i < count; i += 3) {
-      const p = at(i), q = at(i + 1), s = at(i + 2);
-      if (blade[p] + blade[q] + blade[s] < 2) keep.push(p, q, s);
-    }
-    geo.setIndex(keep);
+    const a = n.geometry.attributes.position, w = new Float32Array(a.count * 3);
+    for (let i = 0; i < a.count; i++) v.fromBufferAttribute(a, i).applyMatrix4(n.matrixWorld).toArray(w, i * 3);
+    meshes.push({geo: n.geometry, w, idx: n.geometry.index ? n.geometry.index.array : Uint32Array.from({length: a.count}, (_, i) => i)});
   });
+  const found = findHubs(kind, meshes, span).map((h, e) => (P.hub?.[e] ? [...P.hub[e], h[3]] : h));
+  for (const m of meshes) cutBlades(P, m, found);
+  // the hub was measured with the blades on, which pull it to one side: once more with them off, and what was missed goes too
+  const hub2 = found.map((h, e) => (P.hub?.[e] ? h : middle(meshes, P.x[e], 0.7, 0.3, true, h[3]) || h));
+  for (const m of meshes) { cutBlades(P, m, hub2); m.geo.setIndex(new THREE.BufferAttribute(m.idx, 1)); }
+  if (!hubs.has(kind) || full) hubs.set(kind, hub2.filter((h, e) => !P.hub?.[e]));
+}
+function cutBlades(P, m, at) {
+  const {w, idx} = m, blade = new Uint8Array(w.length / 3), keep = [];
+  for (let i = 0; i < blade.length; i++) for (let e = 0; e < at.length; e++) {
+    const [x, y, z, r] = at[e], ahead = w[i * 3 + 2] - (z - 0.12); if (ahead >= P.back && ahead >= (P.slabs ? P.slabs[e] : P.slab)) continue;
+    const d = Math.hypot(w[i * 3] - x, w[i * 3 + 1] - y);
+    if (d < r + 0.6 && ((ahead < (P.slabs ? P.slabs[e] : P.slab) && d > P.spinner) || (ahead < P.back && d > P.cowl))) { blade[i] = d > P.cowl ? 2 : 1; break; }   // 2: outside the cowling too, so nothing but blade: one such corner is enough (the coarse models are all long triangles)
+  }
+  for (let i = 0; i < idx.length; i += 3) if (blade[idx[i]] + blade[idx[i + 1]] + blade[idx[i + 2]] < 2) keep.push(idx[i], idx[i + 1], idx[i + 2]);
+  m.idx = Uint32Array.from(keep);
+}
+// the middle of the most forward metal (`deep` metres of it) within `reach` of x0: of its outline, or of its corners (mean)
+function middle(meshes, x0, reach, deep, mean, r) {
+  let z = Infinity, n = 0, sx = 0, sy = 0, x1 = Infinity, x2 = -Infinity, y1 = Infinity, y2 = -Infinity;
+  for (const {w, idx} of meshes) for (const i of idx) if (Math.abs(w[i * 3] - x0) < reach && w[i * 3 + 2] < z) z = w[i * 3 + 2];
+  for (const {w, idx} of meshes) for (const i of idx) { const x = w[i * 3], y = w[i * 3 + 1]; if (Math.abs(x - x0) >= reach || w[i * 3 + 2] >= z + deep) continue; n++; sx += x; sy += y; x1 = Math.min(x1, x); x2 = Math.max(x2, x); y1 = Math.min(y1, y); y2 = Math.max(y2, y); }
+  return n ? [mean ? sx / n : (x1 + x2) / 2, mean ? sy / n : (y1 + y2) / 2, z + 0.12, r] : null;
 }
 // where each propeller turns on a modelled airframe: the middle of the most forward metal near each engine
-function findHubs(kind, root, span) {
-  const pts = [], v = new THREE.Vector3();
-  root.updateMatrixWorld(true);
-  root.traverse((n) => {
-    if (!n.isMesh) return;
-    const a = n.geometry.attributes.position;
-    for (let i = 0; i < a.count; i++) pts.push(v.fromBufferAttribute(a, i).applyMatrix4(n.matrixWorld).clone());
-  });
-  const four = kind === 'b17' || kind === 'b24';
-  const engines = PROPS[kind].x, reach = four ? 1.55 : span * 0.17, r = four ? 2.3 : kind === 'bf109' ? 1.6 : 1.8;
-  return engines.map((x0) => {
-    const near = pts.filter((q) => Math.abs(q.x - x0) < reach);
-    const front = near.reduce((z, q) => Math.min(z, q.z), Infinity);
-    const tip = near.filter((q) => q.z < front + 0.45);
-    const mid = (k) => (Math.min(...tip.map((q) => q[k])) + Math.max(...tip.map((q) => q[k]))) / 2;
-    return [mid('x'), mid('y'), front + 0.12, r];
-  });
+function findHubs(kind, meshes, span) {
+  const four = kind === 'b17' || kind === 'b24', reach = four ? 1.55 : span * 0.17, r = four ? 2.3 : kind === 'bf109' ? 1.6 : 1.8;
+  return PROPS[kind].x.map((x0) => middle(meshes, x0, reach, 0.45, false, r));
 }
 export async function loadModels() {
   const loader = new GLTFLoader();
@@ -99,14 +98,14 @@ export async function loadModels() {
   for (const [kind, file] of Object.entries(LOD)) jobs.push([kind + '#lod', MODELLED[kind], file]);
   for (const [kind, file] of Object.entries(FAR)) jobs.push([kind + '#far', MODELLED[kind], file]);
   const one = async ([key, m, file]) => {
-    const kind = key.replace('#lod', '');
+    const kind = key.split('#')[0];   // '#far' too: its blades stayed on, standing still, and it is the model most of the formation is drawn with
     const scene = (await loader.loadAsync(new URL('../models/' + file, import.meta.url).href)).scene, t0 = performance.now();
     const size = new THREE.Box3().setFromObject(scene).getSize(new THREE.Vector3());
     scene.scale.multiplyScalar(m.span / Math.max(size.x, size.z));
     scene.rotation.y = m.yaw;
     const root = new THREE.Group();
     root.add(scene);
-    removeProps(kind, root, m.span);
+    removeProps(kind, root, m.span, !key.includes('#'));
     const level = key.includes('#');
     if (!level) paintMarkings(kind, root, m.span);   // the formation is too far off to read a star: its decals are four draw items a ship
     const out = level ? mergeGroup(root) : root;
@@ -310,27 +309,31 @@ export function skinMaterial() {
   return new THREE.MeshStandardMaterial({vertexColors: true, roughness: 0.52, metalness: 0.45, side: THREE.DoubleSide});
 }
 
-// a turning prop: almost nothing face on, a soft smear that strengthens toward the blade tips
-const propDiscMat = new THREE.MeshBasicNodeMaterial({transparent: true, side: THREE.DoubleSide, depthWrite: false});
-propDiscMat.colorNode = vec3(0.62, 0.64, 0.62);
-propDiscMat.opacityNode = smoothstep(0.1, 0.48, length(uv().sub(0.5))).mul(float(1).sub(smoothstep(0.46, 0.5, length(uv().sub(0.5))))).mul(0.085);
-const bladeMat = new THREE.MeshBasicMaterial({color: 0x2a2a28, transparent: true, opacity: 0.1, side: THREE.DoubleSide, depthWrite: false});
+// A turning propeller, as the eye has it at cruising speed: a thin soft disc with three faint smeared blades going round in it. All of an aeroplane's propellers are one mesh, and the turning is
+// done in the shader (propTurn, the angle), so a ship costs one more thing to draw. Pale where the moon takes the disc, dark where a blade is: it reads against the night and against a cloud.
+export const propTurn = uniform(0);
+const propMat = new THREE.MeshBasicNodeMaterial({transparent: true, side: THREE.DoubleSide, depthWrite: false});
+{ const q = uv().sub(0.5).mul(2), r = length(q), blade = pow(cos(atan(q.y, q.x).sub(propTurn).mul(1.5)).abs(), 7), rim = float(1).sub(smoothstep(0.9, 1, r)), hub = smoothstep(0.1, 0.24, r);
+  propMat.colorNode = mix(vec3(0.42, 0.47, 0.56), vec3(0.035, 0.04, 0.05), blade);
+  propMat.opacityNode = mix(float(0.11), float(0.5), blade).mul(rim).mul(hub); }
+// the size of the real ones, in metres from the hub to the tip; back: how far behind the point of the spinner they turn
+const BLADE = {b17: 1.77, b24: 1.77, p47: 1.98, spitfire: 1.62, bf109: 1.5, fw190: 1.65}, propGeo = new Map(), propOf = new WeakMap();
+function addProps(g, kind) {
+  const at = hubs.get(kind)?.map(([x, y, z]) => [x, y, z + (PROPS[kind].turn ?? 0.3), BLADE[kind]]) || geos(kind).props;
+  if (!propGeo.has(kind)) propGeo.set(kind, mergeGeometries(at.map(([x, y, z, r]) => new THREE.CircleGeometry(r, 32).translate(x, y, z))));
+  const m = new THREE.Mesh(propGeo.get(kind), propMat); m.name = 'propellers'; m.renderOrder = 1; g.add(m); propOf.set(g, m);
+}
 
 const cache = new Map();
 function geos(kind) {
   if (!cache.has(kind)) {
     const {parts, props} = KINDS[kind]();
-    const discs = [], blades = [];
-    for (const [, , , r] of props.slice(0, 1)) {
-      discs.push(new THREE.CircleGeometry(r, 28));
-      for (let i = 0; i < 3; i++) { const b = new THREE.PlaneGeometry(0.22, r); b.translate(0, r / 2, 0); b.rotateZ(i * Math.PI * 2 / 3); blades.push(b); }
-    }
-    cache.set(kind, {skin: mergeGeometries(parts), props, disc: discs[0], blades: mergeGeometries(blades)});
+    cache.set(kind, {skin: mergeGeometries(parts), props});
   }
   return cache.get(kind);
 }
 
-// one aircraft: a merged skin and its turning props (group.userData.spin)
+// one aircraft: a merged skin and its turning propellers
 // lod: false = the full model only (hero shots, the cutscene copies); 'ship' = formation and escorts (12k, then 3k); 'enemy' = full, 8k, 2k
 export function makePlane(kind, mat, lod = false) {
   const G = geos(kind), g = new THREE.Group();
@@ -338,14 +341,13 @@ export function makePlane(kind, mat, lod = false) {
   const levels = [];
   for (const k of keys) if (models.has(k)) { const o = models.get(k).clone(); o.visible = levels.length === 0; g.add(o); levels.push(o); }
   if (!levels.length) g.add(new THREE.Mesh(G.skin, mat));
-  const spin = [];
-  // no propellers are drawn, on the modelled aircraft or the others
-  g.userData = {kind, spin, levels, tier: lod || 'full'};
+  addProps(g, kind);
+  g.userData = {kind, levels, tier: lod || 'full'};
   return g;
 }
 // which detail level to draw for an aircraft px pixels across (cut: a cutscene or kill cam is looking, so the best one)
 export function pickLevel(g, px, cut = false) {
-  const L = g.userData.levels;
+  const L = g.userData.levels, p = propOf.get(g); if (p) p.visible = cut || px > 12;   // smaller than that a propeller is less than a pixel
   if (!L || L.length < 2) return;
   const i = cut ? 0 : g.userData.tier === 'enemy' ? (px >= 110 ? 0 : px >= 40 ? 1 : 2) : (px >= 150 ? 0 : 1);
   for (let k = 0; k < L.length; k++) L[k].visible = k === Math.min(i, L.length - 1);
@@ -375,8 +377,7 @@ export function modelSize(key) {
 export function makeOwnShip(mat) {
   const {parts, props} = fortressParts({own: true}), g = new THREE.Group();
   g.add(models.has('b17') ? models.get('b17').clone() : new THREE.Mesh(mergeGeometries(parts), mat));
-  const spin = [];
-
-  g.userData = {kind: 'b17', spin};
+  addProps(g, 'b17');
+  g.userData = {kind: 'b17'};
   return g;
 }
