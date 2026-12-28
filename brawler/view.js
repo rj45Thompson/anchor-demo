@@ -288,21 +288,22 @@ function calmArms(p, f, dt) {
 
 // where a held weapon sits in the right hand (hand-bone local units): the palm centre is half way to the middle finger's first joint; the weapon's axis runs across the palm (the direction of the thumb, with the part along the fingers taken out), so the closed fingers wrap round it;
 // the grip point is a fraction of the weapon's length from its base; the long end points up in the pose the hand has when the weapon is first taken up
+const _gp = new T.Vector3(), _gq = new T.Quaternion();
 const GRIP_TILT = {pipe: 55, sign: 55, baguette: 45, bottle: 35, binlid: 0};
 const GRIP_AT = {pipe: 0.3, sign: 0.3, baguette: 0.25, bottle: 0.12, binlid: 0.12};
 const _gv = [new T.Vector3(), new T.Vector3(), new T.Vector3()];
-function gripFor(p, kind, face = 1) {
-  p.grips ||= {}; if (p.grips[kind]) return p.grips[kind];
+function gripFor(p, kind, face = 1, run = 0) {   // run = 1: carried on the run, laid back along the shoulder so it does not cross the face
+  p.grips ||= {}; const ck = kind + (run ? '@run' : ''); if (p.grips[ck]) return p.grips[ck];
   const fing = p.actor.fingers || [], mid = fing.find((q) => /RightHandMiddle1$/.test(q.o.name)), thu = fing.find((q) => /RightHandThumb1$/.test(q.o.name)), hand = p.actor.bones.RightHand;
   const fv = mid ? mid.o.position.clone() : new T.Vector3(0, 0.1, 0), tv = thu ? thu.o.position.clone() : new T.Vector3(0.05, 0.03, 0.02), fl = fv.length(), fd = fv.clone().normalize();
   const a = tv.clone().addScaledVector(fd, -tv.dot(fd)).normalize(), palm = fd.clone().multiplyScalar(fl * 0.5);
   hand.updateWorldMatrix(true, false);
-  const nrm = new T.Vector3().crossVectors(fd, a).normalize(), th = (GRIP_TILT[kind] ?? 55) * Math.PI / 180; let best = null, bs = -9;   // the weapon is tilted out of the palm plane so the long end rests up and back over the shoulder (guard), not level across the chest
-  for (const sa of [1, -1]) for (const sn of [1, -1]) { const d = a.clone().multiplyScalar(sa * Math.cos(th)).addScaledVector(nrm, sn * Math.sin(th)).normalize(), wd = d.clone().transformDirection(hand.matrixWorld), sc = wd.y - 0.5 * (wd.x * face); if (sc > bs) { bs = sc; best = d; } }
+  const nrm = new T.Vector3().crossVectors(fd, a).normalize(), th = (run ? 88 : (GRIP_TILT[kind] ?? 55)) * Math.PI / 180; let best = null, bs = -9;   // the weapon is tilted out of the palm plane so the long end rests up and back over the shoulder (guard), not level across the chest
+  for (const sa of [1, -1]) for (const sn of [1, -1]) { const d = a.clone().multiplyScalar(sa * Math.cos(th)).addScaledVector(nrm, sn * Math.sin(th)).normalize(), wd = d.clone().transformDirection(hand.matrixWorld), sc = run ? 0.3 * wd.y - 1.0 * (wd.x * face) : wd.y - 0.5 * (wd.x * face); if (sc > bs) { bs = sc; best = d; } }
   a.copy(best);
   const base = (PROP_SIZE[kind] || 0.9) * (GRIP_AT[kind] ?? 0.3), rs = hand.matrixWorld.getMaxScaleOnAxis() || 1, quat = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), a), pos = palm.clone().addScaledVector(a, -base / rs);
   { const wn = nrm.clone().transformDirection(hand.matrixWorld); const sg = wn.z > 0 ? -1 : 1; pos.addScaledVector(nrm, sg * 0.014 / rs); }   // the bar lies on the far side of the fist (away from the camera), so the glove is seen closed round it
-  return (p.grips[kind] = {pos, quat, a, palm, k: rs});
+  return (p.grips[ck] = {pos, quat, a, palm, k: rs});
 }
 
 // the street's loose things, modelled: how big each is (they come one unit tall, standing on their base)
@@ -1231,7 +1232,8 @@ export class View {
       p.root.updateMatrixWorld(true);
       const b = p.actor.bones, size = KINDS[f.kind].size;
       if (OBJECT_KINDS[f.hold.kind].swing && b.RightHand && props?.[wk]) {   // a swung weapon hangs on the hand bone: socket in the palm, its axis through the closed fingers (never on the forearm)
-        const sock = gripFor(p, f.hold.kind, f.face);
+        const s0 = gripFor(p, f.hold.kind, f.face, 0), s1 = gripFor(p, f.hold.kind, f.face, 1), want = f.state === 'walk' ? 1 : 0; p.gripW = p.gripW === undefined ? want : p.gripW + (want - p.gripW) * Math.min(1, dt * 9);
+        const sock = {pos: _gp.lerpVectors(s0.pos, s1.pos, p.gripW), quat: _gq.slerpQuaternions(s0.quat, s1.quat, p.gripW), k: s0.k};
         if (m.parent !== b.RightHand) { m.parent?.remove(m); b.RightHand.add(m); }
         m.scale.setScalar(1 / sock.k); m.position.copy(sock.pos); m.quaternion.copy(sock.quat); m.visible = p.root.visible; continue;
       }
