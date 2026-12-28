@@ -869,7 +869,7 @@ function think(g, f, dt) {
   }
   const mx = tx - f.x, mz = tz - f.z, d = Math.hypot(mx, mz);
   // nobody walks backward (RJ 12-25): a foe that is only repositioning AWAY from its target turns and walks forward; it turns back to face the target when it stops, comes in, or starts a blow
-  f.face = (!goal && Math.abs(mx) > 0.35 && mx * dx < 0) ? (mx < 0 ? -1 : 1) : (dx < 0 ? -1 : 1);
+  f.face = (!goal && Math.abs(mx) > 0.35 && mx * dx < 0 && Math.abs(dx) > BACKOFF_FACE) ? (mx < 0 ? -1 : 1) : (dx < 0 ? -1 : 1);   // within BACKOFF_FACE m of the target a foe who backs off keeps facing him (the recorded backward step, guard up); only farther away he turns and walks forward
   if (d < 0.12) { f.vx = f.vz = 0; if (f.state !== 'idle') set(f, 'idle'); return; }
   const sp = k.speed * walkFactor(f) * (goal ? 1 : (AI[f.kind]?.speed ?? 0.6)) * (f.enraged ? 1.2 : 1);
   // a foe stops running when he is near, squares up and comes in at a boxing step: run until about 2.2 m, brake over 0.3 s, then BOX_V m/s; the time this adds comes off his wait before the first blow
@@ -879,10 +879,12 @@ function think(g, f, dt) {
     if (!f.boxing) { f.boxing = true; f.boxK = 0; f.think = Math.max(0.05, f.think - BOX_SAVE); }
     f.boxK = Math.min(1, f.boxK + dt / 0.3); spd = sp * (1 - f.boxK) + Math.min(sp, BOX_V[f.kind] || 1.2) * f.boxK;
   } else if (f.boxing && Math.abs(dx) >= (BOX_IN[f.kind] || BOX_RANGE.in) + 0.6) { f.boxing = false; f.boxK = 0; }
+  if (f.face * mx < -0.2 && Math.abs(dx) <= BACKOFF_FACE) spd = Math.min(spd, 1.5);   // backing off facing the hero: at the pace of the recorded backward step (at most about 1.8x of it)
   f.vx = mx / d * spd; f.vz = mz / d * spd * 0.8;
   if (f.state !== 'walk') set(f, 'walk');
 }
 
+export const BACKOFF_FACE = 3.0;
 export const BOX_RANGE = {in: 1.9, out: 2.5};   // run until about 1.9 m: at 2.2 m the extra arrival time tipped the blocker-against-masher guard (11 against 12 finished)
 export const BOX_IN = {};   // (legs brake and change to the boxing step at 1.9 m for everyone; the ARMS go up earlier, f.guardUp from 2.8 m, so the arrival time is unchanged)
 export const BOX_V = {pigeon: 1.25, baker: 1.0, karate: 1.25, presser: 1.1};
