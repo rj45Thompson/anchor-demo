@@ -120,27 +120,30 @@ const view = createView($('#view'), {stage: false}), V = view.showcase, T = V.TH
 const PHONE_AA = new URLSearchParams(location.search).get('lod') === 'lo' || matchMedia('(pointer:coarse)').matches;
 { const C = V.composer; for (const rt of [C.renderTarget1, C.renderTarget2]) { rt.stencilBuffer = true; if (PHONE_AA) rt.samples = 2; rt.dispose(); } }   // phones had no edge smoothing at all (SMAA is desktop-only): 2x multisampled targets there. The scene's depth buffer gets a stencil part: the player's body marks its own pixels there, so his see-through ghost can skip them (no extra pass)
 if (PHONE_AA) setInterval(() => { const C = V.composer, want = C.renderer.getPixelRatio() >= 1 ? 2 : 0; for (const rt of [C.renderTarget1, C.renderTarget2]) if (rt.samples !== want) { rt.samples = want; rt.dispose(); } }, 1000);   // multisampling follows the phone's quality governor: off once it has dropped the pixel ratio below 1
-if (PHONE_AA) {   // a sharper picture on phones: the title screen's Low setting draws at pixel ratio 1 (void-titan/detail.js:5 + view.js:57), so the canvas was only as wide as the screen in CSS pixels. Probe UP from 1 towards the device's own ratio (cap 2) while the frame time stays calm, and step back down when it does not. A size is only ever CHANGED in a calm moment (no foe on screen, or a pause), never in a fight; a size above 1 that failed twice is not tried again. Starting low matters: void-titan's own lag shedding (perf.js, view.js:469) forces the ratio to 1 and then .75 for good when frames stay over 24 ms for 2.5 s, so a heavy first size would be thrown away
-  const R = V.composer.renderer, C = V.composer, LAD = [2, 1.75, 1.5, 1.25, 1, .85, .75], dpr = window.devicePixelRatio || 1;
+if (PHONE_AA) {   // a sharper picture on phones, but SMOOTH COMES BEFORE SHARP (producer 2026-12-28). The title screen's Low setting draws at pixel ratio 1 (void-titan/detail.js:5 + view.js:57), so the canvas was only as wide as the screen. Ladder 1.5 / 1.25 / 1 / .85 / .75. A size above 1 only STAYS if the frames of a real fight (foes on screen, measured whole, not a moment of it) averaged 57 fps or more; one fight under that and it steps down at the next calm moment and the match does not go back up. A size is only ever CHANGED in a calm moment (no foe on screen, or a pause), at most 4 times a match. The size that settled is remembered on the device for 7 days (localStorage swarmbreak-pr, ratio + time + device pixel ratio + screen size), so the next match starts there and does not probe. Starting low matters: void-titan's own lag shedding (perf.js, view.js:469) forces the ratio to 1 and then .75 for good when frames stay over 24 ms for 2.5 s
+  const R = V.composer.renderer, C = V.composer, LAD = [1.5, 1.25, 1, .85, .75], dpr = window.devicePixelRatio || 1, KEY = 'swarmbreak-pr', scr = screen.width + 'x' + screen.height;
   const setPR = (r) => { R.setPixelRatio(r); C.setPixelRatio(r); };
+  let mem = null; try { const m = JSON.parse(localStorage.getItem(KEY)); if (m && Date.now() - m.t < 7 * 864e5 && m.dpr === dpr && m.scr === scr && LAD.includes(m.r)) mem = m; } catch (_) {}
+  if (mem && mem.r !== R.getPixelRatio()) setPR(mem.r);
   let ix = LAD.findIndex((r) => r <= R.getPixelRatio()); if (ix < 0) ix = LAD.length - 1;
   const cap0 = Math.max(0, LAD.findIndex((r) => r <= dpr)); let cap = dpr < 1 ? ix : cap0;   // cap: the highest size (lowest index) still allowed
-  let win = [], sum = 0, last = performance.now(), settle = 2, good = 0, bad = 0, pend = null, chg = null; const fails = LAD.map(() => 0), log = [];
-  window.__phonePR = {get pr() { return R.getPixelRatio(); }, get steps() { return ix; }, _med: 0, get med() { return this._med; }, log};
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify({r: LAD[ix], t: Date.now(), dpr, scr})); } catch (_) {} };
+  let last = performance.now(), noUp = !!mem, pend = null, chg = null, fN = 0, fT = 0, settleT = 1500, changes = 0; const log = [];
+  window.__phonePR = {get pr() { return R.getPixelRatio(); }, get steps() { return ix; }, get changes() { return changes; }, get remembered() { return !!mem; }, fightFps: 0, log};
   const tick = (now) => {
     requestAnimationFrame(tick); const dt = now - last; last = now;
     if (chg && chg.n < 90) { chg.maxMs = Math.max(chg.maxMs, +dt.toFixed(1)); chg.n++; }   // the longest frame in the 1.5 s after a size change
     if (dt > 250 || document.hidden) return;
-    const calmNow = foes.length === 0 || paused || state !== 'play';
-    if (pend !== null && calmNow) { const from = LAD[ix]; ix = pend; pend = null; setPR(LAD[ix]); chg = {from, to: LAD[ix], foes: foes.length, paused: !!paused, state, maxMs: 0, n: 0}; log.push(chg); settle = 2; good = 0; bad = 0; win = []; sum = 0; return; }
-    if (pend !== null || state !== 'play' || paused || foes.length === 0) { win = []; sum = 0; return; }   // only fights are judged (menus and loading hitch)
-    win.push(dt); sum += dt; if (sum < 1000) return;
-    win.sort((a, b) => a - b); const med = win[Math.floor(win.length * .75)]; window.__phonePR._med = +med.toFixed(1); win = []; sum = 0;   // the 75th percentile: a phone that holds 55 fps on most frames but stutters is stepped down too
-    if (settle > 0) { settle--; return; }   // the window after a change is not judged: the new size has to settle
-    const slow = med > 1000 / (LAD[ix] <= 1 ? 45 : 52);   // below a ratio of 1 only when really slow (under 45 fps)
-    bad = slow ? bad + 1 : 0;
-    if (slow && (bad >= 2 || med > 1000 / 28) && ix < LAD.length - 1) { if (LAD[ix] > 1 && ++fails[ix] >= 2) cap = Math.max(cap, ix + 1); pend = Math.min(LAD.length - 1, ix + (med > 1000 / 28 ? 2 : 1)); }   // slow twice in a row (or very slow once): a step down, applied at the next calm moment; two failures at a size above 1 ban it for the match
-    else if (!slow && med < 1000 / 57 && ++good >= 3 && ix > cap) pend = ix - 1;   // three calm windows in a row: probe one step up, at the next calm moment
+    const inFight = state === 'play' && !paused && foes.length > 0;
+    if (inFight) { if (settleT > 0) settleT -= dt; else { fN++; fT += dt; } return; }   // a fight is measured as a whole, once the new size has had 1.5 s to settle
+    if (pend !== null && changes < 4) { const from = LAD[ix]; ix = pend; pend = null; changes++; setPR(LAD[ix]); chg = {from, to: LAD[ix], foes: foes.length, paused: !!paused, state, maxMs: 0, n: 0}; log.push(chg); settleT = 1500; fN = 0; fT = 0; save(); return; }
+    pend = null;
+    if (fT >= 4000) {   // a fight just ended: judge it
+      const fps = 1000 * fN / fT, need = LAD[ix] > 1 ? 57 : 45; window.__phonePR.fightFps = +fps.toFixed(1);   // below a ratio of 1 only when really slow (under 45 fps)
+      if (fps < need && ix < LAD.length - 1) { noUp = true; if (LAD[ix] > 1) cap = Math.max(cap, ix + 1); pend = Math.min(LAD.length - 1, ix + (fps < 35 ? 2 : 1)); }   // too slow: a step down at the next calm moment, and no more probing up this match
+      else if (fps >= need) { save(); if (!noUp && ix > cap && fps >= 57) pend = ix - 1; }   // it held: it stays (remembered); probe one step up, at the next calm moment
+    }
+    fN = 0; fT = 0;
   };
   requestAnimationFrame(tick);
 }
@@ -1980,6 +1983,8 @@ jumbo(TITLE, 'live tonight');
 (async () => {
   bodies.visible = heads.visible = false;
   let done = 0; const step = (job) => job.then((v) => { $('#go').textContent = `Loading the studio… ${Math.round(++done / 7 * 100)}%`; return v; });
+  // the top-left box's pictures (the head and the hearts) and the button plate are fetched and decoded BEFORE the start button wakes up, so the box is complete on the very first play frame
+  const hudArt = Promise.all(['life.svg', 'heart-on.svg', 'heart-off.svg', 'plate.svg'].map((n) => { const im = new Image(); im.src = '../swarmbreak/ui/' + n; (window.__hudArt = window.__hudArt || []).push(im); return im.decode().catch(() => {}); }));
   // needed to start room 1: the props, the four contestants and the first thugs
   await step(loadProps((k) => k === 'gun' || k === 'orb'));
   const made = await Promise.all([0, 1, 2, 3].map((i) => step(makePerson('contestant-' + ['blue', 'red', 'green', 'yellow'][i], 2.1, PLAYER_CH[i]))));
@@ -2009,6 +2014,7 @@ jumbo(TITLE, 'live tonight');
     { const tk = await tryLoad(() => loadBossModel('tank', 8)); if (tk) bosses.tank = tk; else lateFailed.add('tank'); }
     releaseLater();
   })().catch((e) => { console.error(LOG + ': late load', e); releaseLater(); });
+  await hudArt;
   $('#go').disabled = false; $('#go').textContent = 'Start the show';
   if (SHORT || TEST_ROOM) {
     mode = SHORT ? 'short' : (MODES[QS.get('mode')] ? QS.get('mode') : 'campaign'); ROOMS = MODES[mode].rooms();
