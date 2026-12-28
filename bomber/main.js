@@ -290,6 +290,9 @@ function popTick(dt) {
     { // the name never runs off the side of the screen: shift it back along the camera's right
       popV.copy(q.s.position).project(camera); const nx = popV.x; popR.set(1, 0, 0).applyQuaternion(camera.quaternion).multiplyScalar(pw / 2 * k); popV2.copy(q.s.position).add(popR).project(camera);
       const hw = Math.abs(popV2.x - nx) || 0.1, over = Math.abs(nx) + hw - 0.97; if (over > 0) { const sgn = Math.sign(nx), shift = over / hw * (pw / 2) * k; popR.set(1, 0, 0).applyQuaternion(camera.quaternion).multiplyScalar(-sgn * shift); q.s.position.add(popR); }
+      { popV.copy(q.s.position).project(camera); const sx = (popV.x + 1) / 2 * innerWidth, sy = (1 - popV.y) / 2 * innerHeight, hh = pw * 0.188 * k * ppu / 2, hw2 = pw * k * ppu / 2;
+        q.tab ??= [...document.body.querySelectorAll('*')].map((e) => ({ e, r: e.getBoundingClientRect() })).filter(({ e, r }) => r.top < 70 && r.width > 14 && r.width < 80 && r.height < 80 && !['pauseBtn', 'kofeed'].includes(e.id) && e.id !== 'hud' && getComputedStyle(e).position === 'fixed' && !e.closest('#hud,#menu,#touch'))[0]?.r || false;   /* the lobby's back tab sits at the top: the name never covers it */
+        const t = q.tab; if (t && sx + hw2 > t.left - 4 && sx - hw2 < t.right + 4 && sy - hh < t.bottom + 4) { popR.set(0, 1, 0).applyQuaternion(camera.quaternion).multiplyScalar(-(t.bottom + 6 + hh - sy) / ppu); q.s.position.add(popR); } }
     }
   }
 }
