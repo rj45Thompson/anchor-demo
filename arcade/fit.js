@@ -193,18 +193,17 @@
     var tw = doc.createTreeWalker(doc.body, 4), n;                                  // the words on the page, by the box of the words themselves
     while ((n = tw.nextNode())) {
       if (!/\S/.test(n.nodeValue)) continue;
-      var p = n.parentElement; if (!p || (p.closest && p.closest(ours)) || !shown(p)) continue;
+      var p = n.parentElement; if (!p || !ov(p.getBoundingClientRect()) && p.getBoundingClientRect().height < 400 || (p.closest && p.closest(ours)) || !shown(p)) continue;
       var rg = doc.createRange(); rg.selectNodeContents(n); var rs = rg.getClientRects();
       for (var i = 0; i < rs.length; i++) if (ov(rs[i])) return false;
     }
     var es = doc.querySelectorAll('button,a[href],input,select,textarea,[role=button]');
-    for (var j = 0; j < es.length; j++) { var e = es[j]; if ((e.closest && e.closest(ours)) || !shown(e)) continue; if (ov(e.getBoundingClientRect())) return false; }
+    for (var j = 0; j < es.length; j++) { var e = es[j]; if (!ov(e.getBoundingClientRect()) || (e.closest && e.closest(ours)) || !shown(e)) continue; return false; }
     var pics = doc.querySelectorAll('img,svg');
-    for (var pi = 0; pi < pics.length; pi++) { var pe = pics[pi]; if ((pe.closest && pe.closest(ours)) || !shown(pe)) continue; var pb = pe.getBoundingClientRect(); if (pb.width >= 24 && pb.height >= 24 && !(pb.width > W * 0.9 && pb.height > H * 0.8) && ov(pb)) return false; }      // a picture under it counts too
+    for (var pi = 0; pi < pics.length; pi++) { var pe = pics[pi], pb = pe.getBoundingClientRect(); if (pb.width >= 24 && pb.height >= 24 && !(pb.width > W * 0.9 && pb.height > H * 0.8) && ov(pb) && !(pe.closest && pe.closest(ours)) && shown(pe)) return false; }      // a picture under it counts too
     var all = doc.body.querySelectorAll('*');
     if (all.length < 3000) for (var k = 0; k < all.length; k++) {
-      var f = all[k]; if (f.id === 'fsPrompt' || (f.closest && f.closest(ours))) continue;
-      var b = f.getBoundingClientRect(); if (!ov(b) || b.width < 24 || b.height < 24 || (b.width > W * 0.9 && b.height > H * 0.8)) continue;
+      var f = all[k], b = f.getBoundingClientRect(); if (b.width < 24 || b.height < 24 || (b.width > W * 0.9 && b.height > H * 0.8) || !ov(b) || f.id === 'fsPrompt' || (f.closest && f.closest(ours))) continue;
       var cs = win.getComputedStyle(f); if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) < 0.05 || !framed(cs)) continue;
       var bb = box(b), m = 12, inside = r.left >= bb.left + m && r.right <= bb.right - m && r.top >= bb.top + m && r.bottom <= bb.bottom - m;
       if (!inside) return false;                                                    // it touches a frame edge
@@ -215,13 +214,15 @@
         var fe = fr[q2], fb = fe.getBoundingClientRect(); if (!ov(fb) || fb.width < 40 || fb.height < 40 || !shown(fe)) continue;
         var cd = null, cw = null; try { cd = fe.contentDocument; cw = fe.contentWindow; } catch (x) { cd = null; }
         if (!cd || !cd.body || !cw || !cw.innerWidth || cd.readyState === 'loading') { st.unknown = true; continue; }
-        var sc = fb.width / cw.innerWidth || 1;
+        var sc = fb.width / cw.innerWidth || 1; if (api.pillQuick) api.pillQuick(cd);
         if (!pillScan(cd, cw, r, { s: tx.s * sc, x: tx.x + fb.left * tx.s, y: tx.y + fb.top * tx.s }, depth + 1, st)) return false;
       }
     }
     return true;
   }
-  function pillFree(r, k) {
+  var pillStats = api.pillStats = {n: 0, ms: 0, max: 0};
+  function pillFree(r, k) { var t0 = performance.now(); try { return pillFree0(r, k); } finally { var dt = performance.now() - t0; pillStats.n++; pillStats.ms += dt; if (dt > pillStats.max) pillStats.max = dt; } }
+  function pillFree0(r, k) {
     var st = { unknown: false };
     try { if (!pillScan(d, window, r, { s: 1, x: 0, y: 0 }, 0, st)) return false; } catch (x) { return true; }
     return !(st.unknown && (k === undefined || k < 3 || k > 4));                      // a frame it could not read: only the bottom corners
@@ -243,8 +244,14 @@
     clearTimeout(pillWatch.t); var again = function (ms) { if (ms && ms.every(function (m) { return m.target === pill; })) return; clearTimeout(pillWatch.q); pillWatch.q = setTimeout(function () { if (pill && pill.style.display !== 'none') { if (!pillPlace(false)) pill.style.display = 'none'; } }, 250); };
     if (pillWatch.o) pillWatch.o.disconnect();
     try { pillWatch.o = new MutationObserver(again); pillWatch.o.observe(d.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'hidden'] }); } catch (x) { /* no observer: the resize event still moves it */ }
-    clearInterval(pillWatch.i); pillWatch.i = setInterval(function () { if (pill && pill.style.display !== 'none' && !pillFree(pill.getBoundingClientRect(), parseInt(pill.dataset.spot, 10))) { if (!pillPlace(false)) pill.style.display = 'none'; } }, 100);      // a card that fades or slides in under it changes no attribute: look every 0.1 s while it is up
-    pillWatch.t = setTimeout(function () { if (pillWatch.o) pillWatch.o.disconnect(); clearInterval(pillWatch.i); }, 4200);
+    clearTimeout(pillWatch.i); pillWatch.fast = Date.now() + 2000; var look = function () {      // a card that fades or slides in under it changes no attribute: look every 0.1 s in the first 2 s and for 1 s after a tap or a turn of the phone, every 0.5 s after that; wait 10x as long as a look took when a heavy page makes it slow
+      var t0 = performance.now(); if (pill && pill.style.display !== 'none' && !pillFree(pill.getBoundingClientRect(), parseInt(pill.dataset.spot, 10))) { if (!pillPlace(false)) pill.style.display = 'none'; }
+      pillWatch.i = setTimeout(look, Math.max(Date.now() < pillWatch.fast ? 100 : 500, 10 * (performance.now() - t0)));
+    }; pillWatch.i = setTimeout(look, 100);
+    pillWatch.quick = function () { pillWatch.fast = Date.now() + 1000; clearTimeout(pillWatch.i); pillWatch.i = setTimeout(look, 60); };
+    if (!pillWatch.tap) { pillWatch.tap = true; ['pointerdown', 'touchstart', 'orientationchange'].forEach(function (ev) { addEventListener(ev, function () { if (pill && pill.style.display !== 'none') pillWatch.quick(); }, true); }); }
+    api.pillQuick = function (doc) { if (doc && !doc.__pq) { doc.__pq = 1; doc.addEventListener('pointerdown', function () { if (pill && pill.style.display !== 'none' && pillWatch.quick) pillWatch.quick(); }, true); } };
+    pillWatch.t = setTimeout(function () { if (pillWatch.o) pillWatch.o.disconnect(); clearTimeout(pillWatch.i); }, 4200);
   }
   addEventListener('resize', function () { if (pill && pill.style.display !== 'none') { clearTimeout(pillWatch.q); pillWatch.q = setTimeout(function () { if (!pillPlace(false)) pill.style.display = 'none'; }, 250); } });
   function pillShow(on) {
