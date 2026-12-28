@@ -1233,7 +1233,7 @@ export class View {
       const b = p.actor.bones, size = KINDS[f.kind].size;
       if (OBJECT_KINDS[f.hold.kind].swing && b.RightHand && props?.[wk]) {   // a swung weapon hangs on the hand bone: socket in the palm, its axis through the closed fingers (never on the forearm)
         const s0 = gripFor(p, f.hold.kind, f.face, 0), s1 = gripFor(p, f.hold.kind, f.face, 1), want = f.state === 'walk' ? 1 : 0; p.gripW = p.gripW === undefined ? want : p.gripW + (want - p.gripW) * Math.min(1, dt * 9);
-        const sock = {pos: _gp.lerpVectors(s0.pos, s1.pos, p.gripW), quat: _gq.slerpQuaternions(s0.quat, s1.quat, p.gripW), k: s0.k};
+        _gp.copy(s0.pos).lerp(s1.pos, p.gripW); _gq.copy(s0.quat).slerp(s1.quat, p.gripW); const sock = {pos: _gp, quat: _gq, k: s0.k};
         if (m.parent !== b.RightHand) { m.parent?.remove(m); b.RightHand.add(m); }
         m.scale.setScalar(1 / sock.k); m.position.copy(sock.pos); m.quaternion.copy(sock.quat); m.visible = p.root.visible; continue;
       }
