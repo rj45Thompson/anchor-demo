@@ -272,7 +272,7 @@ function animate(p, f, dt) {
     if (s !== 'attack' && p.layer) { p.layer = null; }
     if (!(s === 'block' && moving) && !(FOE_FISTS_UP && f.team === 1 && f.player < 0 && s === 'walk' && moving) && p.guard) { a.stopLayer(p.guardName); p.guard = null; }
     if (p.kind === 'mags' || p.kind === 'dez') REF_SCALE.v = p.root.scale.x;   // the walk and run captures are timed for the heroes' size: a taller or shorter body steps a longer or shorter way per cycle
-    const boxing = BOX_STEP && f.team === 1 && f.player < 0 && s === 'walk' && moving && sp < 1.9 && !(f.vx * f.face < -0.2);   // a foe who has stopped running and comes in at the boxing step (core: BOX_V)
+    const boxing = BOX_STEP && f.team === 1 && f.player < 0 && f.boxing && s === 'walk' && moving && sp < 1.9 && !(f.vx * f.face < -0.2);   // a foe who has stopped running and comes in at the boxing step (core: BOX_V)
     if (boxing) {   // the recorded boxing step (fists up) at the speed that matches the ground
       const nsp = sp * (STRIDE_NORM ? REF_SCALE.v / (p.root.scale.x || REF_SCALE.v) : 1);
       if (p.clip !== 'box') { a.play('advance', {fade: 0.28, speed: nsp / CLIP_SPEED.advance}); p.clip = 'box'; if (p.sm) p.sm.state = null; p.boxTr = a.tracks[a.tracks.length - 1]; }
