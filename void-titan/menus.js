@@ -58,6 +58,8 @@ export function createMenus({app, view, slots, press, show, toMenu, changeHero, 
   const inFight = () => app.role !== 'menu' && !cardOpen() && (app.role === 'guest' ? !!app.snap && app.snap.ph === 'play' : !!app.S && app.S.phase === 'play');
   const isOpen = () => !$('#pausemenu').hidden || !$('#settings').hidden || !$('#movelist').hidden;
   function releaseKeys() { slots.forEach((s, i) => { for (const k in s.held) press(i, k, false); }); }
+  // review 1228: the fight's tick runs from a worker, so it kept going while the page was hidden (app switch, lock screen): the boss kept hitting an unattended hero. A local fight pauses when the page is hidden.
+  document.addEventListener('visibilitychange', () => { if (document.hidden && app.role === 'local') openPause(); });
   function openPause() {
     if (isOpen() || !inFight()) return false;
     releaseKeys();
