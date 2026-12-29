@@ -5,6 +5,20 @@ Things rise out of the sea in a shape; one long stroke through all of it pays mo
 - Test: `node coconuts/rules.test.mjs` (about 90 s; `fast` leaves out the comparison of aiming and waving). **Its people are made up.** Whether a real child aims well enough is NOT known: `box.html` asks for one round aimed and one wild and gives both numbers to copy. Aimed must be 2 times wild (a child 1.5).
 - `box.html`: camera or fingers, `?n=2` two people by touch, `?rest=300` another rest time, `?fake` made-up people. Nothing is sent.
 
+## Upright (`new Round({ tall: true })`, one person)
+A phone held upright has little width, so shapes stand steep (`tallShape`, numbers in `TALL`): 3 or 4 things on a line, the giant shape is an arch of 5 big ones, never two shapes at a time, a jellyfish at least one coconut away from everything and gone 0.25 s after the top. Things are bigger in the picture, so a hand cuts from a little further off. Sideways nothing of this counts (59 seeds played by an aimer and a waver, one and two people: same as before to the last digit).
+
+Average points of 20 rounds, made-up people through the made-up camera:
+
+| | aimed | wild waving (best speed from 1.5/s) | strikes anywhere but rests |
+|---|---|---|---|
+| adult, 30 pictures a second | 424 | 90 (aimed is 4.7 times) | 57 |
+| child, 30 | 196 | 91 (2.2 times) | 57 |
+| adult, 15 and rough | 334 | 80 (4.2 times) | 53 |
+| child, 15 and rough | 132 | 80 (1.7 times) | 50 |
+
+Two equal players on the same 200 rounds, one after the other: 105 to 94, 323 points each. Sideways the same people get 503 / 220 / 366 / 158 aimed, so best scores of the two ways up do not compare.
+
 ## State for the picture (read only; do not change rules.js)
 Metres on the field: x -1.5..1.5, y 0.1..2 up; times in seconds of `R.t`, points of a stroke in ms (`R.t * 1000`). `const P = R.place(q, R.t * 1000)` gives [x, y] of a thing now.
 - `R.things[]`: `type` nut | crate | coin | mine | puff | chest | gold · `who` · `S` (its shape) · angle `q.turn + q.spin * R.t` (radians) · `push` null or `{ t, d }` (knocked away at t) · `R.ripe(q)` can be cut now (before: draw it wet or dim) · puff: round and spiky once `R.t > q.S.top` · chest: `hits.length` of 3 cuts · gold: `hit` = time this person cut it · coin: from `t0`, sinks 2 s. `gone` = do not draw.

@@ -1,5 +1,6 @@
 // Coconuts (working name): the rules without a page. Field of a person in metres: x -1.5..1.5, y 0.1..2 up (core/motion/plane.js puts the hands on it). Seeded.
-// const R = new Round({ seed, people }); each camera picture: R.hand(who, 0 | 1, [x, y] or null); each frame: for (const e of R.update(dt)) ...; R.things, R.score, R.blades
+// tall: the picture stands upright (one person): fewer, bigger things on steep lines. Sideways nothing of that counts.
+// const R = new Round({ seed, people, tall }); each camera picture: R.hand(who, 0 | 1, [x, y] or null); each frame: for (const e of R.update(dt)) ...; R.things, R.score, R.blades
 import { Blade, crosses } from '../core/motion/blade.js'; import { rng, gauss, ease } from '../core/motion/bodies.js';
 export const FIELD = { w: 1.5, y0: 0.1, y1: 2, shoulder: 0.85 }, ROUND_S = 60, WAVES = [0, 15, 30, 45], RISE = 1.1, HANG = 0.7, FALL = 0.8, R_CUT = 0.27, REST = 200, AIR = 700, RIPE = 0.2, AGAIN = 1.1, INK = 1.5, SAFE = 0.64;
 export const BLADE = { on: 2.6, rest: REST, min: 0.5, calm: 0.25 }, points = (n) => n * (n + 1) / 2, SHAPES = ['row', 'arc', 'steps', 'zigzag'];
@@ -9,10 +10,20 @@ export function shape(r, kind, n, side, span = 1.9) {
   const w = Math.min(span, (n - 1) * 0.46), lo = -SAFE, hi = 1.4, x0 = lo + r() * (hi - lo - w), dir = r() < 0.5 ? -1 : 1, h = { row: 0.12, arc: 0.4, steps: 0.34, zigzag: 0.15 }[kind], c = 0.95 + 0.45 * r();
   return Array.from({ length: n }, (_, i) => { const k = n < 2 ? 0 : i / (n - 1) * 2 - 1; return [side * (x0 + (k + 1) / 2 * w), c + (kind === 'arc' ? dir * h * (0.5 - k * k) : kind === 'zigzag' ? (i % 2 ? h : -h) : kind === 'steps' ? dir * h * (Math.round((k + 1) * 1.5) / 1.5 - 1) : dir * h * k)]; });
 }
+/** Upright: how much higher than wide a metre of the field is in the picture (view.js), how far apart things have to be (metres across), how near a hand cuts (across; a little less upwards), how soon a mine is gone after the top, before the next shape comes. */
+export const TALL = { up: 2.2, jelly: 1.0, puff: 0.95, cut: 0.36, k: 1.35, most: 4, giant: 5, dive: 0.25 };
+export const apart = (p, q) => Math.hypot(p[0] - q[0], (p[1] - q[1]) * TALL.up);
+/** Upright: n places, equally far apart in the picture, on a steep line that stays in the middle of the picture. */
+export function tallShape(r, kind, n, side, giant) {
+  const w = giant ? 1.94 : 1.2 + 0.5 * r(), h = giant ? 1.2 : 1.12 + 0.12 * r(), x0 = giant ? -0.94 : -SAFE + r() * (1.1 + SAFE - w), y0 = 0.62 + r() * (1.87 - 0.62 - h), dir = !giant && r() < 0.5, TAU = 6.2832, bend = r() < 0.5;
+  const f = giant ? (k) => [(1 - Math.cos(k * Math.PI)) / 2, Math.sin(k * Math.PI)] : { row: (k) => [k, k], arc: (k) => (bend ? [Math.sin(k * TAU / 4), 1 - Math.cos(k * TAU / 4)] : [1 - Math.cos(k * TAU / 4), Math.sin(k * TAU / 4)]), steps: (k) => [k - 0.1 * Math.sin(k * TAU), k + 0.1 * Math.sin(k * TAU)], zigzag: (k) => [k + 0.16 * Math.sin(k * TAU), k] }[kind];
+  const P = Array.from({ length: 121 }, (_, i) => { const [x, y] = f(i / 120); return [side * (x0 + x * w), y0 + (dir ? 1 - y : y) * h]; }), L = [0]; for (let i = 1; i <= 120; i++) L.push(L[i - 1] + apart(P[i], P[i - 1])); return Array.from({ length: n }, (_, i) => P[L.findIndex((l) => l >= L[120] * i / (n - 1) - 1e-9)]);
+}
 /** The line to draw through a shape, a little longer at both ends. */
 export function bestLine(pts) { const a = pts[0], b = pts[1] || [a[0] + 0.3, a[1]], y = pts.at(-1), z = pts.at(-2) || [y[0] - 0.3, y[1]], out = (p, q) => { const d = Math.hypot(p[0] - q[0], p[1] - q[1]) || 1; return [clamp(p[0] + (p[0] - q[0]) / d * 0.35, -1.5, 1.5), clamp(p[1] + (p[1] - q[1]) / d * 0.35, 0.15, 2)]; }; return [out(a, b), ...pts, out(y, z)]; }
 export class Round {
-  constructor({ seed = 1, people = 1, blade = {}, order = null } = {}) {
+  constructor({ seed = 1, people = 1, blade = {}, order = null, tall = false } = {}) {
+    this.tall = tall && people < 2;
     this.r = rng(seed); this.n = people; this.t = 0; this.over = false; this.things = []; this.shapes = []; this.out = []; this.score = new Array(people).fill(0); this.streak = new Array(people).fill(0); this.ink = new Array(people).fill(-9); this.mineAt = new Array(people).fill(-9); this.missed = new Array(people).fill(null); this.wave = -1; this.id = 0; this.halves = [];
     this.blades = Array.from({ length: people }, () => [new Blade({ ...BLADE, ...blade }), new Blade({ ...BLADE, ...blade })]); this.at = Array.from({ length: people }, () => [null, null]); this.plan = order || this.order();
   }
@@ -24,10 +35,11 @@ export class Round {
     add(55.2, { kind: 'arc', n: 9, giant: true }); return L.map((s) => ({ ...s, seed: (r() * 1e9) | 0 }));
   }
   spawn(o) {
-    for (let who = 0; who < this.n; who++) { const r = rng(o.seed), S = { id: ++this.id, who, kind: o.kind, t: this.t, top: this.t + RISE, side: o.side * (who ? -1 : 1), from: (o.from || 0) * (who ? -1 : 1), hang: o.kind === 'chest' ? 2.2 : o.giant ? 0.8 : HANG, giant: !!o.giant, best: 0 }; let pts = o.kind === 'chest' ? [[S.side * 0.4, 1.15]] : o.kind === 'gold' ? [[-S.side * SAFE * 0.9, 1.2]] : shape(r, o.kind, o.n, S.side, o.giant ? 2.04 : 1.9);
-      S.pts = pts; S.line = bestLine(pts); const T = (type, p, more = {}) => { const q = { id: ++this.id, who, S, type, x: p[0], y: p[1], push: null, turn: (this.id * 2.4) % 6.283, spin: (this.id % 2 ? 1 : -1) * (0.8 + (this.id * 0.37) % 1), ...more }; this.things.push(q); return q; }; const crate = o.crate ? (r() * o.n) | 0 : -1;
+    if (this.tall && !o.late && o.t >= WAVES[2] && o.n === 3) { if (o.t < 52) { this.plan.unshift({ ...o, t: o.t + 0.6, late: true }); this.plan.sort((a, b) => a.t - b.t); } return; }   // upright there is no room for two shapes at a time
+    for (let who = 0; who < this.n; who++) { const r = rng(o.seed), S = { id: ++this.id, who, kind: o.kind, t: this.t, top: this.t + RISE, side: o.side * (who ? -1 : 1), from: (o.from || 0) * (who ? -1 : 1), hang: o.kind === 'chest' ? 2.2 : o.giant ? 0.8 : HANG, giant: !!o.giant, best: 0 }; let pts = o.kind === 'chest' ? [[S.side * 0.4, 1.15]] : o.kind === 'gold' ? [[-S.side * SAFE * 0.9, 1.2]] : this.tall && o.n > 2 ? tallShape(r, o.kind, o.giant ? TALL.giant : Math.min(TALL.most, o.n), S.side, o.giant) : shape(r, o.kind, o.n, S.side, o.giant ? 2.04 : 1.9);
+      S.pts = pts; S.line = bestLine(pts); const T = (type, p, more = {}) => { const q = { id: ++this.id, who, S, type, x: p[0], y: p[1], push: null, turn: (this.id * 2.4) % 6.283, spin: (this.id % 2 ? 1 : -1) * (0.8 + (this.id * 0.37) % 1), ...more }; this.things.push(q); return q; }; const crate = o.crate ? (r() * pts.length) | 0 : -1;
       pts.forEach((p, i) => T(o.kind === 'chest' ? 'chest' : o.kind === 'gold' ? 'gold' : i === crate ? 'crate' : 'nut', p, { on: true, hits: [] }));
-      const free = () => { for (let k = 0; k < 30; k++) { const p = [S.side * (-SAFE + r() * 2), 0.6 + 1.2 * r()]; if (S.line.every((a, i) => !i || !crosses([...S.line[i - 1], 0], [...a, 1], () => p, 0.55))) return p; } return null; }; if (o.puff) { const p = free(); if (p) T('puff', p); } if (o.mine && this.t - this.mineAt[who] > INK + 1) { const p = free(); if (p && !this.things.some((q) => q.type === 'mine' && q.who === who)) T('mine', p); }
+      const free = (d) => { for (let k = 0; k < (this.tall ? 200 : 30); k++) { const p = this.tall ? [S.side * (-1.05 + 2.1 * r()), 0.7 + 1.15 * r()] : [S.side * (-SAFE + r() * 2), 0.6 + 1.2 * r()]; if (this.tall && this.things.some((q) => q.who === who && q.type !== 'coin' && apart([q.x, q.y], p) < d)) continue; if (S.line.every((a, i) => !i || !crosses([...S.line[i - 1], 0], [...a, 1], () => p, 0.55))) return p; } return null; }; if (o.puff) { const p = free(TALL.puff); if (p) T('puff', p); } if (o.mine && this.t - this.mineAt[who] > INK + 1) { const p = free(TALL.jelly); if (p && !this.things.some((q) => q.type === 'mine' && q.who === who)) T('mine', p); }
       this.shapes.push(S); this.out.push({ type: 'shape', who, S }); }
   }
   /** Where a thing is at a time (ms of this round). The whole shape moves as one and stands still at the top. */
@@ -36,7 +48,7 @@ export class Round {
   place(q, ms) { const S = q.S, t = ms / 1000; if (q.type === 'coin') return [q.x, q.y - 0.35 * Math.max(0, t - q.t0)]; const u = t - S.top, k = u < 0 ? u / RISE : u > S.hang ? (u - S.hang) / FALL : 0, p = q.push, g = p ? Math.min(1, (t - p.t) / 0.3) : 0; return [q.x - S.from * (u < 0 ? -u : 0) * 0.7 * S.side + (p ? p.d[0] * g : 0), q.y - 2.1 * k * k + (p ? p.d[1] * g : 0)]; }
   /** Things are cut from a little before the top on: while they rise people bring their hand to the start of the line, and that must not cost anything. */
   ripe(q, t = this.t) { return q.type === 'puff' || t >= q.S.top - RIPE; }
-  live(q) { return this.t < (q.type === 'coin' ? q.t0 + 2 : q.S.top + q.S.hang + FALL); }
+  live(q) { return this.t < (q.type === 'coin' ? q.t0 + 2 : q.S.top + q.S.hang + (this.tall && q.type === 'mine' ? TALL.dive : FALL)); }
   add(who, p) { this.score[who] += p; return p; }
   /** One camera picture (or finger move) of one hand. */
   hand(who, i, p) {
@@ -45,8 +57,10 @@ export class Round {
   }
   /** A finger left the glass: its stroke is over, and the next one is fresh only after the rest time. */
   lift(who, i) { const B = this.blades[who][i], t = this.t * 1000; const s = B.flush(); if (s) { if (s.len >= B.min) this.run(who, s, i); } else if (B.ready) B.left = t; B.lift(t); this.at[who][i] = null; }
+  /** Does this piece of a stroke cut q. */
+  meets(a, b, q) { if (!this.tall) return crosses(a, b, (t) => this.place(q, t), R_CUT); const f = ([x, y, t]) => [x, y * TALL.k, t]; return crosses(f(a), f(b), (t) => f(this.place(q, t)), TALL.cut); }
   run(who, s, i) {
-    s.k ??= 1; s.i ??= i; s.got ||= []; for (; s.k < s.pts.length; s.k++) { const a = s.pts[s.k - 1], b = s.pts[s.k]; for (const q of this.things) { if (q.who !== who || q.gone || q.type === 'coin' || q.cutBy === s || !this.ripe(q, b[2] / 1000)) continue; if (!crosses(a, b, (t) => this.place(q, t), R_CUT)) continue; const d = Math.atan2(b[1] - a[1], b[0] - a[0]);
+    s.k ??= 1; s.i ??= i; s.got ||= []; for (; s.k < s.pts.length; s.k++) { const a = s.pts[s.k - 1], b = s.pts[s.k]; for (const q of this.things) { if (q.who !== who || q.gone || q.type === 'coin' || q.cutBy === s || !this.ripe(q, b[2] / 1000)) continue; if (!this.meets(a, b, q)) continue; const d = Math.atan2(b[1] - a[1], b[0] - a[0]);
       if (!s.sharp) { if (!q.push || this.t - q.push.t > AGAIN) { if (q.push) { q.x += q.push.d[0]; q.y += q.push.d[1]; } q.push = { t: this.t, d: [Math.cos(d) * 0.45, Math.sin(d) * 0.45] }; if (q.type !== 'mine') this.add(who, 1); this.out.push({ type: 'push', who, q, p: q.type === 'mine' ? 0 : 1 }); } continue; } q.cutBy = s; if (q.S.pts.length < 2 || q.type === 'puff') s.any = 'one'; this.cut(who, s, q, d); } }
     if (s.done && !s.paid) { s.paid = true; const n = s.got.length; if (n) { this.streak[who] = n > 2 ? this.streak[who] + 1 : this.streak[who]; const m = Math.min(2, 1 + 0.25 * Math.floor(this.streak[who] / 2)), all = s.got.some((q) => s.got.filter((o) => o.S === q.S).length === q.S.pts.length && q.S.pts.length > 2), p = this.add(who, Math.round(points(n) * (all ? 2 : 1) * (s.mine ? 1 : m))); for (const S of new Set(s.got.map((q) => q.S))) S.best = Math.max(S.best, s.got.filter((q) => q.S === S).length); this.out.push({ type: 'stroke', who, n, p, all, s }); } if (s.sharp && !s.mine && n < 2 && s.any !== 'one' && this.things.some((q) => q.who === who && q.type !== 'coin' && this.ripe(q, s.t0 / 1000))) { this.blades[who][s.i].tire(AIR); this.out.push({ type: 'air', who, s }); } if (s.mine) this.streak[who] = 0; }
   }
