@@ -1132,7 +1132,8 @@ export class View {
     p.root.updateMatrixWorld(true);
     const w = (n) => B[n].getWorldPosition(_fv || (_fv = new T.Vector3())), pt = (n) => { const v = w(n); return {x: v.x, y: v.y, z: v.z}; };
     const m = measuredYaw({hipsL: pt('LeftUpLeg'), hipsR: pt('RightUpLeg'), shL: pt('LeftArm'), shR: pt('RightArm')});
-    if (g.check(m, p.yaw, true)) { (this.facingFixes ||= []).push(`FACINGFIX ${f.kind} state=${f.state} face=${f.face} why=${f.faceWhy} drawn=${p.yaw.toFixed(2)} bones=${m.toFixed(2)}`); snapFacing(p.root, p, p.wanted ?? p.yaw); p.actor.reset?.(); p.clip = null; if (p.sm) p.sm.state = null; }
+    // measuredYaw reads the chest as atan2(x,z) of its forward; the drawn rotation.y is a quarter turn behind (bones - drawn = +1.59 on both sides). Without it the guard sat at its own limit and fired on ordinary walking
+    if (g.check(m, p.yaw + Math.PI / 2, true)) { (this.facingFixes ||= []).push(`FACINGFIX ${f.kind} state=${f.state} face=${f.face} why=${f.faceWhy} drawn=${p.yaw.toFixed(2)} bones=${m.toFixed(2)}`); snapFacing(p.root, p, p.wanted ?? p.yaw); p.actor.reset?.(); p.clip = null; if (p.sm) p.sm.state = null; }
   }
   yawFor(g, f, p, dt) {
     const base = f.face > 0 ? -0.38 : Math.PI + 0.38, axis = f.face > 0 ? 0 : Math.PI;
