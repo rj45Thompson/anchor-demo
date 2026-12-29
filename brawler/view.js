@@ -30,8 +30,8 @@ function toon(color) {
 }
 const geos = new Map();
 const KEEP = (o) => { if (o) (o.userData ||= {}).keep = true; return o; };   // shared and cached things (paintings, toon colours, the ink, models that are cloned): never freed, so the next street does not upload them again
-const keepTex = (t) => { t.userData.keep = true; return t; };
-const keepScene = (sc) => { sc.traverse((o) => { if (o.geometry) o.geometry.userData.keep = true; for (const m of [].concat(o.material || [])) { m.userData.keep = true; for (const k of ['map', 'normalMap', 'emissiveMap']) if (m[k]) m[k].userData.keep = true; } }); return sc; };
+const keepTex = (t) => KEEP(t);
+const keepScene = (sc) => { sc.traverse((o) => { if (o.geometry) KEEP(o.geometry); for (const m of [].concat(o.material || [])) { KEEP(m); for (const k of ['map', 'normalMap', 'emissiveMap']) if (m[k]) KEEP(m[k]); } }); return sc; };
 function disposeGroup(grp) {
   const shared = new Set(geos.values()), seen = new Set();
   grp.traverse((o) => { if (o.geometry && !shared.has(o.geometry) && !o.geometry.userData?.keep) o.geometry.dispose(); for (const m of [].concat(o.material || [])) { if (!m || seen.has(m) || m.userData?.keep) continue; seen.add(m); for (const k of ['map', 'alphaMap', 'emissiveMap', 'normalMap', 'roughnessMap', 'aoMap']) if (m[k] && !m[k].userData?.keep) m[k].dispose(); m.dispose(); } });
@@ -525,7 +525,7 @@ function painting(name, part) {
   let t = paintings.get(key);
   if (!t) {
     t = texLoader.load(new URL(`art/${key}.jpg`, import.meta.url).href, undefined, undefined, (e) => { paintings.delete(key); console.error(`Suds & Thunder: ${key}.jpg did not load`, e); });
-    t.encoding = T.sRGBEncoding; t.anisotropy = 4; t.userData.keep = true;
+    t.encoding = T.sRGBEncoding; t.anisotropy = 4; KEEP(t);
     paintings.set(key, t);
   }
   return t;
