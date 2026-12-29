@@ -22,7 +22,8 @@ export class Sound {
   constructor(base, { manifest = 'sfx.json', volume = 0.9, reverb = 1.6, unlock = true, workers = 6, delay = 0, voiceLimit = 0, perTick = 0, retries = 0, output = 1 } = {}) {
     // silent in a background tab, back when the player returns (stays muted if muted: the master level is separate from the context state)
     // the tab being hidden and the GAME pausing are kept apart (12-25, review 100): coming back to the tab must not resume a sound the game itself paused
-    if (globalThis.document) document.addEventListener('visibilitychange', () => { this._hidden = document.hidden; this._applySuspend(); });
+    this._onVis = () => { this._hidden = document.hidden; this._applySuspend(); };
+    if (globalThis.document) document.addEventListener('visibilitychange', this._onVis);
     this.workers = workers; this.delay = delay; this.trim = 1; Sound.all.add(this);
     this.voiceLimit = voiceLimit; this.perTick = perTick; this.retries = retries; this.outLevel = output; this.voices = []; this.classes = {}; this.classBuses = {}; this._tick = { t: -1, n: 0 };
     this.base = String(base);
@@ -33,7 +34,7 @@ export class Sound {
     this.enabled = true; this.paused = false; this.timer = null;
     this.ready = this.load(manifest);
     if (unlock && globalThis.addEventListener) {
-      const go = () => this.unlock();
+      const go = this._go = () => this.unlock();
       for (const t of ['pointerdown', 'touchstart', 'touchend', 'keydown', 'click']) addEventListener(t, go, { capture: true, passive: true });
     }
   }
@@ -92,7 +93,7 @@ export class Sound {
 
   // Call from any touch, click or key (the constructor already listens). iPhone and Android only allow sound after one.
   unlock() {
-    if (!AC) return;
+    if (!AC || this.disposed) return;
     if (!this.ctx) this._build();
     const c = this.ctx;
     if (c.state !== 'running' && !this.paused && !document.hidden) {
@@ -169,7 +170,7 @@ export class Sound {
   // Returns { file, duration, stop() }, or null if nothing could play.
   play(name, { at = null, ref = 1.6, gain = 1, rate = 1, delay = 0 } = {}) {
     const c = this.ctx, ev = this.events[name];
-    if (!ev || !c || c.state !== 'running' || !this.enabled) return null;
+    if (!ev || !c || c.state !== 'running' || !this.enabled || this.disposed) return null;
     const file = this._take(name, ev), buf = this.buffers.get(file);
     if (!buf) return null;
     if (!this._voiceSlot(ev)) return null;
@@ -235,13 +236,14 @@ export class Sound {
   // Put a looping event in a named slot ('room', 'music', 'engine'...). Whatever was in the slot fades out as the
   // new one fades in. null fades the slot out. The loop crossfades into itself, so there is no click at the seam.
   loop(slot, name, { fade = 2 } = {}) {
+    if (this.disposed) return;
     this.want[slot] = { name, fade };
     this._loops();
   }
 
   _loops() {
     const c = this.ctx;
-    if (!c || c.state !== 'running') return;
+    if (!c || c.state !== 'running' || this.disposed) return;
     for (const [slot, w] of Object.entries(this.want)) {
       const cur = this.loops[slot];
       if (cur && cur.name === w.name) continue;
@@ -303,6 +305,21 @@ export class Sound {
       const k = [L.positionX, L.positionY, L.positionZ, L.forwardX, L.forwardY, L.forwardZ, L.upX, L.upY, L.upZ];
       for (let i = 0; i < 9; i++) k[i].value = v[i];
     } else { L.setPosition(v[0], v[1], v[2]); L.setOrientation(...v.slice(3)); }
+  }
+
+  // Let go of everything (a game leaving to the hall, a level that made its own Sound): sounds stopped, loops stopped, the 250 ms timer and every listener removed,
+  // the audio context closed. The object stays harmless: play() returns null, loop() does nothing. Safe to call twice.
+  dispose() {
+    if (this.disposed) return; this.disposed = true;
+    if (this.timer) { clearInterval(this.timer); this.timer = null; }
+    if (globalThis.document && document.removeEventListener) document.removeEventListener('visibilitychange', this._onVis);
+    if (this._go && globalThis.removeEventListener) for (const t of ['pointerdown', 'touchstart', 'touchend', 'keydown', 'click']) removeEventListener(t, this._go, { capture: true });
+    for (const list of Object.values(this.live)) for (const h of list.slice()) h.stop();
+    for (const l of Object.values(this.loops)) { l.srcs.forEach((x) => { try { x.stop(); } catch { /* over */ } }); try { l.g.disconnect(); } catch { /* gone */ } }
+    this.loops = {}; this.want = {}; this.voices = []; this.classBuses = {}; this.buses = {};
+    Sound.all.delete(this);
+    const c = this.ctx; this.ctx = null; this.master = null;
+    if (c && c.close) c.close().catch(() => {});
   }
 
   setEnabled(on) {

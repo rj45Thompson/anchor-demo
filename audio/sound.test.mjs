@@ -14,7 +14,7 @@ class Gain extends Node { constructor() { super('gain'); this.gain = new Param(1
 class Src extends Node { constructor() { super('src'); this.playbackRate = new Param(1); this.buffer = null; } start() { LOG.push(['start']); } stop() { this.stopped = true; if (this.onended) this.onended(); } }
 let T = 0;
 class FakeAC { constructor() { this.state = 'running'; this.destination = new Node('dest'); this.listener = {}; this.sampleRate = 32000; this.handlers = {}; }
-  get currentTime() { return T; } addEventListener(e, f) { this.handlers[e] = f; } suspend() { this.state = 'suspended'; return Promise.resolve(); } resume() { this.state = 'running'; return Promise.resolve(); }
+  get currentTime() { return T; } addEventListener(e, f) { this.handlers[e] = f; } suspend() { this.state = 'suspended'; return Promise.resolve(); } close() { this.closed = true; this.state = 'closed'; return Promise.resolve(); } resume() { this.state = 'running'; return Promise.resolve(); }
   createGain() { return new Gain(); } createBufferSource() { return new Src(); } createDynamicsCompressor() { const n = new Node('comp'); n.threshold = new Param(0); n.knee = new Param(0); n.ratio = new Param(0); n.attack = new Param(0); n.release = new Param(0); return n; }
   createAnalyser() { const n = new Node('meter'); n.fftSize = 0; n.getFloatTimeDomainData = () => {}; return n; } createConvolver() { return new Node('verb'); }
   createBuffer(ch, n) { return { duration: n / 32000, getChannelData: () => new Float32Array(n) }; } createPanner() { const n = new Node('pan'); n.positionX = new Param(0); n.positionY = new Param(0); n.positionZ = new Param(0); return n; } }
@@ -23,7 +23,8 @@ const store = new Map(); let blocked = false;
 globalThis.localStorage = new Proxy({}, { get(_, k) { if (blocked) throw new Error('SecurityError'); if (k === 'getItem') return (key) => (store.has(key) ? store.get(key) : null); if (k === 'setItem') return (key, v) => store.set(key, String(v)); return undefined; } });
 Object.defineProperty(globalThis, 'localStorage', { get() { if (blocked) throw new Error('SecurityError'); return { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)) }; }, configurable: true });
 globalThis.AudioContext = FakeAC; globalThis.OfflineAudioContext = FakeOAC;
-globalThis.document = { hidden: false, addEventListener() {} }; globalThis.addEventListener = () => {};
+const LISTEN = new Set(); const addL = (t, f) => LISTEN.add(t + ':' + (f._id ??= ++NID)), remL = (t, f) => LISTEN.delete(t + ':' + f._id);
+globalThis.document = { hidden: false, addEventListener: addL, removeEventListener: remL }; globalThis.addEventListener = addL; globalThis.removeEventListener = remL;
 let MANIFEST = {}, FAIL = {}, FETCHES = {};
 globalThis.fetch = async (url) => { const f = String(url).split('/').pop(); FETCHES[f] = (FETCHES[f] || 0) + 1;
   if (FAIL[f] && FETCHES[f] <= FAIL[f]) return { ok: false, status: 503 };
@@ -80,4 +81,10 @@ ok(!threw, 'blocked storage: nothing throws', threw && String(threw)); blocked =
   s.setOutput(0.5); ok(s.out && s.out.gain.value === 0.5, 'setOutput builds one gain after the limiter and sets it', s.out && s.out.gain.value);
   const lim = s._lim; ok(lim.out.includes(s.out) && !lim.out.includes(s.meter) && s.out.out.includes(s.meter), 'graph: limiter -> out -> meter', null);
   const u = await make(Sound, { output: 0.7 }); ok(u.out && u.out.gain.value === 0.7, 'the option output: 0.7 does the same'); }
+// 7 dispose
+{ const before = LISTEN.size; const s = new Sound('http://x/sfx/', {}); await s.ready; const during = LISTEN.size; s.unlock(); s.play('cut'); s.play('boom'); s.loop('room', 'room'); await new Promise((r) => setTimeout(r, 30));
+  ok(during > before && s.timer, 'a Sound has listeners and a timer while it lives', { before, during, timer: !!s.timer }); const c = s.ctx, live = Object.values(s.live).flat().length;
+  s.dispose(); ok(LISTEN.size === before, 'dispose removes every listener it added', { before, now: LISTEN.size }); ok(s.timer === null && c.closed === true, 'dispose clears the timer and closes the audio context', { timer: s.timer, closed: c.closed });
+  ok(live >= 2 && Object.values(s.live).flat().length === 0 && !Sound.all.has(s), 'voices stopped, no longer listed in Sound.all', live);
+  ok(s.play('cut') === null && (s.loop('room', 'room'), true) && Object.keys(s.loops).length === 0, 'after dispose play() is null and loop() does nothing'); s.dispose(); ok(true, 'a second dispose() is harmless'); }
 console.log(bad ? bad + ' FAILED' : 'all ok'); process.exit(bad ? 1 : 0);
