@@ -4,9 +4,11 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {DEFAULT as PAD_DEFAULT, codesOf, diff, makeLeave, bEdge} from './padkeys.js';
+import {leaving} from '../../core/leave/leave.js';
 export {T};
 export const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
-const bar = document.querySelector('#loadbar'); let wanted = 0, got = 0;
+const bar = document.querySelector('#loadbar'); let wanted = 0, got = 0, view = null;
+const out = leaving({renderer: () => view, sounds: [() => ac]});   // left, or its frame taken away or loaded anew (Grab Night does so every round): everything is given back at once
 // a model from play3d/models/, scaled so its largest side (or, with {h}, its height) is `size`, centred on x and z, standing on y 0
 export async function model(name, size, {h = false} = {}) {
   wanted++;
@@ -19,7 +21,7 @@ export async function model(name, size, {h = false} = {}) {
 }
 export function stage({fov = 40, bg = 0x0b0718} = {}) {
   const r = new T.WebGLRenderer({antialias: true, canvas: document.querySelector('#c')});
-  const low = matchMedia('(pointer:coarse)').matches;
+  view = r; const low = matchMedia('(pointer:coarse)').matches;
   r.setPixelRatio(Math.min(devicePixelRatio, low ? 1.75 : 2)); r.toneMapping = T.ACESFilmicToneMapping; r.shadowMap.enabled = !low; r.shadowMap.type = T.PCFSoftShadowMap;
   const scene = new T.Scene(); scene.background = new T.Color(bg);
   scene.environment = new T.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.55;
@@ -85,7 +87,7 @@ export function flickHint(text) {
 }
 export const best = (id, v) => { const k = 'arcade.best.' + id; let b = 0; try { b = +localStorage.getItem(k) || 0; if (v > b) { b = v; localStorage.setItem(k, String(v)); } } catch (_) {} return b; };
 export function ready() { document.querySelector('#loading')?.remove(); document.body.classList.add('ready'); }
-export function loop(fn) { let last = performance.now(); const f = (now) => { requestAnimationFrame(f); const dt = Math.min(0.05, (now - last) / 1000); last = now; fn(dt, now / 1000); }; requestAnimationFrame(f); }
+export function loop(fn) { let last = performance.now(); const f = (now) => { out.raf(f); const dt = Math.min(0.05, (now - last) / 1000); last = now; fn(dt, now / 1000); }; out.raf(f); }
 
 // a gamepad plays every machine through the keys it already knows (padkeys.js): A = Space + Enter, stick / d-pad = arrows, Y = KeyC. A machine with its own keys passes a map: padKeys({buttons: {4: ['KeyQ'], ...}, stick: false})
 let padMap = PAD_DEFAULT, padHeld = new Set(), padOn = false, padBDown = false, padBusy = () => false;
