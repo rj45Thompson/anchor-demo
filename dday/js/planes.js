@@ -431,6 +431,8 @@ export function makePlane(kind, mat, lod = false) {
   g.userData = {kind, levels, tier: lod || 'full'};
   return g;
 }
+// how many detail levels an enemy of this kind would be built with by now: his close-up model comes in after START
+export const enemyLevels = (kind) => ['', '#lod', '#far'].filter((k) => models.has(kind + k)).length;
 // which detail level to draw for an aircraft px pixels across (cut: a cutscene or kill cam is looking, so the best one)
 export function pickLevel(g, px, cut = false) {
   const L = g.userData.levels, p = propOf.get(g); if (p) p.visible = cut || px > 12;   // smaller than that a propeller is less than a pixel

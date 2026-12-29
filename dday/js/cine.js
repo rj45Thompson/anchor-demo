@@ -131,11 +131,17 @@ export function makeCine(o) {
 
   // copies of aircraft, for the shots in which they bank or dive
   let stage = null; const ready = new Map();   // copies made ahead for the turn for home: made at the cut they were a freeze of 0.7 s
+  // one copy of each ship for the whole visit: the renderer keeps every mesh it ever drew, so new copies for each flight stayed in memory. Used again, it shows the same detail as the ship does now
+  function copyOf(src) {
+    const list = (o) => { const l = []; o.traverse((n) => l.push(n)); return l; }, a = list(src); let c = ready.get(src), l = c && list(c);
+    if (!c || l.length !== a.length) { c = src.clone(); ready.set(src, c); } else a.forEach((n, i) => { l[i].visible = n.visible; });
+    return c;
+  }
   function makeStage() {
     stage = {group: new THREE.Group(), ships: [], hid: []};
     for (const src of [own, ...friends.map((f) => f.g), ...fighters.map((f) => f.g)]) {
       if (!src.visible) continue;
-      const c = ready.get(src) || src.clone(); c.position.copy(src.position); c.quaternion.copy(src.quaternion); c.visible = true;
+      const c = copyOf(src); c.position.copy(src.position); c.quaternion.copy(src.quaternion); c.visible = true;
       stage.group.add(c);
       stage.ships.push({c, p: src.position.clone(), q: src.quaternion.clone(), ph: stage.ships.length * 1.7});
       stage.hid.push(src);
@@ -145,7 +151,7 @@ export function makeCine(o) {
   }
   function dropStage() {
     if (!stage) return;
-    scene.remove(stage.group);
+    scene.remove(stage.group); stage.group.clear();   // the copies are on their own again, for the next flight
     for (const s of stage.hid) s.visible = true;
     stage = null;
   }
@@ -478,7 +484,7 @@ export function makeCine(o) {
     // for the warm-up: the gunner (only if the flyover is next) and the carved glass ship, so their shaders compile before the intro needs them
     ready: introNext ? loadMan() : null,
     late: () => [loadMan()],   // gives back the turret he sits in
-    ahead() { ready.clear(); return [own, ...friends.map((f) => f.g), ...fighters.map((f) => f.g)].filter((s) => s.visible).map((s) => () => { const c = s.clone(); ready.set(s, c); return c; }); },   // one at a time: all at once was the same freeze, only earlier
+    ahead() { return [own, ...friends.map((f) => f.g), ...fighters.map((f) => f.g)].filter((s) => s.visible).map((s) => () => copyOf(s)); },   // one at a time: all at once was the same freeze, only earlier
     prepare() { if (!glass) glass = glassShip(own); return glass; },
     intro() {
       if (!gunnerSettled || seenFilm('intro') || filmed()) return;   // straight after the newsreel nobody waits for a second film: the flyover opens the next visit instead

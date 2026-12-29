@@ -1,7 +1,7 @@
 // The fighters on screen: their aircraft, their fire, smoke, fireballs and the arrow that points at the nearest one.
 import * as THREE from 'three';
 import {uniform, color as tslColor, normalWorld, normalView, positionViewDirection, dot, saturate, pow, float as tslFloat, texture as tslTexture, uv} from 'three/tsl';
-import {makePlane, pickLevel, hullOf} from './planes.js';
+import {makePlane, pickLevel, hullOf, enemyLevels} from './planes.js';
 import {streak, ENEMY, clockOf, drawnSize, SIDEWAYS} from './rules.js';
 import {smokeTexture, coreTexture} from './hits.js';
 import {HIDDEN} from './guns.js';
@@ -181,6 +181,16 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
   const lit = new Map();
   const SKIN = PLAIN ? 1.2 : LIT ? 0.35 : 4.2;   // how much starlight an enemy skin gives back: a fighter on a black sky was a black shape you could not find
   const skinK = uniform(SKIN), rimK = uniform(PLAIN ? 0.8 : 2.2), aimD = new THREE.Vector3(), camP = new THREE.Vector3(), toE = new THREE.Vector3();
+  // A fighter that is gone is kept for the next of his kind. The renderer holds on to every mesh it ever drew until the mesh's material is disposed, and the skins are shared by all of them
+  // and stay for the whole visit: built anew each time, every fighter ever met stayed in memory (tests/heap_flights.mjs). One built before his close-up model was in is not kept.
+  const spare = {bf109: [], fw190: []};
+  const own1 = (g) => ['glint', 'flame', 'flash', 'hull'].forEach((k) => g.userData[k]?.material.dispose());
+  const keep = (g) => { const u = g.userData; if (u.levels.length === enemyLevels(u.kind)) (spare[u.kind] ||= []).push(g); else own1(g); };
+  const take = (e) => {
+    let g; while ((g = spare[e.kind]?.pop()) && g.userData.levels.length !== enemyLevels(e.kind)) own1(g);
+    if (g) { g.userData.puff = g.userData.cloud = 0; g.rotation.set(0, 0, 0); g.visible = true; scene.add(g); planes.set(e.id, g); }
+    return g;
+  };
   const litSkin = (mat) => {
     if (!lit.has(mat)) {
       const c = mat.clone();
@@ -361,7 +371,7 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
       const volley = b.guard ? b.enemies.filter((e) => e.firing && e.prey != null).length : 0;   // three at once: each draws fewer, or the red hid her and the box round him
       for (const e of b.enemies) {
         seen.add(e.id);
-        let g = planes.get(e.id);
+        let g = planes.get(e.id) || take(e);
         if (!g) {
           g = makePlane(e.kind, skin, 'enemy'); scene.add(g); planes.set(e.id, g); g.userData.puff = 0;
           g.traverse((n) => { if (n.isMesh) n.material = litSkin(n.material); });
@@ -444,7 +454,7 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
           fire.add(from, p.fromArray(e.v), 0.09, 4, 7, 1);
         }
       }
-      for (const [id, g] of planes) if (!seen.has(id)) { scene.remove(g); g.userData.glint?.material.dispose(); g.userData.flame?.material.dispose(); g.userData.flash?.material.dispose(); planes.delete(id); }
+      for (const [id, g] of planes) if (!seen.has(id)) { scene.remove(g); planes.delete(id); keep(g); }
       // the rim brightens as the reticle nears a fighter (visual only)
       camera.getWorldDirection(aimD); camera.getWorldPosition(camP); let near = 0;
       for (const g of planes.values()) { toE.copy(g.position).sub(camP).normalize(); near = Math.max(near, 1 - Math.min(1, Math.acos(Math.min(1, aimD.dot(toE))) / 0.35)); }
