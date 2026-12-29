@@ -1138,10 +1138,12 @@ async function loadMusic() {
 
 async function loadRoadSong(m) {
   if (app.running) return;
+  const loadNo = rules.beginRoadLoad(app);   // the number is taken at the tap, so a slow download cannot overtake a later tap
   els.roadnote.textContent = `Loading "${m.title}"...`;
   try {
     const blob = await (await fetch(`songs/music/${m.file}`)).blob();
-    await loadRoadFile(new File([blob], m.file, { type: "audio/mpeg" }), { title: m.title, artist: m.author });
+    if (!rules.roadLoadCurrent(app, loadNo)) return;
+    await loadRoadFile(new File([blob], m.file, { type: "audio/mpeg" }), { title: m.title, artist: m.author, loadNo });
   } catch (e) {
     els.roadnote.textContent = `"${m.title}" could not be loaded: ${e.message}`;
   }
@@ -1442,8 +1444,9 @@ for (const type of ["touchend", "pointerup", "click", "keydown"]) document.addEv
 // ---------------------------------------------------------------- Song Road
 // A song file chosen or dropped: decoded by the browser, charted and turned into a road
 // (js/songfile.js), then ridden. The file never leaves the device.
-async function loadRoadFile(file, { title = null, artist = "Your music" } = {}) {
+async function loadRoadFile(file, { title = null, artist = "Your music", loadNo: given = 0 } = {}) {
   if (!file || app.running) return;
+  const loadNo = given || rules.beginRoadLoad(app);   // two loads can overlap (song A, then B); only the latest may become the track
   selectMenu(MENU.findIndex((m) => m.id === "road"));
   const name = title || file.name.replace(/\.[^.]+$/, "").replace(/[_]+/g, " ").trim() || "Your song";
   els.roadnote.textContent = `Listening to "${name}"...`;
@@ -1457,6 +1460,7 @@ async function loadRoadFile(file, { title = null, artist = "Your music" } = {}) 
       title: name,
       onProgress: (p) => { els.roadprog.firstElementChild.style.width = `${Math.round(p * 100)}%`; },
     });
+    if (!rules.roadLoadCurrent(app, loadNo)) return;   // a later load, or a song already running, took over
     song.artist = artist;
     if (app.pendingLyrics) { song.lyrics = app.pendingLyrics; app.pendingLyrics = null; }
     app.track = { song, road, buffer, ctx: app.roadCtx, name, active: false };
@@ -1469,7 +1473,7 @@ async function loadRoadFile(file, { title = null, artist = "Your music" } = {}) 
     els.roadnote.textContent = `That song could not be read: ${e.message}`;
     console.error(e);
   } finally {
-    els.roadprog.hidden = true;
+    if (loadNo === app.roadLoad) els.roadprog.hidden = true;   // an older load must not hide the newer one's progress bar
     renderMenu();
   }
 }
@@ -1975,7 +1979,11 @@ askFirst(els.restart, async () => {
 });
 // Leaving the tab pauses the song rather than letting it play on to a string of misses.
 document.addEventListener("visibilitychange", () => { if (document.hidden && app.running) setPaused(true); });
-els.again.addEventListener("click", () => (app.demo ? startDemo() : startSong()));
+els.again.addEventListener("click", () => {
+  // the phone seats time out 35 s after they were last seen; with none left the song would return silently, so play alone
+  const what = rules.againAction(app, activeSeats().length);
+  if (what === "demo") startDemo(); else if (what === "song") startSong(); else startSolo();
+});
 els.ytopen.addEventListener("click", openYouTube);
 els.ytplay.addEventListener("click", playYouTube);
 els.back.addEventListener("click", () => { abandonStart(); app.demo = false; show("join"); renderSeats(); });
