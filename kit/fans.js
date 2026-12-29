@@ -100,7 +100,7 @@ export function settle(T, stands, spots) {
 }
 
 const S = 12.9898; const hash = (n) => { const v = Math.sin(n * S) * 43758.5453; return v - Math.floor(v); };
-export function makeFans(T, spots, { shadow = false, palette = PALETTE, haze = null, lift = 0.1, seed = 3, kids = 0.2, extra = null, twinR = 1.0 } = {}) {
+export function makeFans(T, spots, { shadow = false, palette = PALETTE, haze = null, lift = 0.1, seed = 3, kids = 0.2, extra = null, twinR = 0 } = {}) {
   let k = seed; const rnd = () => hash(k++), n = spots.length, g = body(T), PAL = { ...PALETTE, ...palette }, arr = (z) => new Float32Array(n * z), I = arr(4), J = arr(4), C1 = arr(4), C2 = arr(4);
   // a pick that never gives two people next to each other the same thing
   const last = {}, pick = (key, list) => { let i = Math.floor(rnd() * list.length); const l = last[key] || (last[key] = []); for (let q = 0; q < 6 && l.includes(i); q++) i = Math.floor(rnd() * list.length); l.push(i); if (l.length > Math.min(3, list.length - 2)) l.shift(); return list[i]; };
@@ -122,7 +122,7 @@ export function makeFans(T, spots, { shadow = false, palette = PALETTE, haze = n
     C1.set([pick('skin', SKIN), pick('shirt', PAL.shirts), pick('pants', PAL.pants), pick('hairc', HAIR)], i * 4);
     C2.set([pick('hatc', PAL.hats), pick('pat', dress ? [0, 0, 1, 0] : [0, 0, 1, 2, 3, 0]), kid ? 0.95 : 0.9 + 0.32 * rnd() * rnd(), kid ? 1.28 : 1], i * 4); put(i); });
   // no twins side by side: the shirt (then the hair colour) of anyone who looks like a neighbour within twinR is picked again, from the hash, so the other picks (and the count, and the draws) stay as they were
-  for (const [col, all] of [[1, PAL.shirts], [3, HAIR]]) { const u = [...new Set(all)]; if (u.length < 3) continue; noTwins(list, Array.from({ length: n }, (_, i) => Math.max(0, u.indexOf(C1[i * 4 + col]))), u.length, { r: twinR, seed: seed + col }).ids.forEach((v, i) => { C1[i * 4 + col] = u[v]; }); }
+  for (const [col, all] of [[1, PAL.shirts], [3, HAIR]]) { const u = [...new Set(all)]; if (u.length < 3) continue; noTwins(list, Array.from({ length: n }, (_, i) => Math.max(0, u.indexOf(C1[i * 4 + col]))), u.length, { r: twinR || 1.1 * (spots.reduce((a, q) => a + (q.s || 1.5), 0) / Math.max(1, n)), seed: seed + col }).ids.forEach((v, i) => { C1[i * 4 + col] = u[v]; }); }
   for (const [nm, a] of [['aI', I], ['aJ', J], ['aC1', C1], ['aC2', C2]]) geo.setAttribute(nm, new T.InstancedBufferAttribute(a, 4));
   let moved = new Set(), aimed = 0;
   return { mesh, list, uniforms: u,
