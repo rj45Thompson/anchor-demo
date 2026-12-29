@@ -19,4 +19,7 @@ if (out[2][0] < 0.45 * N || out[2][0] > 0.7 * N) { bad++; console.log('FAIL skil
 if (out[3][0] < 0.35 * N || out[3][0] > 0.6 * N) { bad++; console.log('FAIL skill 3 should be beaten 35-60 of 100'); }
 if (out[5][0] < 0.1 * N || out[5][0] > 0.3 * N) { bad++; console.log('FAIL skill 5 should be beaten 10-30 of 100'); }
 for (let l = 2; l <= 5; l++) if (out[l][0] > out[l - 1][0] + 0.05 * N) { bad++; console.log('FAIL skill ' + l + ' is easier than skill ' + (l - 1)); }
+// the rival's plan is worked out over several ticks, not in one long frame
+{ const g = F.newGame(2, 3), p = g.players[1]; let calls = 0; while (calls < 40) { calls++; const before = p._plFor; F.aiAct(p, 5); if (p._plFor === p.piece.a && before !== p.piece.a) break; F.step(g); }
+  if (calls < 3) { console.log('FAIL the rival planned a whole piece in', calls, 'tick(s); it should take several'); bad++; } console.log('ok the rival plan took', calls, 'ticks'); }
 process.exit(bad ? 1 : 0);
