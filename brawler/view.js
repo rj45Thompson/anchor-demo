@@ -19,16 +19,19 @@ const ramp = (() => {
   const t = new T.DataTexture(new Uint8Array([105, 105, 105, 175, 175, 175, 255, 255, 255]), 3, 1, T.RGBFormat);
   t.minFilter = t.magFilter = T.NearestFilter; t.needsUpdate = true; return t;
 })();
-const INK = new T.MeshBasicMaterial({color: 0x14101c, side: T.BackSide});
+const INK = new T.MeshBasicMaterial({color: 0x14101c, side: T.BackSide}); INK.userData.keep = true;
 const mats = new Map();
 function toon(color) {
-  if (!mats.has(color)) mats.set(color, new T.MeshToonMaterial({color, gradientMap: ramp}));
+  if (!mats.has(color)) { const m = new T.MeshToonMaterial({color, gradientMap: ramp}); m.userData.keep = true; mats.set(color, m); }
   return mats.get(color);
 }
 const geos = new Map();
-function disposeGroup(grp) {   // the textures re-upload by themselves if a shared one is needed again (setArea pre-uploads the new street's pictures)
+const KEEP = (o) => { if (o) (o.userData ||= {}).keep = true; return o; };   // shared and cached things (paintings, toon colours, the ink, models that are cloned): never freed, so the next street does not upload them again
+const keepTex = (t) => { t.userData.keep = true; return t; };
+const keepScene = (sc) => { sc.traverse((o) => { if (o.geometry) o.geometry.userData.keep = true; for (const m of [].concat(o.material || [])) { m.userData.keep = true; for (const k of ['map', 'normalMap', 'emissiveMap']) if (m[k]) m[k].userData.keep = true; } }); return sc; };
+function disposeGroup(grp) {
   const shared = new Set(geos.values()), seen = new Set();
-  grp.traverse((o) => { if (o.geometry && !shared.has(o.geometry)) o.geometry.dispose(); for (const m of [].concat(o.material || [])) { if (!m || seen.has(m)) continue; seen.add(m); for (const k of ['map', 'alphaMap', 'emissiveMap', 'normalMap', 'roughnessMap', 'aoMap']) if (m[k]) m[k].dispose(); m.dispose(); } });
+  grp.traverse((o) => { if (o.geometry && !shared.has(o.geometry) && !o.geometry.userData?.keep) o.geometry.dispose(); for (const m of [].concat(o.material || [])) { if (!m || seen.has(m) || m.userData?.keep) continue; seen.add(m); for (const k of ['map', 'alphaMap', 'emissiveMap', 'normalMap', 'roughnessMap', 'aoMap']) if (m[k] && !m[k].userData?.keep) m[k].dispose(); m.dispose(); } });
 }
 function geo(key, make) { if (!geos.has(key)) geos.set(key, make()); return geos.get(key); }
 const ball = () => geo('ball', () => new T.SphereGeometry(1, 20, 14));
@@ -149,7 +152,7 @@ function buildPuppet(kind, cast, clips) {
 // worn gear: the same Blender models as the shelf, hung on the hero's bones (knuckles on both fists, a boot on each foot, a leather jacket shell, the duck on the shoulder, the foam hand in the right fist)
 function gearModel(file, size, fix) {   // size: the longest side in metres; fix: {rx, ry, rz, x, y, z} in the bone's own axes
   const h = new T.Group();
-  const src = goodCache[file] || (goodCache[file] = new T.GLTFLoader().setMeshoptDecoder(window.MeshoptDecoder).loadAsync(new URL(`models/shop/${file}.glb`, import.meta.url).href).then((gl) => gl.scene));
+  const src = goodCache[file] || (goodCache[file] = new T.GLTFLoader().setMeshoptDecoder(window.MeshoptDecoder).loadAsync(new URL(`models/shop/${file}.glb`, import.meta.url).href).then((gl) => keepScene(gl.scene)));
   src.then((sc) => {
     const o = sc.clone(true), bb = new T.Box3().setFromObject(o), sz = bb.getSize(new T.Vector3()), k = size / Math.max(sz.x, sz.y, sz.z, 0.05);
     o.scale.setScalar(k); const b2 = new T.Box3().setFromObject(o); o.position.set(-(b2.min.x + b2.max.x) / 2, -b2.min.y, -(b2.min.z + b2.max.z) / 2);
@@ -369,7 +372,7 @@ function buildObject(kind) {
   paint(mesh, vox, skin, exposed(vox, alive)); g.add(mesh);
   return g;
 }
-const objMat = new T.MeshLambertMaterial();
+const objMat = new T.MeshLambertMaterial(); objMat.userData.keep = true;
 
 function canvasTexture(w, h, draw) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -426,11 +429,11 @@ function signBoard(text, w, color) {   // a neon sign: dark box, lit tube round 
 
 let glow = null;
 function glowTex() {
-  return glow ||= canvasTexture(128, 128, (g) => {
+  return glow ||= keepTex(canvasTexture(128, 128, (g) => {
     const gr = g.createRadialGradient(64, 64, 4, 64, 64, 62);
     gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.5, 'rgba(255,255,255,0.3)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
     g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
-  });
+  }));
 }
 // one shop front in bricks: a window and a door below, the sign over them, flats with flower boxes above
 function front(bk, g, x0, w, h, wall, lit, sign, r, door, awning, neon) {
@@ -514,7 +517,7 @@ function painting(name, part) {
   let t = paintings.get(key);
   if (!t) {
     t = texLoader.load(new URL(`art/${key}.jpg`, import.meta.url).href, undefined, undefined, (e) => { paintings.delete(key); console.error(`Suds & Thunder: ${key}.jpg did not load`, e); });
-    t.encoding = T.sRGBEncoding; t.anisotropy = 4;
+    t.encoding = T.sRGBEncoding; t.anisotropy = 4; t.userData.keep = true;
     paintings.set(key, t);
   }
   return t;
@@ -543,7 +546,7 @@ function neonSign(text, color, x) {
 const GOOD_FILE = {chicken: 'duck'}, GOOD_SIZE = {jacket: 0.9, knuckles: 0.55, boots: 0.5}, goodCache = {};
 function loadGood(id) {
   const f = GOOD_FILE[id] || id;
-  return goodCache[f] ||= new T.GLTFLoader().setMeshoptDecoder(window.MeshoptDecoder).loadAsync(new URL(`models/shop/${f}.glb`, import.meta.url).href).then((gl) => gl.scene);
+  return goodCache[f] ||= new T.GLTFLoader().setMeshoptDecoder(window.MeshoptDecoder).loadAsync(new URL(`models/shop/${f}.glb`, import.meta.url).href).then((gl) => keepScene(gl.scene));
 }
 function goodMesh(id) {
   const holder = new T.Group(); holder.userData.mats = [];
@@ -748,11 +751,11 @@ function paintedArea(id, L) {
 // ---- the air over a painted street: neon in the wet, god rays, drifting fog, steam from the gutters, rain on the ground, lightning
 let puffTex = null;
 function puff() {
-  return puffTex ||= canvasTexture(128, 128, (c) => {
+  return puffTex ||= keepTex(canvasTexture(128, 128, (c) => {
     const gr = c.createRadialGradient(64, 64, 2, 64, 64, 63);
     gr.addColorStop(0, 'rgba(255,255,255,0.85)'); gr.addColorStop(0.45, 'rgba(255,255,255,0.28)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
     c.fillStyle = gr; c.fillRect(0, 0, 128, 128);
-  });
+  }));
 }
 // where the light comes from on one copy of the painting: how far across (0..1), how high (m), colour, strength
 const LAMPS = {
