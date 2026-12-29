@@ -529,7 +529,11 @@ export class MonsterView {
       if (mon.state === 'opening') { this.turn = Math.min(Math.PI, this.turn + dt * 2.4); this.pos.addScaledVector(fwd, this.turn * 0.22); }
     } else if (mon.state === 'leave') {
       this.turn = Math.min(Math.PI, this.turn + dt * 2.2);
-      this.pos.copy(this.spawnAt).addScaledVector(fwd, Math.max(0, mon.t - 0.9) * 2.6);
+      // away down the walk, round its corners, facing the way it goes
+      const way = this.frame.at(Math.min(this.frame.room, 0.92 + (this.size - 1) * 0.3 + Math.max(0, mon.t - 0.9) * 2.6));
+      this.pos.copy(way.pos);
+      const back = Math.atan2(this.pos.x - camera.position.x, this.pos.z - camera.position.z), d = Math.atan2(way.fwd.x, way.fwd.z) - back;
+      yaw = back - Math.PI + this.turn + Math.atan2(Math.sin(d), Math.cos(d)) * this.turn / Math.PI;
     } else {
       const to = STAND[mon.slot ?? 0], G = (this.stand ||= [...to]), gk = 1 - Math.exp(-dt * 4);
       G[0] += (to[0] - G[0]) * gk; G[1] += (to[1] - G[1]) * gk;   // one that waited walks up to the place that came free
