@@ -6,7 +6,7 @@ import { createDiorama3d } from './diorama3d.js';
 
 export const TRAINER_P = {
   w: 11, depth: 2.5, margin: 1.16, bg: ['#6a4a2a', '#2c1c10', '#0b0709', '#040208'], bgY: 8, bgZ: 16, rotY: 0, fitH: 9.2, bloom: 0.3, stackEyeY: 5.0, stackLookY: 3.8, stackMargin: 1.2,
-  keeper: { x: -1.2, y: 0.4, z: 3.4, h: 4.4, rotY: 0.25 },
+  keeper: { x: -1.2, y: 1.02, z: 3.4, h: 4.4, rotY: 0.25 },
   cam: { x: 0, y: 5.2, z: 9.6, ly: 2.4, lz: 0, fov: 40 },
 };
 export function createTrainer3d({ view }) {

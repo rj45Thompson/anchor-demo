@@ -16,8 +16,8 @@ import {townUrl} from './townmodels.js';
 //   w: the model's width in the hub; k: the character {x, z, h (height), yaw} in the station's own frame (+z faces the plaza)
 // UC-LOBBY2: the coach stands in a real fighting stance (combat_stance), not the arms-out idle
 export const DIO = {
-  pit: {scene: 'shop/bets.glb', keeper: 'shop/hall_bookie.glb', w: 4.8, k: {x: 1.25, z: 1.55, h: 2.3, yaw: -0.35}, clips: [['idle', 'idle'], ['greet', 'big_wave_hello-v6']]},
-  training: {scene: 'shop/trainer.glb', keeper: 'shop/trainer_coach.glb', w: 5.2, k: {x: -1.3, z: 1.7, h: 2.4, yaw: 0.3}, clips: [['idle', 'combat_stance-v6'], ['greet', 'sword_shout-v6']]},
+  pit: {scene: 'shop/bets.glb', keeper: 'shop/hall_bookie.glb', w: 4.8, k: {x: 1.25, y: 0.42, z: 1.55, h: 2.3, yaw: -0.35}, clips: [['idle', 'idle'], ['greet', 'big_wave_hello-v6']]},
+  training: {scene: 'shop/trainer.glb', keeper: 'shop/trainer_coach.glb', w: 5.2, k: {x: -1.3, y: 0.48, z: 1.7, h: 2.4, yaw: 0.3}, clips: [['idle', 'combat_stance-v6'], ['greet', 'sword_shout-v6']]},
   // the Game Development School (RJ 12-13): a schoolhouse with the brass robot as its teacher
   workshop: {scene: 'town/school.glb', tint: 0x8c8496, keeper: 'shop/keeper.glb', w: 5.0, h: 3.6, k: {x: 2.0, z: 1.9, h: 1.9, yaw: -0.3}, clips: [['idle', 'idle'], ['greet', 'big_wave_hello-v6']], back: [-31]},
   // the town street (RJ 12-13 "that lobby looks like shit, a good model from Meshy"): CC0 buildings from the Meshy community, one per shop.
@@ -33,7 +33,7 @@ export const DIO = {
 export const BACK_Z = -7.5;   // the second row of houses, this far behind the shop fronts
 
 // the armory's size in the hub and the keeper's place in it; shop3d.js P.keeper is measured on an 11 m wide armory, so it is scaled by W / 11
-export const P = {w: 7.4, keeper: {x: 0.1, y: 0.45, z: 0.1, h: 4.6}, shopW: 11};
+export const P = {w: 7.4, keeper: {x: 0.1, y: 0.73, z: 0.1, h: 4.6}, shopW: 11};
 
 export function createHub3d({view, groups, onReady = () => {}}) {
   const V = view.showcase, T = V.THREE;
@@ -72,7 +72,7 @@ export function createHub3d({view, groups, onReady = () => {}}) {
     if (!D.keeper) return;
     const k = SkeletonUtils.clone(kf.scene); k.traverse((n) => { if (n.isMesh) n.frustumCulled = false; });
     k.updateMatrixWorld(true); const kb = new T.Box3().setFromObject(k), ks = D.k.h / (kb.max.y - kb.min.y);
-    k.scale.setScalar(ks); const hold = new T.Group(); hold.position.set(D.k.x, 0, D.k.z); hold.rotation.y = D.k.yaw; hold.add(k);
+    k.scale.setScalar(ks); const hold = new T.Group(); hold.position.set(D.k.x, D.k.y || 0, D.k.z); hold.rotation.y = D.k.yaw; hold.add(k);
     k.position.set(-(kb.max.x + kb.min.x) / 2 * ks, -kb.min.y * ks, -(kb.max.z + kb.min.z) / 2 * ks); g.add(hold);
     const mx = new T.AnimationMixer(k), ac = {};
     for (const c of await Promise.all(D.clips.map(([act, file]) => V.loadClip(file).then((S) => V.retargetClip(k, S, act))))) ac[c.name] = mx.clipAction(c);
