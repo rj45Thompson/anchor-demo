@@ -89,6 +89,7 @@
 | `core/ik/stride.js` | how fast the animation's own feet move over the ground. A walk clip carries a speed number, but it is an estimate; if the root moves at | measureFootSpeed(THREE, root, actor, clip, {seconds = 4, groundFrac = 0.3} = {}) | 24 | - | 1: (core) |
 | `core/ik/three.js` | turns ik.js answers into bone rotations on a Mixamo-named rig (any three.js version). Call after the animation has posed the body. | aimTwoBone(THREE, upper, lower, end, target, pole, weight = 1), FigureIK, reachHand(THREE, root, arm, target, weight = 1, pole = null), leanToward() | 150 | 2 | 2: (core), jukebox |
 | `core/ik/turn.js` | turning on the spot with real steps. Pure mathematics, no three.js. | angleDiff, TurnStepper | 50 | 1 | 1: (core) |
+| `core/leave/leave.js` | leaving a game gives everything back: the loop stops, the sound stops, the graphics memory is freed at once, and a page the browser brings back is started afresh. Plain ES module, no imports, no game ... | leaving(), freeTree(root, { keep = () | 41 | 1 | 7: air-hockey, arcade, grabnight, kitgames/tower3d, rimriot, ringroll, whomp |
 | `core/loading/loading.js` | ONE call puts a loading screen in a game: | Loading, LoadingModel, fetchAll, filmAllowed, filmEnv, tipAt | 72 | - | 2: party, volley |
 | `core/loading/model.js` | the numbers behind every loading bar (no DOM, so node can test it). | LoadingModel, fetchAll(), filmAllowed(), filmEnv(w = (typeof window !== 'undefined' ? window : null), tipAt(lines, ms) | 64 | 1 | 1: (core) |
 | `core/punch/punch.js` | a hit that FEELS like a hit, in one call: freeze, shake, squash, number, sparks, vibration. Plain ES module, no imports, no game words. | clamp01, weights(power), createPunch() | 81 | 2 | 1: (core) |
@@ -147,7 +148,7 @@
 | `kit/stage3d.js` | the shared part of our 3D toy-beach games (Saltwater Slam's world), taken out of the Wobble Tower stage so Sumo and the next games use the same sky, | SHORE, createWorld(canvas, W, H, opts = {}), rnd, pick | 111 | - | 1: kitgames/sumo3d |
 | `kit/surface.js` | Surface block: a round plate (ice, wood, stone) over water with scratches, sheen, ripples and a cracking edge as it shrinks. | makeSurface({ kind = 'ice', seed = 3, R0 = 10, water = true } = {}) | 28 | - | 1: kitgames/sumo |
 | `kit/ui.js` | Menu / pause / results UI. Buttons are IMAGES (UI_STANDARD.md): 9-slice art plates with normal, hover and pressed states, square corners, no gradients. | installStyle(art = {}), mountRoot(), btn(label, onclick), showPanel(), hidePanel | 50 | - | 1: (kit) |
-| `kit/voxel.js` | VOXEL builder: small coloured cubes merged into ONE mesh with ambient shade per corner and slightly uneven colours (the look of volley's models). | Vox, voxelMaterial | 53 | 1 | 3: (kit), kitgames/tower3d, minebot |
+| `kit/voxel.js` | VOXEL builder: small coloured cubes merged into ONE mesh with ambient shade per corner and slightly uneven colours (the look of volley's models). | Vox, voxelMaterial | 58 | 1 | 3: (kit), kitgames/tower3d, minebot |
 
 ## vfx/
 
