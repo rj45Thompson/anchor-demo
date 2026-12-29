@@ -40,6 +40,7 @@ export function createHub({view, show, app, sfx, usable, actions, chips = () => 
   let auto = null, anim = null, inside = null, panels = [];   // UC-HUB 3a: the station a click is walking to; 3b/3c: the walk-in or walk-out playing; the station we are in
   const fadeEl = document.createElement('div'); fadeEl.id = 'hubFade'; document.body.appendChild(fadeEl);
   let stepD = 0;
+  let holdT0 = 0;   // when the entry cover went up, until the town's models stand
   const night = sfx.loop('amb_town_night'), SHOPS_WITH_BELL = new Set(['armory', 'pit', 'training', 'workshop']);   // a shop door rings its bell
   const timing = {press: 0, enter: 0, hero: 0, ms: null};   // UC-HUB 1: press to the hero standing in the hub, measured (hub_tour.py reads it)
 
@@ -100,6 +101,7 @@ export function createHub({view, show, app, sfx, usable, actions, chips = () => 
       if (last && a.m) { stepD += Math.hypot(a.x - last.x, a.z - last.z); if (stepD >= 1.4) { stepD = 0; sfx.play('town_step'); } } else stepD = 0;   // every other footfall of the walking hero
       last = {x: a.x, z: a.z, f: a.tf};
       if (a.hero && !timing.hero) { timing.hero = performance.now(); timing.ms = timing.press ? Math.round(timing.hero - timing.press) : null; try { if (sessionStorage.getItem('brp-go-armory')) { sessionStorage.removeItem('brp-go-armory'); setTimeout(() => goStation('armory'), 500); } } catch (_) {} }   // TO THE ARMORY on a loss card: walk in as soon as the hero stands
+      if (holdT0 && (performance.now() - holdT0 > 8000 || Object.values(h3d.state).every((v) => v === 'ready' || v === 'failed')) && !anim) { holdT0 = 0; fadeEl.style.opacity = 0; }   // the town stands: lift the picture
       if (a.hero) h3d.pump(a.x, a.z);   // UC-HUB perf: model stations load only after the hero stands, nearest first
       const s = stationAt(a.x, a.z);
       dwell = s && a.m && Math.abs(a.x - s.door.x) <= s.inner.hx && a.z <= s.door.z + s.inner.zf ? dwell + dt : 0;
@@ -272,6 +274,8 @@ export function createHub({view, show, app, sfx, usable, actions, chips = () => 
     armed = false; prevPos = null;   // standing in a doorway on arrival (after a fight) does not open it: walk out and in
     build(); timing.enter = performance.now(); timing.hero = 0; timing.ms = null; near = null;
     lobby.enterLocal(c, pos); show('#lobby'); prompt();
+    // RJ8/B12 (lobby master film 12-28): the boards, gate arch and armory popped in a second after the hero walked. Start their load now and hold the picture until they stand (or 8 s).
+    if (!window.__brTest) { holdT0 = performance.now(); fadeEl.style.opacity = 1; h3d.pump(pos.x, pos.z); }
     if (msg) lobby.note(msg);
     dial();
   }
