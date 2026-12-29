@@ -40,7 +40,7 @@ export function buildCrowd(deck, height) {
       i++;
       const px = x + (rand(i) - 0.5) * 0.9, pz = z + (rand(i + 50) - 0.5) * 0.9, ax = Math.abs(px);
       if (ax < 3.5) continue;                                        // the fretboard's corridor
-      if (pz > deck.back - 14.5 && ax < deck.outer + 2.6) continue;   // the decks, and the strip behind their amps: nobody stands before an amp or hangs over the stage edge (upright, the front row showed there)
+      if (pz > deck.back - 22 && ax < deck.outer + 2.6) continue;   // the decks, and the strip behind their amps: nobody stands before an amp or hangs over the stage edge (upright, the front row showed there)
       if (CLEAR.some((c) => Math.abs(px - c[0]) < c[1] && pz < c[2] && pz > c[3])) continue;   // the lines behind the keyboard player and the drummer stay free, so they do not vanish in the crowd
       if (rand(i + 70) < 0.18) continue;                             // gaps, so the rows do not read as rows
       people.push({ x: px, z: pz, scale: 0.92 + rand(i + 900) * 0.16, phase: rand(i + 1700), sway: 0.5 + rand(i + 2100), person: pickPerson(people, px, pz, i), flip: rand(i + 3100) < 0.5 ? -1 : 1, light: people.length % 6 === 5 });
