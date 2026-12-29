@@ -706,7 +706,7 @@ addEventListener('click', (e) => {
   const b = e.target.closest?.('#fsBack');
   if (!b || leaving || !inRun() || $('#leave')) { if (b && $('#leave') && !leaving) e.stopPropagation(); return; }
   e.stopPropagation(); e.preventDefault();
-  askLeave(() => { keepRun(); leaving = true; b.click(); }, resume);
+  askLeave(() => { keepRun(); leaving = true; b.click(); }, g.over ? showOver : resume);   // on the "You went down" card, Keep playing brings that card back (resume left g.over set: a frozen street)
 }, true);
 addEventListener('pagehide', keepRun);
 
@@ -769,7 +769,7 @@ $('#prompt').addEventListener('click', () => { if (mode !== 'play') return; if (
 $('#pauseBtn').addEventListener('click', () => { if (mode === 'play') showPause(); });
 
 function showOver() {
-  if (g.won || mode === 'won') return;   // the ending is never replaced by "You went down" (Stark's Enforcers may still be standing)
+  if (!C.overPanelAllowed(mode, wonPending)) return;   // the ending is never replaced by "You went down" (Stark's Enforcers may still be standing); after it, a later knock-out shows the panel (g.won stays true, and the old test froze the game for good)
   mode = 'over';
   const cost = Math.floor(g.money / 3);   // what revive() takes
   panel(`<h2>You went down</h2><p>Nana dragged you off the street.${cost ? ` Patching you up costs $${cost}.` : ''}</p>
@@ -785,7 +785,7 @@ function showWon() {
     ${statsHtml()}
     <div class="rows">${SHORT ? '<button class="plate red" id="again2">Play again</button>' : ''}<button class="plate ${SHORT ? '' : 'red'}" id="keep">Keep brawling</button><button class="plate" id="title">Title</button></div>`, 'wide');
   if ($('#again2')) $('#again2').onclick = () => { const looks = g.players.map((p) => p.look); dropSave(); begin(looks.length, null, looks, true); };
-  $('#keep').onclick = () => { if (performance.now() - wonShownAt > 1000) resume(); };   // a mashing finger does not skip the ending
+  $('#keep').onclick = () => { if (performance.now() - wonShownAt > 1000) { if (C.keepGoing(g)) view.areaId = null; resume(); } };   // a mashing finger does not skip the ending
   $('#title').onclick = () => { if (performance.now() - wonShownAt > 1000) toTitle(); };
 }
 
