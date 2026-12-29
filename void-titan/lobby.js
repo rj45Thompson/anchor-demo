@@ -34,7 +34,7 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status, hu
   const V = view.showcase, T = V.THREE, scene = V.scene, cam = V.camera, $ = (s) => document.querySelector(s);
   const root = new T.Group(); root.position.set(...ORG); root.visible = false; scene.add(root);
   const avs = new Map();   // id -> {id,name,ch,holder,hero,loading,x,z,tx,tz,f,tf,m,party,tag,ring}
-  let built = false, open = false, gateQ = false, gateIn = false, board = null, spar = [], sparT = 0, gateLbl = null, link = null, myId = null, ch = 0, t = 0, sendT = 0, lastKey = '', parties = [], invite = null, noteT = 0, target = null, gate = null, rocks = [], lights = [];
+  let built = false, open = false, board = null, spar = [], sparT = 0, gateLbl = null, link = null, myId = null, ch = 0, t = 0, sendT = 0, lastKey = '', parties = [], invite = null, noteT = 0, target = null, gate = null, rocks = [], lights = [];
   let pendId = null, carry = null, dialing = null, dialTok = 0, ticket = null;   // ticket: our party's way back after a matched fight   // UC-HUB 1a: the server id we wait to see in a state, and where the local hero stood
   const held = {};
 
@@ -77,7 +77,7 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status, hu
       const e = new T.Mesh(new T.OctahedronGeometry(0.32), glowC('#38bdf8', 3)); e.position.set(p.position.x, 3.8, p.position.z); e.userData.bob = i; root.add(e); rocks.push(e);
     }
     // the Rift Gate on the far side: where a found match leaves from
-    gate = new T.Group(); gate.position.set(0, 0, STREET.z0 - 4.4); gate.scale.setScalar(0.52); root.add(gate);
+    gate = new T.Group(); gate.position.set(0, 0, STREET.z0 - 1.2); gate.scale.setScalar(0.52); root.add(gate);
     const arch = new T.Mesh(new T.TorusGeometry(3.1, 0.28, 12, 64), glowC('#a78bfa', 1.5)); arch.position.y = 3.3; gate.add(arch); arch.visible = !hub;
     // the veil: a drawn swirl (a radial glow with spiral arms) that turns slowly, so the gate reads as a way through rather than a disc
     const cv = document.createElement('canvas'); cv.width = cv.height = 256; const g = cv.getContext('2d');
@@ -91,7 +91,7 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status, hu
     // portal-gate: a ring on the portal that turns while the party searches, and a sign saying what stepping in does
     const sring = new T.Mesh(new T.RingGeometry(2.3, 2.55, 64, 1, 0, Math.PI * 1.5), new T.MeshBasicMaterial({color: 0xf0cd7a, transparent: true, opacity: 0.95, depthWrite: false, side: T.DoubleSide}));
     sring.position.set(0, 3.3, 0.05); sring.visible = false; gate.add(sring); gate.userData.sring = sring;
-    gateLbl = signBoard(5.2, 1.5, 0, 7.5, 0.1); gate.add(gateLbl.mesh); gateSign('step in to find a match');
+    gateLbl = signBoard(5.2, 1.5, 0, 7.5, 0.1); gate.add(gateLbl.mesh); gateSign('press FIND MATCH');
     const modS = signBoard(4.2, 1.9, 6.4, 2.3, 0.2); modS.mesh.rotation.y = -0.35; gate.add(modS.mesh); const md = modOfDay(); modS.set(['MOD OF THE DAY', md.name, md.description.slice(0, 34).trim() + '...']);
     if (hub) { const m = hub.layout.mod; root.add(modS.mesh); modS.mesh.position.set(m.x, 2.3, m.z); modS.mesh.rotation.y = m.yaw; modS.mesh.visible = false; }   // the school's screen lists the mods; the board covered its neighbour   // UC-HUB 2: the mod of the day stands at the Workshop
     // lobby-life: a pillar with today's fastest kills (the two sparring bots are gone: RJ 12-13, no computer players unless asked)
@@ -247,7 +247,7 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status, hu
     $('#lMembers').innerHTML = pt ? pt[2].map((id) => { const a = avs.get(id); if (!a) return ''; const r = ROSTER[a.heroCh] || ROSTER[0];
       return `<li style="--c:${r.col}">${id === pt[1] ? '★ ' : ''}${esc(a.name)}${id === myId ? ' (you)' : ''}<small>${r.ic} ${r.n}</small></li>`; }).join('') : '';
     $('#lPartyN').textContent = pt ? pt[2].length + '/' + MAX_HEROES : '';
-    const find = $('#lFind'); find.textContent = q ? 'CANCEL SEARCH' : 'FIND MATCH'; find.disabled = !lead; $('#lNow').disabled = !lead;
+    for (const find of [$('#lFind'), $('#bFind')]) { find.textContent = q ? 'CANCEL SEARCH' : 'FIND MATCH'; find.disabled = !lead; } $('#lNow').disabled = !lead;
     $('#lSearch').textContent = q ? 'Searching for players… ' + pt[3] + ' s' : lead ? (pt[2].length > 1 ? 'You lead this party.' : 'Find a match, or play now alone.') : 'Your party leader starts the search.';
     $('#lLeaveP').hidden = !pt || pt[2].length < 2;
     $('#lobby .lparty').classList.toggle('q', !!q);   // lobby-buttons-phone: a folded party panel still shows the search line
@@ -268,7 +268,7 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status, hu
     exit() { leave(); onExit(''); },
   };
   $('#lLink').onclick = act.link; $('#lEmote').onclick = act.emote; $('#lInvite').onclick = act.invite; $('#lAccept').onclick = act.accept; $('#lDecline').onclick = act.decline;
-  $('#lFind').onclick = act.find; $('#lNow').onclick = act.now; $('#lLeaveP').onclick = act.leaveParty; $('#lExit').onclick = act.exit;   // UC-SBF32 3: no HERO button in the bar; the Hero Mirror changes the hero
+  $('#lFind').onclick = act.find; $('#bFind').onclick = act.find; $('#lNow').onclick = act.now; $('#lLeaveP').onclick = act.leaveParty; $('#lExit').onclick = act.exit;   // UC-SBF32 3: no HERO button in the bar; the Hero Mirror changes the hero
   $('#lobby .lparty h3').onclick = () => $('#lobby .lparty').classList.toggle('open');   // lobby-buttons-phone: tap PARTY to unfold the members on a phone
   $('#lName').onchange = () => { const v = $('#lName').value.trim().slice(0, 14); if (!v) return; save.data.name = v; save.save('name'); send({t: 'name', name: v}); $('#lName').blur(); };
   const MOVE = {KeyW: 'u', ArrowUp: 'u', KeyS: 'd', ArrowDown: 'd', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r'};
@@ -305,7 +305,7 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status, hu
   /* ---------------- the frame ---------------- */
   const eye = new T.Vector3(), look = new T.Vector3(), tp = new T.Vector3();
   // UC-HUB 2: the hub's gate sign says what the gate does there; stepping in only searches when online and leading a party
-  const gateIdle = () => 'step in to find a match';
+  const gateIdle = () => 'press FIND MATCH';
   function frame(dt) {
     dt = Math.min(dt, 0.1); t += dt; V.setStage('void'); V.boss.pivot.visible = false;
     const a = me();
@@ -315,10 +315,7 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status, hu
       const L = Math.hypot(vx, vz), push = stickV.x || stickV.z || padV.x || padV.z ? Math.min(1, L) : 1; a.m = L > 0 ? 1 : 0;   // lobby-run-anim: only the stick is analog
       if (L) { const sp = walkSpeed(push), to = {x: a.x + vx / L * sp * dt, z: a.z + vz / L * sp * dt}, p = to; a.tf = Math.atan2(p.x - a.x || vx, p.z - a.z || vz); a.x = p.x; a.z = p.z; a.x = Math.max(-STREET.x, Math.min(STREET.x, a.x)); a.z = Math.max(STREET.z0, Math.min(STREET.z1, a.z)); }
       a.tx = a.x; a.tz = a.z;
-      // portal-gate: walking the party leader into the gate starts the search, walking out stops the one it started
-      const zin = a.z < STREET.z0 + 0.4 && Math.abs(a.x) < 1.8, zout = a.z > STREET.z0 + 1.6 || Math.abs(a.x) > 2.8, gp = myParty();
-      if (!gateIn && zin) { gateIn = true; if (gp && gp[1] === myId) { if (gp[3] == null) { act.find(); gateQ = true; } } else if (gp) note('Your party leader walks into the gate to start the search.'); }
-      else if (gateIn && zout) { gateIn = false; if (gateQ) { gateQ = false; if (gp && gp[3] != null) act.find(); } }
+      // review 1228 (RJ: can't walk up to the gate): walking to the gate never starts a search; the sheet's FIND MATCH button (and Q) does
       sendT -= dt; const k = [a.x.toFixed(2), a.z.toFixed(2), a.tf.toFixed(2), a.m].join();
       if (k !== lastKey && sendT <= 0) { send({t: 'pos', x: +a.x.toFixed(2), z: +a.z.toFixed(2), f: +a.tf.toFixed(2), m: a.m}); lastKey = k; sendT = SEND_DT; }
     }

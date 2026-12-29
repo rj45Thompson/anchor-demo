@@ -32,7 +32,7 @@ STATIONS.forEach((s, i) => {
   const x = (i - STATIONS.findIndex(o => o.id === 'gate')) * GAP;
   s.reach = 2.2; s.land = {x, z: LAND_Z}; s.door = {x, z: DOOR_Z}; s.yaw = 0;
   s.rect = {hx: s.id === 'gate' ? 3.6 : 2.7, zf: 3.4};   // the way in: half width left and right of the door, and how far in front of it (RJ 12-26: nobody has to hit a point; the gate is wide)
-  s.inner = {hx: s.id === 'gate' ? 1.9 : 1.2, zf: 1.4};   // walking into this part of it opens it by itself
+  s.inner = {hx: s.id === 'gate' ? 1.9 : 1.2, zf: s.id === 'gate' ? 0 : 1.4};   // walking into this part of it opens it by itself
   s.labelY = {armory: 2.9, pit: 4.0, training: 4.0, workshop: 3.8, gate: 5.3, theatre: 5.4}[s.id] || 4.4;   // a building's name sits over its roof
 });
 export const BET_BOOTH = {label: 'THE BET BOOTH', verb: 'ENTER THE BET BOOTH', open: 'direct'};

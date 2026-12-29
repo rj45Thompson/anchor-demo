@@ -25,7 +25,7 @@ export const DIO = {
   notice: {scene: 'town/tavern.glb', w: 4.4, h: 4.6, back: [22]},
   mirror: {scene: 'town/potion.glb', w: 4.4, h: 4.6, back: [-9]},
   theatre: {scene: 'town/townhouse.glb', w: 4.4, h: 5.0, back: [-23, 9]},
-  gate: {scene: 'town/gate.glb', w: 5.6, h: 5.2, dz: -1.2},
+  gate: {scene: 'town/gate.glb', w: 5.6, h: 5.2, dz: 2.0},
   party: {scene: 'town/inn.glb', w: 4.6, h: 4.8, back: [2, 30]},
   versus: {scene: 'town/townhouse.glb', w: 4.6, h: 4.8, back: [15]},
   shrine: {scene: 'town/potion.glb', w: 4.4, h: 4.8, back: [-38, 38]},

@@ -40,15 +40,23 @@ for (const f of ['main.js', 'hub.js', 'lobby.js', 'hub3d.js', 'index.html']) ok(
   ok(stationAt(0, 2) === null, 'the middle of the plaza is not a doorway');
   ok(STATIONS.every(s => stationAt(s.door.x, s.door.z) === s), 'every door stands in its own reach');
   ok(g.rect.hx >= 3 * 1.0, 'the gate way in is at least 3 hero widths wide');
-  ok(walksIn(g, {x: 0, z: -3}, {x: 0, z: -3.3}, true, true), 'walking up into the gate opens it');
-  ok(!walksIn(g, {x: 0, z: -3.3}, {x: 0, z: -3.3}, false, true), 'standing in the gate does not');
-  ok(!walksIn(g, {x: 0, z: -3.3}, {x: 0.3, z: -3.3}, true, true, 0.1), 'sliding along the row does not');
-  ok(walksIn(g, {x: 1.2, z: -4.4}, {x: 1.0, z: -4.4}, true, true, 0.9), 'arriving along the row and staying in the opening: after he has stayed longer than a walk across it takes');
+  ok(walksIn(g, {x: 0, z: -4.4}, {x: 0, z: -4.7}, true, true), 'walking up into the gate opens it (at its foot, review 1228)');
+  ok(!walksIn(g, {x: 0, z: -4.7}, {x: 0, z: -4.7}, false, true), 'standing in the gate does not');
+  ok(!walksIn(g, {x: 0, z: -4.7}, {x: 0.3, z: -4.7}, true, true, 0.1), 'sliding along the row does not');
+  ok(walksIn(g, {x: 1.2, z: -4.8}, {x: 1.0, z: -4.8}, true, true, 0.9), 'arriving along the row and staying in the opening: after he has stayed longer than a walk across it takes');
   ok(!walksIn(byId.workshop, {x: byId.workshop.door.x + .6, z: -4}, {x: byId.workshop.door.x + .2, z: -4}, true, true, 0.45), 'walking past a shop door along the row (0.45 s in its opening) does not open it');
   ok(!walksIn(byId.armory, {x: byId.armory.door.x + 0.9, z: -3.5}, {x: byId.armory.door.x + 0.75, z: -3.55}, true, true), 'a diagonal walk past a door to the gate does not open that door');
-  ok(!walksIn(g, {x: 0, z: -3}, {x: 0, z: -3.3}, true, false), 'not armed (just left the sheet / spawned in the doorway): no');
+  ok(!walksIn(g, {x: 0, z: -4.4}, {x: 0, z: -4.7}, true, false), 'not armed (just left the sheet / spawned in the doorway): no');
   ok(!walksIn(byId.armory, {x: byId.armory.door.x, z: 0}, {x: byId.armory.door.x, z: -0.3}, true, true), 'far from the door: no');
   ok(SPAWN.gate.z <= g.door.z + g.rect.zf, 'after a fight the hero stands in the gate way and must walk out and in again (disarmed on enter)');
+  // review 1228 finding 1 ("can't walk right up to it"): the hero must be able to stand at the gate's foot, and walking there never starts a match search
+  const hub3d = readFileSync(new URL('./hub3d.js', import.meta.url), 'utf8'), lob = readFileSync(new URL('./lobby.js', import.meta.url), 'utf8');
+  const dz = +/gate: \{scene: 'town\/gate\.glb', w: [\d.]+, h: [\d.]+, dz: (-?[\d.]+)\}/.exec(hub3d)[1], front = LAND_Z + dz + 1.35 / 2;   // the model is 1.35 deep (measured)
+  ok(STREET.z0 - front >= 0 && STREET.z0 - front <= 1, 'the hero reaches within 1 m of the gate front (front z ' + front.toFixed(2) + ', nearest he can stand ' + STREET.z0 + ')');
+  ok(g.inner.zf === 0 && g.door.z + g.inner.zf >= STREET.z0, 'the gate opens where the hero can stand, not before');
+  ok(STATIONS.every(s => s.door.z >= STREET.z0 && Math.abs(s.door.x) <= STREET.x), 'every station door is on ground the hero can walk to');
+  ok(!/act\.find\(\); gateQ/.test(lob) && !/zin/.test(lob), 'walking to the gate no longer starts a search');
+  ok(/#bFind/.test(lob) && readFileSync(new URL('./index.html', import.meta.url), 'utf8').includes('id="bFind"'), 'the gate sheet has a FIND MATCH button');
   if (bad) { console.log('hub: gate way-in FAILED'); process.exit(1); }
   console.log('PASS hub: gate way-in: wide, walking in opens, sliding does not');
 }
