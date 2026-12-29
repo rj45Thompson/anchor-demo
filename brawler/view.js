@@ -1356,6 +1356,7 @@ export class View {
     const tgt = mode === 'A' ? {far: 1, drop: 0} : (mode === 'C' && this.heavyT > 0 && foesNear <= 1) ? {far: (tall ? this.tallFar : 1) * 0.92, drop: 0} : base;
     this.tune = this.tune || {far: 1, drop: 0}; { const k = 1 - Math.exp(-(tgt.far < this.tune.far ? 14 : 4) * dt); this.tune.far += (tgt.far - this.tune.far) * k; this.tune.drop += (tgt.drop - this.tune.drop) * k; }
     dist *= this.tune.far;
+    dist *= (this.tz || 1);   // touch: zoomed out a little (never past 1.35x) while the fight's span does not fit the free part of the picture
     const halfW = dist * half;
     // phone on its side: the camera centres the MIDDLE between Suds and the nearest foe (either side) in the free field between the stick and the buttons (about 18-68% of the width), with a soft limit:
     // Suds never goes under 20% or over 70%; only a foe too far away to fit may stand behind the buttons (the zoom-out above widens the view first)
@@ -1363,17 +1364,16 @@ export class View {
        free field (sideways 22-62% of the width, upright 25-75%); a little look-ahead in his walking direction. The hard limit is applied after the camera is placed (below), so he is never outside it. */
     this.free = tall ? [0.25, 0.75] : [0.22, 0.62];
     if (this.touch && !this.shot && !this.close && ps.length === 1) {
-      const p0 = ps[0]; let near = null, bd = 1e9;
-      for (const o of g.fighters) { if (o.team === p0.team || o.state === 'ko') continue; const dd = Math.abs(o.x - p0.x); if ((dd < 4 || (o.state === 'attack' && dd < 6)) && dd < bd) { bd = dd; near = o; } }
-      const ahead = Math.max(-1, Math.min(1, (p0.vx || 0) * 0.22));
-      let fx = near ? (p0.x + near.x) / 2 : p0.x;
-      { let lo = p0.x, hi = p0.x, n = 0; for (const o of g.fighters) { if (o.team === p0.team || o.state === 'ko' || o.away) continue; const dd = Math.abs(o.x - p0.x); if (dd < 2.6 || (o.state === 'attack' && dd < 6) || o.goal) { lo = Math.min(lo, o.x); hi = Math.max(hi, o.x); n++; } }
-        if (n > 1 && (hi - lo) <= (this.free[1] - this.free[0]) * 2 * halfW * 0.92) fx = (lo + hi) / 2; }   // B84: with several foes the middle of the WHOLE fight sits in the free field, so none of them stands behind the stick or the buttons
-      fx = p0.x + Math.max(-0.45 * halfW, Math.min(0.45 * halfW, fx - p0.x)) + ahead;
+      const p0 = ps[0]; let lo = p0.x, hi = p0.x, near = null, bd = 1e9;
+      // B84/B85: the target is the middle of Suds and everyone who is acting within 6 m: attacking, hit, down, getting up, held (a body flying out of the picture stays in it), or heading in for a blow / within 2.6 m
+      for (const o of g.fighters) { if (o.team === p0.team || o.away) continue; const dd = Math.abs(o.x - p0.x); if (o.state !== 'ko' || o.t < 2.5) if (['attack', 'hurt', 'down', 'getup', 'held'].includes(o.state) ? dd < 6 : (dd < 2.6 || (o.goal && dd < 4))) { lo = Math.min(lo, o.x); hi = Math.max(hi, o.x); if (dd < bd) { bd = dd; near = o; } } }
+      const ahead = Math.max(-1, Math.min(1, (p0.vx || 0) * 0.22)), h0 = halfW / (this.tz || 1), freeM = (this.free[1] - this.free[0]) * 2 * h0, spanM = hi - lo + 1.4;
+      const needZ = Math.max(1, Math.min(1.35, spanM / freeM)); this.tz = damp(this.tz || 1, needZ, needZ > (this.tz || 1) ? 5 : 1.5, dt);
+      let fx = (lo + hi) / 2; fx = p0.x + Math.max(-0.9 * halfW, Math.min(0.9 * halfW, fx - p0.x)) + (hi - lo < 0.01 ? ahead : 0);
       focus = fx + (0.5 - (this.free[0] + this.free[1]) / 2) * 2 * halfW;
-    }
+    } else if (this.tz) this.tz = damp(this.tz, 1, 3, dt);
     const want = L + 3 < halfW * 2 ? L / 2 : Math.min(L + 1.5 - halfW, Math.max(halfW - 1.5, focus));
-    this.camX = this.camX == null ? want : lerp(this.camX, want, 1 - Math.exp(-5 * dt));
+    { const stp = this.camX == null ? 0 : (want - this.camX) * (1 - Math.exp(-5 * dt)), cap = (this.touch ? 5 : 99) * dt; this.camX = this.camX == null ? want : this.camX + Math.max(-cap, Math.min(cap, stp)); }   // never faster than 5 m/s on a phone
     this.sun.position.set(this.camX - 5, 9, 7); this.sun.target.position.set(this.camX, 0, 1.5);
     this.rim.position.set(this.camX + 6, 4, 2); this.rim.target.position.set(this.camX, 1, 2);
     if (!this.area.group.userData.indoors) this.rainStep(dt * (1 - 0.9 * this.zoneK));   // the rain hangs in the air
