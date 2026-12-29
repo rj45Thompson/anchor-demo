@@ -11,6 +11,8 @@ if (part === 'net') {
   host.sendCfg({ n: 3, levelNo: 1, ai: 0 }); await settle();
   b.leave(); await settle(); ok(left === 0, 'a friend leaving does not tell the other friend the host left (' + left + ')');
   host.leave(); await settle(); ok(left === 1, 'the host leaving tells the friend once (' + left + ')');
+  { let gone = 0, cf = 0; const h2 = await W.openRoom('YYYY', true, { onJoin() {}, onLeave() {}, onWord() {}, onHint() {} }); await settle(); const g = await W.openRoom('YYYY', false, { onCfg() { cf++; }, onState() {}, onRes() {}, onHostLeft() { gone++; } }); await settle();
+    h2.leave(); await settle(); ok(gone === 1 && cf === 0, 'the host leaving before it ever pressed PLAY still tells the friend (' + gone + ' told, ' + cf + ' levels received)'); }
   out.forEach(l => console.log(l)); process.exit(out.some(l => l.startsWith('FAIL')) ? 1 : 0);
 }
 const { hooks, dom, run, settle, key, ptr, $, classic, url } = await import('./lib.mjs');
