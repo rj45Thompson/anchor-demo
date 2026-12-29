@@ -62,7 +62,11 @@ scene.environmentIntensity = 0.75;
 performance.mark('dday world built');
 const fxIn = loadFx(THREE, scene, ['fire', 'impact']).catch((e) => { console.error('D-Day: the effects did not load', e); return null; });   // asked for beside the aeroplanes: after them it was a second more
 modelsIn.then(() => fxIn).finally(partsIn).catch(() => {});
-await modelsIn; performance.mark('dday aeroplanes in');
+try { await modelsIn; } catch (e) {   // asked for three times and nothing came: say so, and let him try again
+  const word = $('#smoke b') || $('#boot'); if (word) word.textContent = 'The planes did not load. Tap to try again.';
+  addEventListener('pointerdown', () => location.reload(), {once: true}); addEventListener('keydown', () => location.reload(), {once: true}); throw e;
+}
+performance.mark('dday aeroplanes in');
 const skin = skinMaterial();
 const own = makeOwnShip(skin);
 scene.add(own);
@@ -86,7 +90,7 @@ const fighters = escorts().map((e) => {
 const mount = makeMount(camera);
 const rounds = makeRounds(scene);
 // the baked smoke, sparks and fireballs; without them the game still flies, on its own sprites, and says so
-const fx = await fxIn;
+const fx = await Promise.race([fxIn, new Promise((r) => setTimeout(() => r(null), 20000))]);   // no answer for so long after the aeroplanes: without them
 performance.mark('dday effects in');
 const sight = makeSight(camera);
 const lampBtn = $('#lamp'), lampSay = () => { lampBtn.textContent = 'Gunsight lamp: ' + lampName(); };
@@ -840,7 +844,7 @@ function buildShaders(objs, cam = camera, into = scenePass.renderTarget, alone =
   try { renderer.setRenderTarget(into); renderer.setMRT(into === scenePass.renderTarget ? scenePass.getMRT() : null); done = renderer.compileAsync(scene, cam); } catch (e) { console.warn('D-Day: shaders could not be built ahead', e); }
   renderer.setRenderTarget(target); renderer.setMRT(mrt); for (const o of away) o.visible = true; for (const o of [...lost, ...roots]) scene.remove(o);
   for (const [o, v, f] of part) { o.visible = v; o.frustumCulled = f; }
-  return Promise.resolve(done).catch((e) => console.warn('D-Day: shaders could not be built ahead', e));
+  return Promise.race([Promise.resolve(done).catch((e) => console.warn('D-Day: shaders could not be built ahead', e)), nap(20000)]);   // one that fails never answers: it is built at its first drawing then
 }
 const slices = (list, n) => Array.from({length: Math.ceil(list.length / n)}, (_, i) => list.slice(i * n, i * n + n));
 const nap = (ms) => new Promise((r) => setTimeout(r, ms));

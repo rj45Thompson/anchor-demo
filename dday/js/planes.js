@@ -156,6 +156,22 @@ function middle(meshes, e, x0, y0, reach, y) {
   for (const {w, pts, used} of meshes) for (const i of pts[e]) if (w[i * 3 + 2] < z + 0.2 && ok(w, i)) { const k = used[i]; n += k; sx += w[i * 3] * k; sy += w[i * 3 + 1] * k; }   // each corner counts once for every triangle on it
   return [sx / n, sy / n, z];
 }
+// A request can stay without any answer, and then the loading screen never ended. When nothing at all has come for ten seconds the file is asked for once more, beside the first request, and whichever is
+// there first counts: a slow line that is still bringing something is left alone. `?again`: the same address would only wait for the request that is stuck.
+const QUIET = 10000, TRIES = 3;
+export function fetchModel(loader, url) {
+  return new Promise((done, fail) => {
+    let tries = 0, open = 0, timer = 0, over = false;
+    const end = (how, x) => { if (over) return; over = true; clearTimeout(timer); how(x); };
+    const heard = () => { clearTimeout(timer); if (!over) timer = setTimeout(silent, QUIET); };
+    const ask = () => {
+      const u = tries ? url + '?again=' + tries : url; tries++; open++; heard();
+      loader.loadAsync(u, heard).then((g) => end(done, g), (e) => { open--; if (over) return; if (tries < TRIES) ask(); else if (!open) end(fail, e); });
+    };
+    const silent = () => { if (over) return; if (tries < TRIES) { console.warn('D-Day: no answer, asking again for', url); ask(); } else end(fail, new Error('no answer for ' + url)); };
+    ask();
+  });
+}
 export async function loadModels() {
   const loader = new GLTFLoader();
   loader.setMeshoptDecoder(MeshoptDecoder);
@@ -168,7 +184,7 @@ export async function loadModels() {
   for (const [kind, file] of Object.entries(FAR)) jobs.push([kind + '#far', MODELLED[kind], file]);
   const one = async ([key, m, file]) => {
     const kind = key.split('#')[0];   // '#far' too: its blades stayed on, standing still, and it is the model most of the formation is drawn with
-    const scene = (await loader.loadAsync(new URL('../models/' + file, import.meta.url).href)).scene, t0 = performance.now();
+    const scene = (await fetchModel(loader, new URL('../models/' + file, import.meta.url).href)).scene, t0 = performance.now();
     const size = new THREE.Box3().setFromObject(scene).getSize(new THREE.Vector3());
     scene.scale.multiplyScalar(m.span / Math.max(size.x, size.z));
     scene.rotation.y = m.yaw;
