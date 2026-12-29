@@ -183,7 +183,7 @@ function overhead() {
 }
 let shake = 0, bob = 0, T = 0, lookYaw = 0, lookDown = 0, hitStop = 0, stepT = 0;
 let banner = null, overTimer = 0, downTimer = 0;
-const dev = { down: false, speed: 0, noise: 0, noiseHeld: 0, noiseT: 0, last: null };
+const dev = { id: null, down: false, speed: 0, noise: 0, noiseHeld: 0, noiseT: 0, last: null };
 const hooks = { frame: () => {}, hud: () => {}, leave: () => {} };
 
 function show(id) {
@@ -243,7 +243,7 @@ function newGame(m) {
   state = 'play'; show(null);
   openGate();
   banner = null; overTimer = downTimer = 0;
-  dev.down = false; dev.last = null; dev.speed = 0; dev.noiseHeld = dev.noiseT = 0;
+  dev.id = null; dev.down = false; dev.last = null; dev.speed = 0; dev.noiseHeld = dev.noiseT = 0;
 }
 
 function setPause(on) {
@@ -348,13 +348,14 @@ function wound(ev) {
 
 {
   stage.addEventListener('pointerdown', (e) => {
-    if (mode !== 'dev' || state !== 'play') return;
+    if (mode !== 'dev' || state !== 'play' || (dev.id !== null && !e.isPrimary)) return;   // one finger owns the stroke; a second one is nothing (a first finger always counts: the last one was lost)
+    dev.id = e.pointerId;
     bend.reset(); drawn = [[e.clientX, e.clientY]]; downAt = [e.clientX, e.clientY, e.timeStamp];
     dev.down = true; dev.touched = 0.5; dev.speed = 0; dev.last = [e.clientX, e.clientY, e.timeStamp];
     try { stage.setPointerCapture(e.pointerId); } catch { /* a synthetic pointer */ }
   });
   stage.addEventListener('pointermove', (e) => {
-    if (!dev.down || !dev.last) return;
+    if (!dev.down || !dev.last || e.pointerId !== dev.id) return;
     if (drawn.length < 400) drawn.push([e.clientX, e.clientY]);
     const curving = bend.add(e.clientX, e.clientY);
     const [x, y, t] = dev.last, dx = e.clientX - x, dy = e.clientY - y, dt = Math.max(8, e.timeStamp - t) / 1000;
@@ -365,13 +366,13 @@ function wound(ev) {
     if (state === 'play' && mode === 'dev' && dev.speed > 0.9 && game && (game.phase !== 'creep' || neckRange()) && !curving) stroke([x, y], [e.clientX, e.clientY], touchDevice ? 0.5 : 0.2);
   });
   stage.addEventListener('pointerup', (e) => {
-    if (mode !== 'dev' || state !== 'play' || !game || !downAt) return;
+    if (mode !== 'dev' || state !== 'play' || !game || !downAt || e.pointerId !== dev.id) return;
     const moved = Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]);
     if (isCircle(drawn, Math.min(W, Hpx) * 0.16)) throwRing();
     else if (drawn.length < 6 && moved < 16 && e.timeStamp - downAt[2] < 300) stabAt(e.clientX, e.clientY);
     drawn = []; downAt = null;
   });
-  const up = () => { dev.down = false; dev.last = null; dev.speed = 0; endSwing(); };
+  const up = (e) => { if (e?.pointerId !== undefined && e.pointerId !== dev.id) return; dev.id = null; dev.down = false; dev.last = null; dev.speed = 0; endSwing(); };
   stage.addEventListener('pointerup', up);
   stage.addEventListener('pointercancel', up);
   addEventListener('pointerup', up); addEventListener('blur', up); addEventListener('pagehide', up);   // a finger lifted outside the stage, an app switch: the swing ends
