@@ -716,6 +716,9 @@ check(C.grade({secs: 20, hurt: 0, parries: 0}).score > C.grade({secs: 20, hurt: 
   const g = C.newGame({area: 'ledger', x: 31}), back = (d) => { const h = C.newGame(); C.loadData(h, JSON.parse(JSON.stringify(d))); return h; };
   let h = back(C.saveData(g));
   check(h.area === 'ledger' && !Number.isFinite(C.saveData(g).x) && h.players[0].x < 8, 'a street left in the middle starts over from its beginning (no coin farming by reload)');
+  { const q = C.newGame({area: 'ledger', x: 31}); q.progress.ledger = 4; q.money = (q.entryMoney ?? 0) + 37; const r = back(C.saveData(q));
+    check(r.money === q.money && r.spawned === 4, 'a boss street keeps what its beaten foes paid, and they stay beaten (4 down, ' + (q.money) + ' kept): cannot be earned twice');
+    const sp = C.newGame({area: 'spin', x: 5}); sp.money = (sp.entryMoney ?? 0) + 25; check(!C.AREAS.spin.boss && back(C.saveData(sp)).money === sp.entryMoney, 'a street with no boss starts over, so it keeps only the purse it began with (no farming by reload)'); }
   g.spawned = 99; g.beaten.push(C.AREAS.ledger.boss); h = back(C.saveData(g));
   check(h.area === 'ledger' && Math.abs(h.players[0].x - 31) < 0.1, 'Continue starts on the street you left, where you stood (a cleared street)');
   const old = C.saveData(g); delete old.area; delete old.x;

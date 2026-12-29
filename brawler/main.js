@@ -694,7 +694,7 @@ const inRun = () => ['play', 'pause', 'shop', 'over'].includes(mode);
 function keepRun() { if (inRun() && net?.role !== 'guest') writeSave(); }
 function askLeave(go, stay) {
   mode = 'pause';
-  const lost = g.versus ? 'This match ends here.' : net?.role === 'guest' ? 'It is your friend\'s game, and it carries on without you.' : 'Your cash, your moves and the bosses you have beaten are saved. Continue picks them up.';
+  const lost = g.versus ? 'This match ends here.' : net?.role === 'guest' ? 'It is your friend\'s game, and it carries on without you.' : quickRun ? 'A quick fight does not touch your story, and nothing here is kept.' : 'Your cash, your moves and the bosses you have beaten are saved. Continue picks them up.';
   panel(`<h2>Leave the fight?</h2><p>${lost}</p>
     <div class="rows"><button class="plate red" id="back">Keep playing</button><button class="plate" id="leave">Leave</button></div>`);
   $('#back').onclick = stay;
@@ -762,7 +762,7 @@ function usePlace() {
   if (place.type === 'shop') { showShop(place.id); return; }
   if (net?.role === 'guest') { net.room.ask({what: 'rest'}); banner('Rested and saved'); return; }
   g.events = []; C.rest(g); A.sfx(g.events); writeSave();
-  banner('Rested and saved');
+  banner(quickRun ? 'Rested' : 'Rested and saved');
 }
 let liftShown = false;   // the prompt names a thing to pick up (a weapon beside the hero): tapping the plate is the GRAB button
 $('#prompt').addEventListener('click', () => { if (mode !== 'play') return; if (place) usePlace(); else if (liftShown) touch.tapped.add('grab'); });
