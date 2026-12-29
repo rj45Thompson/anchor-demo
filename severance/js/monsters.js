@@ -460,7 +460,8 @@ export class MonsterView {
     for (const t of this.tips) if (t.part.endsWith('Foot')) sole = Math.min(sole, this.tipAt(t, p).y);
     const want = mon && ['asleep', 'staring', 'opening'].includes(mon.state) ? 0 : Math.max(0, Math.min(0.3, 0.02 - sole));
     this.lift = this.lift === undefined ? want : this.lift + (want - this.lift) * (1 - Math.exp(-(this.dt || 0) * (mon?.from === 'face' ? 3 : 10)));
-    this.root.position.y += Math.max(this.lift, 0.03 - low, 0);
+    this.rise = Math.max(this.lift, 0.03 - low, 0);
+    this.root.position.y += this.rise;
   }
 
   keepClear(camera, mon) {
@@ -469,9 +470,9 @@ export class MonsterView {
     this.fc = (this.fc || 0) + 1;
     const cx = camera.position.x - this.root.position.x, cz = camera.position.z - this.root.position.z, far = Math.hypot(cx, cz);
     if (mon && mon.state === 'asleep' && !this.lookK && this.fc > 25 && !this.def.armoured && this.kept) { this.root.position.x += this.kept.x; this.root.position.z += this.kept.z; this.liftFloor(mon); return; }   // walls and lens are settled; a twitch or the breathing can still dip a hand or foot into the floor
-    if (far > 8 && this.kept && (this.fc + this.id) % 3) { this.root.position.x += this.kept.x; this.root.position.z += this.kept.z; this.root.position.y += this.lift || 0; return; }   // the last push still holds, or it would jump in and out of the wall
+    if (far > 8 && this.kept && (this.fc + this.id) % 3) { this.root.position.x += this.kept.x; this.root.position.z += this.kept.z; this.root.position.y += this.rise || 0; return; }   // the last push still holds, or it would jump in and out of the wall
     const fwdx = -camera.matrixWorld.elements[8], fwdz = -camera.matrixWorld.elements[10];
-    if (far > 2 && (-cx * fwdx - cz * fwdz) < -0.2 * far) { this.root.position.y += this.lift || 0; return; }   // behind the camera
+    if (far > 2 && (-cx * fwdx - cz * fwdz) < -0.2 * far) { this.root.position.y += this.rise || 0; return; }   // behind the camera
     world.push(this.root.position.x, this.root.position.z, 2.4 * this.size, nudge);
     const x9 = this.root.position.x, z9 = this.root.position.z;
     const nearWall = !!(nudge.x || nudge.z);   // clear of every wall: the bone passes can be skipped

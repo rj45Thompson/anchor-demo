@@ -24,4 +24,17 @@ for (const kind of kinds) for (const how of ['coming', 'leaving']) {
   lows.sort((a, b) => a - b);
   ok(`${kind} ${how}: its feet are on the floor`, lows.length > 20 && lows[0] > -0.06 && lows[lows.length >> 1] > -0.03 && lows[lows.length >> 1] < 0.04 && lows.at(-1) < 0.1, `lowest ${lows[0]?.toFixed(2)}, middle ${lows[lows.length >> 1]?.toFixed(2)}, highest ${lows.at(-1)?.toFixed(2)} m`);
 }
+// a sleeper seen from afar: no hand or foot dips into the floor in any frame
+{
+  let low = 9, n = 0, far = 0;
+  playBeat(world, FLOORS[0], FLOORS[0].beats.find((b) => b.at === 43), { secs: 2, each: (t, g, views) => {
+    for (const v of views.values()) {
+      if (!v.root.visible || v.dead) continue;
+      v.root.updateMatrixWorld(true); n++;
+      if (v.root.position.distanceTo(world.camera.position) > 8) far++;
+      for (const b of Object.values(v.b)) if (b) low = Math.min(low, b.getWorldPosition(p).y);
+    }
+  } });
+  ok('a sleeper far off stays out of the floor', n > 30 && far > 30 && low > -0.02, `${n} frames, ${far} from afar, lowest joint ${low.toFixed(2)} m`);
+}
 end();
