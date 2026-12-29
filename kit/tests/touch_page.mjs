@@ -28,7 +28,7 @@ if (!old) {   // Fruit Sumo 3D, two people on one screen
   await tp(p, 'touchStart', [[a.x, a.y, 1]]); await tp(p, 'touchStart', [[a.x, a.y, 1], [c.x, c.y, 2]]);
   for (let k = 1; k <= 8; k++) await tp(p, 'touchMove', [[a.x - k * 6, a.y + k * 10, 1], [c.x + k * 6, c.y + k * 10, 2]]);
   const pulls = await p.evaluate(() => { const o = [0, 1].map((s) => window.__kit.match.seats[s]); return { seats: o, pulls: [0, 1].map((s) => { try { return JSON.stringify(__kit.state.blobs?.[s]?.pull ?? null); } catch { return 'n/a'; } }), n: __kit.io.touches.size }; }); console.log('mid-drag', JSON.stringify(pulls));
-  await p.screenshot({ path: process.env.OUT ? process.env.OUT + '/sumo2-drag.png' : 'sumo2-drag.png' });
+  await p.screenshot({ path: (process.env.OUT || process.env.TEMP || '.') + '/sumo2-drag.png' });
   await tp(p, 'touchEnd', []); await p.waitForTimeout(1500);
   const after = await p.evaluate(() => JSON.stringify(__kit.state.blobs?.map((q) => [q.x, q.y, q.vx, q.vy]) ?? Object.keys(__kit.state))); console.log('before', before, '\nafter ', after);
   ck(before !== after, 'both wrestlers moved after the two-finger release'); ck(!p.errs.length, 'sumo 2 players: no page errors ' + p.errs.slice(0, 2).join(' | ')); await p.context().close();
