@@ -28,4 +28,21 @@ check('1: every car group a load adds is remembered and taken out at the next lo
   check('7: stockRun is false for r.garage.stock === false and for r.autoShift', /const stockRun = !\(r\.garage && !r\.garage\.stock\) && !r\.autoShift;/.test(qb));
   check('7: the house row of an upgraded car is not shown for it', /ranked\(rows, stockRun \? house : null, true\)/.test(qb));
   const G = await import('./garage.js'); check('7: garage.js marks a car with parts as not stock and an empty set as stock (what r.garage.stock is made of)', G.isStock(G.emptyUpg()) === true && G.isStock({ ...G.emptyUpg(), tyres: 1 }) === false); }
+// ---- 2: the garage's numbers are the QUICK SHIFT house run's (the gearbox the page starts everybody on), from the same simulation that runs the race
+{ const G = await import('./garage.js'), { GAIN, gainOf } = await import('./garage_gain.js'), { et } = await import('./garage_balance.mjs');
+  const gb = fs.readFileSync(new URL('./garage_balance.mjs', import.meta.url), 'utf8');
+  check('2: et() runs the house run with no clutch options, as app.js does unless the clutch gearbox is on', /Drag\.houseRun\(Chaos, settle\(Chaos\.makeVehicle\(carJson, opts\)\), strip, null, undefined\)/.test(gb) && !/road: 'dry' \}\)\.slip/.test(gb) && /const houseOpts = DRAGBOX\.clutch \? \{ road: /.test(app));
+  for (const c of G.CARS) { const s = et(c.key, G.emptyUpg());
+    check('2: ' + c.short + ' card says ' + c.et.toFixed(2) + ' s / 0-100 ' + c.z100.toFixed(2) + ' s, the sim runs ' + s.quarter_s.toFixed(2) + ' s / ' + s.kmh100_standing_s.toFixed(2) + ' s', Math.abs(s.quarter_s - c.et) < 0.011 && Math.abs(s.kmh100_standing_s - c.z100) < 0.011 && Math.abs(GAIN[c.key].stock.q - s.quarter_s) < 0.006); }
+  const lvl = (car, k, n) => (n ? -GAIN[car][k][n - 1][1] : 0);
+  for (const car of ['tripo_muscle', 'tripo_hotrod']) for (const k of ['tyres', 'weight', 'engine']) { const top = G.UPGRADES[k].prices.length, s = et(car, { ...G.emptyUpg(), [k]: top });
+    check('2: ' + car.slice(6) + ' ' + k + ' ' + top + ' is worth ' + lvl(car, k, top).toFixed(2) + ' s in the table, the sim says ' + (GAIN[car].stock.q - s.quarter_s).toFixed(2), Math.abs(lvl(car, k, top) - (GAIN[car].stock.q - s.quarter_s)) < 0.006); }
+  check('2: the Hot Rod is the quicker car stock (' + GAIN.tripo_hotrod.stock.q + ' s against ' + GAIN.tripo_muscle.stock.q + ' s) and costs more', GAIN.tripo_hotrod.stock.q < GAIN.tripo_muscle.stock.q && G.CARS.find((c) => c.key === 'tripo_hotrod').price > G.CARS.find((c) => c.key === 'tripo_muscle').price);
+  // the price follows the speed: what the Muscle would have to spend on parts to match the Hot Rod's stock time (cheapest set of levels, the table's own numbers, added) is about the Hot Rod's price
+  const need = GAIN.tripo_muscle.stock.q - GAIN.tripo_hotrod.stock.q, price = (k, n) => G.UPGRADES[k].prices.slice(0, n).reduce((a, b) => a + b, 0); let min = Infinity;
+  for (let t = 0; t <= 3; t++) for (let w = 0; w <= 3; w++) for (let e = 0; e <= 3; e++) for (let u = 0; u <= (e ? 2 : 0); u++) { const g = lvl('tripo_muscle', 'tyres', t) + lvl('tripo_muscle', 'weight', w) + lvl('tripo_muscle', 'engine', e) + lvl('tripo_muscle', 'turbo', u); if (g >= need) min = Math.min(min, price('tyres', t) + price('weight', w) + price('engine', e) + price('turbo', u)); }
+  const hp = G.CARS.find((c) => c.key === 'tripo_hotrod').price;
+  check('2: the Hot Rod\'s price $' + hp + ' is about what the Muscle needs in parts to match it ($' + min + ' for ' + need.toFixed(2) + ' s)', hp >= min * 0.9 && hp <= min * 1.3);
+  // fairRival promises the figure the garage showed: tyres 1 on the Hot Rod is worth what the sim says, not 0.43 s
+  check('2: Hot Rod tyres 1 is ' + (-gainOf('tripo_hotrod', 'tyres', 1)[1]).toFixed(2) + ' s (it was written as 0.43 s)', Math.abs(gainOf('tripo_hotrod', 'tyres', 1)[1] + 0.067) < 0.01); }
 process.exit(bad ? 1 : 0);

@@ -12,8 +12,8 @@ export const SAVE_KEY = 'dragrace.garage.v1';
 export const FREE_CAR = 'tripo_muscle';
 
 export const CARS = [
-  { key: 'tripo_muscle', short: 'Muscle', price: 0, z100: 4.39, et: 12.73, skin: true, blurb: 'The first car: big engine, all-wheel grip, forgiving.' },
-  { key: 'tripo_hotrod', short: 'Hot Rod', price: 2200, z100: 6.17, et: 13.53, skin: true, blurb: 'Open-wheel noise: cheap, loud, a bit light.' },
+  { key: 'tripo_muscle', short: 'Muscle', price: 0, z100: 4.55, et: 12.70, skin: true, blurb: 'The first car: big engine, all-wheel grip, forgiving.' },
+  { key: 'tripo_hotrod', short: 'Hot Rod', price: 2200, z100: 3.68, et: 11.72, skin: true, blurb: 'Open-wheel noise: a full second quicker than the Muscle, loud, a bit light.' },
 ];
 
 CARS.sort((a, b) => a.price - b.price);   // the picker shows them cheapest first
@@ -27,6 +27,8 @@ export const UPGRADES = {
   nitrous: { name: 'Nitrous', prices: [600, 1100], what: ['a 2.5 s shot a run', 'a 4 s shot a run'], note: 'Once a run: X or the NOS button' },
 };
 export const UPGRADE_KEYS = Object.keys(UPGRADES);
+// 12-28 (review 2) z100 and et are the QUICK SHIFT house run's (the gearbox the page starts everybody on), from `node dragrace/garage_balance.mjs`; they were the clutch gearbox's, which made the
+// Hot Rod look 1 s SLOWER than the Muscle (13.5 s v 12.7 s) when it is 1 s quicker (11.72 s). The price follows the speed: the Muscle needs about $2,000 of parts (engine 2 and tyres 1, or weight 2 and engine 1) to match it
 // 12-24 rebalanced so that EVERY level of every upgrade on both strip cars is worth at least 0.05 s of the quarter mile over the level before it (dragrace/garage_gain.test.mjs holds it):
 // before, the Muscle's tyres gave 0.03 s in all, its turbo's second level was slower than the first, the Hot Rod's turbo did nothing and its last weight level nothing.
 // Tyres also lighten the wheels (a rotating mass, 1.5 % a level), the last two weight levels also cut the air drag (flat floor, smooth panels), the turbo is a torque on top of the engine's

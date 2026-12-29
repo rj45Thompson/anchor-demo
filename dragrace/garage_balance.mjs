@@ -14,7 +14,7 @@ export function et(key, upg) {
   const opts = { gravityZ: grav, unexported, angularDampingOnGround: rules.angular_damping.on_ground, angularDampingInAir: rules.angular_damping.in_air };
   const strip = Drag.flatStrip(track.surface_friction.road), stage = Replay.stagePoint(carJson, -600);
   const settle = (v) => Replay.settle(Chaos, v, stage, strip, 1 / 120);
-  return Drag.houseRun(Chaos, settle(Chaos.makeVehicle(carJson, opts)), strip, null, { road: 'dry' }).slip;
+  return Drag.houseRun(Chaos, settle(Chaos.makeVehicle(carJson, opts)), strip, null, undefined).slip;   // 12-28 (review 2): the QUICK SHIFT house run, as the page runs it (app.js houseOpts is undefined unless the clutch gearbox is on); it was { road: 'dry' }, the clutch gearbox's run
 }
 if (process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url))) {
   const keys = process.argv.slice(2).length ? process.argv.slice(2) : G.CARS.map((c) => c.key);
