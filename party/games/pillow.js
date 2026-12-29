@@ -8,6 +8,7 @@ export default { kidStall: 0.58,
     const sc = () => { for (let i = 0; i < 4; i++) c.score[i] = c.alive[i] ? 50 + c.hp[i] * 10 + c.hits[i] * 3 : c.order0?.[i] ?? c.score[i]; };
     c.label = (i) => (c.alive[i] ? 'HP ' + c.hp[i] : 'OUT');
     c.step = (dt, inp) => { if (c.done) return; c.t += dt;
+      if (c.off) for (let i = 0; i < 4; i++) if (c.off[i] && c.alive[i]) { c.alive[i] = 0; c.hp[i] = 0; c.score[i] = 0; }   /* an empty seat (CPU off) is out from the start: nobody can hit it, it cannot win */
       for (let i = 0; i < 4; i++) { if (!c.alive[i]) continue; c.stun[i] = Math.max(0, c.stun[i] - dt); c.cd[i] = Math.max(0, c.cd[i] - dt); c.hh[i] = inp[i].h ? c.hh[i] + dt : 0; if (c.hh[i] > .12 && c.sw[i] > .38 && c.stun[i] <= 0) { c.sw[i] = 0; c.tg[i] = -1; }   /* a person's press sends a and h together: held past .12 s it is a guard, not a swing */
         const want = inp[i].h && c.hh[i] > .12 && c.stun[i] <= 0 && c.sw[i] <= 0 && c.sta[i] > .05; c.grd[i] = want ? 1 : 0; c.sta[i] = Math.max(0, Math.min(1, c.sta[i] + (want ? -dt / 1.5 : dt / 2.2)));
         const tap = inp[i].n !== undefined ? inp[i].n > 0 : inp[i].a;

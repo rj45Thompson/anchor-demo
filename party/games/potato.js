@@ -6,6 +6,7 @@ export default { kidStall: 0,
     c.holder = Math.floor(r() * 4); c.fuse = 4 + r() * 3;
     const nxt = (from, d) => { for (let k = 1; k < 4; k++) { const j = ((from + d * k) % 4 + 4) % 4; if (c.alive[j] && c.hop[j] <= 0) return j; } return -1; };
     c.step = (dt, inp) => { if (c.done) return; c.t += dt; c.cd -= dt;
+      if (c.off) { for (let i = 0; i < 4; i++) if (c.off[i] && c.alive[i]) { c.alive[i] = 0; c.score[i] = 0; } if (!c.alive[c.holder]) { const l = [0, 1, 2, 3].filter((k) => c.alive[k]); if (l.length) { c.holder = l[0]; c.cd = .6; } } }   /* an empty seat (CPU off) is out from the start: the bomb never goes to it */
       for (let i = 0; i < 4; i++) { if (!c.alive[i]) continue; const want = inp[i].h && i !== c.holder && c.sta[i] > 0.05; c.hop[i] = want ? 1 : 0; c.sta[i] = Math.max(0, Math.min(1, c.sta[i] + (want ? -dt / 1.4 : dt / 2.2))); }
       const h = c.holder; c.fuse -= dt;
       if (inp[h].a && c.cd <= 0) { const d = inp[h].x < -.4 ? -1 : 1, j = nxt(h, d); if (j >= 0) { c.holder = j; c.cd = .35; c.fuse -= .25; c.ev.push(['hit', j]); } else c.ev.push(['bad', h]); }

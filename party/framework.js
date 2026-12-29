@@ -24,9 +24,9 @@ export class Match {
   constructor(list, rounds) { this.list = list; this.rounds = rounds; this.i = 0; this.total = [0, 0, 0, 0]; this.raw = [0, 0, 0, 0]; this.history = []; this.kid = [0, 0, 0, 0]; }
   get current() { return this.list[this.i]; }
   get finished() { return this.i >= this.rounds; }
-  record(scores) {
-    const pl = rank(scores), pts = pointsFor(pl).map((p, k) => (this.kid[k] ? Math.max(p, 2) : p));   // a kid never ends a round with less than 2 points
-    pts.forEach((p, k) => { this.total[k] += p; this.raw[k] += scores[k]; });
+  record(scores, played) {   // played: which seats took part (default all); the others get 0 points and are not ranked
+    const on = (k) => !played || played[k], pl = rank(scores.map((v, k) => (on(k) ? v : -Infinity))), pts = pointsFor(pl).map((p, k) => (!on(k) ? 0 : this.kid[k] ? Math.max(p, 2) : p));   // a kid never ends a round with less than 2 points
+    pts.forEach((p, k) => { this.total[k] += p; if (on(k)) this.raw[k] += scores[k]; });
     this.history.push({ id: this.current.id, scores: scores.slice(), pts }); this.i++; return pts;
   }
   champion() { const b = Math.max(...this.total); const c = [0, 1, 2, 3].filter((k) => this.total[k] === b); return c.sort((x, y) => this.raw[y] - this.raw[x])[0]; }
@@ -102,7 +102,7 @@ export class Latch { constructor() { this.n = [0, 0, 0, 0]; } press(i) { this.n[
 export class Pads {
   constructor() { this.s = [0, 1, 2, 3].map(() => ({ a: false, h: false, x: 0, y: 0, _p: false })); this.keys = new Set(); this.humans = 1; this.seatsLive = new Set([0]);
     this.L = new Latch(); const ACT = ['Space', 'KeyF', 'KeyH', 'Numpad0']; addEventListener('keydown', (e) => { const li = ACT.indexOf(e.code); if (li >= 0 && !this.keys.has(e.code)) this.L.press(li); this.keys.add(e.code); if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault(); }); addEventListener('keyup', (e) => this.keys.delete(e.code)); }
-  poll() { const gps = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : [], now = performance.now(); this.seen = this.seen || {}; for (const g of gps) if (g.seat !== undefined && g.seat >= 0 && g.seat < 4) { this.seatsLive.add(g.seat); this.seen[g.seat] = now; }
+  poll() { const gps = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : [], now = performance.now(); this.seen = this.seen || {}; for (const g of gps) if (g.seat !== undefined && g.seat >= 0 && g.seat < 4) { this.seatsLive.add(g.seat); this.seen[g.seat] = now; (this.everPhone = this.everPhone || new Set()).add(g.seat); }
     for (const s of [...this.seatsLive]) if (s !== 0 && this.seen[s] !== undefined && now - this.seen[s] > 30000) { this.seatsLive.delete(s); delete this.seen[s]; }   // a phone gone for 30 s gives its seat back to a CPU
     return this.seatsLive; }   // who is connected right now, in any screen (read() only runs during play)
   read() {
@@ -111,7 +111,7 @@ export class Pads {
     for (let i = 0; i < 4; i++) {
       const m = maps[i], s = this.s[i]; s.cell = -1; let x = (K(m[1]) ? 1 : 0) - (K(m[0]) ? 1 : 0), y = (K(m[3]) ? 1 : 0) - (K(m[2]) ? 1 : 0), h = K(m[4]);
       const gp = gps.find((g) => g.seat === i || (g.seat === undefined && g.index === i && false));
-      if (gp) { this.seatsLive.add(i); const b = (n) => !!(gp.buttons[n] && gp.buttons[n].pressed); x = x || (b(15) ? 1 : 0) - (b(14) ? 1 : 0) || (Math.abs(gp.axes[0]) > .2 ? gp.axes[0] : 0); y = y || (b(13) ? 1 : 0) - (b(12) ? 1 : 0) || (Math.abs(gp.axes[1]) > .2 ? gp.axes[1] : 0); h = h || b(0) || b(1); }
+      if (gp) { this.seatsLive.add(i); (this.everPhone = this.everPhone || new Set()).add(i); this.seen = this.seen || {}; this.seen[i] = performance.now(); const b = (n) => !!(gp.buttons[n] && gp.buttons[n].pressed); x = x || (b(15) ? 1 : 0) - (b(14) ? 1 : 0) || (Math.abs(gp.axes[0]) > .2 ? gp.axes[0] : 0); y = y || (b(13) ? 1 : 0) - (b(12) ? 1 : 0) || (Math.abs(gp.axes[1]) > .2 ? gp.axes[1] : 0); h = h || b(0) || b(1); }
       s.tx = gp ? (Math.abs(gp.axes[2]) > .04 ? gp.axes[2] : 0) : 0; s.ty = gp ? (Math.abs(gp.axes[3]) > .04 ? gp.axes[3] : 0) : 0; s.shake = !!(gp && gp.buttons[16] && gp.buttons[16].pressed);
       if (this.touch && i === 0) { x = x || this.touch.x; y = y || this.touch.y; h = h || this.touch.h; }
       const ln = this.L.take(i), edge = h && !s._p ? 1 : 0, nn = Math.max(ln, edge); s.n = nn; s.a = nn > 0; s._p = h; s.h = h || nn > 0; s.x = x; s.y = y;
