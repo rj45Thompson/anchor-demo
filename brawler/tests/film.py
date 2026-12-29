@@ -10,7 +10,7 @@ def take(kind, tag, name, secs=3.2):
         b = pw.chromium.launch(channel='chrome', args=['--use-angle=d3d11', '--enable-gpu', '--mute-audio']); ctx = b.new_context(viewport={'width': 576, 'height': 720}, device_scale_factor=1.875); page = ctx.new_page(); errs = []; page.on('pageerror', lambda e: errs.append(str(e)))
         page.goto(URL + '?autostart=story&intro=0'); page.wait_for_function("() => typeof __suds !== 'undefined' && __suds.mode === 'play'", timeout=120000); page.wait_for_timeout(1500)
         page.add_style_tag(content=HIDE)
-        page.evaluate("([kind]) => { const g = __suds.g, C = __suds.core, p = g.players[0]; g.fighters.filter((f) => f.team === 1).forEach((f) => { f.state = 'ko'; f.hp = 0; }); g.spawnT = 1e9; g.fighters = [p]; p.hp = 1e9; p.hold = null; p.x = 22; p.z = 2.2; p.face = 1; p.state = 'idle'; p.stats.punch = 16; p.stats.kick = 16; const f = C.spawnForTest(g, kind, 23.1, 2.2); f.hp = f.max = 1e6; f.think = 99; window.__ff = f; __suds.view.close = true; window.__hits = []; window.__hold = true; let last = f.hp; const t = () => { if (window.__hold) { const q = window.__ff; q.x = 23.1; q.z = 2.2; q.vx = q.vz = 0; q.state = 'idle'; q.face = -1; } if (window.__ff.hp < last - 0.5) window.__hits.push([Date.now() / 1000, last - window.__ff.hp, window.__ff.state]); last = window.__ff.hp; requestAnimationFrame(t); }; requestAnimationFrame(t); }", [kind]); page.wait_for_timeout(1200)
+        page.evaluate("([kind]) => { const g = __suds.g, C = __suds.core, p = g.players[0]; g.fighters.filter((f) => f.team === 1).forEach((f) => { f.state = 'ko'; f.hp = 0; }); g.spawnT = 1e9; g.fighters = [p]; p.hp = 1e9; p.hold = null; p.x = 22; p.z = 2.2; p.face = 1; p.state = 'idle'; p.stats.punch = 16; p.stats.kick = 16; const f = C.spawnForTest(g, kind, 23.1, 2.2); f.hp = f.max = 1e6; f.think = 99; f.inv = 0; window.__ff = f; __suds.view.close = true; window.__hits = []; window.__hold = true; let last = f.hp; const t = () => { if (window.__hold) { const q = window.__ff; q.x = 23.1; q.z = 2.2; q.vx = q.vz = 0; q.state = 'idle'; q.face = -1; } if (window.__ff.hp < last - 0.5) window.__hits.push([Date.now() / 1000, last - window.__ff.hp, window.__ff.state]); last = window.__ff.hp; requestAnimationFrame(t); }; requestAnimationFrame(t); }", [kind]); page.wait_for_timeout(1200)
         cdp = ctx.new_cdp_session(page); frames = []
         cdp.on('Page.screencastFrame', lambda e: (frames.append((e['metadata']['timestamp'], base64.b64decode(e['data']))), cdp.send('Page.screencastFrameAck', {'sessionId': e['sessionId']})))
         cdp.send('Page.startScreencast', {'format': 'jpeg', 'quality': 92, 'maxWidth': 1080, 'maxHeight': 1350, 'everyNthFrame': 1})
@@ -23,7 +23,10 @@ def take(kind, tag, name, secs=3.2):
     subprocess.run([FF, '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', f'{d}/l.txt', '-vf', 'fps=60', '-c:v', 'libx264', '-crf', '16', '-pix_fmt', 'yuv420p', os.path.join(OUT, name + '.mp4')], check=True)
     t0 = frames[0][0]; ev = [{'t': round(h[0] - t0, 2), 'dmg': round(h[1], 1), 'state': h[2]} for h in hits]
     print(name, len(frames), 'frames over', round(frames[-1][0] - t0, 2), 's; hits', ev, 'errors', errs[:1], flush=True); return ev
+only = os.environ.get('ONLY', '')
+jpath = os.path.join(OUT, 'own-suds.json'); old = json.load(open(jpath)) if os.path.exists(jpath) else {'hits': []}
 res = {}
-res['punch'] = take('pigeon', 'HP', 'own-suds-punch')
-res['kick'] = take('baker', 'HK', 'own-suds-kick')
-json.dump({'hits': [{'t': (h['t']), 'what': k, 'from': max(0, h['t'] - 0.4), 'to': h['t'] + 0.8, 'sound': 'audio/sudsprops'} for k, v in res.items() for h in v[:1]]}, open(os.path.join(OUT, 'own-suds.json'), 'w'), indent=1)
+if only in ('', 'punch'): res['punch'] = take('pigeon', os.environ.get('PTAG', 'HP'), 'own-suds-punch')
+if only in ('', 'kick'): res['kick'] = take('baker', 'HK', 'own-suds-kick')
+keep = [h for h in old['hits'] if h['what'] not in res]
+json.dump({'hits': keep + [{'t': h['t'], 'what': k, 'from': max(0, h['t'] - 0.4), 'to': h['t'] + 0.8, 'sound': 'audio/sudsprops'} for k, v in res.items() for h in v[:1]]}, open(jpath, 'w'), indent=1)
