@@ -31,7 +31,7 @@ check('1: every car group a load adds is remembered and taken out at the next lo
 // ---- 2: the garage's numbers are the QUICK SHIFT house run's (the gearbox the page starts everybody on), from the same simulation that runs the race
 { const G = await import('./garage.js'), { GAIN, gainOf } = await import('./garage_gain.js'), { et } = await import('./garage_balance.mjs');
   const gb = fs.readFileSync(new URL('./garage_balance.mjs', import.meta.url), 'utf8');
-  check('2: et() runs the house run with no clutch options, as app.js does unless the clutch gearbox is on', /Drag\.houseRun\(Chaos, settle\(Chaos\.makeVehicle\(carJson, opts\)\), strip, null, undefined\)/.test(gb) && !/road: 'dry' \}\)\.slip/.test(gb) && /const houseOpts = DRAGBOX\.clutch \? \{ road: /.test(app));
+  check('2: et() runs the house run with no clutch options, as app.js does unless the clutch gearbox is on', /export function et\(key, upg, houseOpts = undefined\)/.test(gb) && /Drag\.houseRun\(Chaos, settle\(Chaos\.makeVehicle\(carJson, opts\)\), strip, null, houseOpts\)/.test(gb) && !/road: 'dry' \}\)\.slip/.test(gb) && /const houseOpts = DRAGBOX\.clutch \? \{ road: /.test(app));
   for (const c of G.CARS) { const s = et(c.key, G.emptyUpg());
     check('2: ' + c.short + ' card says ' + c.et.toFixed(2) + ' s / 0-100 ' + c.z100.toFixed(2) + ' s, the sim runs ' + s.quarter_s.toFixed(2) + ' s / ' + s.kmh100_standing_s.toFixed(2) + ' s', Math.abs(s.quarter_s - c.et) < 0.011 && Math.abs(s.kmh100_standing_s - c.z100) < 0.011 && Math.abs(GAIN[c.key].stock.q - s.quarter_s) < 0.006); }
   const lvl = (car, k, n) => (n ? -GAIN[car][k][n - 1][1] : 0);
