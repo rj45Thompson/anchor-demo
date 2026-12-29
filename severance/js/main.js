@@ -976,12 +976,13 @@ function tick(real, now) {
     }
     if (figure) {
       figure.t += dt;
-      const f = figure.frame.at(Math.min(7.5, figure.frame.room)), at = crossing(figure.t), x = at.x;
+      const f = figure.frame.at(Math.min(5.5, figure.frame.room)), at = crossing(figure.t), x = at.x;
       if (at.dark > figure.dark) { figure.dark = at.dark; world.blackout = Math.max(world.blackout, CROSS.dark); }
       figure.view.root.visible = at.seen;
       figure.view.root.position.copy(f.pos).addScaledVector(f.right, x);
       figure.view.root.rotation.y = Math.atan2(f.right.x, f.right.z);
       figure.view.actor.update(dt);
+      figure.view.dt = dt; figure.view.liftFloor();
       if (at.gone) { figure.view.dispose(); figure = null; }
     }
   }

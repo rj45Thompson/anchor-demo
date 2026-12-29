@@ -31,7 +31,7 @@ for (const plan of FLOORS) for (const beat of plan.beats.filter((b) => b.still))
 {   // the figure far ahead on floor 2: there is wall on both sides of it
   const s = FLOORS[1].beats.find((b) => b.scare === 'figure').at;
   world.build(FLOORS[1]);
-  const f = world.frameAt(s + 7.5), out = { x: 0, z: 0 }; let deep = 0, lit = 0, t = 0;
+  const f = world.frameAt(s + 5.5), out = { x: 0, z: 0 }; let deep = 0, lit = 0, t = 0;
   for (; !M.crossing(t).gone && t < 5; t += 1 / 60) {
     const c = M.crossing(t), p = f.pos.clone().addScaledVector(f.right, c.x + Math.sign(c.x) * 0.45);   // its hands and feet reach this far
     if (!c.seen) continue;
