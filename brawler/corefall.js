@@ -9,6 +9,7 @@ const norm = (n) => n.replace(/^mixamorig\d*[:_]?/, '').replace(/^.*:/, '');
 const POINT_BONE = {pel: 'Hips', chs: 'Neck', hed: 'Head', shL: 'LeftArm', elL: 'LeftForeArm', haL: 'LeftHand', shR: 'RightArm', elR: 'RightForeArm', haR: 'RightHand',
   hpL: 'LeftUpLeg', knL: 'LeftLeg', ftL: 'LeftFoot', hpR: 'RightUpLeg', knR: 'RightLeg', ftR: 'RightFoot'};
 // bone, the point it starts at, the point it points to
+export const BLEND = 0.35;
 const CHAIN_ROOT = new Set(['hpL', 'hpR', 'shL', 'shR', 'chs']);
 const SEGMENTS = [['LeftUpLeg', 'hpL', 'knL'], ['LeftLeg', 'knL', 'ftL'], ['RightUpLeg', 'hpR', 'knR'], ['RightLeg', 'knR', 'ftR'],
   ['LeftArm', 'shL', 'elL'], ['LeftForeArm', 'elL', 'haL'], ['RightArm', 'shR', 'elR'], ['RightForeArm', 'elR', 'haR'], ['Neck', 'chs', 'hed']];
@@ -35,6 +36,38 @@ export class CoreFall {
     r.p = save; return out;
   }
   worldQ(b, q) { const T = this.T; if (b.parent) { b.parent.getWorldQuaternion(this._pq); this._pq.invert(); b.quaternion.copy(this._pq).multiply(q); } else b.quaternion.copy(q); b.updateMatrixWorld(true); }
+
+  // ---- getting up: from the lying pose as it is into the get-up clip, bone by bone over BLEND seconds, no jump ----
+  // The Actor's own getUp reads ITS ragdoll, which is not ours, so this does the same three jobs from our pose: pick the clip (chest up -> getup_back),
+  // put the root where the hips lie and turned the way the body points, and blend. Returns {clip, yaw, off: {x, z}} for view.js (it sets the yaw spring and the sideways offset).
+  getUp(a, rootXZ, name = null) {
+    const T = this.T, B = this.bones, root = this.root, v = new T.Vector3(), w = new T.Vector3();
+    root.updateMatrixWorld(true);
+    this.lying = {}; for (const n in B) this.lying[n] = {q: B[n].quaternion.clone(), p: B[n].position.clone()};
+    const hipsW = B.Hips.getWorldPosition(new T.Vector3()), hipsQ = B.Hips.getWorldQuaternion(new T.Quaternion()), neckW = B.Neck.getWorldPosition(new T.Vector3());
+    const clip = name || (this.r.chestFrame().f[1] > 0 ? 'getup_back' : 'getup_front');
+    // leave the Actor's own physics, as its getUp does at its end
+    a.state = 'anim'; a.physics = false; a._haveTargets = false; a.loose && a.loose.fill(0); a.settled = false; a.tracks.length = 0; a._motionReset && a._motionReset();
+    const spine = neckW.clone().sub(hipsW); spine.y = 0;
+    // the clip's own first frame at yaw 0 tells how its spine lies; turn the root so the two spines point the same way
+    const at = (yaw, x, z) => { root.rotation.y = yaw; root.position.set(x, root.position.y, z); a.play(clip, {fade: 0, speed: 1.9}); a.update(0); root.updateMatrixWorld(true); };
+    at(0, rootXZ.x, rootXZ.z); B.Neck.getWorldPosition(v); B.Hips.getWorldPosition(w); v.sub(w); v.y = 0;
+    const yaw = Math.atan2(spine.x, spine.z) - Math.atan2(v.x, v.z);
+    at(yaw, rootXZ.x, rootXZ.z); B.Hips.getWorldPosition(w);
+    const x = rootXZ.x + hipsW.x - w.x, z = rootXZ.z + hipsW.z - w.z;   // the root moves so the clip's hips lie where ours lie
+    root.position.set(x, root.position.y, z); root.updateMatrixWorld(true);
+    // the lying hips, re-expressed in the turned and moved root
+    const par = B.Hips.parent; par.updateMatrixWorld(true); const pq = par.getWorldQuaternion(new T.Quaternion()).invert();
+    this.lying.Hips = {q: pq.multiply(hipsQ), p: par.worldToLocal(hipsW.clone())};
+    this.blendT = 0; this.blending = true;
+    return {clip, yaw, off: {x: x - rootXZ.x, z: z - rootXZ.z}};
+  }
+  // after a.update each frame while blending: every bone from the lying pose into what the clip says now
+  blend(dt) {
+    if (!this.blending) return; this.blendT += dt; const u = Math.min(1, this.blendT / BLEND), k = u, B = this.bones;   // linear: the steepest part of a smoothstep moves 1.5x as far in a frame, and the 5 cm bar is per frame
+    for (const n in B) { const l = this.lying[n]; if (!l) continue; const cur = B[n].quaternion.clone(), cp = B[n].position.clone(); B[n].quaternion.copy(l.q).slerp(cur, k); B[n].position.copy(l.p).lerp(cp, k); }
+    this.root.updateMatrixWorld(true); if (u >= 1) this.blending = false;
+  }
   update(dt) {
     const T = this.T, r = this.r, B = this.bones; this.t += dt; if (dt > 0) r.update(dt);
     const cur = this.frames(r.p), d0 = cur[0].clone().multiply(this.f0[0].clone().invert()), d1 = cur[1].clone().multiply(this.f0[1].clone().invert());

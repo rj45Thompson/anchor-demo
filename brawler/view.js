@@ -264,7 +264,10 @@ function animate(p, f, dt) {
   if (s === 'down' || s === 'ko') {
     if (a.state !== 'ragdoll') a.knockout({part: 'body', dir: {x: Math.sign(f.vx) || -f.face, y: 0.35, z: 0}, power: s === 'ko' ? 1 : 0.8});
   } else if (s === 'getup') {
-    if (fresh && a.state === 'ragdoll') { a.getUp(); p.clip = null; if (p.sm) p.sm.state = null; }
+    if (fresh && a.state === 'ragdoll') {
+      if (p.fall) { const r = p.fall.getUp(a, {x: p.root.position.x, z: p.root.position.z}); p.yaw = r.yaw; p.off = {x: (p.off?.x || 0) + r.off.x, z: (p.off?.z || 0) + r.off.z}; }   // ?ragdoll=core: from OUR lying pose, blended into the clip, no snap
+      else a.getUp();
+      p.clip = null; if (p.sm) p.sm.state = null; }
   } else if (s === 'attack' && !(LAYERED.includes(f.move) && (fresh ? f.steer > 0.3 : p.layer))) {
     if (a.layered) a.stopLayer();
     if (fresh || p.was !== 'attack') {
@@ -1183,11 +1186,12 @@ export class View {
       if (p && p.kind !== look) { dropPuppet(this.scene, p); p = null; }
       if (!p) { p = buildPuppet(look, this.cast, this.clips); this.puppets.set(f.id, p); this.scene.add(p.root); }
       const size = KINDS[f.kind].size;
-      p.root.position.set(f.x + lunge(f), f.y, f.z);
+      if (p.off) { const dx = p.off.x, dz = p.off.z, d = Math.hypot(dx, dz), step = Math.min(d, 2 * dt); if (d < 1e-4 || !CORE_FALL) p.off = null; else { p.off.x -= dx / d * step; p.off.z -= dz / d * step; } }   // the sideways offset a core get-up started with melts away at 2 m/s
+      p.root.position.set(f.x + lunge(f) + (p.off?.x || 0), f.y, f.z + (p.off?.z || 0));
       p.root.scale.setScalar(p.scale * size);
       animate(p, f, g.hitstop > 0 ? 0 : dt * (g.zone ? (f.player >= 0 ? 0.7 : 0.25) : 1));   // THE ZONE: the world at a quarter speed, Suds at 0.7
       p.root.rotation.y = this.yawFor(g, f, p, dt); if (f.player >= 0) syncGear(p, f);
-      if (CORE_FALL) { if ((f.state === 'down' || f.state === 'ko') && p.actor.state === 'ragdoll') { p.root.updateMatrixWorld(true); (p.fall ||= new CoreFall(T, p.root, {x: f.vx || 0, y: Math.max(1.5, f.vy || 0), z: f.vz || 0}, {g: 18})).update(g.hitstop > 0 ? 0 : dt); } else p.fall = null; }
+      if (CORE_FALL) { if ((f.state === 'down' || f.state === 'ko') && p.actor.state === 'ragdoll') { p.root.updateMatrixWorld(true); (p.fall ||= new CoreFall(T, p.root, {x: f.vx || 0, y: Math.max(1.5, f.vy || 0), z: f.vz || 0}, {g: 18})).update(g.hitstop > 0 ? 0 : dt); } else if (p.fall) { if (p.fall.blending) p.fall.blend(g.hitstop > 0 ? 0 : dt); else p.fall = null; } }
       if (p.gearObjs?.some((o) => o.userData.keepUp)) { p.root.updateMatrixWorld(true); for (const o of p.gearObjs) if (o.userData.keepUp) { o.parent.getWorldQuaternion(_kq); _kq.invert(); o.quaternion.copy(_kq); o.rotateZ(f.face > 0 ? -0.18 : 0.18); } }
       p.shadow.position.y = (0.02 - f.y) / (size * p.scale);
       p.shadow.scale.setScalar(1 / p.scale / (1 + f.y * 0.35));
