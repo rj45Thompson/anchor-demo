@@ -21,6 +21,8 @@ export class Plane {
     const v = m.view(who), fresh = v && now - v.t < this.hold;
     return this.feed(['lh', 'rh'].map((k) => { const q = fresh && m.at(who, k, now); return q && [(q.x * v.pose.asp - v.c[0]) / v.u, (q.y - v.c[1]) / v.u]; }), now, v?.arm, !!fresh);
   }
+  /** Where the camera saw the hands in its last picture, not drawn ahead and not steadied: for cutting and hitting. null = not seen. */
+  raw(m, who, now) { const v = m.view(who), p = v && now - v.t < 60 ? v.pose : null; return ['lh', 'rh'].map((k, i) => { const q = p?.[k]; if (!q || (q.v ?? 1) <= 0.3) return null; const o = this.point(i, (q.x * p.asp - v.c[0]) / v.u, (q.y - v.c[1]) / v.u, v.arm); return [o.x, o.y]; }); }
   /** Hands in shoulder widths, or null where one is not seen. A resting hand is held steady, a fast one is never held back. */
   feed(pts, now, arm = 1.45, seen = true) {
     const dt = this.t == null ? 9 : Math.max(0, (now - this.t) / 1000); this.t = now;

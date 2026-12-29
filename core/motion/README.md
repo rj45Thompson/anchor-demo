@@ -10,4 +10,6 @@ A player notices: the ball leaves at the throw, not a moment later; a child coun
 - `poseOf(p)` gives a body in degrees limb by limb, `apart`, `mirrored`; `tester.js` is the copyable line of our test pages.
 - `plane.js`: `new Plane({ w, y0, y1, shoulder }).read(m, who, now)` puts both hands on a play field; a comfortable reach of the own arm covers all of it, corners too, hanging arms are at the bottom edge.
 - `armsup`: both arms up, once each time; the lower hand counts, one hand reaching high does nothing. `min: { armsup: 0.7 }` = arm lengths above the shoulders.
-- Used by: Rim Riot, sandwall (box test), beach keeper (branch). Tests: `node core/motion/motion.test.mjs`, `plane.test.mjs`. Made-up people: `bodies.js`.
+- `blade.js`: strokes that cut (sharp only after a rest, the drawn line is the cutting line), `crosses()` for things that move; use this and not the `slash` event when the whole stroke counts.
+- `boxpage.js` + `tester.js`: a test page in a few lines: canvas, camera or fingers, made-up people, big words, a line to copy.
+- Used by: Rim Riot, sandwall and coconuts (box tests), beach keeper (branch). Tests: `node core/motion/motion.test.mjs`, `plane.test.mjs`. Made-up people: `bodies.js`.
