@@ -4,7 +4,7 @@ export default { kidStall: 0.02, models: ['heart', 'sprout-red', 'sprout-blue', 
     const reset = () => { c.rt = 0; c.round++; c.t1 = 1.2 + r() * 1.5; c.gap = .5 + r() * .25; c.state = ['wait', 'wait', 'wait', 'wait']; c.thump = 0; c.pause = 0; };
     c.step = (dt, inp) => { if (c.done) return; c.t += dt; if (c.pause > 0) { c.pause -= dt; if (c.pause <= 0) { if (c.round + 1 >= c.rounds) c.done = true; else reset(); } return; } c.rt += dt;
       const was = c.thump; c.thump = c.rt >= c.t1 ? (c.rt >= c.t1 + c.gap ? 2 : 1) : 0; if (c.thump > was) c.ev.push(['tick', -1]);
-      for (let i = 0; i < 4; i++) { if (c.state[i] === 'wait' && c.rt > .2) c.state[i] = inp[i].h ? 'hold' : 'out'; // must be holding after .2s
+      for (let i = 0; i < 4; i++) { if (c.state[i] === 'wait' && (inp[i].h || c.rt >= c.t1)) { c.state[i] = inp[i].h ? 'hold' : 'out'; if (c.state[i] === 'out') c.ev.push(['bad', i]); } /* a hold counts any time before the first thump; only then is a seat out (and it shows MISS) */
         else if (c.state[i] === 'hold' && !inp[i].h) { c.state[i] = 'done'; const e = c.rt - (c.t1 + c.gap); c.err[i] = e; const a = Math.abs(e), p = e < -.0 && c.thump < 2 && a > .12 ? 0 : a < .08 ? 4 : a < .18 ? 3 : a < .35 ? 1 : 0; c.score[i] += p + Math.max(0, 40 - c.t) * .0001; c.rel[i] = p; c.ev.push([p >= 3 ? 'pop' : p > 0 ? 'good' : 'bad', i]); } }
       if (c.rt > c.t1 + c.gap + .8 || c.state.every((s) => s === 'done' || s === 'out')) { for (let i = 0; i < 4; i++) if (c.state[i] === 'hold') { c.state[i] = 'done'; c.rel[i] = 0; c.ev.push(['bad', i]); } c.pause = .9; }
       if (c.t >= 40) c.done = true; };
