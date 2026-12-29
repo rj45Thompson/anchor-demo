@@ -117,12 +117,14 @@ export function createFileAudio(ctx, buffer, trim = 1) {   // trim: the source's
           say("silent");
           resumed.then(() => {   // somebody tapped later: the sound joins where the song is now
             if (!wall) return;
-            const songT = wall.pausedAt !== null ? wall.from : this.now(), when = ctx.currentTime + 0.08;
+            // now() already counts a pause (the clock stands at pausedAt); the sound then starts and the context is held until Resume
+            const paused = wall.pausedAt !== null, songT = this.now(), when = ctx.currentTime + 0.08;
             wall = null; startedAt = when - songT;
             src = ctx.createBufferSource(); src.buffer = buffer; src.connect(master);
             if (!timer) timer = setInterval(tick, 100);
             if (songT < 0) src.start(when - songT); else if (songT < buffer.duration) src.start(when, songT);
             say("on");
+            if (paused) ctx.suspend();
           });
           return;
         }
