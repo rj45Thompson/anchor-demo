@@ -684,7 +684,7 @@ function layout() {
 }
 addEventListener('resize', layout);
 addEventListener('pointerdown', () => { view.touching = true; }, true);                 // the boss camera pull never moves the view under a finger
-for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => { view.touching = false; }, true);
+for (const t of ['pointerup', 'pointercancel', 'blur', 'pagehide', 'orientationchange']) addEventListener(t, () => { view.touching = false; }, true);   // blur etc: a finger lost to an app switch sends no pointerup
 // Leaving the app (a call, another app, a locked phone) pauses the game AND shows the Paused card, so coming back there is something to tap; Resume always goes on.
 function autoPause() { if (g && g.phase !== 'lost' && g.phase !== 'done' && !modal) menu(); }          // a window that is already open (title, choices, the menu itself) keeps the game still on its own
 document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); });
