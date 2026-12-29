@@ -1,5 +1,6 @@
 // The 1.2 s of "TIME!" in every round: the scene freezes, a crown drops onto the leader(s) (tie = both), a small hop and a short cheer;
 // the others see dizzy stars, tumble onto their bottom and get up again. Real 3D models in the style of the scene, not DOM. No sad faces: kids lose here too.
+import { freeTree } from './free.js';
 const gold = () => { const T = globalThis.THREE; return new T.MeshStandardMaterial({ color: 0xffd23a, roughness: .35, metalness: .25, emissive: 0x7a5200 }); };
 function crown() { const T = globalThis.THREE; const g = new T.Group(), m = gold(); const base = new T.Mesh(new T.CylinderGeometry(.5, .56, .26, 14, 1, true), m); m.side = T.DoubleSide; g.add(base);
   for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2, sp = new T.Mesh(new T.ConeGeometry(.12, .36, 6), m); sp.position.set(Math.cos(a) * .46, .3, Math.sin(a) * .46); g.add(sp); const ball = new T.Mesh(new T.SphereGeometry(.07, 8, 6), new T.MeshStandardMaterial({ color: [0xff4a4a, 0x4aa8ff, 0x55e08a][k % 3], emissive: 0x222222 })); ball.position.set(Math.cos(a) * .46, .5, Math.sin(a) * .46); g.add(ball); }
@@ -32,5 +33,5 @@ export function startEnd(S, view, core, ranks, onCheer, mod) {
       if (o.lead) { const d = ease(t / .35), hop = t > .35 ? Math.abs(Math.sin((t - .35) * 9)) * Math.max(0, 1 - (t - .35) / .8) * o.h * .22 : 0; if (g) g.position.y = o.base.y + hop; const H = o.g ? head(o, o.tmp) : o.fixed; o.crown.position.set(H.x, H.y + .12 * o.h + (1 - d) * 3 + (o.g ? 0 : hop), H.z); o.crown.rotation.y = t * 2.2; keepInPicture(S, o.crown); if (t > .3 && !cheered) { cheered = true; onCheer && onCheer(); } }
       else if (g) { const tt = t - .15, fall = tt < 0 ? 0 : tt < .3 ? tt / .3 : tt < .75 ? 1 : Math.max(0, 1 - (tt - .75) / .3); o.fall = fall; g.rotation.x = o.rx - fall * 1.15; g.position.y = o.base.y - fall * o.h * .16; const H = head(o, o.tmp);
         o.fx.forEach((st, k) => { st.visible = fall > .2; const a = t * 6 + k * 2.09; st.position.set(H.x + Math.cos(a) * o.w * .4, H.y + .05 * o.h + Math.sin(t * 5 + k) * .05, H.z + Math.sin(a) * o.w * .4); st.quaternion.copy(S.cam.quaternion); st.rotateZ(t * 3 + k); }); }  /* stars face the camera, whatever the angle */ } },
-    dispose() { for (const o of items) { if (o.g) { o.g.position.copy(o.base); o.g.rotation.x = o.rx; } o.fx.forEach((x) => x.parent && x.parent.remove(x)); } } };
+    dispose() { for (const o of items) { if (o.g) { o.g.position.copy(o.base); o.g.rotation.x = o.rx; } o.fx.forEach((x) => { x.parent && x.parent.remove(x); freeTree(x); }); } } };
 }
