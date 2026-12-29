@@ -1353,7 +1353,8 @@ export class View {
     const mode = this.camMode || 'A', foesNear = g.fighters.filter((o) => o.team !== ps[0].team && o.state !== 'ko' && Math.abs(o.x - ps[0].x) < 6.5).length;
     const base = tall ? {far: this.tallFar, drop: 0.4} : {far: 1.07, drop: 1};   // sideways: ~7% further and lower so the legs show; upright: closer, the fighters are a tenth of the screen
     // C: B, and on a heavy hit or a finish 8% closer than today, but only when one foe is near (a third fighter must not leave the picture; with several on the street it stays on B)
-    const tgt = mode === 'A' ? {far: 1, drop: 0} : (mode === 'C' && this.heavyT > 0 && foesNear <= 1) ? {far: (tall ? this.tallFar : 1) * 0.92, drop: 0} : base;
+    let tgt = mode === 'A' ? {far: 1, drop: 0} : (mode === 'C' && this.heavyT > 0 && foesNear <= 1) ? {far: (tall ? this.tallFar : 1) * 0.92, drop: 0} : base;
+    if ((globalThis.__suds?.slow || 0) > 0.05 && ps.length) tgt = {far: tgt.far * 0.92, drop: tgt.drop};   // the last foe's fall in slow motion: the camera 8 % closer
     this.tune = this.tune || {far: 1, drop: 0}; { const k = 1 - Math.exp(-(tgt.far < this.tune.far ? 14 : 4) * dt); this.tune.far += (tgt.far - this.tune.far) * k; this.tune.drop += (tgt.drop - this.tune.drop) * k; }
     dist *= this.tune.far;
     dist *= (this.tz || 1);   // touch: zoomed out a little (never past 1.35x) while the fight's span does not fit the free part of the picture
