@@ -163,6 +163,21 @@ ok('it does not come twice in a row', g.stats.heard === 0);
   ok('Blind One: moving while it listens gets you hit', b.hp < 5 || m.bphase === 'swing');
   b = beat({ at: 0, fight: [{ kind: 'blind', from: 'door-r', after: 0.1, reach: 30 }] }); m = b.monsters[0]; run(b, 4.3);
   ok('Blind One: keep still and it turns away, exposed', b.hp === 5 && m.bphase === 'exposed');
+  // whenever you move or cut while it listens, the swing is seen and heard in full before it lands
+  for (const how of ['move', 'noise', 'cut']) {
+    let least = 9, at = 0, bites = 0;
+    for (let d = 0; d < 7.5; d += 0.1) {
+      const q = beat({ at: 0, fight: [{ kind: 'blind', from: 'door-r', after: 0.1, reach: 30 }] }), z = q.monsters[0]; let warned = -1;
+      for (let t = 0; t < d + 4 && q.hp === MAX_HP; t += 0.02) {
+        const now = t >= d;
+        q.sense(now && how === 'move' ? 1 : 0, now && how === 'noise' ? 1 : 0);
+        if (now && how === 'cut' && z.bphase === 'listen') { z.cool = 0; q.slash(z.id, ['torso']); }
+        q.step(0.02);
+        for (const e of q.drain()) { if (e.type === 'blindswing') warned = t; if (e.type === 'bite') { bites++; const gap = warned < 0 ? 0 : t - warned; if (gap < least) { least = gap; at = d; } } }
+      }
+    }
+    ok(`Blind One: at least 0.9 s between its swing and the bite, whenever you ${how}`, bites > 30 && least >= 0.9, `${least.toFixed(2)} s when you start at ${at.toFixed(1)} s, ${bites} bites`);
+  }
   let n = 0; while (m.state !== 'dead' && n < 40) { m.cool = 0; b.slash(m.id, ['head']); n++; if (m.bphase !== 'exposed') run(b, 3.4); }
   ok('Blind One: about eighteen cuts', m.state === 'dead' && n >= 16 && n <= 22, n);
 }

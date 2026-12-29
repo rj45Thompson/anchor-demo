@@ -388,7 +388,7 @@ export class Game {
   }
 
   blindSwing(mon) {
-    mon.bphase = 'swing'; mon.state = 'strike'; mon.t = 0; this.emit('blindswing', { m: mon });
+    mon.bphase = 'swing'; mon.bt = 0; mon.state = 'strike'; mon.t = 0; this.emit('blindswing', { m: mon });
   }
 
   updateBlind(mon, dt) {
