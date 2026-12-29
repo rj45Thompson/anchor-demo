@@ -969,19 +969,19 @@ function hud(dt) {
     if (show) {
       const nm = (f.name ? f.name + ' \u00B7 ' : '') + C.KINDS[f.kind].name.toUpperCase();
       if ($('#foe b').textContent !== nm) $('#foe b').textContent = nm;
-      const k = Math.max(0, f.hp / C.maxHp(f));
+      const k = C.hpFrac(f);
       $('#foe i').style.transform = `scaleX(${k})`; $('#foe u').style.transform = `scaleX(${lagBar(f.id, k, dt)})`;
     }
   }
   {   // somebody winding up at you wears a mark: white can be blocked, red has to be got out of the way of
-    const coming = mode === 'play' ? g.fighters.filter((f) => f.team === 1 && f.state === 'attack' && C.MOVES[f.move] && f.t < C.MOVES[f.move].a + 0.04
+    const coming = mode === 'play' ? g.fighters.filter((f) => C.warnLive(f)
       && g.players.some((q) => q.state !== 'ko' && Math.abs(q.x - f.x) < (f.move === 'charge' || f.move === 'cling' ? 6 : 3.2))) : [];
     while (warns.length < coming.length) { const el = document.createElement('b'); el.className = 'warn'; el.textContent = '!'; el.setAttribute('aria-hidden', 'true'); document.body.append(el); warns.push(el); }
     warns.forEach((el, i) => {
       const f = coming[i]; el.hidden = !f;
       if (!f) return;
       const at = view.screen(f.x, f.y + 2.35 * C.KINDS[f.kind].size, f.z);
-      el.classList.toggle('hard', f.move === 'charge' || f.move === 'slam');
+      el.classList.toggle('hard', C.warnHard(f));
       el.style.left = at.x + 'px'; el.style.top = Math.max(64, at.y) + 'px';
     });
   }

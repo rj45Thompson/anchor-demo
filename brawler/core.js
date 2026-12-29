@@ -1200,6 +1200,11 @@ export function step(g, dt, inputs) {
 export function overPanelAllowed(mode, wonPending) { return !(mode === 'won' || wonPending); }
 // "Keep brawling" after the ending (or "Keep playing" on the leave card): if the run is over, get back up first, or step() stays frozen
 export function keepGoing(g) { if (g.over) { revive(g); return true; } return false; }
+// the health bar fraction: a foe in Ledger Row or Stark Tower is spawned with 1.8x / 2x hp and keeps that as f.max, so divide by f.max (maxHp() alone starts the bar at 1.8)
+export const hpFrac = (f) => Math.max(0, f.hp / (f.max || maxHp(f)));
+// the "!" over a winding-up foe: it stays until the blow can land (moveFor's wind-up, not the shorter base move), red for what cannot be blocked
+export const warnLive = (f) => f.team === 1 && f.state === 'attack' && !!MOVES[f.move] && f.t < moveFor(f).a + 0.04;
+export const warnHard = (f) => f.move === 'charge' || f.move === 'slam' || f.move === 'breaker';
 export function revive(g) {
   g.over = false;
   for (const f of g.fighters) if (KINDS[f.kind].boss && f.state !== 'ko') g.wounds[f.kind] = f.hp / (f.max || maxHp(f));
