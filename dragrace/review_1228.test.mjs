@@ -45,4 +45,10 @@ check('1: every car group a load adds is remembered and taken out at the next lo
   check('2: the Hot Rod\'s price $' + hp + ' is about what the Muscle needs in parts to match it ($' + min + ' for ' + need.toFixed(2) + ' s)', hp >= min * 0.9 && hp <= min * 1.3);
   // fairRival promises the figure the garage showed: tyres 1 on the Hot Rod is worth what the sim says, not 0.43 s
   check('2: Hot Rod tyres 1 is ' + (-gainOf('tripo_hotrod', 'tyres', 1)[1]).toFixed(2) + ' s (it was written as 0.43 s)', Math.abs(gainOf('tripo_hotrod', 'tyres', 1)[1] + 0.067) < 0.01); }
+// ---- 6: the engine note hangs behind the menu and through the loading screen
+{ const tick = between('function tickDrag', 'if (online || liveTest');
+  check('6: a run covered by the menu or the garage silences the engine once, before it returns', tick.includes('coveredBy()) { touch.throttle = false; if (!hushed) { silence(audio); hushed = true; } return; }') && /return; \}[^\n]*\n\s*hushed = false;/.test(tick));
+  const sd = app.slice(app.indexOf('async function startDragRun')), at = sd.indexOf('silence(audio); hushed = true;'), show = sd.indexOf("mode = 'show'");
+  check('6: a new race load silences the last note at once (before mode is show)', at > 0 && at < show);
+  check('6: silence is imported from audio.js', /import \{[^}]*\bsilence\b[^}]*\} from '\.\/audio\.js'/.test(app)); }
 process.exit(bad ? 1 : 0);

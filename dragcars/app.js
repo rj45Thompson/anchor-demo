@@ -1105,6 +1105,7 @@ function tellStory(r) { if (ONLY.story && window.parent !== window) window.paren
 // dragrace/LOAD_FAILURE_NOTE.md 1: a load that fails (a car file that did not download) is said plainly with Try again (strip.js), never the loading screen for ever
 // 12-28 (review 1): a second tap on RACE AGAIN (or RESTART, or TRY IT) while a race is loading used to start a second load on top of the first: an extra car and rival stood on the line for the visit.
 // One load at a time; a request that comes in meanwhile is kept (the newest wins) and runs when this one is done
+let hushed = false;   // 12-28 the engine and wind notes were silenced for a covered run (once, not every frame)
 let dragBusy = false, dragNext = null, dragAdded = [];   // dragAdded: every car group a load put in the scene; the next load takes them all out
 async function startDrag(entry, o = {}) {
   if (dragBusy) { dragNext = [entry, o]; return; }
@@ -1183,6 +1184,7 @@ async function startDragRun(entry, o = {}) {
   window.HOC.track = trackView;
   if (race && race.car) { trackView.scene.remove(race.car.group); if (race.ghostCar) trackView.scene.remove(race.ghostCar); if (race.opp) trackView.scene.remove(race.opp.car.group); }
   for (const g of dragAdded) trackView.scene.remove(g); dragAdded = [];   // a load that failed after it added its car leaves nothing behind
+  silence(audio); hushed = true;   // 12-28 (review 6): the last engine and wind note held for the whole load of a RACE AGAIN
   document.body.classList.remove('partcam');   // 12-28 (review 5): the garage closed within 1.2 s of a buy: only partCamTick took the class off, and a new race has no partCam: START, GAS and SHIFT stayed hidden
   mode = 'show';
   setDragScene(true);
@@ -1657,7 +1659,8 @@ function partCamTick(r, cam, dt) {
 }
 function tickDrag(dt) {
   const r = race, v = r.v, c = v.cfg, run = r.run;
-  if (r.armed && !r.over && !run.done && !r.online && (!r.bot || r.selfDrive) && coveredBy()) { touch.throttle = false; return; }   // the run waits behind the menu, the garage and TURN SIDEWAYS
+  if (r.armed && !r.over && !run.done && !r.online && (!r.bot || r.selfDrive) && coveredBy()) { touch.throttle = false; if (!hushed) { silence(audio); hushed = true; } return; }   // the run waits behind the menu, the garage and TURN SIDEWAYS; 12-28 (review 6) and its engine note with it
+  hushed = false;
   if (online || liveTest || noteUntil) syncLive();                    // UC-53 the lobby's line follows the run (painted only on a change)
   // 12-24 the boot's bench can pick wrong on a busy device: if the first 3 s of driving ran under 45 frames a second, the page remembers the device as low for the next load (hoc.tier); ?tier=high ignores it and forgets it
   if (run.green !== null && !r.tierDone && !document.hidden) { (r.tierDt || (r.tierDt = [])).push(dt); if (run.t - run.green > 3 && r.tierDt.length > 20) { r.tierDone = true; const ds = r.tierDt.slice().sort((a, b) => a - b), med = ds[ds.length >> 1]; try { if (med > 0.0222 && !LOW_TIER && PIC === 'auto') localStorage.setItem('hoc.tier', JSON.stringify({ v: TIER_V, low: true, n: 0 })); else if (/[?&]tier=high\b/.test(location.search)) localStorage.removeItem('hoc.tier'); } catch (e) { /* not kept */ } } }
