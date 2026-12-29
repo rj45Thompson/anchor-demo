@@ -22,4 +22,10 @@ check('1: every car group a load adds is remembered and taken out at the next lo
 { const run = between('async function startDragRun', 'const garaged ='), after = app.slice(app.indexOf('async function startDragRun')), at = after.indexOf("document.body.classList.remove('partcam')"), show = after.indexOf("mode = 'show'");
   check("5: startDragRun takes body.partcam off before the new race is shown", at > 0 && show > at && show - at < 400);
   check('5: partCamTick is the only other place that sets or clears it, and it needs r.partCam', (app.match(/classList\.(toggle|remove|add)\('partcam'/g) || []).length === 2 && /function partCamTick\(r, cam, dt\) \{\n  const p = r\.partCam/.test(app)); }
+// ---- 7: an upgraded car, a free TRY IT run or an AUTO SHIFT run must not get onto the shared board (the garage says it stays off)
+{ const qb = between('function quarterBoard', '\n}\n'), i = qb.indexOf("msg('AUTO: no leaderboard"), j = qb.indexOf('if (!stockRun)'), k = qb.indexOf('qualifies(rows');
+  check('7: the board refuses a non-stock run before it asks whether it qualifies, after the AUTO line (' + [i, j, k].join('<') + ')', i > 0 && j > i && k > j);
+  check('7: stockRun is false for r.garage.stock === false and for r.autoShift', /const stockRun = !\(r\.garage && !r\.garage\.stock\) && !r\.autoShift;/.test(qb));
+  check('7: the house row of an upgraded car is not shown for it', /ranked\(rows, stockRun \? house : null, true\)/.test(qb));
+  const G = await import('./garage.js'); check('7: garage.js marks a car with parts as not stock and an empty set as stock (what r.garage.stock is made of)', G.isStock(G.emptyUpg()) === true && G.isStock({ ...G.emptyUpg(), tyres: 1 }) === false); }
 process.exit(bad ? 1 : 0);

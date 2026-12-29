@@ -2411,7 +2411,9 @@ function quarterBoard(r, s) {
   const run = r.run, id = 'drag.' + r.entry.name, el = $('dboard');
   const house = { name: HOUSE_NAME, score: r.house.slip.quarter_s, kmh: r.house.slip.quarter_kmh, at: '' };
   const fmt = (x) => x.score.toFixed(3) + ' s' + (x.kmh ? ' @ ' + Math.round(x.kmh) + ' km/h' : '');
-  const show = (rows, mine) => { $('dbrows').innerHTML = boardHTML(ranked(rows, house, true), fmt, mine); };
+  // 12-28 (review 7): the garage says an upgraded car stays off the board; so does a run with AUTO SHIFT. Both still SEE the board, but the house row (a time of THIS upgraded car) is not shown for them
+  const stockRun = !(r.garage && !r.garage.stock) && !r.autoShift;
+  const show = (rows, mine) => { $('dbrows').innerHTML = boardHTML(ranked(rows, stockRun ? house : null, true), fmt, mine); };
   const live = () => race === r && r.run === run;       // the slip still shows this run (not a rerun or another car)
   el.innerHTML = '<p class="kick">Quarter-mile board: everyone in this car</p><div id="dbrows"></div>' +
     '<form id="dbform" hidden><label for="dbname">Your name for the board</label><div><input id="dbname" maxlength="16" autocomplete="nickname" spellcheck="false"><button class="act go" type="submit">Save</button></div></form>' +
@@ -2422,6 +2424,7 @@ function quarterBoard(r, s) {
     if (!live()) return;
     show(rows);
     if (r.selfDrive) { msg('AUTO: no leaderboard score' + ' in automatic mode. That would be cheating!'); return; }   // UC-45.2
+    if (!stockRun) { msg(r.autoShift ? 'AUTO SHIFT does not go on the board.' : 'An upgraded car does not go on the board.'); return; }
     if (s.foul || s.quarter_s === null) { msg(s.foul ? 'A red light does not go on the board.' : ''); return; }
     if (!qualifies(rows, house, true, s.quarter_s)) { msg(s.quarter_s < house.score ? '' : 'Beat ' + HOUSE_NAME + '’s ' + house.score.toFixed(3) + ' s: every shift on the light.'); return; }
     msg('You made the top ten.'); $('dbform').hidden = false;
