@@ -149,6 +149,15 @@ const hold = (f) => { f.frozen = true; };
   for (let i = 0; i < 60 * 40 && !hurt; i++) { C.step(g, DT, [{}]); hurt = p.hp < 120; }
   check(hurt, 'a pigeon walks up and lands a hit on someone standing still'); }
 
+// the turn kick: reverse the stick and press a kick within 0.18 s
+{ const mkT = (foeGap, flipDt) => { const {g, p, e} = setup('pigeon', foeGap); hold(e); p.face = 1; e.hp = 100;
+    for (let i = 0; i < 12; i++) C.step(g, DT, [{x: 1}]); p.x = 20; for (let i = 0; i < 6; i++) { C.step(g, DT, [{x: 1}]); }
+    for (let t = 0; t < flipDt; t += DT) C.step(g, DT, [{x: -1}]); C.step(g, DT, [{x: -1, kick: true}]); C.step(g, DT, [{x: -1}]); return {g, p, e}; };
+  { const {g, p} = mkT(-1.0, 0.1); check(p.state === 'attack' && p.move === 'turnkick' && p.face === -1, 'reverse the stick, kick 0.1 s later: the spinning back kick, facing the stick afterwards'); }
+  { const {g, p} = mkT(-1.0, 0.3); check(p.move !== 'turnkick', 'a kick 0.3 s after the reversal is the ordinary kick'); }
+  { const {g, p, e} = mkT(1.1, 0.1); const hp0 = e.hp; run(g, 0.8); check(e.hp < hp0, 'the back kick hits a foe BEHIND the hero as well as the one in front (both sides)'); }
+  check(C.MOVES.turnkick.dmg > C.MOVES.kick.dmg && C.MOVES.turnkick.a > C.MOVES.kick.a, 'a little slower and stronger than the normal kick'); }
+
 // the foe's jump kick (a review: it sailed over a standing hero, 5 hits in 132 kicks)
 { const kick = (kind, gap, side) => { const {g, p, e} = setup(kind, gap); e.face = -1; e.state = 'attack'; e.move = 'jumpkick'; e.t = 0; e.hits = []; e.vx = e.vz = 0; e.jkWind = e.jkLand = C.JK_WIND; const hp0 = p.hp;
     for (let t = 0; t < 1.5; t += DT) { if (side && t > 0.2 && t < 0.3) p.z = 2 + side; C.step(g, DT, [{}]); } return p.hp < hp0; };

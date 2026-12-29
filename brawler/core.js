@@ -11,6 +11,7 @@ export const JUMP = {vy: 6.1, vy1: 5.0, up: 23.7, down: 32, crouch: 0.07, land: 
 export const STAT_NAMES = ['punch', 'kick', 'weapon', 'throw', 'agility', 'defence', 'strength', 'stamina', 'willpower'];
 
 // attack timings in seconds: [start of the hit window, end of it, whole move]
+export const TURN_KICK_T = 0.18;   // seconds from reversing the stick to the kick press
 export const MOVES = {
   jab:     {a: 0.07, b: 0.16, dur: 0.27, dmg: 6,  reach: 1.25, stat: 'punch', kb: 1.6},
   cross:   {a: 0.08, b: 0.17, dur: 0.29, dmg: 7,  reach: 1.3,  stat: 'punch', kb: 1.8},
@@ -21,6 +22,7 @@ export const MOVES = {
   body:    {a: 0.11, b: 0.22, dur: 0.38, dmg: 8,  reach: 1.3,  stat: 'punch', kb: 2},
   burst:   {a: 0.05, b: 0.16, dur: 0.38, dmg: 4,  reach: 1.7,  stat: 'strength', kb: 8, both: true},   // the defensive special: invulnerable, throws everybody around you back
   heavykick:{a: 0.30, b: 0.44, dur: 0.78, dmg: 19, reach: 1.65, stat: 'kick', kb: 7, down: true},   // the strong kick: slow, long reach, knocks them down
+  turnkick:{a: 0.30, b: 0.44, dur: 0.74, dmg: 17, reach: 1.55, stat: 'kick', kb: 6, down: true, both: true},   // the TURN KICK: reverse the stick and press a kick within TURN_KICK_T: a spinning back kick, a little slower and stronger than the kick, hits front and back
   front:   {a: 0.09, b: 0.18, dur: 0.38, dmg: 11, reach: 1.6,  stat: 'kick',  kb: 6},
   jumpkick:{a: 0.1, b: 0.40, dur: 0.50, dmg: 13, reach: 1.5,  stat: 'kick',  kb: 6,   down: true},
   swing:   {a: 0.16, b: 0.29, dur: 0.50, dmg: 16, reach: 1.9,  stat: 'weapon',kb: 5,   down: true},
@@ -55,7 +57,7 @@ export function usable(f, move) {
     case 'jab': return !broken(f, 'armL') ? 'jab' : !broken(f, 'armR') ? 'cross' : 'headbutt';
     case 'cross': case 'upper': case 'swing': case 'cling': return !broken(f, 'armR') ? move : !broken(f, 'armL') ? 'jab' : 'headbutt';
     case 'spin': return arms(f) ? move : 'headbutt';
-    case 'kick': case 'heavykick': case 'front': return legs(f) ? move : 'headbutt';
+    case 'kick': case 'heavykick': case 'front': case 'turnkick': return legs(f) ? move : 'headbutt';
     case 'jumpkick': return legs(f) === 2 ? move : usable(f, 'kick');
     case 'charge': return legs(f) === 2 ? move : usable(f, 'cross');
     default: return move;
@@ -65,7 +67,7 @@ function canLift(f, kind) { return OBJECT_KINDS[kind].swing ? !broken(f, 'armR')
 // where on the body each kind of blow lands, taken in turn
 const ZONES = {
   jab: ['head', 'foreL', 'head', 'upperR', 'torso', 'foreR'], cross: ['head', 'torso', 'foreR', 'upperL', 'head', 'foreL'], upper: ['head', 'torso', 'head', 'upperR'],
-  kick: ['thighR', 'shinL', 'torso', 'thighL', 'shinR', 'upperR', 'hips', 'upperL'], heavykick: ['head', 'torso', 'upperL', 'thighR', 'shinL', 'hips', 'upperR', 'thighL'], jumpkick: ['head', 'torso', 'upperL', 'head', 'upperR'],
+  kick: ['thighR', 'shinL', 'torso', 'thighL', 'shinR', 'upperR', 'hips', 'upperL'], turnkick: ['head', 'torso', 'upperL', 'thighR', 'shinL', 'hips', 'upperR', 'thighL'], heavykick: ['head', 'torso', 'upperL', 'thighR', 'shinL', 'hips', 'upperR', 'thighL'], jumpkick: ['head', 'torso', 'upperL', 'head', 'upperR'],
   swing: ['head', 'upperR', 'foreL', 'torso', 'foreR', 'upperL'], spin: ['upperL', 'torso', 'head', 'upperR'], cling: ['torso', 'hips', 'head'],
   slam: ['hips', 'thighR', 'thighL', 'torso'], charge: ['torso', 'hips', 'thighR', 'shinL'], headbutt: ['head'],
   other: ['torso', 'thighL', 'upperR', 'head', 'shinR', 'foreL'],
@@ -742,8 +744,9 @@ export const CHAIN_BLOWS = [['jab', 'Jab'], ['cross', 'Straight'], ['hook', 'Hoo
 export function setChain(f, names) { const ok = CHAIN_BLOWS.map((b) => b[0]).filter((n) => names.includes(n)); f.chainSet = ok.length ? ok : null; f.combo = 0; }
 function act(g, f, inp) {
   const pressed = (k) => inp[k] && !f.prev[k];
-  for (const k of ['punch', 'kick', 'jump', 'grab', 'special']) if (pressed(k)) f.buffer = {k, t: 0.18, dir: sideOf(inp.x), dx: inp.x || 0};
-  if (inp.move && inp.move !== f.prev.move && MOVES[inp.move]) f.buffer = {k: 'move', move: inp.move, t: 0.25, dir: sideOf(inp.x), dx: inp.x || 0};
+  { const sx0 = sideOf(inp.x); if (sx0) { if (f.lastStick && sx0 !== f.lastStick) f.flipAt = g.t; f.lastStick = sx0; } }   // the stick reversed: the turn kick listens for TURN_KICK_T
+  for (const k of ['punch', 'kick', 'jump', 'grab', 'special']) if (pressed(k)) f.buffer = {k, t: 0.18, dir: sideOf(inp.x), dx: inp.x || 0, at: g.t};
+  if (inp.move && inp.move !== f.prev.move && MOVES[inp.move]) f.buffer = {k: 'move', move: inp.move, t: 0.25, dir: sideOf(inp.x), dx: inp.x || 0, at: g.t};
   if (f.state === 'jump' && sideOf(inp.x)) face(f, sideOf(inp.x), 'jump-steer');   // steering in the air turns you, so the jump kick goes where the stick points
   if (f.state === 'jump' && f.buffer && (f.buffer.k === 'kick' || f.buffer.k === 'punch')) {
     if (!sideOf(inp.x) && f.buffer.dir) face(f, f.buffer.dir, 'buffer');
@@ -774,6 +777,9 @@ function act(g, f, inp) {
     if (b.k !== 'grab') faceForAttack(g, f, inp, b.dir, b.dx);
     if (g.zone && f.player >= 0 && (b.k === 'jump' || b.k === 'grab')) { zoneExtra(g, f, b.k); return; }
     if (b.k === 'jump' && legs(f)) { set(f, 'jump'); f.vy = 0; f.takeoff = JUMP.crouch; f.jumpV = legs(f) === 2 ? JUMP.vy : JUMP.vy1; return; }   // crouch first, the legs push off when it ends
+    if (f.player >= 0 && !f.hold && f.held == null && (b.k === 'kick' || (b.k === 'move' && MOVES[b.move]?.stat === 'kick' && b.move !== 'jumpkick')) && legs(f) && b.at !== undefined && f.flipAt !== undefined && b.at - f.flipAt >= -0.02 && b.at - f.flipAt <= TURN_KICK_T) {
+      f.flipAt = undefined; startMove(g, f, usable(f, 'turnkick')); return;   // reverse + kick: the spinning back kick (the view turns the whole body once through it; the direction after it is the stick's)
+    }
     if (f.held != null) {   // holding a person: any attack throws them
       startMove(g, f, 'hurl'); return;
     }

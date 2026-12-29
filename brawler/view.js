@@ -5,7 +5,7 @@ import {LOOKS, STUFFING, BLOW_HEIGHT, blowSize, knock, voxelsFor, objectVoxels, 
 import {Debris} from './debris.js';
 import {Cloth} from './cloth.js';
 import {CoreFall} from './corefall.js';
-import {drawFacing, snapFacing} from '../core/facing/draw.js';
+import {drawFacing, snapFacing, turnThrough} from '../core/facing/draw.js';
 import {measuredYaw, FacingGuard} from '../core/facing/face.js';
 import {Ragdoll, LIMB_STICKS} from './ragdoll.js';
 import {loadClips, clipUrl, Actor, makeSkeleton, createImpact, bendBone} from '../anim/anim.js';
@@ -187,7 +187,7 @@ function dropPuppet(scene, p) {
 const lerp = (a, b, k) => a + (b - a) * k;
 
 // What each state and each move of the rules looks like: a motion-capture clip from anim/.
-const STRIKES = {hook: 'hook_left', body: 'body_cross', front: 'kick_front', jab: 'jab', cross: 'cross', upper: 'uppercut_right', kick: 'kick_roundhouse', heavykick: 'kick_head', burst: 'hook_right', breaker: 'uppercut_left', jumpkick: 'kick_push', headbutt: 'body_cross',
+const STRIKES = {hook: 'hook_left', body: 'body_cross', front: 'kick_front', jab: 'jab', cross: 'cross', upper: 'uppercut_right', kick: 'kick_roundhouse', turnkick: 'kick_roundhouse', heavykick: 'kick_head', burst: 'hook_right', breaker: 'uppercut_left', jumpkick: 'kick_push', headbutt: 'body_cross',
   swing: 'overhand', toss: 'overhand', hurl: 'overhand', spin: 'hook_right', cling: 'cross', slam: 'overhand', charge: 'advance'};
 // seconds each strike capture stands still before the body moves (cliplead.py)
 const LEAD = {jab: 0.2, cross: 0.067, hook_left: 0.15, hook_right: 0.067, uppercut_right: 0.067, uppercut_left: 0.117, body_cross: 0.133, kick_front: 0.083, kick_roundhouse: 0.067, kick_left: 0.083, kick_head: 0.033, kick_push: 0.033, overhand: 0.067};
@@ -1143,7 +1143,10 @@ export class View {
       if (best) { const dz = best.z - f.z, dx = Math.max(0.6, Math.abs(best.x - f.x)); const aim = Math.max(-0.7, Math.min(0.7, Math.atan2(dz, dx))); target = f.face > 0 ? -0.38 - aim * 0.7 : Math.PI + 0.38 + aim * 0.7; logic = f.face > 0 ? -aim : Math.PI + aim; }
     }
     if (this.yawOverride !== undefined) target = this.yawOverride;
-    drawFacing(p.root, p, target, performance.now() / 1000);   // the ONE place the root is turned, and the ONE smoothing (core/facing/draw.js)
+    if (f.state === 'attack' && f.move === 'turnkick') {   // a declared turn: the whole body turns once through the wind-up of the back kick, then it is facing the stick
+      p.spin ||= {from: p.yaw, sign: f.face > 0 ? 1 : -1};
+      turnThrough(p.root, p, p.spin.from, target, f.t / Math.max(0.05, moveFor(f).a), p.spin.sign);
+    } else { p.spin = null; drawFacing(p.root, p, target, performance.now() / 1000); }   // the ONE place the root is turned, and the ONE smoothing (core/facing/draw.js)
     p.wanted = target;
     let e = p.yaw - logic; e = Math.atan2(Math.sin(e), Math.cos(e)); p.yawErr = Math.abs(e);   // how far the picture is from the logic direction (tests/turn.py)
     return p.yaw;

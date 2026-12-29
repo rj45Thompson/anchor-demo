@@ -1,7 +1,7 @@
 // core/facing: ONE writer of the direction, ONE turner of the drawn body, the picture has the last word. Real Actor, real bones, real three r128.   node core/facing/facing.test.mjs
 import {readFileSync, readdirSync} from 'node:fs'; import vm from 'node:vm';
 import {face, measuredYaw, angleBetween, FacingGuard} from './face.js';
-import {drawFacing, wrap} from './draw.js';
+import {drawFacing, wrap, turnThrough} from './draw.js';
 import {loadClips, Actor, makeSkeleton} from '../../anim/anim.js';
 const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
 const T = (() => { const box = {module: {exports: {}}}; box.exports = box.module.exports; vm.runInNewContext(read('../../three.min.js'), box); return box.module.exports; })();
@@ -44,6 +44,11 @@ check(worstNew < 100 * DEG, 'the real bones end within 100 degrees of the drawn 
   const r2 = {rotation: {set(x, y) { this.y = y; }}}, s2 = {yaw: 0, clock: 0}; drawFacing(r2, s2, 1, 0); for (let i = 1; i <= 8; i++) drawFacing(r2, s2, 1, i / 60);   // the game stood still (hit stop): the wall clock did not
   check(Math.abs(s2.yaw - 1) < 0.2, 'hit stop does not stretch the turn (the clock is the wall clock)');
   const s3 = {yaw: 0, clock: 0}; drawFacing(r2, s3, 2, 0); drawFacing(r2, s3, 2, 30); check(Math.abs(s3.yaw - 2) < 0.1 + 1e-9 || s3.yaw !== 0, 'a hidden tab (a 30 s gap) counts as 0.1 s, never as a jump or a stall'); }
+
+// 3b. a declared turn (the back kick): turns the whole way, always ends exactly on the target, never goes backwards
+{ const r = {rotation: {set(x, y) { this.y = y; }}}; for (const [from, to, sign] of [[-0.38, Math.PI + 0.38, 1], [Math.PI + 0.38, -0.38, -1], [0, 0.1, 1], [3, -3, -1]]) { const s = {yaw: from}; let prev = 0, mono = true, total = 0, last = from;
+    for (let i = 0; i <= 20; i++) { turnThrough(r, s, from, to, i / 20, sign); const d = wrap(s.yaw - last) * sign; if (i > 0) { if (d < -1e-9) mono = false; total += d; } last = s.yaw; }
+    check(mono && angleBetween(s.yaw, to) < 1e-9 && total > 0.45, 'turnThrough ' + from.toFixed(2) + ' to ' + to.toFixed(2) + ': turns one way, ends exactly on the target (' + total.toFixed(2) + ' rad)'); } }
 
 // 4. the guard
 { const g = new FacingGuard(); const set = (d) => g.check(d, 0, true);
