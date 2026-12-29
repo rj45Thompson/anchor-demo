@@ -1,4 +1,4 @@
-// Builds the keeper's right hand (seen from its back) three times - hand-open, hand-rest, hand-closed (its fingers lie on a ball) - and the sleeve.   node beachkeeper/models/build-hands.mjs   then pack each file: npx @gltf-transform/cli meshopt x.glb x.glb
+// Builds the keeper's right hand (seen from its back) four times - hand-open, hand-rest, hand-closed (its fingers lie on a ball), hand-flat (straight fingers side by side, a blade: coconuts/) - and the sleeve.   node beachkeeper/models/build-hands.mjs   then pack each file: npx @gltf-transform/cli meshopt x.glb x.glb
 // Axes: +Y fingers up, +Z the back of the hand (towards you), -Z the palm. Origin: the middle of the wrist band. One unit = 0.01. The sleeve hangs from its cuff at the origin, 1 long, and is stretched by the game.
 // One closed skin over all bones (a distance field, surface nets), so there is no gap at a joint; squarish fingers and small flat faces keep it a relative of the block people.
 // Three materials (skin, sleeve, band); the vertex colour carries the skin tones, nails, creases, folds and the soft darkening, so the game recolours by material.color. Left hand = scale.x -1.
@@ -18,11 +18,11 @@ function hand(pose) {
   const palm = shut ? [bone([0, 2, -2.5], [0, 16, 2.6], [8.4, 11], [4.4, 4.2], Z, { p: 3.4, end: 3 }), bone([-5, 4, -3], [-9.6, 10.5, -1.2], [4.4, 4], [4, 3.4], Z)] : [bone([0, 2, -0.5], [0, 16.5, 0], [8.4, 11.2], [4.4, 4.4], Z, { p: 3.4, end: 3 }), bone([-5, 4, -1.6], [-9.5, 11, -1.8], [4.4, 3.9], [4, 3.5], Z)];
   palm.push(bone([0, -8, -0.6], [0, 3, -0.6], [7.2, 8], [4.2, 4.4], Z, { p: 3 }));
   const F = [[-8, 18.2, 2.65, 17.5, 15, -27, 40], [-2.7, 19.4, 2.85, 19.5, 4, -9, 47], [2.8, 19, 2.8, 18.5, -6, 10, 45], [8, 17.2, 2.45, 14.5, -17, 28, 34]];   // x, y of the knuckle, half width, length, lean when open; on the ball: round it, up it
-  const bend = { open: [5, 9, 9], rest: [20, 34, 26] }[pose], lk = { open: 1, rest: 0.4 }[pose], G = [];
+  const bend = { open: [5, 9, 9], rest: [20, 34, 26], flat: [2, 3, 3] }[pose], lk = { open: 1, rest: 0.4, flat: 0.04 }[pose], G = [];
   for (const [x, y, w, L, lean, az, el] of F) { const P = [], N = []; if (shut) for (let i = 0; i < 4; i++) { const u = [0, 0.44, 0.75, 1][i], p = ball(az * (0.86 + 0.3 * u), -6 + (el + 6) * u, 2.5 - 0.3 * u); P.push(p); N.push(out(p)); }
     else { let p = [x, y - 1.5, 0], a = 0; P.push(p); for (let i = 0; i < 3; i++) { a += bend[i]; const l = L * [0.46, 0.3, 0.24][i], c = Math.cos(a * RAD), s = Math.sin(a * RAD), r = lean * lk * RAD; p = add3(p, [-Math.sin(r) * c, Math.cos(r) * c, -s], l); P.push(p); N.push([0, s, c]); } N.push(N[2]); }
     G.push([0, 1, 2].map((i) => bone(P[i], P[i + 1], [w * (1 - 0.05 * i), w * (0.95 - 0.05 * i)], [2.75 - 0.18 * i, 2.57 - 0.18 * i], N[i], { seg: i, tip: i === 2, end: i === 2 ? 2.2 : 1.6 }))); }
-  { const T = shut ? [ball(-27, -36, 1.5), ball(-47, -19, 2.7), ball(-60, 6, 2.4)] : pose === 'open' ? [[-8.5, 8, -1.6], [-14.4, 16.6, -2], [-18, 24.6, -3]] : [[-8.5, 8, -1.6], [-13, 16, -4], [-13.6, 23.5, -8]], b = (i) => (shut ? out(T[i]) : [-0.35, 0, 1]);
+  { const T = shut ? [ball(-27, -36, 1.5), ball(-47, -19, 2.7), ball(-60, 6, 2.4)] : pose === 'open' ? [[-8.5, 8, -1.6], [-14.4, 16.6, -2], [-18, 24.6, -3]] : pose === 'flat' ? [[-8.5, 7, -1.6], [-12.2, 14.5, -2], [-12.6, 22, -2.6]] : [[-8.5, 8, -1.6], [-13, 16, -4], [-13.6, 23.5, -8]], b = (i) => (shut ? out(T[i]) : [-0.35, 0, 1]);
     G.push([bone(T[0], T[1], [3.5, 3.1], [3.2, 2.9], b(0), { seg: 1, end: 2 }), bone(T[1], T[2], [3.1, 2.8], [2.9, 2.5], b(1), { seg: 2, tip: true, end: 2.4 })]); }
   const one = (g, p) => g.reduce((d, b) => smin(d, b.dist(p), 0.9), 99), D = (p) => { const m = palm.reduce((d, b) => smin(d, b.dist(p), 4), 99); let r = m; G.forEach((g, i) => { r = Math.min(r, smin(m, one(g, p), i === 4 ? 4 : 2.2)); }); return r; }, bones = [...palm, ...G.flat()];
   const skin = net(D, [-27, -7, -26], [27, 48, 10], (p, N, c) => { let best = null, bd = 99; for (const b of bones) { const d = b.dist(p); if (d < bd) { bd = d; best = b; } } const l = best.at(p), h = hash(Math.floor(c[0] / 2), Math.floor(c[1] / 2), Math.floor(c[2] / 2)), up = l.z / l.D;
@@ -63,4 +63,4 @@ function glb(name, parts) {
   let js = Buffer.from(JSON.stringify(json)); js = Buffer.concat([js, Buffer.alloc((4 - js.length % 4) % 4, 32)]); const w = (...n) => { const b = Buffer.alloc(n.length * 4); n.forEach((v, i) => b.writeUInt32LE(v, i * 4)); return b; };
   fs.writeFileSync(new URL(name + '.glb', HERE), Buffer.concat([w(0x46546c67, 2, 28 + js.length + bin.length, js.length, 0x4e4f534a), js, w(bin.length, 0x004e4942), bin])); console.log(name, tris, 'triangles', (bin.length / 1024) | 0, 'KB');
 }
-for (const p of ['open', 'rest', 'closed']) glb('hand-' + p, hand(p)); glb('sleeve', sleeve());
+const only = process.argv[2]; for (const p of ['open', 'rest', 'closed', 'flat']) if (!only || only === p) glb('hand-' + p, hand(p)); if (!only || only === 'sleeve') glb('sleeve', sleeve());   // one name = only that file

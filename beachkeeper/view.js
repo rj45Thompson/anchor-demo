@@ -18,21 +18,33 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, u) => a + 
 const v1 = new T.Vector3(), v2 = new T.Vector3(), v3 = new T.Vector3(), q1 = new T.Quaternion(), m4 = new T.Matrix4(), UP = new T.Vector3(0, 1, 0);
 
 // only the sides a fixed camera at the keeper's end can see: drops the triangles that face away from it or straight down
-function frontOnly(geo, zMin = -0.35, yMin = -0.8) {
+export function frontOnly(geo, zMin = -0.35, yMin = -0.8) {
   const g = geo.index ? geo.toNonIndexed() : geo, p = g.attributes.position, keep = []; const a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3();
   for (let t = 0; t < p.count; t += 3) { a.fromBufferAttribute(p, t); b.fromBufferAttribute(p, t + 1).sub(a); c.fromBufferAttribute(p, t + 2).sub(a); b.cross(c).normalize(); if (b.z > zMin && b.y > yMin) keep.push(t, t + 1, t + 2); }
   const out = new T.BufferGeometry(); for (const [n, at] of Object.entries(g.attributes)) { const z = at.itemSize, arr = new Float32Array(keep.length * z); keep.forEach((v, i) => { for (let j = 0; j < z; j++) arr[i * z + j] = at.getComponent(v, j); }); out.setAttribute(n, new T.BufferAttribute(arr, z)); } return out;
 }
 
 // the block people: their backs and undersides are never seen from here (arms and legs turn, so those keep every side)
-function fanFront(g) {
+export function fanFront(g) {
   const p = g.attributes.position, N = g.attributes.normal, A = g.attributes.aP, keep = []; for (let t = 0; t < p.count; t += 3) { const limb = Math.max(A.getY(t), 0); if (limb > 1.5 || (N.getZ(t) > -0.6 && N.getY(t) > -0.9)) keep.push(t, t + 1, t + 2); }
   for (const n of ['position', 'normal', 'aP']) { const at = g.attributes[n], z = at.itemSize, arr = new Float32Array(keep.length * z); keep.forEach((v, i) => { for (let j = 0; j < z; j++) arr[i * z + j] = at.array[v * z + j]; }); g.setAttribute(n, new T.BufferAttribute(arr, z)); } return g;
 }
 
+/** The four hand models (models/build-hands.mjs) and, from them, V.hands[lane] = [left, right]; V needs P, scene, lanes. Also for coconuts/. */
+export const loadHands = (names = ['hand-open', 'hand-closed', 'hand-rest']) => { const L = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder); return Promise.all([...names, 'sleeve'].map((n) => L.loadAsync(new URL(`./models/${n}.glb`, import.meta.url).href))); };
+export function makeHands(V, [open, closed, relaxed, cloth]) {
+  const { P, scene, lanes } = V; V.hands = [];
+  V.glow = { value: new T.Vector4() }; V.heldAt = new T.Vector3(); V.heldR = 0.2;
+  const sun = P.sun.position.clone().normalize(), rim = (m) => { m.onBeforeCompile = (sh) => { sh.uniforms.uSunW = { value: sun }; sh.uniforms.uGlow = V.glow; sh.uniforms.uSkin = { value: m.name === 'skin' ? 1 : 0 }; sh.fragmentShader = 'uniform vec3 uSunW; uniform vec4 uGlow; uniform float uSkin;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', 'float rimK = pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 2.0) * saturate(dot(normal, normalize((viewMatrix * vec4(uSunW, 0.0)).xyz)) * 1.6); outgoingLight += vec3(1.0, 0.8, 0.5) * rimK * 0.2 * uSkin; float gl = uGlow.w * exp(-15.0 * max(0.0, distance(-vViewPosition, uGlow.xyz) - 0.2)); outgoingLight = outgoingLight * mix(vec3(1.0), vec3(1.05, 0.6, 0.18), gl) + mix(vec3(0.95, 0.4, 0.0), vec3(0.22, 0.05, 0.0), uSkin) * gl;\n#include <opaque_fragment>'); }; return m; };   // the sun catches the edges; a burning ball lights hand and sleeve
+  const dress = (src, i) => { const g = src.scene.clone(true); g.traverse((o) => { if (!o.isMesh) return; const m = o.material = o.material.clone(); o.castShadow = false; o.receiveShadow = true; m.roughness = 0.8; if (m.name === 'sleeve' && SLEEVE[i] != null) m.color.set(SLEEVE[i]); if (m.name === 'band' && BAND[i] != null) m.color.set(BAND[i]); rim(m); }); return g; };
+  for (let i = 0; i < lanes; i++) V.hands.push([0, 1].map((k) => {
+    const g = new T.Group(), a = dress(open, i), b = dress(closed, i), c = dress(relaxed, i), arm = dress(cloth, i), turn = new T.Group(); a.position.y = b.position.y = c.position.y = -0.14; turn.add(a, b, c); g.add(turn); turn.scale.x = k ? 1 : -1; g.visible = arm.visible = false; scene.add(g, arm);
+    return { g, a, b, c, arm, k, o: 1, pos: new T.Vector3(), pop: 0, reach: 0, got: null, hold: new T.Vector3(), size: 1 };
+  }));
+}
+
 export async function createView(canvas, W, H, { lanes = 1, onProgress } = {}) {
-  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), hand = (n) => loader.loadAsync(new URL(`./models/${n}.glb`, import.meta.url).href);
-  const [, open, closed, relaxed, cloth] = await Promise.all([beach.init(canvas, onProgress, ['volleyball', 'cooler', 'boardwalk-lamp-post', 'rooftop-skyscraper-a', 'rooftop-skyscraper-b', 'girl']), hand('hand-open'), hand('hand-closed'), hand('hand-rest'), hand('sleeve')]);
+  const [, hands] = await Promise.all([beach.init(canvas, onProgress, ['volleyball', 'cooler', 'boardwalk-lamp-post', 'rooftop-skyscraper-a', 'rooftop-skyscraper-b', 'girl']), loadHands()]);
   const P = beach.parts(), { scene, camera, renderer } = P;
   const V = { lanes, P, scene, camera, renderer, world: scene, net: { half: 4.4 }, spread: 1, k: { sx: 1, y0: 0, ky: 1 }, spikers: [], hands: [], balls: [], marks: [], cheer: 0.75, rank: new WeakMap(), board: '' };
   // ---- Saltwater's own match pieces that have no part here: its sideways court lines, its ball and its landing mark
@@ -64,13 +76,7 @@ export async function createView(canvas, W, H, { lanes = 1, onProgress } = {}) {
     const blob = new T.Mesh(blobG, blobM); blob.rotation.x = -Math.PI / 2; blob.position.y = 0.03; scene.add(root, blob); V.spikers.push({ root, blob, body, tilt, rest, bones, i, x: 0, z: 0, yaw: 0 });
   });
   // ---- the hands (models/build-hands.mjs): resting, open, closed, and a sleeve that is long enough to leave the picture wherever the hand is
-  V.glow = { value: new T.Vector4() }; V.heldAt = new T.Vector3(); V.heldR = 0.2;
-  const sun = P.sun.position.clone().normalize(), rim = (m) => { m.onBeforeCompile = (sh) => { sh.uniforms.uSunW = { value: sun }; sh.uniforms.uGlow = V.glow; sh.uniforms.uSkin = { value: m.name === 'skin' ? 1 : 0 }; sh.fragmentShader = 'uniform vec3 uSunW; uniform vec4 uGlow; uniform float uSkin;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', 'float rimK = pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 2.0) * saturate(dot(normal, normalize((viewMatrix * vec4(uSunW, 0.0)).xyz)) * 1.6); outgoingLight += vec3(1.0, 0.8, 0.5) * rimK * 0.2 * uSkin; float gl = uGlow.w * exp(-15.0 * max(0.0, distance(-vViewPosition, uGlow.xyz) - 0.2)); outgoingLight = outgoingLight * mix(vec3(1.0), vec3(1.05, 0.6, 0.18), gl) + mix(vec3(0.95, 0.4, 0.0), vec3(0.22, 0.05, 0.0), uSkin) * gl;\n#include <opaque_fragment>'); }; return m; };   // the sun catches the edges; a burning ball lights hand and sleeve
-  const dress = (src, i) => { const g = src.scene.clone(true); g.traverse((o) => { if (!o.isMesh) return; const m = o.material = o.material.clone(); o.castShadow = false; o.receiveShadow = true; m.roughness = 0.8; if (m.name === 'sleeve' && SLEEVE[i] != null) m.color.set(SLEEVE[i]); if (m.name === 'band' && BAND[i] != null) m.color.set(BAND[i]); rim(m); }); return g; };
-  for (let i = 0; i < lanes; i++) V.hands.push([0, 1].map((k) => {
-    const g = new T.Group(), a = dress(open, i), b = dress(closed, i), c = dress(relaxed, i), arm = dress(cloth, i), turn = new T.Group(); a.position.y = b.position.y = c.position.y = -0.14; turn.add(a, b, c); g.add(turn); turn.scale.x = k ? 1 : -1; g.visible = arm.visible = false; scene.add(g, arm);
-    return { g, a, b, c, arm, k, o: 1, pos: new T.Vector3(), pop: 0, reach: 0, got: null, hold: new T.Vector3(), size: 1 };
-  }));
+  makeHands(V, hands);
   // ---- balls and rings
   V.mats = { normal: ballMaterial('normal'), heavy: ballMaterial('heavy'), golden: ballMaterial('golden') }; const BG = ballGeometry(BALL_R, 21);
   V.balls = Array.from({ length: 8 }, () => { const m = new T.Mesh(BG, V.mats.normal); m.castShadow = true; m.visible = false; scene.add(m); return m; });
@@ -192,6 +198,15 @@ function drawFire(V, S, dt) {
   V.glow.value.w = glow; if (glow) { v1.copy(f.position).applyMatrix4(V.camera.matrixWorldInverse); V.glow.value.set(v1.x, v1.y, v1.z, glow); }
 }
 
+/** One hand at `at`, its sleeve running to `elbow` (which must lie outside the picture; this vector is used up), size s, turned about its own length. up, tilt: how far it stands up or leans to a side. */
+export function seatHand(V, h, at, elbow, s, turn, up = 0.75, tilt = 0) {
+  const f = NEAR;
+  // the hand: half along the arm, half upright, turned in a little, leaning towards the ball
+  v3.copy(at).sub(elbow).normalize(); v3.z *= 0.35; v3.y += up; v3.x += tilt; v3.normalize(); q1.setFromUnitVectors(UP, v3); h.g.quaternion.copy(q1); q1.setFromAxisAngle(UP, turn); h.g.quaternion.multiply(q1);
+  h.g.position.copy(V.camera.position).lerp(at, f); h.g.scale.setScalar(s * f); h.g.updateMatrixWorld();
+  v3.set(0, -0.15, -0.005).applyMatrix4(h.g.matrixWorld); elbow.sub(V.camera.position).multiplyScalar(f).add(V.camera.position); const len = v3.distanceTo(elbow); h.arm.position.copy(v3); elbow.sub(v3).normalize().negate(); h.arm.quaternion.setFromUnitVectors(UP, elbow); h.arm.scale.set(s * f, len, s * f); h.size = s * f; h.hold.set(0, 0.09, -0.255).applyMatrix4(h.g.matrixWorld);
+}
+
 export function place(V, S, dt = 0.016) {
   const cam = V.camera.position; S.lanes[0].spikers?.forEach((s, i) => { if (s.out > S.t && V.throws.get(i)?.until !== s.out) V.throws.set(i, { age: S.t - (s.out - SPIKER_OUT), until: s.out, from: V.fireAt ? V.fireAt.clone() : new T.Vector3(0, 1.2, KZ) }); });
   for (const g of V.throws.values()) g.age += dt; V.calm = clamp((V.calm || 0) + (V.quiet ? dt * 9 : -dt * 4), 0, 1);   // V.quiet: the play page holds the match for the fall into the sea; rings and trails step back
@@ -210,11 +225,8 @@ export function place(V, S, dt = 0.016) {
       h.g.visible = h.arm.visible = true; h.a.visible = h.o === 1; h.b.visible = h.o === 0; h.c.visible = h.o === 2; const side = k ? 1 : -1, off = V.lanes > 1 ? (i ? 0.5 : -0.5) * V.k.half : 0; V.at(i, at.x, at.y, v1, true); h.pos.copy(v1);
       // the elbow: outside the picture, past the lower corner on this hand's side and nearer to you, so the sleeve always leaves over the edge
       if (V.por) v2.set(off + side * (V.k.half + 0.5), Math.max(V.k.low - 0.2, v1.y - 0.95), KZ + 0.7); else v2.set(off + lerp(v1.x - off, side * 1.5, 0.45), V.k.low - 0.55, KZ + 0.55);
-      const s = (V.por ? 1.5 : 1.55) * (1 + 0.09 * h.pop) * (1 + 0.06 * h.reach) * (V.lanes > 1 ? 0.8 : 1), f = NEAR;
-      // the hand: half along the arm, half upright, turned in a little, leaning towards the ball
-      v3.copy(v1).sub(v2).normalize(); v3.z *= 0.35; v3.y += 0.75; v3.normalize(); q1.setFromUnitVectors(UP, v3); h.g.quaternion.copy(q1); q1.setFromAxisAngle(UP, side * (h.o ? -0.4 + 0.12 * h.reach : 0.06)); h.g.quaternion.multiply(q1);
-      h.g.position.copy(cam).lerp(v1, f); h.g.scale.setScalar(s * f); h.g.updateMatrixWorld();
-      v3.set(0, -0.15, -0.005).applyMatrix4(h.g.matrixWorld); v2.sub(cam).multiplyScalar(f).add(cam); const len = v3.distanceTo(v2); h.arm.position.copy(v3); v2.sub(v3).normalize().negate(); h.arm.quaternion.setFromUnitVectors(UP, v2); h.arm.scale.set(s * f, len, s * f); h.size = s * f; h.hold.set(0, 0.09, -0.255).applyMatrix4(h.g.matrixWorld);
+      const s = (V.por ? 1.5 : 1.55) * (1 + 0.09 * h.pop) * (1 + 0.06 * h.reach) * (V.lanes > 1 ? 0.8 : 1);
+      seatHand(V, h, v1, v2, s, side * (h.o ? -0.4 + 0.12 * h.reach : 0.06));
     });
     for (const b of L.balls) {
       const flying = (b.state === 'fly' || b.state === 'run') && !b.touched, held = b.touched && b.caughtAt != null && S.t - b.caughtAt < 0.32 && V.burnt !== b.id, past = b.state === 'done' && S.t - arriveAt(b) < 0.7; if (!flying && !held && !past) continue;

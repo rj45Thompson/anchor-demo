@@ -1,0 +1,87 @@
+{
+ "events": {
+  "swish": {
+   "files": [
+    "swish-1.mp3",
+    "swish-2.mp3",
+    "swish-3.mp3",
+    "swish-4.mp3"
+   ],
+   "gain": 0.42,
+   "max": 2
+  },
+  "dull": {
+   "files": [
+    "dull-1.mp3",
+    "dull-2.mp3"
+   ],
+   "gain": 0.26,
+   "max": 1
+  },
+  "nut": {
+   "files": [
+    "nut-1.mp3",
+    "nut-2.mp3",
+    "nut-3.mp3",
+    "nut-4.mp3",
+    "nut-5.mp3"
+   ],
+   "gain": 0.6,
+   "max": 4
+  },
+  "crate": {
+   "files": [
+    "crate-1.mp3",
+    "crate-2.mp3",
+    "crate-3.mp3"
+   ],
+   "gain": 0.55,
+   "max": 2
+  },
+  "knock": {
+   "files": [
+    "knock-1.mp3",
+    "knock-2.mp3",
+    "knock-3.mp3",
+    "knock-4.mp3"
+   ],
+   "gain": 0.4,
+   "max": 3
+  },
+  "pop": {
+   "files": [
+    "pop-1.mp3",
+    "pop-2.mp3",
+    "pop-3.mp3"
+   ],
+   "gain": 0.5,
+   "max": 2
+  },
+  "coin": {
+   "files": [
+    "coin-1.mp3",
+    "coin-2.mp3",
+    "coin-3.mp3",
+    "coin-4.mp3"
+   ],
+   "gain": 0.4,
+   "max": 3
+  },
+  "sting": {
+   "files": [
+    "sting-1.mp3",
+    "sting-2.mp3"
+   ],
+   "gain": 0.5,
+   "max": 1
+  },
+  "breaker": {
+   "files": [
+    "breaker-1.mp3",
+    "breaker-2.mp3"
+   ],
+   "gain": 0.34,
+   "max": 2
+  }
+ }
+}
