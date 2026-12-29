@@ -200,7 +200,8 @@ function noticeSeat(seat) {
 
 // ---------------------------------------------------------------- the microphone
 async function openMic() {
-  if (app.mic.analyser) return true;
+  if (rules.micReusable(app.mic)) { app.mic.analyser.context.resume?.().catch?.(() => {}); return true; }   // the track must still be live; a context made before any song starts suspended (iPhone)
+  if (app.mic.analyser) { try { app.mic.stream?.getTracks().forEach((t) => t.stop()); } catch { /* gone */ } app.mic = { stream: null, analyser: null, buffer: null, recent: [] }; }   // the track ended (headset unplugged): open it again
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     els.micnote.textContent = "This browser has no microphone API, so nobody can sing.";
     return false;
@@ -214,6 +215,7 @@ async function openMic() {
     analyser.fftSize = 2048;
     ctx.createMediaStreamSource(stream).connect(analyser);
     app.mic = { stream, analyser, buffer: new Float32Array(analyser.fftSize), recent: [] };
+    ctx.resume?.().catch?.(() => {});   // nothing else wakes a context made here
     els.micnote.textContent = "Microphone is on. Headphones help, so the speakers do not sing along.";
     return true;
   } catch (e) {
