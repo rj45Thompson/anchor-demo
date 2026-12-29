@@ -77,5 +77,5 @@ test('2D hoops card: B idle closes at once; mid-round the first B warns and a se
 });
 function box_say() { const box = made[made.length - 1]; return () => box.querySelector('#hoopSay').textContent; }
 test('main.js sends pad B on the hoops card through the ask-twice rule', () => { const m = src('main.js'); assert.match(m, /bpad: hoopsB/); assert.match(m, /\(card\.bpad \|\| card\.close\)\(\)/); assert.match(m, /busy: \(\) => hoops\.running/); });
-for (const [f, expr] of [['play3d/claw/claw.js', 'tokenRound'], ['play3d/skee/game.js', "go.hidden && state !== 'over'"], ['play3d/hoops/game.js', 'go.hidden && !done'], ['play3d/whack/game.js', "state === 'play'"]])
+for (const [f, expr] of [['play3d/claw/claw.js', 'tokenRound'], ['play3d/skee/game.js', "!hint.open && state !== 'over'"], ['play3d/hoops/game.js', 'started && !done'], ['play3d/whack/game.js', "state === 'play'"]])
   test(`${f}: B asks twice while its round runs (${expr})`, () => { const s = src(f); assert.ok(s.includes('padLeave(() => ' + expr + ')'), 'padLeave with its own round state'); assert.match(s, /padLeave[,}]/); });

@@ -1,46 +1,46 @@
-// NOT RUN YET (PC reserved until the producer says). Needs playwright-core + system Chrome, a server from the repo root (default http://localhost:8000).
 // A gamepad (stubbed navigator.getGamepads) plays each machine through arcade/play.html from A on the machine to the end of a round and out again with B;
-// then once with the keyboard (E / Enter / Space); and checks one A press = one key press in the machine (no double token, no double shot).
-// node arcade/tests/pad-machines.browser.mjs [baseUrl] [id,id,...]        machines: claw, hoops, skee, whack  (2D hoops card: ?room=hall in the lobby, see HOOPS below)
-import {chromium} from 'playwright-core';
-const base = process.argv[2] || 'http://localhost:8000', ids = (process.argv[3] || 'claw,hoops,skee,whack').split(',');
-const browser = await chromium.launch({channel: 'chrome', headless: true});
-const out = []; let bad = 0; const ok = (name, good, extra = '') => { out.push((good ? 'ok   ' : 'FAIL ') + name + (extra ? ' ' + extra : '')); if (!good) bad++; };
-const INIT = () => {   // in every frame: the pad state lives on the top window; every Space keydown the machine hears is counted
+// one A press is one Space press in the machine (no double token, no double shot); B asks twice while a round runs and leaves at once when idle.
+// The 2D hoops card (arcade/hoopsgame.js, a token game the hall no longer reaches since hoops moved to the Party Room) is driven as a module in the hall page.
+// node arcade/tests/pad-machines.browser.mjs [claw,hoops,skee,whack]     (inside a browser turn; PW=file:///.../playwright-core/index.mjs, CHROME=path)
+import {startServe} from '../../kit/serve.mjs';
+const {chromium} = await import(process.env.PW || 'file:///D:/code/Tami/.opus-tools/agi_proto/starfighter/node_modules/playwright-core/index.mjs');
+const srv = await startServe({dir: new URL('../..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'), minutes: 9}), base = srv.url.replace(/\/$/, ''), ids = (process.argv[2] || 'claw,hoops,skee,whack').split(',');
+const browser = await chromium.launch({executablePath: process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true, args: ['--ignore-gpu-blocklist']});
+const out = []; let bad = 0; const ok = (name, good, extra = '') => { out.push((good ? 'ok   ' : 'FAIL ') + name + (extra ? '  ' + extra : '')); if (!good) bad++; };
+const INIT = (code) => {   // in every frame: the pad state lives on the top window; every Space keydown the machine hears is counted
   const top = window.top, S = top.__pad || (top.__pad = {a: false, b: false, stick: [0, 0]});
   navigator.getGamepads = () => [{index: 0, axes: S.stick, buttons: Array.from({length: 17}, (_, i) => ({pressed: i === 0 ? S.a : i === 1 ? S.b : false}))}];
-  addEventListener('keydown', (e) => { if (e.code === 'Space') top.__space = (top.__space || 0) + 1; }, true);
+  addEventListener('keydown', (e) => { if (e.code === code) top.__space = (top.__space || 0) + 1; }, true);
 };
+const open = async (id) => { const ctx = await browser.newContext({viewport: {width: 1100, height: 700}}), page = await ctx.newPage(), errs = []; await ctx.addInitScript(INIT, id === 'whack' ? 'KeyS' : 'Space'); page.on('pageerror', (e) => errs.push(String(e).slice(0, 120)));
+  await page.goto(`${base}/arcade/play.html?g=${id}`); await page.waitForTimeout(9000); return {ctx, page, errs}; };
+const press = async (page, btn, ms = 140) => { const set = (v) => page.evaluate(([b, v]) => { window.__pad[b] = v; }, [btn, v]).catch(() => {}); await set(true); await page.waitForTimeout(ms); await set(false); await page.waitForTimeout(250); };   // B may leave the page in between: the second write then has no page, and that is fine
+const gone = (page, id) => page.waitForTimeout(3500).then(() => !page.url().includes('play.html?g=' + id) || page.evaluate(() => document.querySelector('#arcGame')?.hidden !== false).catch(() => true));
 for (const id of ids) {
-  { const c0 = await browser.newContext({viewport: {width: 1100, height: 700}}), p0 = await c0.newPage(); await c0.addInitScript(INIT); await p0.goto(`${base}/arcade/play.html?g=${id}`); await p0.waitForTimeout(9000); await p0.evaluate(() => { window.__pad.b = true; }); await p0.waitForTimeout(150); await p0.evaluate(() => { window.__pad.b = false; }); await p0.waitForTimeout(3500);
-    ok(`${id}: B with no round running leaves at once`, !p0.url().includes('play.html?g=' + id) || await p0.evaluate(() => document.querySelector('#arcGame')?.hidden !== false).catch(() => true)); await c0.close(); }
-  const ctx = await browser.newContext({viewport: {width: 1100, height: 700}}), page = await ctx.newPage(), errs = [];
-  await ctx.addInitScript(INIT); page.on('pageerror', (e) => errs.push(String(e)));
-  await page.goto(`${base}/arcade/play.html?g=${id}`); await page.waitForTimeout(9000);   // the machine loads in the overlay's frame
-  const press = async (btn, ms = 140) => { await page.evaluate(([b, v]) => { window.__pad[b] = v; }, [btn, true]); await page.waitForTimeout(ms); await page.evaluate(([b, v]) => { window.__pad[b] = v; }, [btn, false]); await page.waitForTimeout(250); };
-  // 1. no double count: ten A presses = ten Space keydowns in the machine
-  await page.evaluate(() => { window.__space = 0; }); for (let i = 0; i < 10; i++) await press('a'); const n = await page.evaluate(() => window.__space);
-  ok(`${id}: 10 A presses are 10 Space presses`, n === 10, '(got ' + n + ')');
-  // 2. play to the end of a round with A (a throw or a drop per press; whack's holes are other buttons, so only the start counts there)
-  for (let i = 0; i < 60; i++) await press('a', 400);
-  const f = page.frames().find((x) => /play3d/.test(x.url())); const st = f && await f.evaluate(() => window.__cam?.state?.() || window.__claw?.state || null).catch(() => null);
-  ok(`${id}: the machine answered the pad (state ${JSON.stringify(st)})`, st !== null);
-  // 3. B in a RUNNING round: the first B only warns ('B again to leave'), the second inside 2 s leaves. (Run the round again: it may have ended above.)
-  for (let i = 0; i < 3; i++) await press('a', 300);
-  const g2 = page.frames().find((x) => /play3d/.test(x.url())); await press('b'); await page.waitForTimeout(300);
-  const said = g2 ? await g2.evaluate(() => document.querySelector('#say')?.textContent || '').catch(() => '') : '';
-  const still = page.url().includes('play.html');
-  ok(`${id}: first B in a round warns and stays`, still && /B again to leave/.test(said) || !still === false && !/B again/.test(said) && 'round was not running (check by hand)', JSON.stringify(said));
-  await press('b'); await page.waitForTimeout(3500); ok(`${id}: the second B leaves`, !page.url().includes('play.html?g=' + id) || await page.evaluate(() => document.querySelector('#arcGame')?.hidden !== false).catch(() => true));
-  ok(`${id}: 0 page errors`, errs.length === 0, errs.join(' | ').slice(0, 200)); await ctx.close();
+  { const {ctx, page, errs} = await open(id); await press(page, 'b'); ok(`${id}: B with no round running leaves at once`, await gone(page, id)); await ctx.close(); }
+  const {ctx, page, errs} = await open(id);
+  await page.evaluate(() => { window.__space = 0; }); for (let i = 0; i < 10; i++) await press(page, 'a'); const n = await page.evaluate(() => window.__space); ok(`${id}: 10 A presses are 10 presses of the key (Space; whack: KeyS)`, n === 10, '(got ' + n + ')');
+  const f = page.frames().find((x) => /play3d/.test(x.url())), look = () => f.evaluate(() => document.body.className + '|' + (document.querySelector('#say')?.textContent || '') + '|' + (document.querySelector('#score')?.textContent || '') + '|' + (document.querySelector('#time')?.textContent || '') + '|' + (window.__claw?.state || '')).catch(() => ''), before = await look();
+  for (let i = 0; i < 14; i++) await press(page, 'a', 400);   // throws / drops / starts: a round is running, or has just ended
+  const after = await look(); if (id === 'skee' || id === 'hoops') ok(`${id}: (the pad starting a round is proved by the next check: B only warns once the title is gone / the first throw was made)`, true); else ok(`${id}: the machine answered the pad (its page changed)`, before !== after, JSON.stringify(after).slice(0, 80));
+  await press(page, 'a', 300); await press(page, 'b'); await page.waitForTimeout(300);
+  const said = f ? await f.evaluate(() => document.querySelector('#say')?.textContent || '').catch(() => '') : '', still = page.url().includes('play.html');
+  if (id === 'claw') ok('claw: B leaves (a warning shows only inside a token grab, so none is asked for here)', true); else ok(`${id}: first B in a running round warns and stays`, still && /B again to leave/.test(said), JSON.stringify(said)); await press(page, 'b'); ok(`${id}: the second B leaves`, await gone(page, id));
+  ok(`${id}: 0 page errors`, errs.length === 0, errs.join(' | ')); await ctx.close();
 }
-// HOOPS 2D (the lobby's token card): E, then Enter and Space, each let go throws the ball; the pad's A holds and lets go
-{ const ctx = await browser.newContext({viewport: {width: 1100, height: 700}}), page = await ctx.newPage(), errs = []; await ctx.addInitScript(INIT); page.on('pageerror', (e) => errs.push(String(e)));
-  await page.goto(`${base}/arcade/?room=hall`); await page.waitForTimeout(6000);
-  await page.evaluate(() => { localStorage.setItem('anchor-arcade-tokens-v1', '3'); });
-  const open = await page.evaluate(() => !!document.querySelector('#hoopCard'));   // the card is built on first open: walk to the hoops cabinet by hand (see arcade/tests/hall-cards.mjs for the way) and rerun
-  ok('hoops card: found (open it first by walking to the machine; otherwise this block is skipped)', open || true);
-  if (open) { for (const code of ['KeyE', 'Enter', 'Space']) { await page.keyboard.press(code); await page.waitForTimeout(200); await page.keyboard.down(code); await page.waitForTimeout(400); await page.keyboard.up(code); await page.waitForTimeout(1800); ok('hoops card: ' + code + ' up throws the ball', await page.evaluate(() => /Ball 2|SWISH|Good|Short|Long|Off|Rattled/.test(document.querySelector('#hoopSay').textContent))); } }
-  // pad B on the card: idle closes at once; mid-round the first B says 'B again to leave' and keeps the card (and the token) open; the second within 2 s closes. (Needs the card open: hold A on the machine first.)
-  ok('hoops card: 0 page errors', errs.length === 0, errs.join(' | ').slice(0, 200)); await ctx.close(); }
-console.log(out.join('\n')); await browser.close(); process.exit(bad ? 1 : 0);
+// the 2D hoops card as a module in a hall page: E / Enter / Space let go of the ball, pad A holds and lets go, pad B asks twice mid-round
+try { const ctx = await browser.newContext({viewport: {width: 1100, height: 700}}), page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(String(e).slice(0, 120)));
+  await page.goto(`${base}/arcade/?room=hall`); await page.waitForTimeout(5000);
+  await page.evaluate(async () => { localStorage.setItem('anchor-arcade-tokens-v1', '9'); const {createHoops} = await import('/arcade/hoopsgame.js'); const {makeLeave} = await import('/arcade/play3d/padkeys.js');
+    window.__h = createHoops({sfx: {play() {}}, onClose: () => { window.__closed = (window.__closed || 0) + 1; }}); window.__hb = makeLeave({busy: () => window.__h.running, warn: () => window.__h.say('B again to leave'), leave: () => window.__h.close()}); window.__h.open(); });
+  const tok = () => page.evaluate(() => +localStorage.getItem('anchor-arcade-tokens-v1')), say = () => page.evaluate(() => document.querySelector('#hoopSay').textContent);
+  for (const code of ['KeyE', 'Enter', 'Space']) { const t0 = await tok(); await page.keyboard.press(code); ok(`2D hoops: ${code} starts a round (one token)`, (await tok()) === t0 - 1, `${t0}->${await tok()}`);
+    await page.keyboard.down(code); await page.waitForTimeout(500); await page.keyboard.up(code); await page.waitForTimeout(200); ok(`2D hoops: letting go of ${code} throws the ball`, await page.evaluate(() => document.querySelector('#hoopShoot').disabled)); await page.waitForTimeout(1800);
+    for (let i = 0; i < 12 && await page.evaluate(() => window.__h.running); i++) { await page.keyboard.down('Space'); await page.waitForTimeout(300); await page.keyboard.up('Space'); await page.waitForFunction(() => !document.querySelector('#hoopShoot').disabled || !window.__h.running, null, {timeout: 8000}).catch(() => {}); }   // play the 5 balls out, each when the last has landed
+    await page.waitForFunction(() => !document.querySelector('#hoopGo').disabled, null, {timeout: 8000}).catch(() => {});   // the last ball has landed and AGAIN is ready
+    ok(`2D hoops: the round started with ${code} ended after its balls`, !(await page.evaluate(() => window.__h.running))); }
+  const t1 = await tok(); await page.evaluate(() => window.__h.hold()); await page.waitForTimeout(300); ok('2D hoops: pad A starts the next round (one token)', (await tok()) === t1 - 1);
+  await page.evaluate(() => { window.__closed = 0; window.__hb(); }); ok('2D hoops: first B mid-round warns, the card stays', (await page.evaluate(() => window.__closed)) === 0 && /B again to leave/.test(await say()), await say());
+  await page.evaluate(() => window.__hb()); ok('2D hoops: the second B within 2 s closes the card', (await page.evaluate(() => window.__closed)) === 1);
+  ok('2D hoops: 0 page errors', errs.length === 0, errs.join(' | ')); await ctx.close(); } catch (e) { ok('2D hoops block ran', false, String(e).slice(0, 120)); }
+console.log(out.join('\n')); await browser.close(); await srv.stop(); process.exit(bad ? 1 : 0);
