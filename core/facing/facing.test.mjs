@@ -55,7 +55,7 @@ check(worstNew < 100 * DEG, 'the real bones end within 100 degrees of the drawn 
     for (let t = 0; t < 10; t += DT) { if ((hold -= DT) <= 0) { hold = 0.1 + rnd() * 0.5; inp = {x: Math.round(rnd() * 2 - 1), z: Math.round(rnd() * 2 - 1), punch: rnd() < 0.2, kick: rnd() < 0.15, block: rnd() < 0.1, jump: rnd() < 0.05, grab: rnd() < 0.05}; }
       C.step(g, DT, [inp]); frames++;
       for (const f of g.fighters) { if (f.face !== 1 && f.face !== -1) odd++; const w = last.get(f.id); if (w !== undefined && w !== f.face && !f.faceWhy) noWhy++; last.set(f.id, f.face); }
-      const h = g.players[0]; if (h && ['idle', 'walk'].includes(h.state) && inp.x && h.t > 0.3 && Math.sign(inp.x) !== h.face && !inp.block) wrongWay++; } }
+      const h = g.players[0]; if (h && ['idle', 'walk'].includes(h.state) && inp.x && h.t > 0.3 && Math.sign(inp.x) !== h.face && !inp.block && !g.door && h.held == null) wrongWay++; } }
   check(odd === 0 && noWhy === 0, 'random play, 200 seeds, ' + frames + ' frames: every direction is -1 or +1 and every change has a named writer');
-  check(wrongWay < frames * 0.02, 'a free hero holding the stick faces it (' + wrongWay + ' frames in ' + frames + ' went against it, the rules turn after a short delay)'); }
+  check(wrongWay < 10, 'a free hero holding the stick faces it (' + wrongWay + ' frames in ' + frames + ' went against it, the rules turn after a short delay)'); }
 console.log(bad ? `FAIL ${bad} of ${n}` : `ok   all ${n} checks`); process.exit(bad ? 1 : 0);
