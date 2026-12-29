@@ -28,4 +28,16 @@ for (const plan of FLOORS) for (const beat of plan.beats.filter((b) => b.still))
   ok(what + ': it is far off when it goes', far > 4.6, far.toFixed(2) + ' m');
   ok(what + ': it faces the way it walks and never spins', away < 0.8 && spin < 0.15, `${away.toFixed(2)} off, ${spin.toFixed(2)} in a frame`);
 }
+{   // the figure far ahead on floor 2: there is wall on both sides of it
+  const s = FLOORS[1].beats.find((b) => b.scare === 'figure').at;
+  world.build(FLOORS[1]);
+  const f = world.frameAt(s + 7.5), out = { x: 0, z: 0 }; let deep = 0, lit = 0, t = 0;
+  for (; !M.crossing(t).gone && t < 5; t += 1 / 60) {
+    const c = M.crossing(t), p = f.pos.clone().addScaledVector(f.right, c.x + Math.sign(c.x) * 0.45);   // its hands and feet reach this far
+    if (!c.seen) continue;
+    world.push(p.x, p.z, 0, out); deep = Math.max(deep, Math.hypot(out.x, out.z)); if (!c.dark) lit++;
+  }
+  ok('the figure never touches a wall', deep === 0, deep.toFixed(2));
+  ok('and is there to be seen for about a second and a half, inside the two seconds you stand still', lit > 60 && t < 2, `${lit} frames, ${t.toFixed(2)} s`);
+}
 end();

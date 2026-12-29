@@ -308,6 +308,14 @@ function depthAt(world, sec, x, z, yaw, r) {
   return worst;
 }
 
+// the figure that crosses far ahead, t seconds in: there is wall on both sides, so the light dies, it is there, it crosses, the light dies
+// again and it is gone. x: metres to the right of the middle. dark: the light goes out now (a moment, the last of it a flicker)
+export const CROSS = { speed: 1.2, dark: 0.7 };
+export function crossing(t) {
+  const x = -0.95 + Math.max(0, t - 0.35) * CROSS.speed, end = 0.35 + 1.55 / CROSS.speed;   // at x = 0.6 the light goes
+  return { x, seen: t > 0.25, dark: t < 0.05 ? 1 : t >= end ? 2 : 0, gone: t > end + 0.25 };
+}
+
 // seconds a creature stays out of sight after its cue (the door slams, the claws scrape): then it comes up out of the fog
 // the places in front of you, [metres ahead, metres to the right]: core.js hands them out, so no two big ones stand in each other. -1: all taken, it waits behind
 const STAND = { 0: [1.08, 0], 1: [1.6, -0.95], 2: [1.6, 0.95], '-1': [2.9, 0] };

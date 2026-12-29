@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import {shake as camShake} from '../../camkit/camkit.js';
 import { Game, FLOORS, KINDS, MAX_HP, cutBy, segSeg } from './core.js';
 import { World, EYE } from './world.js';
-import { MonsterView, ready as modelsReady, need, have, needStump, warmGroup, setCompiler, rimBoost } from './monsters.js';
+import { MonsterView, ready as modelsReady, need, have, needStump, warmGroup, setCompiler, rimBoost, crossing, CROSS } from './monsters.js';
 import { THEMES } from './zones.js';
 import { SmallView } from './small.js';
 import { SpiderView } from './spiders.js';
@@ -538,9 +538,9 @@ const SCARES = {
     const fr = frameFor(game.s);
     const mon = { id: -1, kind: 'hollow', from: 'dark', lane: 0, u: 0, state: 'coming', t: 0, lost: {} };
     const view = new MonsterView(scene, mon, fr, gore);
-    view.root.visible = true;
-    view.play('zombie_walk', 1.6);
-    figure = { view, t: 0, frame: fr };
+    const walk = view.play('zombie_walk');
+    walk.speed = CROSS.speed / Math.max(0.2, walk.clip.speed * view.actor.size);   // the feet keep up with it
+    figure = { view, t: 0, frame: fr, dark: 0 };
     audio.hush(3); audio.sfx('figure');
   },
 };
@@ -975,11 +975,13 @@ function tick(real, now) {
     }
     if (figure) {
       figure.t += dt;
-      const f = figure.frame.at(Math.min(7.5, figure.frame.room)), x = -2.4 + figure.t * 2.3;
+      const f = figure.frame.at(Math.min(7.5, figure.frame.room)), at = crossing(figure.t), x = at.x;
+      if (at.dark > figure.dark) { figure.dark = at.dark; world.blackout = Math.max(world.blackout, CROSS.dark); }
+      figure.view.root.visible = at.seen;
       figure.view.root.position.copy(f.pos).addScaledVector(f.right, x);
       figure.view.root.rotation.y = Math.atan2(f.right.x, f.right.z);
       figure.view.actor.update(dt);
-      if (x > 2.6) { figure.view.dispose(); figure = null; }
+      if (at.gone) { figure.view.dispose(); figure = null; }
     }
   }
   renderer.render(scene, camera);
