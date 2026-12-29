@@ -135,7 +135,7 @@ export function createMenus({app, view, slots, press, show, toMenu, changeHero, 
     $('#bBoss').hidden = !(kind === 'loss' || (quick && kind === 'win'));
     $('#bChange').hidden = kind === 'complete';
     // ui-retry-primary, br-victory-next: the main button (gold, first, focused) is RETRY after a defeat and CHOOSE NEXT BOSS after a win; a finished run keeps BACK TO MENU
-    const list = $('#end .mlist'), retry = kind !== 'complete';
+    const list = $('#bLeave').parentNode, retry = kind !== 'complete';   // not '#end .mlist': the first-visit shop hint carries its own .mlist inside #endS and came first, so the buttons were moved into it and the next fight's text reset destroyed them
     $('#bAgain').classList.toggle('go', retry); $('#bLeave').classList.toggle('go', !retry);
     list.insertBefore(retry ? $('#bAgain') : $('#bLeave'), list.firstChild);
     $('#bLeave').textContent = 'BACK TO MENU';   // UC-SBF32 2, one-lobby: the main button, back to Boss Ripper's menu
