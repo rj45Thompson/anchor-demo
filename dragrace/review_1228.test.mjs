@@ -56,4 +56,9 @@ check('1: every car group a load adds is remembered and taken out at the next lo
   check("8: LP.done() marks the page (html.lpdone) ...", /done: function \(\) \{[^}]*finished = true; render\(\); document\.documentElement\.classList\.add\('lpdone'\); \}/.test(html));
   check('8: ... and the number and the bar are hidden from then on', /html\.lpdone #lpct,html\.lpdone #bar\{visibility:hidden\}/.test(html));
   check('8: LP.set returns at once once finished (the reason the number stays at 100)', /function set\(k, f\) \{ if \(finished\) return;/.test(html)); }
+// ---- 4: a new camera and a new post chain for every race (graphics memory grew with each race)
+{ check('4: the race camera is made once for the visit', (app.match(/new THREE\.PerspectiveCamera\(60, innerWidth/g) || []).length === 1 && /race\.camera = dragCam \|\| \(dragCam = new THREE\.PerspectiveCamera\(60/.test(app));
+  check('4: the post chain is made once and used with that camera', (app.match(/makePost\(renderer/g) || []).length === 1 && /race\.post = dragPost \|\| \(dragPost = makePost\(renderer, trackView\.scene, dragCam,/.test(app));
+  check('4: every race resets what a race may have left on the shared camera (fov, aspect, the garage view offset)', /dragCam\.fov = 60; dragCam\.aspect = innerWidth \/ innerHeight; dragCam\.clearViewOffset\(\); dragCam\.updateProjectionMatrix\(\);/.test(app));
+  check('4: the post chain is made from the strip scene, which the visit keeps (so a kept chain draws the same scene)', /makePost\(renderer, trackView\.scene, dragCam/.test(app) && (app.match(/trackView = /g) || []).length >= 1); }
 process.exit(bad ? 1 : 0);

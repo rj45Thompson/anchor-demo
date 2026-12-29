@@ -1105,6 +1105,7 @@ function tellStory(r) { if (ONLY.story && window.parent !== window) window.paren
 // dragrace/LOAD_FAILURE_NOTE.md 1: a load that fails (a car file that did not download) is said plainly with Try again (strip.js), never the loading screen for ever
 // 12-28 (review 1): a second tap on RACE AGAIN (or RESTART, or TRY IT) while a race is loading used to start a second load on top of the first: an extra car and rival stood on the line for the visit.
 // One load at a time; a request that comes in meanwhile is kept (the newest wins) and runs when this one is done
+let dragCam = null, dragPost = null;   // 12-28 one race camera and one post chain for the visit (review 4)
 let hushed = false;   // 12-28 the engine and wind notes were silenced for a covered run (once, not every frame)
 let dragBusy = false, dragNext = null, dragAdded = [];   // dragAdded: every car group a load put in the scene; the next load takes them all out
 async function startDrag(entry, o = {}) {
@@ -1240,10 +1241,13 @@ async function startDragRun(entry, o = {}) {
   { let seen = false; try { seen = localStorage.getItem(FTUE_KEY) === '1'; } catch (e) { seen = false; } if (!seen) showFtue(race); }   // UC-52.2 the first strip on this device
   coachStart(race, false);                                             // UC-51.1 until a launch has been coached to its end on this device
   syncLive();
-  race.camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 3000);
+  // 12-28 (review 4): ONE camera and ONE post chain for the whole visit. three keeps a render context per scene + camera, and a post chain owns full-screen half-float targets with no dispose:
+  // a new pair for every race left the old ones reachable (graphics memory grew with each RACE AGAIN). aspect, fov and the garage's view offset are set again here and every frame
+  race.camera = dragCam || (dragCam = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 3000));
+  dragCam.fov = 60; dragCam.aspect = innerWidth / innerHeight; dragCam.clearViewOffset(); dragCam.updateProjectionMatrix();
   const wxChanged = rainDay.set(WEATHER.rain);                          // UC-40: rain or dry, as the switch says at the start of the run
   dragView.halo(WEATHER.rain); dragView.smoke.clear();                  // UC-44.4 the tree's glow for the day; no smoke left from the last run
-  mark('drag: hud'); race.post = makePost(renderer, trackView.scene, race.camera, { bloomStrength: 0.35, bloomRadius: 0.3, bloomThreshold: 1.2, vignette: 0.45, bloomCap: 6, saturation: 1.08, lowTier: LOW_TIER || NTK('nopost') }); mark('drag: post made');   // UC-40.4 the strip's shafts are in its scene, not the post
+  mark('drag: hud'); race.post = dragPost || (dragPost = makePost(renderer, trackView.scene, dragCam, { bloomStrength: 0.35, bloomRadius: 0.3, bloomThreshold: 1.2, vignette: 0.45, bloomCap: 6, saturation: 1.08, lowTier: LOW_TIER || NTK('nopost') })); mark('drag: post made');   // UC-40.4 the strip's shafts are in its scene, not the post
   mark('drag: car and rivals built');
   // UC-44.4 / UC-30 / UC-44.2 the strip behind the loading screen, a step a frame (the old warm-up's steps 16 ms apart fell inside one frame,
   // so only the first drew anything: measured 11-08 by both the strip's and the speed pass), and the loading screen goes once the GPU has
