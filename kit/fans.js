@@ -132,3 +132,33 @@ export function makeFans(T, spots, { shadow = false, palette = PALETTE, haze = n
     thin() { let w = 0; for (let i = 0; i < list.length; i += 2, w++) { list[w] = list[i]; for (const a of [I, J, C1, C2]) a.copyWithin(w * 4, i * 4, i * 4 + 4); mesh.instanceMatrix.array.copyWithin(w * 16, i * 16, i * 16 + 16); } list.length = w; mesh.count = w; mesh.instanceMatrix.needsUpdate = true; for (const nm of ['aI', 'aJ', 'aC1', 'aC2']) geo.attributes[nm].needsUpdate = true; return w; },
     half(on) { mesh.count = on ? Math.ceil(list.length / 2) : list.length; } };
 }
+
+// ---- crowd options that need no THREE (node-testable; no game uses them yet, 12-28 CROWD_DECISION_1228.md) ----
+// kinds of crowd: block = makeFans above (far/mid rows, one draw); painted = flat cut-outs of baked people (jukebox/js/crowd.js, very far, cheapest); near = a few real 3D people in front (≤ 40)
+export const KINDS = { block: { draws: 1, tris: 340, from: 6, to: 60 }, painted: { draws: 1, tris: 2, from: 25, to: 400 }, near: { draws: 4, tris: 3000, from: 0, to: 9 } };
+// which kind to draw a person at distance d: the nearest kind whose range holds d (near before block before painted), null when out of every range
+export const kindAt = (d) => ['near', 'block', 'painted'].find((k) => d >= KINDS[k].from && d < KINDS[k].to) || null;
+// the same trait for the same (seed, index, slot) every time, whatever else was added or removed: a game can add a row without re-dressing the crowd
+export const traitOf = (seed, i, slot, count) => Math.floor(hash(seed * 7919 + i * 131 + slot * 17 + 0.5) * count);
+// no twins side by side: ids[i] is the look of spots[i] (a person index, a shirt colour...). Any person who shares a look with another within `r` metres (same plane x, z) is re-picked,
+// deterministically, from the other `count` looks. Returns a new array and the number of twins that could not be avoided (crowded by r with fewer than `count` looks)
+export function noTwins(spots, ids, count, { r = 1.2, seed = 5 } = {}) {
+  const out = ids.slice(), r2 = r * r; let left = 0;
+  const near = (i) => { const l = []; for (let j = 0; j < spots.length; j++) if (j !== i && (spots[j].x - spots[i].x) ** 2 + (spots[j].z - spots[i].z) ** 2 < r2) l.push(out[j]); return l; };
+  for (let i = 0; i < spots.length; i++) {
+    const bad = near(i); if (!bad.includes(out[i])) continue;
+    const free = []; for (let c = 0; c < count; c++) if (!bad.includes(c)) free.push(c);
+    if (free.length) out[i] = free[traitOf(seed, i, 99, free.length)]; else left++;
+  }
+  return { ids: out, left };
+}
+// feet on the ground: a flat picture of a person has empty space under the feet (padFrac of the picture height, 0..1), so it is dropped by that share of its drawn height * scale.
+// A 3D person built with feet at 0 needs no drop (padFrac 0). Sitting people are lowered by `seat` metres (the bench is in y already when you pass the bench top)
+export const feetDrop = (padFrac, height, scale = 1, seat = 0) => (-(padFrac * height * scale) - seat) || 0;
+// the ground under a person from a height function (ray-free twin of settle): returns spots standing on it, y set; those where the ground is missing (null/NaN) or further than `tol` from their row's typical height are left out
+export function stand(spots, groundAt, tol = 0.14) {
+  const rows = {}; const hit = spots.map((q) => { const y = groundAt(q.x, q.z); return Number.isFinite(y) ? y : null; });
+  hit.forEach((y, i) => { if (y !== null) (rows[spots[i].row ?? 0] ||= []).push(y); });
+  const top = {}; for (const r in rows) { const a = rows[r].slice().sort((p, q) => p - q); top[r] = a[Math.floor(a.length * 0.6)]; }
+  return spots.map((q, i) => ({ ...q, y: hit[i] })).filter((q, i) => hit[i] !== null && Math.abs(hit[i] - top[spots[i].row ?? 0]) < tol);
+}
