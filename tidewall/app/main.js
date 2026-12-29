@@ -611,10 +611,9 @@ class Game {
   /** After the last island: all of them with their flags in one picture, the points below. */
   finalCard() {
     softly('final card', () => { const m = this.model; for (const old of document.querySelectorAll('.arrivalcard')) old.remove();
-      const wide = innerWidth >= 640 && innerHeight < 500;   /* sideways the victory screen's own lines (team score, bonuses) fill the middle: a short card at the top, no points line (the team score is on screen) */
+      const wide = innerWidth >= 640 && innerHeight < 500;   /* sideways the victory screen's own lines (team score, bonuses) fill the middle: a short card high up, no points line (the team score is on screen), so the VICTORY title stays visible below it */
       const el = document.createElement('div'); el.className = 'arrivalcard'; el.innerHTML = '<div style="font-size:' + (innerWidth < 640 || wide ? 24 : 32) + 'px;color:#ffd24a">ALL ISLANDS SAVED</div>'; el.appendChild(this.stampRow(0, true));
-      if (!wide) { const pts = document.createElement('div'); pts.style.cssText = 'font-size:20px;color:#fff;margin-top:10px'; pts.textContent = m.teamScore.toLocaleString('en-US') + ' POINTS'; el.appendChild(pts); }
-      el.style.cssText = 'position:fixed;left:50%;top:' + (wide ? '4px' : '22%') + ';transform:translateX(-50%);z-index:8;max-width:94vw;box-sizing:border-box;padding:' + (wide ? '4px 16px 6px' : '14px 18px') + ';border-radius:14px;background:rgba(40,24,10,.92);border:3px solid #ffd24a;font:900 16px system-ui,sans-serif;text-align:center;pointer-events:none;letter-spacing:1px';
+            el.style.cssText = 'position:fixed;left:50%;top:' + (wide ? '4px' : '12%') + ';transform:translateX(-50%);z-index:8;max-width:94vw;box-sizing:border-box;padding:' + (wide ? '4px 16px 6px' : '8px 16px 10px') + ';border-radius:14px;background:rgba(40,24,10,.92);border:3px solid #ffd24a;font:900 16px system-ui,sans-serif;text-align:center;pointer-events:none;letter-spacing:1px';
       document.body.appendChild(el); setTimeout(() => el.remove(), 9000); });
   }
   /** A new island: its name large for two seconds with one true line of what is new here (app/islandFacts.js), shown once the island is ready. */
@@ -817,7 +816,8 @@ class Game {
     this.boardHook();
     if (this.renderer.units) this.renderer.units.quietWords = holeOpen || (this.model.phase === core.Phase.Repair && this.controller.hud.holes === 0);   /* no "already a wall" label next to the plate at the hole */
     const plateUp = hinting && this.model.phase === core.Phase.Repair && this.controller.hud.holes > 0;   /* round 1: the plate at the hole is up, so the strip says nothing more (its goal ticks sit in the plate) */
-    this.hint.set(hinting && !afoot && !said && !holeOpen && !plateUp ? (closed ? 'RepairClosed' : phaseName) : null, this.controls.showsTouch, !hinting, (a) => this.keyBindings.label(0, a), hinting && this.guide ? this.guide.goals(phaseName).filter((g) => !(closed && g.id === 'ring')) : []);
+    const hudB = this.controller.hud, bannerUp = !!hudB.banner && Number(this.model.tick - hudB.bannerTick) >= 0 && Number(this.model.tick - hudB.bannerTick) < hudB.bannerTicks && !(this.model.phase === core.Phase.Repair && hudB.holes > 0);   /* the big banner (PREPARE FOR BATTLE!) and the hint strip one after the other, not the banner fading out over the strip */
+    this.hint.set(hinting && !afoot && !said && !holeOpen && !plateUp && !bannerUp ? (closed ? 'RepairClosed' : phaseName) : null, this.controls.showsTouch, !hinting, (a) => this.keyBindings.label(0, a), hinting && this.guide ? this.guide.goals(phaseName).filter((g) => !(closed && g.id === 'ring')) : []);
     this.hintCheck();                                                       // every drawn frame: the strip must belong to the phase on screen
     this.coach.set(hinting && !holeOpen && !warming && !afoot && !closed && this.guide && this.model.phase !== core.Phase.Raid ? this.coachTarget(phaseName) : null);       // UC-PL15
     if (playing && (!hinting || holeOpen) && !warming) this.openWallHint(seconds, inPlay);
@@ -1020,8 +1020,11 @@ class Game {
         if (!home) return null;
         const c = mid(home.cells), ships = m.ships.filter((s) => s.alive && grid.in(s.at.x, s.at.y));
         if (!ships.length) return null;
-        const d = (s) => Math.hypot(s.at.x - c.x, s.at.y - c.y), s = ships.sort((a, b) => d(a) - d(b))[0];
-        return at({ x: s.at.x + (s.size - 1) / 2, y: s.at.y + (s.size - 1) / 2 }, 'Aim at this ship');
+        // the arrow follows the ship as it is DRAWN (it sails smoothly after the model's square), every frame; no drawn ship on screen = no arrow
+        const seen = ships.map((s) => ({ s, p: this.renderer.screenOfShip(s.id) })).filter((q) => q.p && q.p.x > 75 && q.p.x < innerWidth - 75 && q.p.y > 100);   // clear of the screen's edges: the arrow's words are about 160 px wide and the page keeps them on screen
+        if (!seen.length) return null;
+        const d = (q) => Math.hypot(q.s.at.x - c.x, q.s.at.y - c.y), q = seen.sort((a, b) => d(a) - d(b))[0];
+        return { x: q.p.x, y: q.p.y - 10, say: 'Aim at this ship', live: true, bottom: q.p.y + 4 };
       }
       case 'piece': case 'ring': {                                   // UC-PL15 step 4: the arrow stands on the gap in the ring (the castle when none is found)
         if (!home) return null;

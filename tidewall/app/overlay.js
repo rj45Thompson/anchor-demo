@@ -95,7 +95,7 @@ export class CoachArrow {
     if (target.say !== this.text) { this.text = target.say; this.say.textContent = target.say; }
     const goal = target.goal || ''; if (goal !== this.goal) { this.goal = goal; this.goalEl.textContent = goal; this.goalEl.hidden = !goal; }
     const why = target.why || ''; if (why !== this.why) { this.why = why; this.whyText.textContent = why; this.whyEl.hidden = !why; }
-    el.hidden = false;
+    el.hidden = false; el.classList.toggle('live', !!target.live);
     const W = window.innerWidth, H = window.innerHeight, half = Math.max(80, el.offsetWidth / 2 + 6), x = Math.min(W - half, Math.max(half, target.x)), y = Math.min(H - 60, Math.max(target.above ? 90 : 20, target.y));
     // under the top banners the arrow stands BELOW the target and points up, so its words never cover "CHOOSE YOUR HOME CASTLE"
     // a gap near the top of the screen (under the hint strip): the plate goes BESIDE the arrow, on the side away from the screen's middle

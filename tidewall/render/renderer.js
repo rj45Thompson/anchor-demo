@@ -449,6 +449,14 @@ class Renderer {
     return { x: (v.x + 1) / 2 * this.cssW, y: (1 - v.y) / 2 * this.cssH };
   }
 
+  /** Where a live ship is drawn right now (its smoothed position, not the model's square), on the page in CSS px, or null when it is not on screen. */
+  screenOfShip(id) {
+    const e = this.units && this.units.ships.get(id); if (!e) return null;
+    const v = new THREE.Vector3(e.pos.x, 0.3, e.pos.z).project(this.rig.camera);
+    const x = (v.x + 1) / 2 * this.cssW, y = (1 - v.y) / 2 * this.cssH;
+    return v.z > 1 || x < 0 || x > this.cssW || y < 0 || y > this.cssH ? null : { x, y };
+  }
+
   /** The camera's quarter turns (camera.js lookOf): 1 = it looks east, so a stick's up must move the cursor east (main.js). */
   get screenTurn() { return this.rig.turn; }
 
