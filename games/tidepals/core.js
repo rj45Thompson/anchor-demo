@@ -23,6 +23,15 @@
     g.moves++; const spawned = spawn(g); g.over = !canMove(g); return { moved: true, slides, merges, spawned };
   }
   function canMove(g) { if (empties(g).length) return true; for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) { const v = g.grid[r][c]; if (v < MAX && ((c + 1 < N && g.grid[r][c + 1] === v) || (r + 1 < N && g.grid[r + 1][c] === v))) return true; } return false; }
-  const api = { N, MAX, newGame, move, canMove, spawn, empties, rng };
+  // The saved board of a game in play (what game.js stores after each move): put into a fresh game g if it is a real, still playable board.
+  function restore(g, saved) {
+    if (!saved || !Array.isArray(saved.grid) || saved.grid.length !== N) return false;
+    for (const row of saved.grid) { if (!Array.isArray(row) || row.length !== N) return false; for (const v of row) if (!Number.isInteger(v) || v < 0 || v > MAX) return false; }
+    const grid = saved.grid.map(r => r.slice()); if (!grid.some(r => r.some(v => v))) return false;
+    const probe = { grid }; if (!canMove(probe)) return false;
+    g.grid = grid; g.score = Number.isFinite(saved.score) && saved.score > 0 ? Math.floor(saved.score) : 0; g.moves = Number.isInteger(saved.moves) && saved.moves > 0 ? saved.moves : 0; g.over = false;
+    g.best = Math.max(0, ...grid.map(r => Math.max(...r))); return true;
+  }
+  const api = { N, MAX, newGame, move, canMove, spawn, empties, rng, restore };
   if (typeof module !== 'undefined') module.exports = api; else root.TideCore = api;
 })(this);
