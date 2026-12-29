@@ -163,7 +163,11 @@ function startLocal(picks,cpus,boss=null){document.body.classList.toggle('couch2
 /* ---------------- online: the room server runs the fight, this page sends presses and draws ---------------- */
 const guestHandlers={
  onSnap(m){app.snap=m.s;for(const ev of m.fx||[])view.play(ev)},
- onBye(why){toMenu(why)},
+ onBye(why){   // review 1228: a drop in an online fight tried nothing: one automatic try to come back into the same room, then the honest line (the server has already removed the hero, so gold and items are not kept)
+  const l=app.link,ch=app.local[0]&&app.local[0].ch;
+  if(app.role!=='guest'||!l||!l.room||ch==null||app.rejoined)return toMenu(why);
+  app.rejoined=true;status('Connection lost. Rejoining room '+l.room+' (your gold and items are not kept)…');
+  startGuest(l.room,ch).then(ok=>{app.rejoined=false;if(!ok&&app.role==='guest')toMenu(why+'. Could not rejoin room '+l.room+'.')},()=>{app.rejoined=false;toMenu(why)})},
  onVsErr(m){vsui.say(m)},
  onWelcome(m){app.pendingId=m.id;app.myIds=[m.id];if(app.local[0])app.local[0].heroId=m.id;
   // the room's mod, whoever made the room: checked here too; one this page refuses is said, never played under its name
