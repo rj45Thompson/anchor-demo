@@ -161,8 +161,10 @@ export class SmallView {
     // round the furniture, by the size of the piece as drawn (the walking obstacles are smaller than the models)
     for (let pass = 0; pass < 3; pass++) for (const q of world.zones.props) {
       if (!q.floor) continue;
-      const dx = this.root.position.x - q.x, dz = this.root.position.z - q.z, d = Math.hypot(dx, dz), m = (q.o.userData.radius || 0) + this.def.length * 0.45;
-      if (d < m && this.root.position.y < q.h) { const k = m / (d || 1e-6); this.root.position.x = q.x + (d ? dx * k : m); this.root.position.z = q.z + dz * k; }
+      for (const o of q.spots || [q]) {
+        const dx = this.root.position.x - o.x, dz = this.root.position.z - o.z, d = Math.hypot(dx, dz), m = (o.r ?? q.o.userData.radius ?? 0) + this.def.length * 0.45;
+        if (d < m && this.root.position.y < q.h) { const k = m / (d || 1e-6); this.root.position.x = o.x + (d ? dx * k : m); this.root.position.z = o.z + dz * k; }
+      }
     }
     for (let pass = 0; pass < 2; pass++) {
       this.root.updateMatrixWorld(true);

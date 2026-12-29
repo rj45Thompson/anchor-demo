@@ -111,6 +111,10 @@ export class Zones {
     const out = new THREE.Group(), fit = new THREE.Group();
     inner.position.set(-c.x, by === 'top' ? -box.max.y : -box.min.y, -c.z);
     fit.scale.setScalar(k); fit.add(inner); out.add(fit);
+    if (by === 'height' && s.z > 1.5 * s.x) {   // a long piece stands with its length along the wall, not out into the corridor
+      fit.rotation.y = Math.PI / 2;
+      out.userData.long = { half: s.z * k * 0.5, deep: s.x * k * 0.5 };
+    }
     out.userData.radius = Math.max(s.x, s.z) * k * 0.5;
     out.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = this.max; } });
     return out;
@@ -131,14 +135,16 @@ export class Zones {
       if (it) {
         const o = this.make(it[0], it[1]);
         if (o) {
-          const r = Math.min(0.5, o.userData.radius), along = (rand() - 0.5) * 2.2, inw = 0.5 + r * 0.8;
+          const r = Math.min(0.5, o.userData.radius), long = o.userData.long, along = (rand() - 0.5) * (long ? 1.1 : 2.2), inw = 0.5 + r * 0.8;
           const x = w.x + nx * inw + nz * along, z = w.z + nz * inw - nx * along;
           if (!busy(x, z) && !this.props.some((p) => (p.x - x) ** 2 + (p.z - z) ** 2 < 1.2)) {
             o.position.set(x, 0, z);
-            o.rotation.y = w.ry + (rand() - 0.5) * 0.9;
+            o.rotation.y = w.ry + (rand() - 0.5) * (long ? 0.12 : 0.9);
             group.add(o);
-            world.obstacles.push({ x, z, r: r * 0.85 });
-            this.props.push({ x, z, o, floor: true, h: it[1] });
+            // round pieces are one circle to walk round, a long one is three in a row
+            const spots = long && [-1, 0, 1].map((k) => ({ x: x + nz * k * (long.half - long.deep), z: z - nx * k * (long.half - long.deep), r: long.deep }));
+            world.obstacles.push(...(spots || [{ x, z, r: r * 0.85 }]));
+            this.props.push({ x, z, o, floor: true, h: it[1], spots });
           }
         }
       }

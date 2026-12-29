@@ -40,7 +40,7 @@ for (const plan of FLOORS) {
   for (let i = 0; i < 100; i++) g.step(0.02);
   const live = g.monsters.filter((m) => m.state !== 'dead'), wait = live.find((m) => m.slot === -1);
   ok('three places, one waits', new Set(live.map((m) => m.slot)).size === 4 && !!wait && wait.state === 'coming' && wait.u <= 0.7, live.map((m) => m.slot).join());
-  for (let i = 0; i < 200 && wait.state !== 'strike'; i++) { g.hp = 99; g.step(0.02); }
-  ok('a place comes free: the one that waited takes it and comes', wait.slot >= 0 && wait.state === 'strike');
+  for (let i = 0; i < 200 && wait && wait.state !== 'strike'; i++) { g.hp = 99; g.step(0.02); }
+  ok('a place comes free: the one that waited takes it and comes', wait?.slot >= 0 && wait.state === 'strike');
 }
 end();
