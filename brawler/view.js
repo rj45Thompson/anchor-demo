@@ -266,7 +266,7 @@ function animate(p, f, dt) {
   } else if (s === 'getup') {
     if (fresh && a.state === 'ragdoll') {
       if (p.fall) { const r = p.fall.getUp(a, {x: p.root.position.x, z: p.root.position.z}); p.yaw = r.yaw; p.off = {x: (p.off?.x || 0) + r.off.x, z: (p.off?.z || 0) + r.off.z}; }   // ?ragdoll=core: from OUR lying pose, blended into the clip, no snap
-      else a.getUp();
+      else { a.getUp(); const fw = new T.Vector3(0, 0, 1).applyQuaternion(p.root.quaternion); p.yaw = Math.atan2(fw.x, fw.z); }   // getUp turns the root by a quaternion; three reads that back as x=180, z=180 for any angle beyond 90 degrees, and the yaw alone was written on top of it every frame: a MIRRORED body (stuck backwards). The spring starts from the real get-up angle, and the root is written whole below
       p.clip = null; if (p.sm) p.sm.state = null; }
   } else if (s === 'attack' && !(LAYERED.includes(f.move) && (fresh ? f.steer > 0.3 : p.layer))) {
     if (a.layered) a.stopLayer();
@@ -1190,7 +1190,7 @@ export class View {
       p.root.position.set(f.x + lunge(f) + (p.off?.x || 0), f.y, f.z + (p.off?.z || 0));
       p.root.scale.setScalar(p.scale * size);
       animate(p, f, g.hitstop > 0 ? 0 : dt * (g.zone ? (f.player >= 0 ? 0.7 : 0.25) : 1));   // THE ZONE: the world at a quarter speed, Suds at 0.7
-      p.root.rotation.y = this.yawFor(g, f, p, dt); if (f.player >= 0) syncGear(p, f);
+      p.root.rotation.set(0, this.yawFor(g, f, p, dt), 0); if (f.player >= 0) syncGear(p, f);
       if (CORE_FALL) { if ((f.state === 'down' || f.state === 'ko') && p.actor.state === 'ragdoll') { p.root.updateMatrixWorld(true); (p.fall ||= new CoreFall(T, p.root, {x: f.vx || 0, y: Math.max(1.5, f.vy || 0), z: f.vz || 0}, {g: 18})).update(g.hitstop > 0 ? 0 : dt); } else if (p.fall) { if (p.fall.blending) p.fall.blend(g.hitstop > 0 ? 0 : dt); else p.fall = null; } }
       if (p.gearObjs?.some((o) => o.userData.keepUp)) { p.root.updateMatrixWorld(true); for (const o of p.gearObjs) if (o.userData.keepUp) { o.parent.getWorldQuaternion(_kq); _kq.invert(); o.quaternion.copy(_kq); o.rotateZ(f.face > 0 ? -0.18 : 0.18); } }
       p.shadow.position.y = (0.02 - f.y) / (size * p.scale);
