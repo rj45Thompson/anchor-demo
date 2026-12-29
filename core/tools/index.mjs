@@ -31,6 +31,7 @@ export const NEEDS = [
   ['title screen, short help, count-in, podium for a cabinet game', 'gameui/title.js, gameui/helpline.js, gameui/countin.js, gameui/endstage.js, gameui/fewer.js', 'intro tutorial 321 winner'],
   ['computer rivals and a ladder of rivals', 'gameui/cpu.js, kit/ladder.js', 'bot opponent level progress difficulty'],
   ['challenge a friend by link', 'gameui/challenge.js, gameui/friend.js', 'share score invite'],
+  ['less picture on a weak phone: pixels, shadows, effects stepped by the real frame time and remembered', 'core/quality/quality.js', 'slow phone lag fps resolution pixel ratio graphics settings low high performance adaptive'],
   ['saving that never throws', 'gameui/safestore.js', 'save store keep best high score localstorage progress settings private mode'],
   ['the picture fits every phone, a small ARCADE button', 'arcade/fit.js', 'fullscreen rotate back safe area'],
   ['the same random numbers on every phone', 'kit/rng.js', 'seed random deterministic'],

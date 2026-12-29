@@ -3,6 +3,7 @@ import {seenFilm} from './seen.js';
 import * as THREE from 'three';
 import {pass, renderOutput, screenCoordinate, fract, dot, vec2, vec4} from 'three/tsl';
 import {loadFx} from '../../vfx/lib/fx.js';
+import {createQuality, firstLevel} from '../../core/quality/quality.js';
 import {shake as camShake, fitFov} from '../../camkit/camkit.js';
 import {makeHits} from './hits.js';
 import {bloom} from 'three/addons/tsl/display/BloomNode.js';
@@ -769,26 +770,22 @@ function inspect(kind) {
   subject = null;
   if (kind) { subject = makePlane(kind, skin); subject.position.set(9000, 0, 9000); subject.scale.setScalar(kind === 'b17' ? 1 : kind === 'b24' ? 0.8 : kind === 'spitfire' ? 2.1 : 2.4); scene.add(subject); }
 }
-// dynamic resolution: on a high-density screen the game draws at a lower pixel ratio when it cannot hold about 50 fps, and climbs back slowly
-// when it can. It never goes below 1.0, and a screen at 1.0 is left alone (?fixedres turns it off).
-const PHONE = matchMedia('(pointer:coarse)').matches;
-const PR = [2, 1.75, 1.5, 1.25, 1, ...(PHONE ? [0.85, 0.7] : [])].filter((p) => p <= Math.min(devicePixelRatio, 2) + 1e-6);   // a phone may go below 1.0 when it must
-const drs = {i: 0, acc: 0, n: 0, good: 0, on: PR.length > 1 && !location.search.includes('fixedres')};
+// dynamic resolution (core/quality): a device that cannot hold about 50 frames a second draws fewer pixels, gets them back when it can, and starts there on its next visit. A phone may go
+// below 1.0 when it must; a screen at 1.0 is left alone (?fixedres turns it off).
+const PHONE = matchMedia('(pointer:coarse)').matches, FULL = Math.min(devicePixelRatio, 2);
+const PR = [FULL, ...[1.75, 1.5, 1.25, 1, ...(PHONE ? [0.85, 0.7] : [])].filter((p) => p < FULL - 0.05)], kept = (() => { try { return localStorage; } catch { return null; } })();
+const quality = createQuality({levels: PR.length, start: firstLevel(PR.length), key: 'dday-quality', sig: [screen.width, screen.height].sort((a, b) => a - b).join('x') + '@' + devicePixelRatio, store: kept, on: PR.length > 1 && !location.search.includes('fixedres')});
+let shownPR = 0;
 function adaptResolution(ms) {
-  if (!drs.on || S.mode !== 'play') { drs.acc = drs.n = 0; return; }
-  drs.acc += ms; if (++drs.n < 45) return;
-  const avg = drs.acc / drs.n; drs.acc = drs.n = 0;
-  if (avg > 21 && drs.i < PR.length - 1) { drs.i++; drs.good = 0; }
-  else if (avg < 15.5 && drs.i > 0 && ++drs.good >= 4) { drs.i--; drs.good = 0; }
-  else if (avg >= 15.5) drs.good = 0;
-  else return;
-  if (renderer.getPixelRatio() !== PR[drs.i]) { renderer.setPixelRatio(PR[drs.i]); resize(); }
+  const i = quality.frame(ms, S.mode === 'play'); if (i === shownPR) return;
+  shownPR = i; renderer.setPixelRatio(PR[i]); resize();
 }
+if (quality.state().level && !location.search.includes('fixedres')) { shownPR = quality.level; renderer.setPixelRatio(PR[shownPR]); resize(); }
 const prof = {step: 0, render: 0, frames: 0, mark: 0};   // CPU ms in the game step and in the render submit; read by tests/prof.py
 let prev = performance.now();
 let drawing = location.search.includes('oneatatime') || location.search.includes('nowarm');   // nothing is drawn behind the loading film until the shaders are built: a drawing builds them one after the other
 renderer.setAnimationLoop((now) => {
-  if (now - prev < 400) adaptResolution(now - prev);
+  adaptResolution(now - prev);
   const dt = Math.min(0.05, (now - prev) / 1000);
   S.rawDt = Math.min(0.25, (now - prev) / 1000);   // the jam lever's clutch runs on real time: a hitch (the jam film starting) must not slow the pedal under the player's hand
   S.fps += ((1000 / Math.max(1, now - prev)) - S.fps) * 0.05;
@@ -937,7 +934,7 @@ await warmUp(); performance.mark('dday ready');
 document.body.classList.remove('booting');
 toTitle();
 const testing = new URLSearchParams(location.search).get('test') === '1';
-window.__dday = {masked, maskedSlow, restart, drs, prof, modelSize, assistInfo: () => [assistOn, threat, battle.enemies.length], chatter, killcam, traitor, mission, panic, cine, storm, sight, combat, hits, fx, coop, guncam, sound, voice, inspect, S, get battle() { return battle; }, rounds, friends, fighters, camera, moveTo, start, pause,
+window.__dday = {masked, maskedSlow, restart, quality, prof, modelSize, assistInfo: () => [assistOn, threat, battle.enemies.length], chatter, killcam, traitor, mission, panic, cine, storm, sight, combat, hits, fx, coop, guncam, sound, voice, inspect, S, get battle() { return battle; }, rounds, friends, fighters, camera, moveTo, start, pause,
   aimAt(az, el) { const c = clampAim(STATIONS[S.station], az, el); Object.assign(S.aim[S.station], c); Object.assign(S.want[S.station], c); },
   fire(on) { S.firing = on; },
   renderer};
