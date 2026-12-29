@@ -107,7 +107,7 @@ const hold = (f) => { f.frozen = true; };
   check(ev.some((v) => v.type === 'swing' && v.move === 'swing') && e.hp < C.KINDS.baker.hp && p.hold.hp === 7, 'a pipe is swung and wears'); }
 // rewards: the coins of a KO start low and go out to the side away from the hero, never up into the camera
 { const {g, p, e} = setup('pigeon', 1.0); e.hp = 1; e.inv = 0; C.damage(g, e, 50, 1, 3, false, p); const cs = g.coins.filter((c) => c.value > 0);
-  check(cs.length > 0, `a foe drops coins (the old physics stays in core: a side-flying drop cost Market 8 points; the look is the view's)`);
+  check(cs.length > 0, `a foe drops coins (the old physics stays in core: a side-flying drop cost Market 8 points; the look is the view's)`); }
 // street weapons: pipe, bottle, bin lid, sign (no knives, no guns): each wears in stages, breaks after its hits, hits as hard as its weight, and says so in an event
 { check(C.wearStage('pipe', 8) === 0 && C.wearStage('pipe', 4) === 1 && C.wearStage('pipe', 2) === 2 && C.wearStage('bottle', 3) === 0 && C.wearStage('bottle', 2) === 1 && C.wearStage('bottle', 1) === 2, 'a weapon is fresh, then worn, then nearly broken (by what is left of it)');
   check(['pipe', 'bottle', 'binlid', 'sign', 'baguette'].every((k) => C.OBJECT_KINDS[k].swing) && !Object.keys(C.OBJECT_KINDS).some((k) => /knife|gun|pistol|blade/.test(k)), 'the street weapons are swung things, and there are no knives or guns');
