@@ -18,7 +18,7 @@ const floor = +process.argv[3] || 1; let base = process.argv[4]; const [W, H] = 
 if (!base) {
   const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
   const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.glb': 'model/gltf-binary', '.webp': 'image/webp', '.mp3': 'audio/mpeg', '.json': 'application/json', '.woff2': 'font/woff2', '.svg': 'image/svg+xml' };
-  server = createServer(async (req, res) => { try { const p = join(root, decodeURIComponent(req.url.split('?')[0])), b = await readFile(p); res.writeHead(200, { 'content-type': MIME[extname(p)] || 'application/octet-stream' }); res.end(b); } catch { res.writeHead(404); res.end(); } }).listen(0);
+  server = createServer(async (req, res) => { try { const u = decodeURIComponent(req.url.split('?')[0]), p = join(root, u.endsWith('/') ? u + 'index.html' : u), b = await readFile(p); res.writeHead(200, { 'content-type': MIME[extname(p)] || 'application/octet-stream' }); res.end(b); } catch { res.writeHead(404); res.end(); } }).listen(0);
   base = `http://127.0.0.1:${server.address().port}/severance/`;
 }
 require('node:fs').mkdirSync(shots, { recursive: true });
@@ -41,8 +41,10 @@ await p.evaluate(async () => {   // core/noclip on every frame (+ the player's h
         const v = sv.views.get(m.id); if (!v || !v.root.visible || m.state === 'pending') continue;
         v.root.updateMatrixWorld(true); const pts = [];
         for (const [k, bone] of Object.entries(v.b)) { if (!bone) continue; bone.getWorldPosition(q); const nd = q.clone().project(sv.camera); pts.push({ vis: nd.z < 1 && Math.abs(nd.x) < 1 && Math.abs(nd.y) < 1 && q.distanceTo(sv.camera.position) < 9, x: q.x, y: q.y, z: q.z, r: (/arm|hand|leg|foot|shin|calf/i.test(k) ? 0.07 : 0.11) * (v.size || 1), part: k }); }
-        // the ends of the claws and toes: the skin goes on for up to 0.42 m past the wrist and the ankle (the walls only: a claw may reach for the lens)
-        const tips = []; for (const tp of v.tips || []) { v.tipAt(tp, q); const nd = q.clone().project(sv.camera); tips.push({ vis: nd.z < 1 && Math.abs(nd.x) < 1 && Math.abs(nd.y) < 1 && q.distanceTo(sv.camera.position) < 9, x: q.x, y: 1, z: q.z, r: 0.01, part: tp.part + ' tip' }); }
+        // the ends of the claws and toes: the skin goes on for up to 0.42 m past the wrist and the ankle (the walls only: a claw may reach for the lens; in the picture only: behind the lens nobody pays for keeping them out)
+        const tips = []; for (const tp of v.tips || []) { v.tipAt(tp, q); const nd = q.clone().project(sv.camera); if (!(nd.z < 1 && Math.abs(nd.x) < 1 && Math.abs(nd.y) < 1 && q.distanceTo(sv.camera.position) < 9)) continue;
+          tips.push({ vis: true, x: q.x, y: 1, z: q.z, r: 0.01, part: tp.part + ' tip' });
+          const o = sv.world.push(q.x, q.z, 0.01, { x: 0, z: 0 }), d = Math.hypot(o.x, o.z); if (d > (window.__tipWorst?.d || 0)) window.__tipWorst = { d: +d.toFixed(3), kind: m.kind, part: tp.part, from: m.from, state: m.state, t: +m.t.toFixed(2), u: +m.u.toFixed(2), s: +g.s.toFixed(1), slot: m.slot, away: +q.distanceTo(sv.camera.position).toFixed(1) }; }
         if (tips.length) { window.__tips = (window.__tips || 0) + tips.length; bodies.push({ id: 1e6 + m.id, label: m.kind, state: 'claws-and-toes', solid: false, points: tips }); }
         const entering = v.entT !== undefined && !v.entered;
         bodies.push({ id: m.id, label: m.kind, state: m.state === 'dead' ? 'death' : entering ? 'entrance' : m.state + (m.crawling ? '-crawl' : ''), points: pts });
@@ -83,5 +85,5 @@ console.log('reach sampling ms per body:', JSON.stringify(await p.evaluate(() =>
 require('node:fs').writeFileSync(join(shots, `noclip-f${floor}-${W}x${H}.json`), JSON.stringify(rep, null, 1));
 const tipRow = [...rep.top, ...(await p.evaluate(() => [...window.__nc.rows.values()]))].filter((r) => r.state === 'claws-and-toes').sort((x, y) => y.max - x.max)[0], tipN = await p.evaluate(() => window.__tips || 0);
 const tipBad = !tipN || (tipRow && tipRow.max > 0.12);
-console.log(`claws and toes: ${tipN} points looked at, deepest in a wall ${(tipRow?.max || 0).toFixed(2)} m${tipBad ? '  FAIL' : '  ok'}`);
+console.log(`claws and toes: ${tipN} points looked at, deepest in a wall ${(tipRow?.max || 0).toFixed(2)} m${tipBad ? '  FAIL' : '  ok'}`, JSON.stringify(await p.evaluate(() => window.__tipWorst || null)));
 await b.close(); server?.close(); process.exit(tipBad ? 1 : 0);
