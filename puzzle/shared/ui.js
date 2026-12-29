@@ -60,5 +60,5 @@ export function coach(key, steps) {
 export function muteButton() {
   const b = document.createElement('button'); b.className = 'plate sm hudbtn'; b.id = 'mute'; b.setAttribute('aria-label', 'sound on or off');
   const show = () => { b.textContent = isMuted() ? 'SND OFF' : 'SND ON'; b.classList.toggle('on', !isMuted()); };
-  b.onclick = () => { toggleMute(); show(); }; addEventListener('keydown', (e) => { if (e.code === 'KeyM') setTimeout(show, 0); }); show(); document.body.appendChild(b); return b;
+  b.onclick = () => { toggleMute(); show(); }; addEventListener('keydown', (e) => { if (e.code === 'KeyM') setTimeout(show, 0); }); addEventListener('au-mute', show); show(); document.body.appendChild(b); return b;
 }
