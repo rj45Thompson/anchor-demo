@@ -6,6 +6,8 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { createTrack } from "./track3d.js";
 import { startRenderer } from "./renderer.js";
+import { buildCrowd } from "./crowd.js";
+import { DECK, CROWD } from "./venue.js";
 
 export async function createLiteStage(canvas, { bpm, forceWebGL = false }) {
   const renderer = await startRenderer(canvas, forceWebGL);
@@ -18,6 +20,8 @@ export async function createLiteStage(canvas, { bpm, forceWebGL = false }) {
   key.position.set(4, 10, 6); scene.add(key);
   const track = createTrack();
   scene.add(track.group);
+  // the people of the full stage (crowd.js), drawn over the stage picture at the same places, in motion, so level 4 and the full stage look alike
+  const fans = buildCrowd(DECK, CROWD.height); scene.add(...fans.meshes);
   try {
     const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
     const gltf = await new Promise((ok, no) => loader.load(new URL("../models/fret_catcher.glb", import.meta.url).href, ok, undefined, no));
@@ -46,6 +50,7 @@ export async function createLiteStage(canvas, { bpm, forceWebGL = false }) {
         split.forEach((view, i) => {
           const x = Math.round(i * each), vw = Math.round((i + 1) * each) - x;
           renderer.setViewport(x, 0, vw, bh); renderer.setScissor(x, 0, vw, bh);
+          fans.update(Math.max(0, now), bpm, 0, -DECK.drop);
           aim(view.cam, w / n / h);
           track.update({ ...view.road, now: Math.max(0, now), bend });
           renderer.render(scene, camera);
@@ -53,6 +58,8 @@ export async function createLiteStage(canvas, { bpm, forceWebGL = false }) {
         renderer.setScissorTest(false); renderer.setViewport(0, 0, bw, bh); renderer.autoClear = true;
         return;
       }
+      let hype = 0; if (play) for (const s of play.seats.values()) hype = Math.max(hype, Math.min(1, s.combo / 40), s.starUntil > now ? 1 : 0);
+      fans.update(Math.max(0, now), bpm, hype, -DECK.drop);
       aim(cam, w / h);
       track.group.visible = !!road;
       if (road) track.update({ ...road, now: Math.max(0, now), bend });

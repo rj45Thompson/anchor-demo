@@ -20,7 +20,7 @@ with sync_playwright() as p:
         pg.evaluate('document.getElementById("play").click()'); pg.wait_for_function('window.jukebox.running === true', timeout=20000)
         pg.evaluate('''() => { const st = window.jukebox.stage, sc = st.venue.root.parent, keep = new Set([st.venue.root, sc.children[7], sc.children[8]]);
           for (const c of sc.children) if ((c.type === 'Group' || c.type === 'Mesh') && !keep.has(c)) c.visible = false;
-          st.track.update = () => {}; st.track.group.scale.set(0, 0, 0); st.track.group.traverse((o) => { o.visible = false; }); console.log('track index', sc.children.indexOf(st.track.group)); for (const m of Object.values(st.members)) m.holder.visible = false; }''')
+          st.venue.setCrowd(false); st.track.update = () => {}; st.track.group.scale.set(0, 0, 0); st.track.group.traverse((o) => { o.visible = false; }); console.log('track index', sc.children.indexOf(st.track.group)); for (const m of Object.values(st.members)) m.holder.visible = false; }''')
         pg.add_style_tag(content=HIDE)
         for mood, combo in (('calm', 0), ('mid', 20), ('hype', 45)):
             pg.evaluate(f'for (const s of window.jukebox.play.seats.values()) s.combo = {combo}')

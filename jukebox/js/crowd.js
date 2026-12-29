@@ -3,6 +3,7 @@
 // +-8 % in size; every person steps through the 4 moments on the beat with an offset of their own, and the higher the hype, the more they jump.
 // Phone lights are small points held in the raised hand of every sixth person.
 import * as THREE from "three/webgpu";
+import { attribute, uniform, uv, texture, vec2, vec3, float, floor, mod, fract, sin, cos, positionLocal } from "three/tsl";
 
 const rand = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 const PERSONS = 12, MOMENTS = 4, COLS = 8, ROWS = 6, CELL_W = 128, CELL_H = 170;
@@ -31,39 +32,43 @@ export function buildCrowd(deck, height) {
   }
   const sheet = new THREE.TextureLoader().load(new URL("../art/crowd-sheet.webp", import.meta.url).href);
   sheet.colorSpace = THREE.SRGBColorSpace;
-  const geometry = new THREE.PlaneGeometry(height * 1.25 * CELL_W / CELL_H, height * 1.25).translate(0, height * 0.625, 0);
-  const perPerson = new Array(PERSONS).fill(0); for (const p of people) perPerson[p.person]++;
-  const meshes = [];
-  for (let k = 0; k < PERSONS * MOMENTS; k++) {                      // one mesh per person and moment, a person moves from mesh to mesh on the beat
-    const idx = k, col = idx % COLS, row = Math.floor(idx / COLS), tex = sheet.clone();
-    tex.repeat.set(1 / COLS, 1 / ROWS); tex.offset.set(col / COLS, 1 - (row + 1) / ROWS); tex.needsUpdate = true;
-    const mesh = new THREE.InstancedMesh(geometry, new THREE.MeshBasicMaterial({ map: tex, alphaTest: 0.4, side: THREE.DoubleSide }), Math.max(1, perPerson[Math.floor(k / MOMENTS)]));
-    mesh.frustumCulled = false; mesh.count = 0;
-    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    meshes.push(mesh);
-  }
+  const pw = height * 1.25 * CELL_W / CELL_H, ph = height * 1.25;
+  // ONE draw for all the people: what is fixed per person (place, size, which person, start, mirror, sway) is an instance attribute; the beat, the hype and the floor are three
+  // uniforms; the jump, the lean and which of the 4 pictures to show are worked out in the shader. Nothing is rewritten per person per frame.
+  const geometry = new THREE.InstancedBufferGeometry().copy(new THREE.PlaneGeometry(pw, ph).translate(0, ph / 2, 0));
+  const n = people.length, a3 = new Float32Array(n * 3), a4 = new Float32Array(n * 4);
+  people.forEach((p, k) => { a3.set([p.x, p.z, p.scale], k * 3); a4.set([p.person, p.phase, p.flip, p.sway], k * 4); });
+  geometry.setAttribute("iPos", new THREE.InstancedBufferAttribute(a3, 3)); geometry.setAttribute("iInfo", new THREE.InstancedBufferAttribute(a4, 4)); geometry.instanceCount = n;
+  const uBeats = uniform(0), uHype = uniform(0), uFloor = uniform(0);
+  const iPos = attribute("iPos", "vec3"), iInfo = attribute("iInfo", "vec4"), sc = iPos.z;
+  const beatPhase = fract(uBeats.add(iInfo.y.mul(0.35))), hop = sin(beatPhase.mul(Math.PI));
+  const jump = hop.mul(hop).mul(uHype.mul(0.4).add(0.05)).mul(sc);
+  const lean = sin(uBeats.mul(0.5).add(iInfo.y).mul(Math.PI)).mul(0.06).mul(iInfo.w);
+  const px = positionLocal.x.mul(iInfo.z), py = positionLocal.y.mul(hop.mul(0.03).add(1));
+  const rx = px.mul(cos(lean)).sub(py.mul(sin(lean))), ry = px.mul(sin(lean)).add(py.mul(cos(lean)));
+  const moment = floor(mod(uBeats.add(iInfo.y.mul(4)), 4)), idx = iInfo.x.mul(4).add(moment), col = mod(idx, COLS), row = floor(idx.div(COLS));
+  const frameUv = uv().mul(vec2(1 / COLS, 1 / ROWS)).add(vec2(col.div(COLS), float(1).sub(row.add(1).div(ROWS))));
+  const material = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide, alphaTest: 0.4 });
+  material.positionNode = vec3(iPos.x.add(rx.mul(sc)), uFloor.add(jump).add(ry.mul(sc)), iPos.y);
+  material.colorNode = texture(sheet, frameUv);
+  const crowd = new THREE.Mesh(geometry, material); crowd.frustumCulled = false;
+  const meshes = [crowd];
   const lit = people.filter((p) => p.light);
   const lights = new THREE.InstancedMesh(new THREE.PlaneGeometry(height * 0.05, height * 0.05), new THREE.MeshBasicMaterial({ map: lightTexture(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }), Math.max(1, lit.length));
   lights.frustumCulled = false; lights.instanceMatrix.setUsage(THREE.DynamicDrawUsage); lights.renderOrder = 3;
   meshes.push(lights);
-  const pw = height * 1.25 * CELL_W / CELL_H, ph = height * 1.25;
-  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), at = new THREE.Vector3(), s = new THREE.Vector3();
-  const next = new Array(PERSONS * MOMENTS).fill(0);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), at = new THREE.Vector3(), s = new THREE.Vector3();
   return {
     people, meshes,
     update(now, bpm, hype, floor) {
       const beats = now / (60 / bpm);
-      next.fill(0); let nl = 0;
-      for (const p of people) {
-        const phase = ((beats + p.phase * 0.35) % 1 + 1) % 1;
-        const jump = Math.sin(phase * Math.PI) ** 2 * (0.05 + 0.4 * hype) * p.scale;
-        const lean = Math.sin((beats * 0.5 + p.phase) * Math.PI) * 0.06 * p.sway;
-        const moment = (((Math.floor(beats + p.phase * 4)) % MOMENTS) + MOMENTS) % MOMENTS, k = p.person * MOMENTS + moment;
-        m.compose(at.set(p.x, floor + jump, p.z), q.setFromEuler(e.set(0, 0, lean)), s.set(p.scale * p.flip, p.scale * (1 + 0.03 * Math.sin(phase * Math.PI)), p.scale));
-        meshes[k].setMatrixAt(next[k]++, m);
-        if (p.light) { const hd = HANDS[p.person][moment]; if (hd) { m.compose(at.set(p.x + p.flip * (hd[0] - 0.5) * pw * p.scale, floor + jump + (1 - hd[1]) * ph * p.scale + height * 0.03, p.z + 0.02), q.identity(), s.set(1, 1, 1)); lights.setMatrixAt(nl++, m); } }
+      uBeats.value = beats; uHype.value = hype; uFloor.value = floor;
+      let nl = 0;   // only the phone lights (one person in six) are placed here, in the raised hand of the picture that shows now
+      for (const p of lit) {
+        const mom = (((Math.floor(beats + p.phase * 4)) % MOMENTS) + MOMENTS) % MOMENTS, hd = HANDS[p.person][mom]; if (!hd) continue;
+        const phase = ((beats + p.phase * 0.35) % 1 + 1) % 1, jump = Math.sin(phase * Math.PI) ** 2 * (0.05 + 0.4 * hype) * p.scale;
+        m.compose(at.set(p.x + p.flip * (hd[0] - 0.5) * pw * p.scale, floor + jump + (1 - hd[1]) * ph * p.scale + height * 0.03, p.z + 0.02), q.identity(), s.set(1, 1, 1)); lights.setMatrixAt(nl++, m);
       }
-      for (let k = 0; k < PERSONS * MOMENTS; k++) { meshes[k].count = next[k]; meshes[k].instanceMatrix.needsUpdate = true; }
       lights.count = nl; lights.instanceMatrix.needsUpdate = true;
     },
   };
