@@ -16,6 +16,7 @@ import {createMachines} from './machines.js';
 import {createGameOverlay} from './overlay.js';
 import {createCoins} from './coins.js';
 import {createHoops} from './hoopsgame.js';
+import {makeLeave} from './play3d/padkeys.js';
 import {CAMERA, PARTY, PLACED, MACHINES, BOSS_ID, FEATURED_ID, START, ROOM, DOOR, DOORS, SPOTS, BOARD} from './places.js';
 import {guestName} from './guest.js';
 import {INTRO} from './school.js';
@@ -297,7 +298,9 @@ function start() {
   const cardUp = () => profile.isOpen();   // a guest can always go back to being a guest
   // the small cards over the hall: the token machine, hoops, the poster. One list for the gamepad and a phone's Back
   const press = (id) => () => { const b = $(id); if (b && !b.disabled && !b.hidden) b.click(); };
-  const openCard = () => coins.isOpen ? {close: () => coins.close(), act: press('#coinAgain')} : hoops.isOpen ? {close: () => hoops.close(), act: () => hoops.hold(), rel: () => hoops.release()} : $('#posterCard') && !$('#posterCard').hidden ? {close: () => poster(false)} : guestAt ? {close: () => guestCard(null), act: press('#guestGo')} : null;
+  // pad B on the hoops card: idle it closes at once; during a paid round the first B says so and only a second B within 2 s leaves (the token is gone with the round)
+  const hoopsB = makeLeave({busy: () => hoops.running, warn: () => hoops.say('B again to leave'), leave: () => hoops.close()});
+  const openCard = () => coins.isOpen ? {close: () => coins.close(), act: press('#coinAgain')} : hoops.isOpen ? {close: () => hoops.close(), act: () => hoops.hold(), rel: () => hoops.release(), bpad: hoopsB} : $('#posterCard') && !$('#posterCard').hidden ? {close: () => poster(false)} : guestAt ? {close: () => guestCard(null), act: press('#guestGo')} : null;
   const back = createBackGuard({isOpen: () => !$('#arcMenu').hidden || cardUp() || !!openCard(), close: () => { if (!$('#arcMenu').hidden) menu(false); else if (openCard()) openCard().close(); else profile.close(false); }, hist: history});
   addEventListener('popstate', () => back.pop());
   for (const el of [$('#arcMenu'), $('#profile')]) if (el) new MutationObserver(() => back.sync()).observe(el, {attributes: true, attributeFilter: ['hidden']});
@@ -343,7 +346,7 @@ function start() {
       if (profile.isOpen()) { pad.a = !!(g.buttons[0] && g.buttons[0].pressed); profile.gamepad(g); continue; }   // the A that says DONE is not a press in the hall
       if (introOpen()) { const a = !!(g.buttons[0] && g.buttons[0].pressed); if (a && !pad.a) $('#siGo').click(); pad.a = a; continue; }   // nor the A that shuts the welcome card
       const B = (n) => !!(g.buttons[n] && g.buttons[n].pressed), dz = (v) => Math.abs(v) > 0.2 ? v : 0, x = dz(g.axes[0] || 0), z = dz(g.axes[1] || 0), a = B(0), st = B(9), b = B(1);
-      if (card) { if (b && !pad.b) card.close(); else if (a && !pad.a && card.act) card.act(); else if (!a && pad.a && card.rel) card.rel(); pad.a = a; pad.s = st; pad.b = b; continue; }   // a card is up: B closes it, A presses its button, the hero stands still
+      if (card) { if (b && !pad.b) (card.bpad || card.close)(); else if (a && !pad.a && card.act) card.act(); else if (!a && pad.a && card.rel) card.rel(); pad.a = a; pad.s = st; pad.b = b; continue; }   // a card is up: B closes it, A presses its button, the hero stands still
       if ($('#arcMenu').hidden) { sx += x; sz += z; if (a && !pad.a) $('#hubAct').onclick(); if (st && !pad.s) menu(true); }
       else if (st && !pad.s || B(1)) menu(false);
       pad.a = a; pad.s = st; pad.b = b;

@@ -64,3 +64,18 @@ test('pad A is one key press, not two: held for 10 frames it is one down and one
   // two pads holding A at once is still one press of each key
   const both = codesOf([a, a]); assert.equal(both.size, 2);
 });
+
+// ---- B asks twice in EVERY running round, on every machine ----
+import fs from 'node:fs'; const AD = import.meta.dirname.replaceAll('\\', '/') + '/../';
+const src = (f) => fs.readFileSync(AD + f, 'utf8');
+test('2D hoops card: B idle closes at once; mid-round the first B warns and a second within 2 s closes (the token is not lost by one stray B)', () => {
+  let closed = 0, t = 0; const {h} = fresh(), say = box_say();
+  const hb = makeLeave({busy: () => h.running, now: () => t, warn: () => h.say('B again to leave'), leave: () => closed++});
+  assert.equal(h.running, false, 'no round yet'); assert.equal(hb(), 'left');
+  h.hold(); assert.equal(h.running, true, 'a paid round is running'); t = 10000; assert.equal(hb(), 'warned'); assert.equal(closed, 1, 'still open'); assert.match(say(), /B again to leave/);
+  t += 1200; assert.equal(hb(), 'left'); assert.equal(closed, 2);
+});
+function box_say() { const box = made[made.length - 1]; return () => box.querySelector('#hoopSay').textContent; }
+test('main.js sends pad B on the hoops card through the ask-twice rule', () => { const m = src('main.js'); assert.match(m, /bpad: hoopsB/); assert.match(m, /\(card\.bpad \|\| card\.close\)\(\)/); assert.match(m, /busy: \(\) => hoops\.running/); });
+for (const [f, expr] of [['play3d/claw/claw.js', 'tokenRound'], ['play3d/skee/game.js', "go.hidden && state !== 'over'"], ['play3d/hoops/game.js', 'go.hidden && !done'], ['play3d/whack/game.js', "state === 'play'"]])
+  test(`${f}: B asks twice while its round runs (${expr})`, () => { const s = src(f); assert.ok(s.includes('padLeave(() => ' + expr + ')'), 'padLeave with its own round state'); assert.match(s, /padLeave[,}]/); });

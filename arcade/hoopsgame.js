@@ -77,5 +77,5 @@ export function createHoops({sfx, onClose = () => {}, onFree = null}) {
   }
   function open() { if (!box) build(); box.hidden = false; game = null; busy = false; hold = null; fly = null; $('#hoopN').textContent = String(balance()); $('#hoopB').textContent = String(best()); $('#hoopGo').disabled = false; $('#hoopGo').textContent = 'START (' + COST + ')'; $('#hoopShoot').disabled = true; setMeter(0, 0.6); say(balance() < COST ? 'No tokens. Feed the change machine on the back wall, it pays 3 fake ones.' : 'Press START: 5 balls for 1 fake token.'); draw(); }
   function close() { if (!box || box.hidden) return; cancelAnimationFrame(raf); busy = false; hold = null; box.hidden = true; onClose(); }
-  return {open, close, hold: hold_, release, get isOpen() { return !!box && !box.hidden; }};
+  return {open, close, hold: hold_, release, say, get running() { return !!game && !game.over; }, get isOpen() { return !!box && !box.hidden; }};
 }
