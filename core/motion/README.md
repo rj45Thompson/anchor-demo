@@ -12,4 +12,5 @@ A player notices: the ball leaves at the throw, not a moment later; a child coun
 - `armsup`: both arms up, once each time; the lower hand counts, one hand reaching high does nothing. `min: { armsup: 0.7 }` = arm lengths above the shoulders.
 - `blade.js`: strokes that cut (sharp only after a rest, the drawn line is the cutting line), `crosses()` for things that move; use this and not the `slash` event when the whole stroke counts.
 - `boxpage.js` + `tester.js`: a test page in a few lines: canvas, camera or fingers, made-up people, big words, a line to copy.
-- Used by: Rim Riot, sandwall and coconuts (box tests), beach keeper (branch). Tests: `node core/motion/motion.test.mjs`, `plane.test.mjs`. Made-up people: `bodies.js`.
+- `jump` and `squat` take a lower bar too, one a person: `min: { jump: [0.2, 0.14] }`, may be changed while running; `bow: true` counts a bow of the upper body as a squat.
+- Used by: Rim Riot, sandwall, coconuts and tow (box tests), beach keeper (branch). Tests: `node core/motion/motion.test.mjs`, `plane.test.mjs`. Made-up people: `bodies.js`.

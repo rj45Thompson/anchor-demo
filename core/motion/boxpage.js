@@ -10,7 +10,7 @@ export function boxpage({ kinds, start, frame, pics, fake, players = 2 }) {
   requestAnimationFrame(function loop(now) {
     requestAnimationFrame(loop); const k = Math.min(devicePixelRatio || 1, 2), W = P.W = innerWidth, H = P.H = innerHeight; P.k = k; if (cv.width !== Math.round(W * k) || cv.height !== Math.round(H * k)) { cv.width = Math.round(W * k); cv.height = Math.round(H * k); }
     g.setTransform(k, 0, 0, k, 0, 0); g.fillStyle = '#2a4a5a'; g.fillRect(0, 0, W, H); g.fillStyle = '#c9ab78'; g.fillRect(0, H * 0.72, W, H); if (!P.n) return; const dt = Math.min(0.1, (now - last) / 1000); last = now; P.fields = Array.from({ length: P.n }, (_, i) => ({ x: W / P.n * i, w: W / P.n, cx: W / P.n * (i + 0.5) }));
-    if (P.hub) { P.m.read(P.hub, now); if (P.hub.frames !== f0) { f0 = P.hub.frames; seen++; pics?.(P, now); } if (now - tP > 1000) { if (tP) P.fps.push(seen * 1000 / (now - tP)); if (P.fps.length > 30) P.fps.shift(); seen = 0; tP = now; } } frame(P, now, dt);
+    if (P.hub) { const ev = P.m.read(P.hub, now); if (P.hub.frames !== f0) { f0 = P.hub.frames; seen++; pics?.(P, now, ev); } if (now - tP > 1000) { if (tP) P.fps.push(seen * 1000 / (now - tP)); if (P.fps.length > 30) P.fps.shift(); seen = 0; tP = now; } } frame(P, now, dt);
   });
   if (Q.has('fake')) { const f = fake(Q); go(new PoseHub(new FakeSource(f.script, 4 / 3, +Q.get('fps') || 30)), f.lock); } else new CamSetup({ players, fallbackLabel: 'PLAY ON TOUCH', onReady: go, onTouch: () => go(null), onCancel: () => go(null) }).open();
   return P;
