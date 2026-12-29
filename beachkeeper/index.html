@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>Beach Keeper</title>
+<script src="../gameui/safestore.js"></script>
+<script type="importmap">{"imports":{"three":"../volley/vendor/build/three.module.min.js","three/addons/":"../volley/vendor/jsm/"}}</script>
+<style>
+@font-face{font-family:'Chakra Petch';font-weight:700;src:url(../volley/fonts/ChakraPetch-700.woff2) format('woff2')}
+html,body{margin:0;height:100%;overflow:hidden;background:#6fcdf0;font-family:'Chakra Petch',sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+#c,#hud{position:fixed;left:0;top:0;width:100%;height:100%;display:block}#hud{pointer-events:none}
+#card{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:10px;padding-bottom:max(7vh,20px);box-sizing:border-box}#card[hidden]{display:none}
+#card button{width:min(76vw,300px);height:58px;border:0;padding:0 0 3px;background:url(../volley/ui/plank.png) center/100% 100% no-repeat;image-rendering:pixelated;color:#fffae8;font:700 21px 'Chakra Petch',sans-serif;letter-spacing:.04em;text-shadow:0 2px 0 #3a2208,0 0 3px #3a2208;cursor:pointer}
+#card.end,#card.stop{justify-content:center;padding-bottom:0}#sum{width:min(84vw,330px);aspect-ratio:720/560;background:url(../volley/ui/board.png) center/100% 100% no-repeat}#sum[hidden]{display:none}#sum canvas{width:100%;height:100%;display:block}#btns{display:flex;flex-direction:column;align-items:center;gap:10px}
+#card button:active{background-image:url(../volley/ui/plank-down.png)}#card button.hot{background-image:url(../volley/ui/plank-hot.png)}
+@media (orientation:landscape){#card{gap:18px}#btns{flex-direction:row;gap:18px}#card.end{flex-direction:row}#card.end #btns{flex-direction:column}#sum{width:min(40vw,72vh)}#card.end button{width:min(36vw,280px)}}
+</style></head><body><canvas id="c"></canvas><canvas id="hud"></canvas>
+<div id="card"><div id="sum" hidden><canvas width="720" height="560"></canvas></div><div id="btns"><button id="touch" class="hot" disabled>LOADING</button><button id="cam" hidden>PLAY WITH CAMERA</button></div></div>
+<script type="module" src="play.js"></script></body></html>

@@ -76,10 +76,10 @@ const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
 const pick = (a) => a[rnd() * a.length | 0];
 
 // ---------- the kids ----------
-const KIDS = ['boy', 'girl', 'ginger', 'blonde'];
+export const KIDS = ['boy', 'girl', 'ginger', 'blonde'];
 const ROSTER = {dogs: [0, 1], gulls: [2, 3], pier: [0, 3], barnacles: [2, 0], witches: [3, 1], levs: [2, 1]};
-const B = (n) => 'mixamorig' + n;
-function teamMaterial(src, team) {
+export const B = (n) => 'mixamorig' + n;
+export function teamMaterial(src, team) {
   const m = new T.MeshStandardMaterial({map: src.map, roughness: 0.82, metalness: 0, emissive: 0xffffff, emissiveMap: src.map, emissiveIntensity: 0.16});
   // no mipmaps on the skins: the smaller levels blend neighbouring UV islands into light seams along every cube edge
   if (src.map.generateMipmaps) { src.map.generateMipmaps = false; src.map.minFilter = T.LinearFilter; src.map.needsUpdate = true; }
@@ -132,7 +132,7 @@ function buildRig(p, team) {
 
 // turn a bone so that it points along (x, y, z) in the kid's own frame: x to their left, y up, z forward
 const _a = new T.Vector3(), _b = new T.Vector3(), _q = new T.Quaternion(), _p = new T.Quaternion(), _r = new T.Quaternion();
-function aim(r, from, to, x, y, z) {
+export function aim(r, from, to, x, y, z) {
   const bone = r.bones[B(from)], child = r.bones[B(to)];
   bone.updateWorldMatrix(true, false); child.updateWorldMatrix(true, false);
   bone.getWorldPosition(_a); child.getWorldPosition(_b);
@@ -143,12 +143,12 @@ function aim(r, from, to, x, y, z) {
   bone.parent.getWorldQuaternion(_p);
   bone.quaternion.premultiply(_p.clone().invert().multiply(_q).multiply(_p));
 }
-function arm(r, side, u, f) {
+export function arm(r, side, u, f) {
   const s = side === 'Left' ? 1 : -1;
   aim(r, side + 'Arm', side + 'ForeArm', u[0] * s, u[1], u[2]);
   aim(r, side + 'ForeArm', side + 'Hand', f[0] * s, f[1], f[2]);
 }
-function leg(r, side, u, f) {
+export function leg(r, side, u, f) {
   const s = side === 'Left' ? 1 : -1;
   aim(r, side + 'UpLeg', side + 'Leg', u[0] * s, u[1], u[2]);
   aim(r, side + 'Leg', side + 'Foot', f[0] * s, f[1], f[2]);
@@ -495,10 +495,12 @@ function buildBall(src) {
   scene.add(ball, ballShadow, marker);
 }
 
-export async function init(canvas, onProgress = () => {}) {
+export async function init(canvas, onProgress = () => {}, skip = []) {   // skip: models another game on this beach never shows (beachkeeper); empty here
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   let loaded = 0; const total = 13 + KIDS.length;   // the models asked for below
-  const get = async (n) => {   // three tries each: one dropped request must not stop the game from starting
+  const get = async (n) => {
+    if (skip.includes(n)) return {scene: new T.Group().add(new T.Mesh(new T.BoxGeometry(1, 1, 1), new T.MeshStandardMaterial())), animations: []};
+    // three tries each: one dropped request must not stop the game from starting
     for (let t = 1; ; t++) {
       try { const r = await loader.loadAsync(new URL(`./models/${n}.glb`, import.meta.url).href); onProgress(++loaded / total); return r; } catch (e) {
         if (t === 3) throw new Error(n + '.glb: ' + e.message);
@@ -525,6 +527,9 @@ export async function init(canvas, onProgress = () => {}) {
   // the effects come in behind the title: a match is playable before they arrive
   loadFx(T, scene, ['fire', 'impact']).then((f) => { fx = f; }, (e) => console.warn('Saltwater Slam: the effects did not load', e));
 }
+
+// the live pieces of the beach, for a game that stands in the same place with its own camera and rules (beachkeeper/view.js); nothing here uses it
+export const parts = () => ({renderer, scene, camera, sun: sunLight, hemi, net: netParts, water, waterData, crowd, gulls, shore, boardTex, sandMat, models, ball, ballShadow, marker});
 
 // one baked effect (vfx/lib) at a place on the court
 export function effect(name, x, y, z, scale) {
