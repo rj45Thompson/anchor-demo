@@ -41,8 +41,8 @@ export function createGameOverlay({onOpen = () => {}, onClose = () => {}} = {}) 
   const style = document.createElement('style'); style.textContent = CSS; document.head.appendChild(style);
   const root = document.createElement('div'); root.id = 'arcGame'; root.hidden = true; root.innerHTML = HTML; document.body.appendChild(root);
   const el = (id) => root.querySelector('#' + id);
-  let cab = null, splashT = 0, awayT = 0;
-  const show = () => { root.classList.remove('away'); clearTimeout(awayT); awayT = setTimeout(() => { root.classList.add('away'); put(); }, 3200); };
+  let cab = null, splashT = 0, awayT = 0, ivA = 0, ivB = 0, dirty = true, force = true, sig = '', lastAt = 0;   // dirty: the game's page changed since the last look (MutationObserver in the game's own window); force: look now (open, tap, turn)
+  const show = () => { root.classList.remove('away'); clearTimeout(awayT); awayT = setTimeout(() => { root.classList.add('away'); force = true; put(); }, 3200); };
   // the tab stands where none of the game's own buttons are, and moves if one appears under it
   // CLOSE itself too, for the moment it shows on a touch screen: at the top middle it lay on Pop Stack's PLAY with the phone held sideways, and a quick tap left the game
   function put() {
@@ -51,18 +51,21 @@ export function createGameOverlay({onOpen = () => {}, onClose = () => {}} = {}) 
     const f = root.querySelector('iframe:not([data-leaving])'), t = el(away ? 'arcTab' : 'arcClose'); let doc = null, b = null;
     try { doc = f && f.contentDocument; b = f && f.getBoundingClientRect(); } catch { /* another site's game */ }
     if (!away && !(doc && doc.body && doc.body.childElementCount)) return;
+    // arcFit.spot reads every control and word of the game's page (forced layout): ask it only when the page changed, and in play (bar away) at most every 2 s
+    if (doc) { const now = performance.now(), sg = innerWidth + 'x' + innerHeight + (away ? 'a' : 'b') + '/' + doc.getElementsByTagName('*').length; if (!force && !dirty && sg === sig) return; if (!force && away && now - lastAt < 2000) return; sig = sg; lastAt = now; dirty = force = false; }
     const [x, y] = window.arcFit.spot(doc || document, doc ? b.left : 0, doc ? b.top : 0, t, away ? 44 : t.offsetWidth, cab.tabRight ? [innerWidth - (away ? 44 : t.offsetWidth), cab.tabRight] : innerWidth > innerHeight ? (cab.tabLeft ? [0, 18] : undefined) : (cab.tabUp ? [0, cab.tabUp] : undefined), true);   // tabLeft (play3d/list.js): held sideways this game's own picture fills the top middle; upright its plates stand left and right and the middle is free
     if (!away) { for (const [k, v] of [['left', x + 'px'], ['top', y + 'px'], ['transform', 'none']]) bar.style.setProperty(k, v, 'important'); return; }
     t.style.left = x + 'px'; t.style.top = y + 'px';
   }
-  setInterval(put, 700);
-  setInterval(() => { if (cab && !root.classList.contains('away')) put(); }, 150);   // CLOSE shows while the game is still loading: when its top row appears, CLOSE steps aside at once
+  const timers = () => { if (ivA) return; ivA = setInterval(put, 700); ivB = setInterval(() => { if (cab && !root.classList.contains('away')) put(); }, 150); };   // only while a game is open; gone on close and on leaving the page
+  const untimers = () => { clearInterval(ivA); clearInterval(ivB); ivA = ivB = 0; };
+  addEventListener('pagehide', untimers); addEventListener('resize', () => { force = true; }); addEventListener('orientationchange', () => { force = true; });   // CLOSE shows while the game is still loading: when its top row appears, CLOSE steps aside at once
   // a phone's Back button closes the game, not the page under it
   const back = createBackGuard({isOpen: () => !!cab, close: () => close(), hist: history});
   addEventListener('popstate', () => back.pop());
   function open(c) {
     if (cab) return;
-    cab = c;
+    cab = c; force = dirty = true; timers();
     onOpen(c);
     el('arcName').textContent = c.title;
     // said at once, before the game has loaded; it fades by itself and never blocks a tap
@@ -75,7 +78,8 @@ export function createGameOverlay({onOpen = () => {}, onClose = () => {}} = {}) 
       root.classList.remove('ownbar');   // a reloaded game has to ask again
       // Escape pressed inside a game without its own use for it (same site) closes it too; other games keep the key
       if (!c.keepEsc) f.contentWindow.addEventListener('keydown', (e) => { if (e.code === 'Escape' && !e.repeat) close(); }, true);
-      f.focus(); put(); setTimeout(put, 250);
+      try { const w = f.contentWindow; new w.MutationObserver(() => { dirty = true; }).observe(w.document.documentElement, {subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class', 'style', 'hidden']}); } catch { /* another site's game */ }
+      force = true; f.focus(); put(); setTimeout(() => { force = true; put(); }, 250);
     });
     root.appendChild(f);
     root.hidden = false; show();
@@ -90,7 +94,7 @@ export function createGameOverlay({onOpen = () => {}, onClose = () => {}} = {}) 
     try { if (document.fullscreenElement === root) document.exitFullscreen().catch(() => {}); } catch { /* not full screen */ }
     root.classList.remove('ownbar');
     el('arcSplash').hidden = true; clearTimeout(splashT);
-    const c = cab; cab = null;
+    const c = cab; cab = null; untimers();
     window.focus();
     onClose(c);
   }
@@ -104,7 +108,7 @@ export function createGameOverlay({onOpen = () => {}, onClose = () => {}} = {}) 
     Promise.race([done, new Promise((r) => setTimeout(r, LEAVE_MS))]).catch((e) => console.warn('leave', e)).then(() => f.remove());
   }
   el('arcClose').addEventListener('click', close);
-  el('arcTab').addEventListener('pointerup', (e) => { e.preventDefault(); setTimeout(show, 60); });   // after the tap is over, or its click would land on CLOSE
+  el('arcTab').addEventListener('pointerup', (e) => { e.preventDefault(); force = true; setTimeout(show, 60); });   // after the tap is over, or its click would land on CLOSE
   // a game with a CLOSE of its own (the DOS player on a touch screen) may have this bar's room for its picture
   addEventListener('message', (e) => {
     const f = root.querySelector('iframe:not([data-leaving])');
