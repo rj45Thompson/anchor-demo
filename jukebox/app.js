@@ -30,6 +30,7 @@ import { bender, roadAt } from "./js/roadmap.js";
 import { headline } from "./js/results.js";
 import { DELAY_CHOICES, clampDelayMs, pressOffset, suggestDelay } from "./js/tvdelay.js";
 import { createWizard } from "./js/wizard.js";
+import * as rules from "./js/startrules.js";
 import { createStagePic } from "./js/stagepic.js";
 import { beatLabel, createMoods, moodAt, moodLabel, noteResult } from "./js/moods.js";
 import { A as PAD_A, B as PAD_B, X as PAD_X, Y as PAD_Y, START as PAD_START, createRepeater, nextInDirection, padDirection, stepDirection, stepOrder } from "./js/padnav.js";
@@ -753,7 +754,7 @@ async function startSong(live = null) {
   try { await startSongOnce(live, id); } finally { if (app.booting === id) app.booting = 0; renderMenu(); }   // the menu button comes back however the start ended
 }
 // A start the player has left (another song picked, Back) lets go of the flag at once; when its awaits finish it stands down.
-function abandonStart() { app.startId = (app.startId || 0) + 1; app.booting = 0; }
+function abandonStart() { rules.abandonStart(app); }
 async function startSongOnce(live, id) {
   if (!app.backend || app.running || app.starting || (!live && !(app.track && app.track.active) && !app.bundle)) return;
   app.bundle?.ctx.resume(); // while the tap that started this still counts
@@ -761,8 +762,7 @@ async function startSongOnce(live, id) {
   if (app.stageDeferred && !app.stage && !live) {
     app.starting = true;
     await buildStageBehindCurtain();
-    app.starting = false;
-    if (app.running || app.duetOpen || app.startId !== id) return;
+    if (!rules.endWait(app, id) || app.running || app.duetOpen) return;
   }
   // The 3D stage loads after the menu is up. Building it takes seconds of the page's
   // time, so a song started before it is ready would freeze for those seconds mid-song
@@ -778,10 +778,10 @@ async function startSongOnce(live, id) {
     const t0 = performance.now(), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     if (goodProbe && !app.bandDone && app.bandReady) await Promise.race([app.bandReady, sleep(10000)]);
     if (!app.stage) await Promise.race([app.liteReady, sleep(Math.max(0, 20000 - (performance.now() - t0)))]);
-    app.starting = false;
+    const wanted = rules.endWait(app, id);
     els.maction.textContent = label;
     renderMenu();
-    if (app.running || app.duetOpen || app.startId !== id) return;   // Duet Night was opened while the stage loaded, or the player left
+    if (!wanted || app.running || app.duetOpen) return;   // Duet Night was opened while the stage loaded, or the player left
   }
   const seats = activeSeats();
   if (!seats.length) return;
