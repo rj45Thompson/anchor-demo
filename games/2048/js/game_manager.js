@@ -252,9 +252,8 @@ GameManager.prototype.findFarthestPosition = function (cell, vector) {
 };
 
 GameManager.prototype.movesAvailable = function () {
-  var boulder = false;
-  this.grid.eachCell(function (x, y, t) { if (t && t.value < 0) boulder = true; });
-  return boulder || this.grid.cellsAvailable() || this.tileMatchesAvailable();   // a boulder crumbles: not over yet
+  // (A boulder only crumbles when a move is made, so it is no reason to call the game alive: a full board with a boulder and no pair is over.)
+  return this.grid.cellsAvailable() || this.tileMatchesAvailable();
 };
 
 // Check for available matches between tiles (more expensive check)
