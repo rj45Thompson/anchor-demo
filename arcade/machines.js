@@ -2,7 +2,7 @@
 // models (hall.js MODEL). Where they stand: places.js. What a press on one does: main.js.
 import {canvasTex, screenDraw, marqueeTex} from './cabinet.js';
 import {MODEL, canvas, stand, loadProps, loadOnce} from './hall.js';
-import {PLACED, MACHINES, POSTER, BOARD, COIN, cabinetAt, BOSS_ID, FEATURED_ID, DOORS, ROOM, TABLE} from './places.js';
+import {PLACED, MACHINES, POSTER, BOARD, COIN, cabinetAt, BOSS_ID, FEATURED_ID, DOORS, ROOM, TABLE, CAMERA} from './places.js';
 import {mergeStatic} from './merge.js';
 import {dress} from './dressing.js';
 
@@ -12,7 +12,11 @@ export const FIT = {
   retro: {screen: [0.256, 0.192, 0.645, 0.019, -0.277, -0.007], name: [0.302, 0.094, 0.923, 0.055, 0.055, -0.004]},
   neon: {screen: [0.276, 0.207, 0.645, 0.017, -0.337, 0], name: [0.318, 0.077, 0.924, 0.045, 0, 0]},
   boss: {screen: [0.258, 0.19, 0.596, 0.034, -0.283, 0.001], name: [0.286, 0.104, 0.853, 0.119, -0.07, 0]},
+  // the Camera room's two big machines (play3d/models), measured by ray from the front: the claw case shows the picture on its back wall, the mole machine on a glass over its holes
+  claw: {screen: [0.39, 0.36, 0.63, -0.225, 0, 0], name: [0.4, 0.1, 0.935, 0.197, 0, 0]},
+  whack: {screen: [0.4, 0.3, 0.71, -0.12, 0, 0], name: [0.5, 0.07, 0.95, -0.17, 0, 0]},
 };
+const BODY = {claw: './play3d/models/claw-cabinet.glb', whack: './play3d/models/whack-cabinet.glb'};
 const NEAR = 7.5;
 const hex = (c) => '#' + c.toString(16).padStart(6, '0');
 
@@ -24,7 +28,7 @@ export function createMachines(T, root, {V, hall, high}) {
   let turn = 0;
   for (const s of PLACED) {
     if (s.table) continue;
-    const boss = ROOM !== 'puzzle' && s.cab.id === BOSS_ID, kind = boss ? 'boss' : turn++ % 2 ? 'retro' : 'neon', F = FIT[kind], h = s.h, front = ROOM !== 'puzzle' && s.cab.id === FEATURED_ID, up = front ? 0.24 : 0;
+    const boss = ROOM !== 'puzzle' && s.cab.id === BOSS_ID, kind = boss ? 'boss' : ROOM === 'puzzle' && CAMERA ? (s.cab.id === 'grabnight' ? 'claw' : 'whack') : turn++ % 2 ? 'retro' : 'neon', F = FIT[kind], h = s.h, front = ROOM !== 'puzzle' && s.cab.id === FEATURED_ID, up = front ? 0.24 : 0;
     const g = new T.Group(); g.position.set(s.x, up, s.z); g.rotation.y = s.yaw; root.add(g);
     const face = ([w, hh, y, z, lean, x], map, pad) => {
       const back = new T.Mesh(new T.PlaneGeometry(w * h + pad, hh * h + pad), dark); back.position.set(x * h, y * h, z * h); back.rotation.x = lean; g.add(back);
@@ -42,14 +46,19 @@ export function createMachines(T, root, {V, hall, high}) {
       c.fillStyle = '#07040f'; c.fillRect(0, 0, 256, H); c.save(); c.translate(0, (H - 192) / 2); c.beginPath(); c.rect(0, 0, 256, 192); c.clip(); paint(c, t); c.restore();
       c.fillStyle = hex(s.cab.color); c.font = '900 30px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('INSERT COIN', 128, (H - 192) / 4, 236); c.fillText('1 UP', 128, H - (H - 192) / 4, 236);
     };
-    const tex = canvasTex(T, 256, H, (c) => draw(c, 0));
+    let draw2 = draw;
+    if (ROOM === 'puzzle' && CAMERA && !s.cab.broken) {   // the Camera room's machines show the game in action (arcade/ui/cam-<id>.webp: a frame of the game), not its title page
+      const im = new Image(); im.src = new URL('./ui/cam-' + s.cab.id + '.webp', import.meta.url).href;
+      draw2 = (c) => { c.fillStyle = '#07040f'; c.fillRect(0, 0, 256, H); if (im.complete && im.naturalWidth) { const k = Math.max(256 / im.naturalWidth, H / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k; c.drawImage(im, (256 - w) / 2, (H - h) / 2, w, h); } };
+    }
+    const tex = canvasTex(T, 256, H, (c) => draw2(c, 0));
     const scr = face(F.screen, tex, 0.02), name = face(F.name, marqueeTex(T, s.cab), 0.01);
     // the machine's own colour: a pool of light on the carpet
     if (s.cab.broken) name.material.color.setScalar(0.4);
     const pool = new T.Mesh(new T.PlaneGeometry(h * 0.85, h * 0.65), new T.MeshBasicMaterial({map: glow, color: s.cab.color, transparent: true, opacity: s.cab.broken ? 0.06 : front ? 0.6 : 0.5, blending: T.AdditiveBlending, depthWrite: false}));
     pool.rotation.x = -Math.PI / 2; pool.position.set(0, 0.02 - (front ? -0.015 : 0), h * 0.36); pool.renderOrder = 2; g.add(pool);
     const hit = new T.Mesh(new T.BoxGeometry(h * 0.5, h, h * 0.55), pickMat); hit.position.set(0, h / 2, 0); hit.userData.cab = s; hit.visible = false; g.add(hit); picks.push(hit);   // a ray still finds it; it is never drawn
-    screens.push({id: s.cab.id, front, dim: !!s.cab.broken, name: name.material.map.image.width > 0, pos: null, mesh: scr, draw, tex, x: s.x, kind, g, h});
+    screens.push({id: s.cab.id, front, dim: !!s.cab.broken, name: name.material.map.image.width > 0, pos: null, mesh: scr, draw: draw2, tex, x: s.x, kind, g, h});
   }
   // the working machines: their Tripo cabinets come in one by one after everything else, so they never hold the hall up
   const p3 = (n) => loadOnce(V, new URL('./play3d/models/' + n + '.glb', import.meta.url).href);
@@ -128,7 +137,7 @@ export function createMachines(T, root, {V, hall, high}) {
   mergeStatic(T, cabs, screens.map((m) => m.g).filter(Boolean));
   // the bodies: one download a model, one geometry however many machines use it
   const loading = Promise.all(screens.map(async (m) => {
-    const src = (await loadOnce(V, MODEL(m.kind))).scene;
+    const src = (await loadOnce(V, BODY[m.kind] ? new URL(BODY[m.kind], import.meta.url).href : MODEL(m.kind))).scene;
     const body = stand(T, src, m.h, 0, 0, 0, high);
     // the hall is dark: the paint gives off a little of itself, so the art reads from the door
     body.traverse((n) => { if (n.isMesh && n.material.map && !n.material.emissiveMap) { n.material.emissiveMap = n.material.map; n.material.emissive.set(0xffffff); n.material.emissiveIntensity = m.kind === 'boss' || m.front ? 0.34 : 0.16; n.material.needsUpdate = true; } });
