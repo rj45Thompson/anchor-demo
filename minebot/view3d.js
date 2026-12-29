@@ -175,7 +175,9 @@ export function createView(canvas, opts = {}) {
     setLids(0, 0, 0);
     const lampL = new THREE.Object3D(); body.add(lampL);
     const ore = new THREE.Group(); body.add(ore); let oreN = -1;
-    const setOre = (n) => { if (n === oreN) return; oreN = n; ore.clear(); const [v, L] = botBasket(n); const a = solid(v, S, 6, 0.04), b = lit(L, S, 6); [a, b].forEach((m) => { m.position.copy(OFF); ore.add(m); }); };
+    let oreMade = [];
+    const setOre = (n) => { if (n === oreN) return; oreN = n; ore.clear(); for (const m of oreMade) { m.geometry.dispose(); m.material.dispose(); } oreMade = [];   // the old basket's geometry (and their own materials: solid and lit each make a new one) go back to the graphics card: each cargo change used to leave 6 buffers behind
+      const [v, L] = botBasket(n); const a = solid(v, S, 6, 0.04), b = lit(L, S, 6); oreMade = [a, b]; [a, b].forEach((m) => { m.position.copy(OFF); ore.add(m); }); };
     setOre(0);
     root.scale.setScalar(SC); scene.add(root);
     return { root, body, legs, arm, tip, eye, ore, setLids, iris, pupil, ball, setOre, lampL, lamp, ER, OFF, ex, ey, S };
