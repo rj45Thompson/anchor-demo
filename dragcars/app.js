@@ -503,9 +503,9 @@ function skinWheelFx(r, v, dt) {
   let fx = sk.userData.fx;
   if (!fx) {
     const disc = new THREE.CircleGeometry(0.34, 20), mat = () => new THREE.MeshBasicMaterial({ color: 0x15171a, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide });
-    fx = sk.userData.fx = { discs: v.wheels.map(() => { const m = new THREE.Mesh(disc, mat()); m.renderOrder = 3; root.add(m); return m; }), sp: [], t: 0 };
+    fx = sk.userData.fx = { discs: v.wheels.map(() => { const m = new THREE.Mesh(disc, mat()); m.renderOrder = 3; m.userData.fxOwn = true; root.add(m); dragAdded.push(m); return m; }), sp: [], t: 0 };   // 12-28: dragAdded, so the next race takes them out (four discs and a point cloud stayed in the scene for every race of the visit)
     const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(60 * 3), 3));
-    fx.pts = new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xffb040, size: 0.07, transparent: true, depthWrite: false })); fx.pts.frustumCulled = false; root.add(fx.pts);
+    fx.pts = new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xffb040, size: 0.07, transparent: true, depthWrite: false })); fx.pts.frustumCulled = false; fx.pts.userData.fxOwn = true; root.add(fx.pts); dragAdded.push(fx.pts);
   }
   const sp = Math.abs(v.forwardSpeedCmS) / 100, k = Math.min(1, sp / 40);
   v.wheels.forEach((ws, i) => {
@@ -1109,6 +1109,11 @@ function tellStory(r) { if (ONLY.story && window.parent !== window) window.paren
 let dragCam = null, dragPost = null;   // 12-28 one race camera and one post chain for the visit (review 4)
 let hushed = false;   // 12-28 the engine and wind notes were silenced for a covered run (once, not every frame)
 let dragBusy = false, dragNext = null, dragAdded = [];   // dragAdded: every car group a load put in the scene; the next load takes them all out
+// takes a race's object out of the scene. Its geometry is given back once the next race is in the scene (freeDropped), and only what nothing left in the scene still draws:
+// graphics memory grew by about 14 geometries with every RACE AGAIN (the old cars' buffers stayed allocated), but disposing at once broke the picture (a geometry the strip or the new car shares)
+let dragDropped = [];
+function dropFromScene(g) { g.removeFromParent(); g.traverse((o) => { if (o.geometry) dragDropped.push(o.geometry); if (o.userData && o.userData.fxOwn && o.material) o.material.dispose(); }); }
+function freeDropped() { const live = new Set(); trackView.scene.traverse((o) => { if (o.geometry) live.add(o.geometry); }); for (const g of new Set(dragDropped)) if (!live.has(g)) g.dispose(); dragDropped = []; }
 async function startDrag(entry, o = {}) {
   if (dragBusy) { dragNext = [entry, o]; return; }
   dragBusy = true;
@@ -1184,8 +1189,8 @@ async function startDragRun(entry, o = {}) {
   }
   window.HOC.dragView = dragView;                                       // UC-44.4 the page check: the smoke pool, the tree's glows
   window.HOC.track = trackView;
-  if (race && race.car) { trackView.scene.remove(race.car.group); if (race.ghostCar) trackView.scene.remove(race.ghostCar); if (race.opp) trackView.scene.remove(race.opp.car.group); }
-  for (const g of dragAdded) trackView.scene.remove(g); dragAdded = [];   // a load that failed after it added its car leaves nothing behind
+  if (race && race.car) { dropFromScene(race.car.group); if (race.ghostCar) dropFromScene(race.ghostCar); if (race.opp) dropFromScene(race.opp.car.group); }
+  for (const g of dragAdded) dropFromScene(g); dragAdded = [];   // a load that failed after it added its car leaves nothing behind
   silence(audio); hushed = true;   // 12-28 (review 6): the last engine and wind note held for the whole load of a RACE AGAIN
   document.body.classList.remove('partcam');   // 12-28 (review 5): the garage closed within 1.2 s of a buy: only partCamTick took the class off, and a new race has no partCam: START, GAS and SHIFT stayed hidden
   mode = 'show';
@@ -1283,7 +1288,7 @@ async function startDragRun(entry, o = {}) {
   loadSfx(audio).catch((e) => reportError(e));                         // UC-34 4b the stick's sounds
   loadTakes(audio, new URL('../audio/dragrace/', import.meta.url).href).catch((e) => console.warn('drag: the recorded launch and shift takes did not load', e));   // 12-24 the audio session's takes (audio/dragrace)
   window.HOC.state = race;
-  mode = 'drag';
+  mode = 'drag'; freeDropped();   // 12-28: the last race's geometry nothing draws any more
   $('showroom').style.display = 'none'; $('race').style.display = 'block'; document.body.classList.add('inrun'); mark('INRUN');
   if (CLEAN) setTimeout(() => { if (race && race.kind === 'drag' && !race.run.done) window.HOC.dragBot(); }, 900);   // ?clean: the house driver runs it
   if (!o.online) setTimeout(() => autoLobby().catch((e) => reportError(e)), LOBBY_DELAY_MS);   // UC-53.1 once the strip is up (mode drag), after its first frames

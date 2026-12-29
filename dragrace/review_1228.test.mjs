@@ -17,7 +17,7 @@ const between = (a, b) => { const i = app.indexOf(a), j = app.indexOf(b, i); if 
   check('1: after the last one the loader is free again', !t.state().dragBusy && t.state().dragNext === null);
   const t2 = make(); const q = t2.startDrag({ name: 'b' }, {}); t2.gates[0].no(new Error('rival file'));
   await q; check('1: a load that fails frees the loader and says so (' + t2.log.join(' ') + ')', !t2.state().dragBusy && t2.log.includes('fail:rival file')); }
-check('1: every car group a load adds is remembered and taken out at the next load', /trackView\.scene\.add\(car\.group\); dragAdded\.push\(car\.group\)/.test(app) && /trackView\.scene\.add\(body\.group\); dragAdded\.push\(body\.group\)/.test(app) && /for \(const g of dragAdded\) trackView\.scene\.remove\(g\); dragAdded = \[\]/.test(app));
+check('1: every car group a load adds is remembered and taken out at the next load', /trackView\.scene\.add\(car\.group\); dragAdded\.push\(car\.group\)/.test(app) && /trackView\.scene\.add\(body\.group\); dragAdded\.push\(body\.group\)/.test(app) && /for \(const g of dragAdded\) dropFromScene\(g\); dragAdded = \[\]/.test(app));
 // ---- 5: Back or Esc within 1.2 s of a buy: START, GAS and SHIFT stay hidden (body.partcam is only taken off by partCamTick, which a new race never runs)
 { const run = between('async function startDragRun', 'const garaged ='), after = app.slice(app.indexOf('async function startDragRun')), at = after.indexOf("document.body.classList.remove('partcam')"), show = after.indexOf("mode = 'show'");
   check("5: startDragRun takes body.partcam off before the new race is shown", at > 0 && show > at && show - at < 400);
@@ -65,4 +65,8 @@ check('1: every car group a load adds is remembered and taken out at the next lo
 { const i = app.indexOf("dragBoard('FINISH"), seg = app.slice(i - 200, i + 900);
   check('sign: FINISH is painted on the board\'s two LONG faces (material slots 0 and 1: +x and -x), not on the +z/-z ends', /\[new THREE\.MeshBasicNodeMaterial\(\{ map: finTex \}\), new THREE\.MeshBasicNodeMaterial\(\{ map: finTex \}\), mat\(0x222, 0\.5\), mat\(0x222, 0\.5\), mat\(0x222, 0\.5\), mat\(0x222, 0\.5\)\]/.test(seg)
     && /BoxGeometry\(0\.5, 1\.6, W \+ 2\.4\)/.test(seg)); }
+// ---- wheel blur discs and the spark cloud (skinWheelFx) were added to the scene root for every race and never taken out (found by the browser check: +4 meshes +1 Points per RACE AGAIN)
+{ const fx = between('function skinWheelFx', 'const sp = Math.abs(v.forwardSpeedCmS)');
+  check('fx: the four discs and the point cloud go into dragAdded, which the next load takes out', /root\.add\(m\); dragAdded\.push\(m\)/.test(fx) && /root\.add\(fx\.pts\); dragAdded\.push\(fx\.pts\)/.test(fx));
+  check('fx: what dragAdded holds is detached; its geometry is disposed after the next race is in the scene, only if nothing in the scene still draws it', /function dropFromScene\(g\) \{ g\.removeFromParent\(\);/.test(app) && /function freeDropped\(\) \{ const live = new Set\(\); trackView\.scene\.traverse[^\n]*if \(!live\.has\(g\)\) g\.dispose\(\)/.test(app) && /mode = 'drag'; freeDropped\(\);/.test(app)); }
 process.exit(bad ? 1 : 0);
