@@ -23,7 +23,7 @@ export const rules = {
       const h0 = s.hand; if (!h0.fall && !s.topple && !(s.pre > 0) && !s.end && inputs[s.turn]?.drop) { h0.fall = true; h0.vy = 0; h0.wide = s.glow === 2; h0.off0 = h0.x - topX(s); h0.off = Math.abs(h0.off0) < MAGNET ? 0 : h0.off0; h0.y0 = h0.y; s.events.push({ type: 'drop', seat: s.turn, wide: h0.wide, off: h0.off0 }); } }
     s.t += dt; if (s.slowT > 0 && (s.slowT -= dt) <= 0) s.slow = 1; if (s.topple) { s.topple += dt; if (s.topple > 2.2) s.end = true; return; }
     s.cw = craneSpeed(s.xs.length); s.cph += s.cw * dt; const h = s.hand, top = s.xs.length;
-    const collapse = (why, x, y) => { s.topple = 0.001; s.who = s.turn; s.why = why; s.slow = 0.4; s.events.push({ type: 'topple', seat: s.turn, x, y, why }); };
+    const collapse = (why, x, y) => { s.topple = 0.001; s.who = why === 'lean' ? (s.lastDrop ?? s.turn) : s.turn; s.why = why; s.slow = 0.4; s.events.push({ type: 'topple', seat: s.who, x, y, why }); };   // a lean shows up after the turn has passed on: the blame is the seat that set the last crate
     const ahead = (why, x, y) => { s.pre = PRE; s.preWhy = { why, x, y }; s.events.push({ type: 'lean', why }); };   // the tower is lost but it leans on for PRE seconds before the first crate goes: the player sees it coming
     if (s.pre > 0) { s.cph += s.cw * dt; s.pre -= dt; if (s.pre <= 0) { s.pre = 0; const q = s.preWhy; collapse(q.why, q.x, q.y); } return; }
     if (!h.fall) { h.x = craneX(s); h.y = HOLD_Y + top;
@@ -36,7 +36,7 @@ export const rules = {
       if (Math.abs(off) > SLIP + ((s.ws[top - 1] ?? W) - W) / 2 || (s.blocks < FORGIVE && !stable([...s.xs, x], [...s.ws, h.wide ? W * WIDE : W]))) {   // slides off: a helmet is lost, except in the first FORGIVE crates, where it only slides off
         const free = s.blocks < FORGIVE; if (!free) s.helmets--; s.perfect = 0; s.streak = 0; if (!free) s.amp += 0.3; s.slow = 0.3; s.slowT = 0.45; s.slips++; s.events.push({ type: 'slip', seat: s.turn, x: h.x, y: landY, dir: Math.sign(off) || 1, helmets: s.helmets, free });
         if (s.helmets <= 0) { collapse('helmets', h.x, landY); return; } s.turn = (s.turn + 1) % s.n; h.fall = false; h.x = craneX(s); h.y = HOLD_Y + top; return; }
-      s.xs.push(x); s.ws.push(h.wide ? W * WIDE : W); s.blocks++;
+      s.xs.push(x); s.ws.push(h.wide ? W * WIDE : W); s.blocks++; s.lastDrop = s.turn;
       if (!stable(s.xs, s.ws)) { ahead('overhang', h.x, landY); return; }
       s.drops[s.turn]++; s.perfect = perfect ? s.perfect + 1 : 0; if (perfect) s.perfects++; s.bestCombo = Math.max(s.bestCombo, s.perfect); s.score[s.turn] += 10 + (perfect ? 10 + 5 * s.perfect : 0) + Math.floor(top / 5) * 2;
       if (perfect) s.amp = Math.max(AMP_FLOOR, s.amp * AMP_PERFECT);
