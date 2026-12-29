@@ -29,6 +29,7 @@ const RULES = {
   versus: 'No waves: you send the enemies at each other, and every one you send raises your income for good. Each enemy that gets through steals a life. Build your towers as a maze.',
 };
 const opts = { kind: 'race', mode: 'classic', diff: 'normal', express: false };
+let joinNo = 0, hostAway = false;      // joinNo: Back while connecting cancels that room; hostAway: the friend who runs the game is in another tab or app
 let room = null, host = false, code = null, seat = 0, linked = false, lostAt = 0;
 let m = null, state = 'menu', modal = null, note = null;
 let peek = false, shown = -1, sel = null, send = 0, route = null, routeKey = '', sig = {};
@@ -66,7 +67,7 @@ async function cmd(c) {
 // ------------------------------------------------------------------ the two ends of the line
 const events = {
   onLink(up) {
-    linked = up; lostAt = up ? 0 : performance.now();
+    linked = up; hostAway = false; lostAt = up ? 0 : performance.now();
     if (up && host) {
       if (state === 'play' || state === 'over') { sentAt = 0; room.send(snapshot()); }
       else room.send({ k: 'lobby', opts });
@@ -85,7 +86,8 @@ const events = {
       }
       return;
     }
-    if (d.k === 'res') { const done = waiting.get(d.n); waiting.delete(d.n); if (done) done(d.r); }
+    if (d.k === 'away') { hostAway = !!d.on; showNote(); }
+    else if (d.k === 'res') { const done = waiting.get(d.n); waiting.delete(d.n); if (done) done(d.r); }
     else if (d.k === 'lobby') {
       Object.assign(opts, d.opts);
       if (state === 'menu') return;
@@ -103,22 +105,27 @@ function snapshot() {
   return { k: 'snap', id: m.id, s };
 }
 
+/** The room's events, but only while it is still the room we want. */
+const only = (n) => Object.fromEntries(Object.entries(events).map(([k, f]) => [k, (...a) => (n === joinNo ? f(...a) : undefined)]));
 async function hostGame() {
   snd.unlock();
   host = true; seat = 0; code = newCode(); state = 'host'; linked = false;
   hostScreen();
-  try { room = await openRoom(code, true, null, events); }
-  catch (e) { console.warn(e); leaveToMenu('Could not get online. Check the internet connection and try again.'); }
+  const n = ++joinNo;
+  try { const r = await openRoom(code, true, null, only(n)); if (n !== joinNo) r.leave(); else room = r; }
+  catch (e) { console.warn(e); if (n === joinNo) leaveToMenu('Could not get online. Check the internet connection and try again.'); }
 }
 async function joinGame(c) {
   snd.unlock();
   host = false; seat = 1; code = c; state = 'guest'; linked = false; m = null;
   history.replaceState(null, '', '#' + c);
   guestScreen();
-  try { room = await openRoom(code, false, guestId(), events); }
-  catch (e) { console.warn(e); leaveToMenu('Could not get online. Check the internet connection and try again.'); }
+  const n = ++joinNo;
+  try { const r = await openRoom(code, false, guestId(), only(n)); if (n !== joinNo) r.leave(); else room = r; }
+  catch (e) { console.warn(e); if (n === joinNo) leaveToMenu('Could not get online. Check the internet connection and try again.'); }
 }
 function leaveToMenu(msg = '') {
+  joinNo++; hostAway = false;
   room?.leave(); room = null; m = null; linked = false; sel = null; state = 'menu';
   history.replaceState(null, '', location.pathname + location.search);
   $('#hud').hidden = true; $('#sheet').hidden = true; showNote();
@@ -267,11 +274,12 @@ function overScreen() {
   snd.setMusic(null); snd.play(r.winner === seat ? 'win' : 'lose');
 }
 
+document.addEventListener('visibilitychange', () => { if (host && linked && room && state === 'play') room.send({ k: 'away', on: document.hidden }); });
 function showNote() {
-  const away = state === 'play' && !linked;
+  const away = state === 'play' && (!linked || hostAway);
   if (!away) { note?.remove(); note = null; return; }
   if (!note) { note = el('div', 'away'); document.body.append(note); }
-  note.innerHTML = host ? `Your friend dropped. The game is paused until they are back.<br><small>Code ${code}</small>` : `Lost the connection. Getting you back in...<br><small>Code ${code}</small>`;
+  note.innerHTML = linked ? 'Your friend is in another app. The game is paused until they are back.' : host ? `Your friend dropped. The game is paused until they are back.<br><small>Code ${code}</small>` : `Lost the connection. Getting you back in...<br><small>Code ${code}</small>`;
 }
 
 // ------------------------------------------------------------------ the game screen

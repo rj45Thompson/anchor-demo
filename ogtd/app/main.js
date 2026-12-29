@@ -664,7 +664,7 @@ const TOWER_H = (t) => (S.TOWER[t.type].tier >= 3 ? 3.4 : 2.6);          // roug
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
-  if (g && !paused && !(modal && (modal.kind === 'pick' || modal.kind === 'menu' || modal.kind === 'perk'))) {
+  if (g && !paused && !(modal && (modal.kind === 'pick' || modal.kind === 'menu' || modal.kind === 'perk' || modal.kind === 'end'))) {      // 'end': no wave may start behind the win window
     hurrying = S.tailHurry(g);
     acc += dt * (hurrying ? Math.max(speed, S.TAIL_SPEED) : speed);
     let n = 0;

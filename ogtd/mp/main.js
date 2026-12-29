@@ -72,7 +72,7 @@ function lobbyChanged() {
 }
 
 function lobby() {
-  state = 'lobby'; m = null; stage.m = null; paused = false;
+  state = 'lobby'; m = null; stage.m = null; paused = false; snd.warn('break', 99, 1, 1);      // the heartbeat ends with the match
   bar.hidden = true;
   $('#stage').style.filter = 'brightness(.55)';
   snd.setMusic('musicBuild');
@@ -201,7 +201,7 @@ function frame(now) {
     if (m.over) over();
   }
   if (state === 'lobby') lobbyTick();
-  stage.frame(paused ? 0 : dt);
+  stage.frame(paused ? 0 : dt, state === 'play' && !paused);
 }
 
 document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play' && !paused) pause(true); });

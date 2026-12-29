@@ -205,7 +205,9 @@ export class View {
   }
 
   setBoard(b) {
-    this.b = b; this.drawnVer = -1; this.decor = [];
+    for (const im of this.tiles || []) { im.geometry.dispose(); im.dispose(); }      // our own copies; the materials' pictures are shared and stay
+    for (const im of this.decor) im.dispose();
+    this.tiles = []; this.b = b; this.drawnVer = -1; this.decor = [];
     this.board.clear();
     this.cols = b.cols; this.rows = b.rows;
     const path = new Set(b.path || []);
@@ -226,7 +228,7 @@ export class View {
           m.makeRotationY(ry || 0).setPosition(x + 0.5 - this.cols / 2, y, z + 0.5 - this.rows / 2); im.setMatrixAt(i, m);
           col.setScalar(shade ?? 1); im.setColorAt(i, col);
         });
-        this.board.add(im);
+        this.board.add(im); this.tiles.push(im);
       });
     };
     const grass = [], straight = [], bend = [], out = [];
