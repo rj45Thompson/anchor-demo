@@ -2,3 +2,4 @@
 #lobby #lChat,#lobby .lparty,#lobby #lInvite,#lobby #lInviteBox,#lobby #lCount{display:none!important}
 #toArcade{font:800 12px var(--disp);letter-spacing:.08em;color:#6a1b4d;background:#ffe3f1;border:1px solid #ff6fa5;border-radius:6px;padding:6px 10px;min-height:30px;text-decoration:none;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center}
 #toArcade:hover{border-color:#6a1b4d;color:#000}
+body .card.lobby #toArcade,body .card.lobby #toArcade:hover{color:#fff;text-shadow:none}   /* B88: the lobby draws the way out on a dark plate: white words like GAMES and MENU, not the pink pill's dark magenta */
