@@ -140,7 +140,7 @@
     var cs = getComputedStyle(document.documentElement), top = parseFloat(cs.getPropertyValue('--fs-sat')) || 0;
     var at = [[W / 2 - bw / 2, top], [W * 0.3 - bw / 2, top], [W * 0.7 - bw / 2, top], [0, H * 0.3], [W - bw, H * 0.3], [0, H * 0.45], [W - bw, H * 0.45], [0, top], [W - bw, top], [0, H * 0.18], [W - bw, H * 0.18]];
     for (var gy = 0; gy < H - 44; gy += 46) { at.push([0, gy], [W - bw, gy]); } for (var gx = 0; gx < W - bw; gx += 46) at.push([gx, top], [gx, H - 44]);
-    if (pref) at.unshift(pref);
+    if (pref) at = (pref[0].length ? pref : [pref]).concat(at);   // one place, or a list of them, best first
     for (var kk = 0; kk < at.length; kk++) if (!blocked(at[kk][0], at[kk][1])) return [Math.round(at[kk][0]), Math.round(at[kk][1])];
     return [0, Math.round(H * 0.3)];
   };
