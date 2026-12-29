@@ -178,6 +178,12 @@ function puff(x, z, c) {   // coloured flecks, no glow: additive ones stacked in
 }
 
 /* ---------------------------------------------------------------------------------------- dynamic objects */
+// three's renderer keeps a RenderObject for every mesh it has drawn (and with it the mesh, its skeleton, its bones) until that mesh's MATERIAL is disposed. A figure that is only
+// scene.remove()d therefore stays in memory for good: this leaked about 1 MB a minute over matches (B149). So what comes and goes is either reused (bombs, charms: pools)
+// or owns its materials and gives them back (the fighters' rings, names, shields: release). The shadow pass keeps its RenderObjects even then (one shared override material that is
+// never disposed), so the fighters' models are reused round after round too, not made anew. Shared geometry and shared materials are never disposed.
+const pooled = new Map(), pTake = (key, build) => { const a = pooled.get(key); return (a && a.pop()) || build(); }, pGive = (key, o) => { let a = pooled.get(key); if (!a) pooled.set(key, a = []); a.push(o); };
+const release = (root) => root.traverse((o) => { if (o.userData.ownMat && o.material) o.material.dispose(); if (o.userData.ownMap && o.material && o.material.map) o.material.map.dispose(); if (o.userData.ownGeo && o.geometry) o.geometry.dispose(); if (o.isSkinnedMesh && o.skeleton) o.skeleton.dispose(); });
 const dyn = { crates: new Map(), stones: new Map(), bombs: new Map(), flames: new Map(), items: new Map(), players: [] };
 let crateSet = null, pillarSet = null, stoneSet = null, wallSet = null;
 // an explosion cell is three additive shells (red rim, orange body, white-hot core) and a flash on the floor
@@ -302,9 +308,10 @@ function popTick(dt) {
   }
 }
 function clearDyn() {
-  for (const m of [dyn.flames, dyn.items]) { for (const o of m.values()) scene.remove(o); m.clear(); }
-  for (const o of dyn.bombs.values()) scene.remove(o.obj); dyn.bombs.clear();
-  for (const p of dyn.players) scene.remove(p.root); dyn.players = []; dyn.crates.clear(); dyn.stones.clear(); stoneSet?.set([], () => 0); warn.visible = false; crateSet?.set([], () => 0); pillarSet?.set([], () => 0);
+  for (const o of dyn.flames.values()) { scene.remove(o); o.userData.flash.material.dispose(); o.userData.tongue.material.map.dispose(); o.userData.tongue.material.dispose(); } dyn.flames.clear();
+  for (const o of dyn.items.values()) { scene.remove(o); pGive(o.userData.key, o); } dyn.items.clear();
+  for (const o of dyn.bombs.values()) { scene.remove(o.obj); pGive('bomb', o); } dyn.bombs.clear();
+  for (const p of dyn.players) { scene.remove(p.root); p.root.remove(p.m.obj); release(p.root); for (const l of p.limbs) l.b.quaternion.copy(l.rest); const o = p.m.obj; o.visible = true; o.rotation.set(0, 0, 0); o.scale.set(1, 1, 1); o.position.set(0, 0, 0); if (p.m.walk) { p.m.walk.paused = true; p.m.walk.time = 0; } pGive('m_' + p.key, p.m); } dyn.players = []; dyn.crates.clear(); dyn.stones.clear(); stoneSet?.set([], () => 0); warn.visible = false; crateSet?.set([], () => 0); pillarSet?.set([], () => 0);
 }
 function buildLevel(v) {
   clearDyn(); buildStatics(); applyTheme(v.map || 0); buildVents(v.map || 0);
@@ -312,18 +319,18 @@ function buildLevel(v) {
   const stonework = []; for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) if (v.grid[y][x] === 1) stonework.push([x, y]);
   pillarSet.set(stonework, () => 0);
   for (let i = 0; i < 4; i++) {
-    const m = make(KEY_NAME[cast[i]]), root = new THREE.Group(); root.add(m.obj); root.scale.setScalar(1.75);
-    const ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: teamed(v) ? TEAM_COLOR[v.teams[i]] : COLORS[cast[i]], transparent: true, opacity: 0.9, side: THREE.DoubleSide })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.03; root.add(ring);
+    const key = KEY_NAME[cast[i]], m = pTake('m_' + key, () => make(key)), root = new THREE.Group(); root.add(m.obj); root.scale.setScalar(1.75);
+    const ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: teamed(v) ? TEAM_COLOR[v.teams[i]] : COLORS[cast[i]], transparent: true, opacity: 0.9, side: THREE.DoubleSide })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.03; ring.userData.ownMat = true; root.add(ring);
     // the same ring again, faint and drawn through everything, so a fighter behind a lantern or a crate is never lost
-    const ghost = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: ring.material.color, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthTest: false, depthWrite: false })); ghost.rotation.x = -Math.PI / 2; ghost.position.y = 0.035; ghost.renderOrder = 9; root.add(ghost);
+    const ghost = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: ring.material.color, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthTest: false, depthWrite: false })); ghost.rotation.x = -Math.PI / 2; ghost.position.y = 0.035; ghost.renderOrder = 9; ghost.userData.ownMat = true; root.add(ghost);
     const me = cfg.online ? mySlot : 0, mate = teamed(v) && i !== me && v.teams[i] === v.teams[me];
-    const label = nameSprite(mate ? `★ ${NAMES[cast[i]]}` : NAMES[cast[i]], CSS[cast[i]]); label.position.set(0, 1.78, -0.62); label.scale.set(0.9, 0.225, 1); root.add(label);
-    const shield = new THREE.Mesh(new THREE.SphereGeometry(0.62, 20, 14), new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.28, depthWrite: false })); shield.position.y = 0.55; shield.visible = false; root.add(shield);
-    const you = i === me ? nameSprite('▲ YOU', '#ffd166') : null; if (you) root.add(you);
+    const label = nameSprite(mate ? `★ ${NAMES[cast[i]]}` : NAMES[cast[i]], CSS[cast[i]]); label.position.set(0, 1.78, -0.62); label.scale.set(0.9, 0.225, 1); label.userData.ownMat = label.userData.ownMap = true; root.add(label);
+    const shield = new THREE.Mesh(new THREE.SphereGeometry(0.62, 20, 14), new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.28, depthWrite: false })); shield.position.y = 0.55; shield.visible = false; shield.userData.ownMat = shield.userData.ownGeo = true; root.add(shield);
+    const you = i === me ? nameSprite('▲ YOU', '#ffd166') : null; if (you) { you.userData.ownMat = you.userData.ownMap = true; root.add(you); }
     const limbs = [];   /* the fighters are rigged: legs (and arms, except the tanuki, whose bomb is part of its hand) swing as they walk */
     m.obj.traverse((o) => { if (!o.isBone) return; const n = o.name.replace(/^mixamorig:?/i, ''), k = { LeftUpLeg: 0.75, RightUpLeg: -0.75, LeftArm: -0.5, RightArm: 0.5 }[n]; if (k && !(cast[i] === 0 && /Arm/.test(n))) limbs.push({ b: o, k, rest: o.quaternion.clone() }); });
-    scene.add(root); dyn.players.push({ root, m, ring, ghost, label, you, shield, limbs, stride: 0, ko: 0, dx: v.players[i].x, dy: v.players[i].y, face: 0, bob: Math.random() * 6, alive: true });
-    m.obj.traverse((o) => { if (o.name === 'band' && o.material) { o.material = o.material.clone(); o.material.color.setHex(COLORS[cast[i]]); } });
+    scene.add(root); dyn.players.push({ root, m, key, ring, ghost, label, you, shield, limbs, stride: 0, ko: 0, dx: v.players[i].x, dy: v.players[i].y, face: 0, bob: Math.random() * 6, alive: true });
+    m.obj.traverse((o) => { if (o.name === 'band' && o.material) { if (!o.userData.bandOwn) { o.material = o.material.clone(); o.userData.bandOwn = true; } o.material.color.setHex(COLORS[cast[i]]); } });   // one material of its own per model, repainted each round
   }
 }
 const swingQ = new THREE.Quaternion(), swingX = new THREE.Vector3(1, 0, 0);
@@ -344,14 +351,14 @@ function sync(v, dt, now) {
   if (cratesMoved) crateSet.set([...dyn.crates.values()], (x, y) => ((x * 7 + y * 13) % 4) * 0.04 - 0.06);
   const seen = new Set();
   for (const b of v.bombs) {
-    seen.add(b.id); let o = dyn.bombs.get(b.id); if (!o) { o = make('bomb'); scene.add(o.obj); dyn.bombs.set(b.id, o); }
+    seen.add(b.id); let o = dyn.bombs.get(b.id); if (!o) { o = pTake('bomb', () => make('bomb')); scene.add(o.obj); dyn.bombs.set(b.id, o); }
     const p = WORLD(b.x, b.y), left = Math.max(0, b.t), pulse = 1 + Math.sin(now * (6 + (FUSE - left) * 9)) * (0.05 + (FUSE - left) * 0.03);
     o.obj.position.set(p.x, 0, p.z); o.obj.scale.setScalar(pulse); const sp = o.obj.getObjectByName('spark');
     { if (!o.halo) { o.halo = new THREE.Mesh(new THREE.CircleGeometry(0.62, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff2a10, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); o.halo.position.y = 0.06; o.obj.add(o.halo); } const hot = 1 - Math.min(1, left / FUSE); o.halo.material.opacity = (0.12 + hot * 0.55) * (0.6 + 0.4 * Math.sin(now * (8 + hot * 30))); o.halo.scale.setScalar(0.8 + hot * 0.7); }
     { if (!o.fuse) { o.fuse = frameSprite('fuse', 0.5, 1.12); o.fuse.position.x = 0.12; o.obj.add(o.fuse); } o.fuse.userData.set(Math.floor(now * 16 + b.id) % 4); o.fuse.scale.setScalar(0.4 + 0.25 * Math.random() + (1 - Math.min(1, left / FUSE)) * 0.25); }
     if (sp) sp.scale.setScalar(0.12 + Math.random() * 0.1); if (Math.random() < 0.35) fuseSparks.emit(p.x + 0.12, 1.08, p.z, (Math.random() - 0.5) * 1.4, 0.8 + Math.random(), (Math.random() - 0.5) * 1.4, 0.28, Math.random() < 0.5 ? 0xff8a10 : 0xffc21a, 6);   // small and unlit: the bomb has to stay readable under them
   }
-  for (const [id, o] of dyn.bombs) if (!seen.has(id)) { scene.remove(o.obj); dyn.bombs.delete(id); }
+  for (const [id, o] of dyn.bombs) if (!seen.has(id)) { scene.remove(o.obj); pGive('bomb', o); dyn.bombs.delete(id); }
   const fseen = new Set();
   for (const f of v.flames) {
     const k = f.x + ',' + f.y; fseen.add(k); let o = dyn.flames.get(k);
@@ -372,12 +379,12 @@ function sync(v, dt, now) {
   const iseen = new Set();
   for (const it of v.items) {
     const k = it.x + ',' + it.y; iseen.add(k); let o = dyn.items.get(k);
-    if (!o) { o = make('i_' + it.type).obj; o.position.copy(WORLD(it.x, it.y)); o.userData.sc = 0; scene.add(o); dyn.items.set(k, o); }
+    if (!o) { o = pTake('i_' + it.type, () => { const q = make('i_' + it.type).obj; q.userData.key = 'i_' + it.type; return q; }); o.position.copy(WORLD(it.x, it.y)); o.userData.sc = 0; scene.add(o); dyn.items.set(k, o); }
     o.userData.sc = Math.min(1, o.userData.sc + dt * 4); o.position.y = 0.12 + Math.sin(now * 3 + it.x) * 0.1; o.rotation.y = now * 2; o.scale.setScalar(o.userData.sc * 1.9);
     if (Math.random() < 0.08) { const p = WORLD(it.x, it.y); sparks.emit(p.x + (Math.random() - 0.5) * 0.5, 0.2, p.z + (Math.random() - 0.5) * 0.5, 0, 1, 0, 0.8, 0xffe08a, 0); }
   }
   for (const [k, o] of dyn.items) if (!iseen.has(k)) {
-    scene.remove(o); dyn.items.delete(k);
+    scene.remove(o); pGive(o.userData.key, o); dyn.items.delete(k);
     if (v.flames.some((f) => f.x + ',' + f.y === k)) for (let n = 0; n < 16; n++) debris.emit(o.position.x, 0.5, o.position.z, (Math.random() - 0.5) * 3, 2 + Math.random() * 3, (Math.random() - 0.5) * 3, 0.9, [0xff7a20, 0xffb030, 0x4a3430][n % 3], 7);   // a charm caught in a blast burns up
   }
   v.players.forEach((pl, i) => {
