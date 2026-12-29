@@ -8,4 +8,6 @@ A player notices: the ball leaves at the throw, not a moment later; a child coun
 - Needs the hips for squat and jump at their best, shoulders are enough; sitting players: hands, lean, reach, still.
 - Not measured with real people yet: `core/motion/look.html` shows skeleton and events (open it on the phone; the picture stays there). The camera's own delay comes on top of the numbers of the test.
 - `poseOf(p)` gives a body in degrees limb by limb, `apart`, `mirrored`; `tester.js` is the copyable line of our test pages.
-- Used by: Rim Riot, sandwall (box test). Test: `node core/motion/motion.test.mjs`. Made-up people: `bodies.js`.
+- `plane.js`: `new Plane({ w, y0, y1, shoulder }).read(m, who, now)` puts both hands on a play field; a comfortable reach of the own arm covers all of it, corners too, hanging arms are at the bottom edge.
+- `armsup`: both arms up, once each time; the lower hand counts, one hand reaching high does nothing. `min: { armsup: 0.7 }` = arm lengths above the shoulders.
+- Used by: Rim Riot, sandwall (box test), beach keeper (branch). Tests: `node core/motion/motion.test.mjs`, `plane.test.mjs`. Made-up people: `bodies.js`.

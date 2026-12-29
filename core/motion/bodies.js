@@ -18,3 +18,8 @@ export function body(o = {}) {
 export function tremble(L, r, u, s = 0.014, asp = 4 / 3, jumps = 0.004) { return L.map((p, i) => { const h = i >= 13 && i <= 22, k = (h ? 2 : 1) * s * u, j = h && r() < jumps ? 12 : 1; return { ...p, x: p.x + gauss(r) * k * j / asp, y: p.y + gauss(r) * k * j, z: p.z + gauss(r) * k * 2 / asp }; }); }
 /** Arms for body() out of a pose in degrees (see poseOf in motion.js). arm: lengths of upper arm and forearm in u. */
 export function arms(w, arm = [0.8, 0.75]) { const n = (w.lean || 0) / 57.2958, o = { lean: w.lean || 0 }; for (const [k, s] of [['l', -1], ['r', 1]]) { const q = [s * 0.5 * Math.cos(n), s * 0.5 * Math.sin(n)], d = (a, m) => [s * Math.sin(a / 57.2958) * m, Math.cos(a / 57.2958) * m], a = d(w[k][0], arm[0]), b = d(w[k][1], arm[1]), e = [q[0] + a[0], q[1] + a[1]]; o['e' + k] = e; o[k + 'w'] = [e[0] + b[0], e[1] + b[1], 0]; } return o; }
+/** A bad evening for the tracker, to be used on what body() gives: every joint a little wrong all the time (7 % of a shoulder width), the phone up to some degrees askew, arms that come forward and so look shorter sideways. */
+export function rough(r, u, asp = 4 / 3) {
+  const off = Array.from({ length: 33 }, () => [gauss(r) * 0.07 * u, gauss(r) * 0.07 * u]), roll = gauss(r) * 3 / 57.3, c = Math.cos(roll), s = Math.sin(roll), fwd = [0.7 + 0.3 * r(), 0.7 + 0.3 * r()];
+  return (L) => { const o = L.map((q) => ({ ...q })); for (const [i, k] of [[12, 0], [11, 1]]) for (const j of [i + 2, i + 4, i + 8]) o[j].x = L[i].x + (L[j].x - L[i].x) * fwd[k]; return o.map((q, i) => { const x = (q.x - 0.5) * asp + off[i][0], y = q.y - 0.5 + off[i][1]; return { ...q, x: 0.5 + (x * c - y * s) / asp, y: 0.5 + x * s + y * c }; }); };
+}

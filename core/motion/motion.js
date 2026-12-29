@@ -5,7 +5,7 @@
 // An event: { who, kind, phase: 'start' | 'peak' | 'end', strength 0..1, t (ms), hand: 'l' | 'r', side: -1 left | 1 right, speed, dir: [x, y], from, to, aim, path }
 //   start = something begins (for a sound or a glow, may come to nothing); peak = IT COUNTS NOW (contact, release, the bar is crossed); end = over
 // All lengths are in the person's own shoulder widths (u), all speeds in u a second: a child of 1.1 m and an adult are equal. x to the right as on the screen, y down.
-export const HAND_KINDS = ['swing', 'slash', 'smash', 'throw', 'roll', 'punch'], BODY_KINDS = ['lean', 'step', 'jump', 'squat', 'still', 'reach', 'pose'];
+export const HAND_KINDS = ['swing', 'slash', 'smash', 'throw', 'roll', 'punch'], BODY_KINDS = ['lean', 'step', 'jump', 'squat', 'still', 'reach', 'pose', 'armsup'];
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), HOLD = 200, FORGET = 1500, TORSO = 1.4, seen = (q) => !!q && (q.v ?? 1) > 0.3;
 
 /** Who is who: people keep their number while they walk, cross and are hidden for a moment. Guess where each one would be by now, then the closest and most alike pairs first. */
@@ -79,7 +79,7 @@ export function poseMatch(p, want, mirror = false) {
 export function tilt(p) { if (seen(p.lp) && seen(p.rp)) return Math.atan2((p.cx - (p.lp.x + p.rp.x) / 2) * p.asp, Math.max(0.01, (p.lp.y + p.rp.y) / 2 - p.cy)) * 57.2958; return Math.atan2(p.rs.y - p.ls.y, Math.max(0.01, (p.rs.x - p.ls.x) * p.asp)) * 57.2958; }
 
 class Person {
-  constructor(who, u, m) { this.who = who; this.m = m; this.u = u; this.fixed = !!u; this.hands = { l: new Hand('l'), r: new Hand('r') }; this.cool = {}; this.on = {}; this.n = 0; this.ref = null; this.t = null; this.vel = {}; this.pos = {}; this.motion = 0; this.quiet = 0; this.lean = 0; this.zone = {}; this.lost = 0; }
+  constructor(who, u, m) { this.who = who; this.m = m; this.u = u; this.fixed = !!u; this.hands = { l: new Hand('l'), r: new Hand('r') }; this.cool = {}; this.on = {}; this.n = 0; this.ref = null; this.t = null; this.vel = {}; this.pos = {}; this.motion = 0; this.quiet = 0; this.lean = 0; this.arm = 1.45; this.zone = {}; this.lost = 0; }
   feed(p, t, emit) {
     const m = this.m, dt = this.t == null ? 1 / 30 : clamp((t - this.t) / 1000, 0.005, 0.3), S = size(p); this.t = t; this.p = p; this.n++;
     this.u = this.u ? this.u + (S - this.u) * (this.n < 8 && !this.fixed ? 0.4 : 1 - Math.exp(-dt / 4)) : S; const u = this.u, hip = seen(p.lp) && seen(p.rp), c = [p.cx * p.asp, p.cy];
@@ -91,6 +91,10 @@ class Person {
     const raw = mn ? clamp((mv / mn - 0.35) / 1.1) : 0; this.motion += (raw - this.motion) * (1 - Math.exp(-dt * (raw > this.motion ? 10 : 6)));
     if (m.has.hand) for (const [k, q, sh] of [['l', p.lh, p.ls], ['r', p.rh, p.rs]]) { let r = null; if (seen(q)) { const x = q.x * p.asp, z = ((q.z ?? 0) - (sh.z ?? 0)) * p.asp; r = [(x - this.c[0]) / u, (q.y - this.c[1]) / u, z / u, Math.hypot(x - sh.x * p.asp, q.y - sh.y, z) / u]; }
       this.hands[k].feed(r, t, dt, (s, h) => this.stroke(s, h, t, emit)); }
+    // how long this person's arms are, shoulder to hand: seen full length when they hang or stretch, shorter when they point at the camera, so the longer ones count
+    for (const [q, e, h] of [[p.ls, p.le, p.lh], [p.rs, p.re, p.rh]]) if (seen(e) && seen(h)) { const l = (Math.hypot((e.x - q.x) * p.asp, e.y - q.y) + Math.hypot((h.x - e.x) * p.asp, h.y - e.y)) / u, d = clamp(l - this.arm, -0.25, 0.25); this.arm = clamp(this.arm + d * (d > 0 || this.n < 30 ? 0.08 : 0.002), 1, 2.2); }
+    // both arms up: the LOWER hand counts, in arm lengths above the shoulders; a high catch (plane.js) ends at 0.62. The picture before has them on their way already, so one jumping point is no throw; once down, 0.4 s until the next
+    if (m.has.armsup && this.pos.lh && this.pos.rh) { const h = (this.c[1] - Math.max(this.pos.lh.y, this.pos.rh.y)) / u / this.arm, on = m.min.armsup ?? 0.76, o = this.on.armsup; const come = h > on && (this.high ?? 0) > on - 0.4; this.high = h; if (o) { if (h < on - 0.12) this.cool.armsup = t + 400; this.bar('armsup', t, h, on, on - 0.12, 1, emit); } else if (come && t > (this.cool.armsup || 0)) this.bar('armsup', t, h, on, on - 0.12, 1, emit); }
     if (m.has.body) this.body(p, t, dt, u, hip, emit);
     for (const z of m.zones) this.reach(z, p, t, dt, u, emit); for (const w of m.poses) this.match(w, p, t, dt, emit);
   }
@@ -151,5 +155,5 @@ export class Motion {
   }
   /** A point ('lh', 'rh', 'head', 'c') as it should be drawn now: picture place 0..1, up to 80 ms ahead of the last picture. */
   at(who, k, now) { const q = this.is[who], o = q?.pos[k]; if (!o) return null; const v = q.vel[k], sp = Math.hypot(v[0], v[1]) / q.u, a = sp < 0.3 ? 0 : clamp((now - q.t) / 1000 + 0.03, 0, 0.08), f = Math.min(1, 0.5 * q.u / (Math.hypot(v[0], v[1]) * a || 1)); return { x: (o.x + v[0] * a * f) / q.p.asp, y: o.y + v[1] * a * f }; }
-  view(who) { const q = this.is[who]; return q && { pose: q.p, t: q.t, straight: q.ref?.lean || 0, u: q.u, lean: q.lean - (q.ref?.lean || 0), motion: q.motion, score: q.score || {}, path: { l: q.hands.l.path, r: q.hands.r.path }, on: Object.keys(q.on) }; }
+  view(who) { const q = this.is[who]; return q && { pose: q.p, t: q.t, straight: q.ref?.lean || 0, u: q.u, c: q.c, arm: q.arm, lean: q.lean - (q.ref?.lean || 0), motion: q.motion, score: q.score || {}, path: { l: q.hands.l.path, r: q.hands.r.path }, on: Object.keys(q.on) }; }
 }
