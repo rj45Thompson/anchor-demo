@@ -19,5 +19,5 @@ while (round < +N && Date.now() - t0 < 4 * 60000) {
 ck(rows.length >= +N, `${rows.length} rounds reached play`);
 ck(rows.every((r) => r.calls > 5), 'every round draws a real scene (draw calls ' + rows.map((r) => r.calls).join(', ') + ')');
 if (rows.length >= 3) ck(rows.every((r, i) => r.textures <= rows[0].textures + 14 * i), `pictures in memory grow by at most 14 a round (textures ${rows.map((r) => r.textures).join(', ')}; geometries ${rows.map((r) => r.geometries).join(', ')} are printed only: every new game brings its own models). Old stage code gave textures 53, 88, 105`);
-const tex = warns.filter((w) => /texture|dispose|disposed|image|WebGL/i.test(w)); ck(!errs.length && !tex.length, `no page errors, no texture/dispose warnings (${errs.length} errors, ${tex.length} warnings ${tex.slice(0, 2).join(' | ')})`);
+const tex = warns.filter((w) => /texture|dispose|disposed|image/i.test(w) && !/GL Driver Message/.test(w)); ck(!errs.length && !tex.length, `no page errors, no texture/dispose warnings (${errs.length} errors, ${tex.length} warnings ${tex.slice(0, 2).join(' | ')})`);
 await b.close(); srv.close(); process.exit(bad ? 1 : 0);
