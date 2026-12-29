@@ -156,7 +156,8 @@ console.log(res.join('\n'));
 {const m=await import('./hub.test.mjs');fails+=m.fails}
 {const m=await import('./standfloor.test.mjs');fails+=m.fails}
 {const m=await import('./town.test.mjs');fails+=m.fails}
-{const m=await import('./crowd.way.test.mjs');fails+=m.fails}   // review 1228: walkers go round   // review 1228: posts, furniture, buildings   // review 1228: feet on the floor tops   // UC-HUB: the hub's stations and its offline rule
+{const m=await import('./crowd.way.test.mjs');fails+=m.fails}
+{const m=await import('./presscarry.test.mjs');fails+=m.fails}   // review 1228: a select-screen press is not a new press   // review 1228: walkers go round   // review 1228: posts, furniture, buildings   // review 1228: feet on the floor tops   // UC-HUB: the hub's stations and its offline rule
 {const m=await import('./gore.test.mjs');fails+=m.fails}   // UC-SBF23: the GORE meter and the windshield wiper
 {const m=await import('./limbs.test.mjs');fails+=m.fails}   // UC-SBF25: limbs come off by health threshold
 {const m=await import('./bossanim.test.mjs');fails+=m.fails}   // UC-SBF29: the boss's wind-up ends when the sim strikes   // UC-SBF23: the GORE meter and the windshield wiper

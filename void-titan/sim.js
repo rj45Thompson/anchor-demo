@@ -751,7 +751,8 @@ function special(S,h,s){if(h.cd[s]>0||h.down||h.sup||(h.act&&h.act.k!=='atk'&&h.
 function leashCalc(S){const L=S.leash;if(!(L>0)||S.vs){for(const h of S.heroes)h.leash=0;return}let lo=1e9,hi=-1e9,n=0;for(const h of S.heroes)if(!h.down&&!h.cpu){n++;if(h.x<lo)lo=h.x;if(h.x>hi)hi=h.x}
  for(const h of S.heroes){h.leash=0;if(n<2||h.down||h.cpu)continue;const over=hi-lo-L;if(over<=0)continue;const k=Math.min(7.4,over*2.4);if(h.x>=hi-.01)h.leash=-k;else if(h.x<=lo+.01)h.leash=k}}
 export function step(S,dt,inputs){leashCalc(S);S.t+=dt;const wdt=dt*(S.pace??WORLD_SPEED),adt=dt*(S.actPace??ACTION_SPEED);   // UC-SBF26 1+2: world clock, hero action clock
- if(S.phase!=='play'){coinsFlush(S);S.fx.length>400&&(S.fx.length=0);return}
+ if(S.phase!=='play'){for(const h of S.heroes){const pc=(inputs[h.id]||{}).pc;if(pc)for(const k in pc)h.pc[k]=pc[k]}   // review 1228: a press made on the boss-select or end screen is counted there, so it is not a new press on step 1 of the next fight
+  coinsFlush(S);S.fx.length>400&&(S.fx.length=0);return}
  S.elapsed+=dt;surgeTick(S,dt);
  for(let i=S.timers.length-1;i>=0;i--){const t=S.timers[i];t.t-=t.a?adt:dt;if(t.t<=0){S.timers.splice(i,1);t.fn()}}
  if(S.mod&&S.mod.r.timeLimit&&S.elapsed>S.mod.r.timeLimit&&S.boss.state!=='dying'){S.phase='end';S.win=false;S.timeUp=true;fx(S,'w','TIME UP',S.mod.r.timeLimit+' s ran out','stage');fx(S,'s','defeat');return}
