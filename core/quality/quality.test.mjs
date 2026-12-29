@@ -16,6 +16,10 @@ const CASES = {
 const row = {}; for (const [name, d] of Object.entries(CASES)) { const a = fly(old(), phone(d), 90), b = fly(make(), phone(d), 90); row[name] = {a, b}; console.log(name.padEnd(34), 'old', JSON.stringify(a), ' new', JSON.stringify(b)); }
 for (const [name, {a, b}] of Object.entries(row)) { assert.ok(b.slow <= a.slow + 3, name + ': no more slow frames than the old rule'); assert.ok(b.pr >= a.pr - 0.06 || b.slow < a.slow - 3, name + ': no less picture for nothing'); assert.ok(b.changes <= 14, name + ': does not pump'); }
 for (const name of ['strong, 60 Hz', 'strong, 120 Hz', 'strong, one stutter', 'slow processor', 'power saving, 30 a second']) assert.equal(row[name].b.level, 0, name + ' ends at the full picture');
+assert.ok(row.middle.b.slow <= row.middle.a.slow + 0.5 && row['heavy fight for 15 s'].b.slow <= row['heavy fight for 15 s'].a.slow + 0.5, 'a step up costs next to nothing');
+// a level that failed is not tried again in this visit; one that was only the careful start is
+{ const q = make(), p = phone(CASES.middle), at = []; let l = 0; while (p.t() < 400) { const to = q.frame(p.next(l)); if (to !== l) at.push([l, to]); l = to; } const fell = new Set(); for (const [a, b] of at) { assert.ok(!fell.has(b), 'back to a failed level'); if (b > a) fell.add(a); } }
+assert.equal(fly(make({start: 3}), phone(CASES['strong, 60 Hz']), 60).level, 0);
 // remembered: the second visit starts where the first ended, another screen or a damaged note does not
 const m = new Map(), store = {getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k)}, keep = {key: 'q', store, sig: 'a'};
 const first = fly(make(keep), phone(CASES.weak), 60), second = make(keep); assert.ok(first.level > 0); assert.equal(second.level, first.level);

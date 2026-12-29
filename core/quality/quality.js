@@ -3,8 +3,8 @@
 //   in the frame loop, with the milliseconds since the last frame:  const l = q.frame(ms, playing); if (l !== shown) apply(shown = l);
 // What it knows that a plain average does not:
 // - one stutter (a shader, a model arriving) is no slow phone: the slowest few frames of a window are left out, and two slow windows in a row are needed for the first step down
-// - a 60 Hz screen never shows a frame faster than 16.7 ms, so "faster than 60" can never be the sign for a step up: a steady rhythm is, and the step up is a try. Each level the device
-//   fell from waits three times longer before it is tried again, so the picture does not pump
+// - a 60 Hz screen never shows a frame faster than 16.7 ms, so "faster than 60" can never be the sign for a step up: a steady rhythm for eight seconds is, and the step up is a try.
+//   A level the device fell from is not tried again in this visit, and on the next visit only after three times the wait, so the picture does not pump
 // - when even the lowest level is no faster than the first, pixels are not what costs (a slow processor, a phone in power saving at 30 frames): the picture is given back
 export const DEFAULTS = {slow: 21, steady: 18.2, frames: 45, windowMs: 900, settleMs: 1000, climbS: 8, climbMax: 240, days: 14};
 
@@ -20,7 +20,7 @@ export function createQuality(options = {}) {
   const inside = (l) => Math.max(0, Math.min(last, Math.round(l) || 0));
   let level = inside(o.start), win = [], sum = 0, bad = 0, good = 0, warm = o.settleMs, was = false, long = false, held = 0, seen = 0;
   let top = null, given = null, freed = false;   // top: {level, ms} at the first step down; given: giving the picture back, {ms} of the lowest level; freed: pixels are not what costs here
-  const wait = Array(o.levels).fill(o.climbS);   // seconds of steady play before this level is tried (again)
+  const wait = Array(o.levels).fill(o.climbS), failed = new Set();   // wait: seconds of steady play before a level is tried; failed: fell from it in this visit
   if (o.on && o.key && o.store) try {   // damaged, old or from another screen: as if it were the first visit
     const s = JSON.parse(o.store.getItem(o.key));
     if (s && s.sig === o.sig && Number.isInteger(s.level) && s.level >= 0 && s.level <= last && o.now() - s.at < o.days * 864e5 && o.now() >= s.at) {
@@ -33,7 +33,7 @@ export function createQuality(options = {}) {
   function judge(ms) {
     if (given) {   // back up a step at a time for as long as it costs nothing
       if (ms > given.ms * 1.08 + 0.5) { given = null; go(inside(level + 1)); save(); return; }
-      if (level <= given.to) { given = null; freed = true; save(); return; }
+      if (level <= given.to) { given = null; freed = true; failed.clear(); save(); return; }
       go(level - 1); return;
     }
     if (freed) { if (ms > top?.ms * 1.35) { freed = false; top = null; bad = 1; } else { top ||= {level, ms}; if (ms > o.slow) return; } }
@@ -41,12 +41,12 @@ export function createQuality(options = {}) {
       good = 0;
       if (level === last) { if (top && top.level < last && ms > top.ms * 0.93) { given = {ms, to: top.level}; go(level - 1); } return; }
       if (++bad < (top ? 1 : 2)) return;
-      top ||= {level, ms}; bad = 0; wait[level] = Math.min(o.climbMax, wait[level] * 3);
+      top ||= {level, ms}; bad = 0; wait[level] = Math.min(o.climbMax, wait[level] * 3); failed.add(level);
       go(inside(level + (ms > o.slow * 1.6 ? 2 : 1))); save(); return;
     }
     bad = 0;
     if (ms > o.steady) { good = 0; return; }
-    if (level > 0 && good >= wait[level - 1]) { go(level - 1); top = null; }
+    if (level > 0 && !failed.has(level - 1) && good >= wait[level - 1]) { go(level - 1); top = null; }
   }
   return {
     // ms since the last frame; playing: false in menus, films and pauses (nothing is measured there). Gives the level to show
@@ -64,7 +64,7 @@ export function createQuality(options = {}) {
       judge(mean); return level;
     },
     get level() { return level; },
-    state: () => ({level, ms: +seen.toFixed(1), freed, wait: [...wait]}),
+    state: () => ({level, ms: +seen.toFixed(1), freed, wait: [...wait], failed: [...failed]}),
     force(l) { o.on = false; level = inside(l); },
     forget() { try { o.store?.removeItem(o.key); } catch {} },
   };
