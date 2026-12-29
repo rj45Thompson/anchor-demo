@@ -12,6 +12,7 @@ export function createPlayLog() {
   const track = (key, bad, hold, make) => { let s = st.get(key); if (!s) st.set(key, s = {run: 0, said: false}); if (bad) { s.run += log.dt; if (s.run > hold && !s.said) { s.said = true; push(make()); } } else { s.run = 0; s.said = false; } };
   log.tick = (g, dt, view, inputs, area) => {
     t += dt; log.dt = dt;
+    if (view?.facingFixes?.length) for (const l of view.facingFixes.splice(0)) push('WARNING ' + l);   // the picture's last word (core/facing): a body drawn the wrong way was set right, and this says in which state
     if (dt > 0.1) push(`HITCH ${Math.round(dt * 1000)} ms in ${area}`);
     for (const f of g.fighters) {
       if (f.state === 'ko' || f.away) continue; const id = f.id, name = f.player >= 0 ? `P${f.player + 1} ${f.kind}` : f.kind;

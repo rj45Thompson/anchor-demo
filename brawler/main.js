@@ -1,6 +1,7 @@
 // Suds & Thunder: the loop, the input, the HUD and the menus.
 import { PHONEPAD_RELAY } from '../gameui/relay-url.js';
 import * as C from './core.js';
+import {face} from '../core/facing/face.js';
 import {View, loadCast, upgradeCast, VP} from './view.js';
 import {createPlayLog} from './playlog.js';
 import {loadClips, clipUrl} from '../anim/anim.js';
@@ -1036,7 +1037,7 @@ function demoInput(dt) {
     if (!view.close) { view.close = true; for (const sel of ['#touch', '#helpline', '#closeBtn', '#keyhints', '#strikes']) { const el = $(sel); if (el) el.hidden = true; } }
     const ph = demoT % 3.6, first = ph < dt * 1.5;
     if (!demoFoe || demoFoe.state === 'ko' || !g.fighters.includes(demoFoe)) { g.fighters.filter((f) => f.team === 1 && f !== demoFoe).forEach((f) => { f.state = 'ko'; f.hp = 0; }); demoFoe = C.spawnForTest(g, 'baker', p.x + 1.15, p.z); }
-    if (first) { Object.assign(demoFoe, {x: p.x + 1.15, z: p.z, vx: 0, vz: 0, vy: 0, y: 0, hp: 1e5, state: 'idle', t: 0, stagger: 0}); p.face = 1; p.x = Math.min(p.x, C.AREAS[g.area].length - 4); }
+    if (first) { Object.assign(demoFoe, {x: p.x + 1.15, z: p.z, vx: 0, vz: 0, vy: 0, y: 0, hp: 1e5, state: 'idle', t: 0, stagger: 0}); face(p, 1, 'demo'); p.x = Math.min(p.x, C.AREAS[g.area].length - 4); }
     if (ph < 1.4 && demoFoe.state !== 'down') { demoFoe.x = p.x + 1.15; demoFoe.z = p.z; demoFoe.vx = 0; demoFoe.vz = 0; demoFoe.goal = null; if (demoFoe.state !== 'hurt') demoFoe.state = 'idle'; }   // he stands and takes the chain
     if (ph >= 1.4 && ph < 1.4 + dt * 1.5) { Object.assign(demoFoe, {y: 0, vy: 0, t: 0, x: p.x + 1.9, z: p.z, vx: 0, vz: 0, goal: null, state: 'idle'}); }   // up again, a step further back, for the jump kick
     if (ph >= 1.4 && ph < 2.7 && demoFoe.state === 'idle') { demoFoe.vx = 0; demoFoe.vz = 0; demoFoe.goal = null; }
@@ -1044,7 +1045,7 @@ function demoInput(dt) {
     return {x: ph > 1.5 && ph < 2.4 ? 1 : 0, move: at(0.3) ? 'jab' : at(0.55) ? 'hook' : at(0.85) ? 'upper' : undefined, jump: at(1.55), kick: at(1.8)};
   }
   if (demo === 'zone') {   /* ?demo=zone: a full meter, three foes, the special, then a chain of every button: for films of THE ZONE */
-    if (demoT < dt * 1.5) { p.meter = 1; p.face = 1; p.x = 20; g.fighters.filter((f) => f.team === 1).forEach((f) => { f.state = 'ko'; f.hp = 0; }); demoFoe = [C.spawnForTest(g, 'baker', p.x + 1.3, p.z), C.spawnForTest(g, 'pigeon', p.x + 3.1, p.z + 0.2), C.spawnForTest(g, 'pigeon', p.x - 2.4, p.z - 0.2)]; for (const f of demoFoe) { f.hp = f.max = 1e5; } }
+    if (demoT < dt * 1.5) { p.meter = 1; face(p, 1, 'demo'); p.x = 20; g.fighters.filter((f) => f.team === 1).forEach((f) => { f.state = 'ko'; f.hp = 0; }); demoFoe = [C.spawnForTest(g, 'baker', p.x + 1.3, p.z), C.spawnForTest(g, 'pigeon', p.x + 3.1, p.z + 0.2), C.spawnForTest(g, 'pigeon', p.x - 2.4, p.z - 0.2)]; for (const f of demoFoe) { f.hp = f.max = 1e5; } }
     for (const f of demoFoe || []) { f.hp = Math.max(f.hp, 5e4); f.frozen = !g.zone && demoT < 1.2; if (f.frozen) { f.vx = f.vz = 0; f.goal = null; } }
     const SEQ = ['jab', 'jab', 'hook', 'upper', 'front', 'kick', 'heavykick', 'jab', 'hook', 'front', 'heavykick', 'jump', 'grab', 'upper', 'heavykick', 'jab', 'jab', 'hook', 'kick', 'upper', 'front', 'front', 'kick', 'heavykick', 'grab', 'hook', 'jab', 'upper', 'jump', 'heavykick', 'kick', 'front', 'jab', 'hook', 'upper', 'heavykick'];
     if (demoT > 0.6 && demoT < 0.6 + dt * 1.5) return {x: 0, special: true};

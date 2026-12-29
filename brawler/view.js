@@ -5,6 +5,8 @@ import {LOOKS, STUFFING, BLOW_HEIGHT, blowSize, knock, voxelsFor, objectVoxels, 
 import {Debris} from './debris.js';
 import {Cloth} from './cloth.js';
 import {CoreFall} from './corefall.js';
+import {drawFacing, snapFacing} from '../core/facing/draw.js';
+import {measuredYaw, FacingGuard} from '../core/facing/face.js';
 import {Ragdoll, LIMB_STICKS} from './ragdoll.js';
 import {loadClips, clipUrl, Actor, makeSkeleton, createImpact, bendBone} from '../anim/anim.js';
 import {Machine} from '../anim/state.js';
@@ -141,7 +143,7 @@ function buildPuppet(kind, cast, clips) {
     };
     m.customProgramCacheKey = () => 'fighter-' + (kind === 'pigeon' ? 'hood' : 'std');   // one program per kind (the hood rule is compiled into the pigeon's shader only)
   });
-  const actor = new Actor(T, root, clips);
+  const actor = new Actor(T, root, clips, {turn: false});   // no second smoothing: core/facing/draw.js owns the turn
   if (kind === 'mags') actor.armOut = 0.26;   // RJ 12-18: her arms went through her chest and bib
   const p = {root, actor, mats, kind, mirror: reflect(model), scale: 0.84 / actor.size * (BUILD[kind] || 1), holding: null, held: null, was: null, clip: null, stateT: 0, gangU, gangG};
   p.mirror.forEach((m) => mats.push(m.material));
@@ -189,6 +191,7 @@ const STRIKES = {hook: 'hook_left', body: 'body_cross', front: 'kick_front', jab
   swing: 'overhand', toss: 'overhand', hurl: 'overhand', spin: 'hook_right', cling: 'cross', slam: 'overhand', charge: 'advance'};
 // seconds each strike capture stands still before the body moves (cliplead.py)
 const LEAD = {jab: 0.2, cross: 0.067, hook_left: 0.15, hook_right: 0.067, uppercut_right: 0.067, uppercut_left: 0.117, body_cross: 0.133, kick_front: 0.083, kick_roundhouse: 0.067, kick_left: 0.083, kick_head: 0.033, kick_push: 0.033, overhand: 0.067};
+let _fv = null;
 const CORE_FALL = new URLSearchParams(location.search).get('ragdoll') === 'core';   // ?ragdoll=core: knocked-down fighters fall by core/ragdoll (default off: the anim/ Actor's own fall)
 const FOE_GRAPH = (() => { const g = JSON.parse(JSON.stringify(GRAPH)); if (g.states.loco) g.states.loco.strideScale = +(new URLSearchParams(location.search).get('fstride') || 1.0); return g; })();   // the foes' cycle at the capture's own stride (the heroes' 0.8 is a fudge their foot lock absorbs)
 // hip-to-ankle length in metres of each body standing (leglen.py): the root scale does not predict the stride (the rat has the heroes' scale and 6 % shorter legs, the enforcer 9 % more scale but 5 % longer legs)
@@ -1121,6 +1124,16 @@ export class View {
   }
   // The models are 3D: they turn. A three-quarter stance toward the camera so faces read, aimed into the street's depth at whoever they are fighting (up to ~40 degrees),
   // and they swing round over about a tenth of a second when they change side instead of snapping.
+  // the last word is the picture: the real chest and hips direction, measured from the bones, against the direction drawn. More than 90 degrees off while free for 2 frames: set it right at once and say so (the play log writes FACINGFIX)
+  checkFacing(f, p) {
+    const B = p.actor.bones, free = ['idle', 'walk', 'block', 'hurt'].includes(f.state) && p.actor.state !== 'ragdoll' && !p.fall && !f.zh;
+    const g = p.facingGuard ||= new FacingGuard();
+    if (!B.LeftUpLeg || !B.RightUpLeg || !B.LeftArm || !B.RightArm || !free) { g.n = 0; return; }
+    p.root.updateMatrixWorld(true);
+    const w = (n) => B[n].getWorldPosition(_fv || (_fv = new T.Vector3())), pt = (n) => { const v = w(n); return {x: v.x, y: v.y, z: v.z}; };
+    const m = measuredYaw({hipsL: pt('LeftUpLeg'), hipsR: pt('RightUpLeg'), shL: pt('LeftArm'), shR: pt('RightArm')});
+    if (g.check(m, p.yaw, true)) { (this.facingFixes ||= []).push(`FACINGFIX ${f.kind} state=${f.state} face=${f.face} why=${f.faceWhy} drawn=${p.yaw.toFixed(2)} bones=${m.toFixed(2)}`); snapFacing(p.root, p, p.wanted ?? p.yaw); p.actor.reset?.(); p.clip = null; if (p.sm) p.sm.state = null; }
+  }
   yawFor(g, f, p, dt) {
     const base = f.face > 0 ? -0.38 : Math.PI + 0.38, axis = f.face > 0 ? 0 : Math.PI;
     let target = base, logic = axis;   // logic: the real direction of the fight (instant); target: what is drawn (three-quarter to the camera plus the aim)
@@ -1130,16 +1143,8 @@ export class View {
       if (best) { const dz = best.z - f.z, dx = Math.max(0.6, Math.abs(best.x - f.x)); const aim = Math.max(-0.7, Math.min(0.7, Math.atan2(dz, dx))); target = f.face > 0 ? -0.38 - aim * 0.7 : Math.PI + 0.38 + aim * 0.7; logic = f.face > 0 ? -aim : Math.PI + aim; }
     }
     if (this.yawOverride !== undefined) target = this.yawOverride;
-    if (p.yaw === undefined) p.yaw = target;
-    let d = target - p.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); p.turnD = Math.abs(d);
-    {   // a critically damped spring (exact solution, stable at any frame time), faster when the picture faces the wrong SIDE, and a hard catch-up timed on the real clock (slow or stalled frames cannot stretch it)
-      const now = performance.now() / 1000, real = Math.min(0.5, Math.max(0, now - (p.yawClock ?? now))); p.yawClock = now;
-      const wrong = Math.cos(p.yaw - axis) < 0, hh = Math.min(Math.max(dt, 1 / 240), 0.25);
-      p.wrongT = wrong ? (p.wrongT || 0) + real : 0;
-      const w = p.wrongT > 0.05 ? 42 : 18, x0 = -d, v0 = p.yawV || 0, ex = Math.exp(-w * hh), tmp = v0 + w * x0;
-      p.yaw = target + (x0 + tmp * hh) * ex; p.yawV = (v0 - tmp * w * hh) * ex;
-      p.lagT = Math.abs(d) > 1.05 ? (p.lagT || 0) + real : 0;
-      if (p.wrongT > 0.2 || p.lagT > 0.22) { p.yaw = target - Math.max(-0.6, Math.min(0.6, d * 0.2)); p.yawV = 0; p.lagT = 0; p.wrongT = 0; } }
+    drawFacing(p.root, p, target, performance.now() / 1000);   // the ONE place the root is turned, and the ONE smoothing (core/facing/draw.js)
+    p.wanted = target;
     let e = p.yaw - logic; e = Math.atan2(Math.sin(e), Math.cos(e)); p.yawErr = Math.abs(e);   // how far the picture is from the logic direction (tests/turn.py)
     return p.yaw;
   }
@@ -1190,7 +1195,7 @@ export class View {
       p.root.position.set(f.x + lunge(f) + (p.off?.x || 0), f.y, f.z + (p.off?.z || 0));
       p.root.scale.setScalar(p.scale * size);
       animate(p, f, g.hitstop > 0 ? 0 : dt * (g.zone ? (f.player >= 0 ? 0.7 : 0.25) : 1));   // THE ZONE: the world at a quarter speed, Suds at 0.7
-      p.root.rotation.set(0, this.yawFor(g, f, p, dt), 0); if (f.player >= 0) syncGear(p, f);
+      this.yawFor(g, f, p, dt); this.checkFacing(f, p); if (f.player >= 0) syncGear(p, f);
       if (CORE_FALL) { if ((f.state === 'down' || f.state === 'ko') && p.actor.state === 'ragdoll') { p.root.updateMatrixWorld(true); (p.fall ||= new CoreFall(T, p.root, {x: f.vx || 0, y: Math.max(1.5, f.vy || 0), z: f.vz || 0}, {g: 18})).update(g.hitstop > 0 ? 0 : dt); } else if (p.fall) { if (p.fall.blending) p.fall.blend(g.hitstop > 0 ? 0 : dt); else p.fall = null; } }
       if (p.gearObjs?.some((o) => o.userData.keepUp)) { p.root.updateMatrixWorld(true); for (const o of p.gearObjs) if (o.userData.keepUp) { o.parent.getWorldQuaternion(_kq); _kq.invert(); o.quaternion.copy(_kq); o.rotateZ(f.face > 0 ? -0.18 : 0.18); } }
       p.shadow.position.y = (0.02 - f.y) / (size * p.scale);
