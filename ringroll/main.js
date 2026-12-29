@@ -13,9 +13,9 @@ import { CountIn } from '../gameui/countin.js';
 import { Lane, Roller, RINGS, BALLS } from './core.js';
 const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.search), ci = new CountIn(q.has('fake') || q.has('seed') || q.has('demo'));
 for (const [k, v] of [['--plate', plate('#e8dcc0', '#14100c', '#8a7d63')], ['--platedn', plate('#cdbf9d', '#14100c', '#8a7d63')], ['--plateq', plate('#3a3026', '#e8dcc0', '#b3441f')]]) document.documentElement.style.setProperty(k, v);
-import { rivals, lanesFor, nameOf, wobble, rivalButton, winner } from '../gameui/cpu.js'; import { fewer } from '../gameui/fewer.js'; import { leaving } from '../core/leave/leave.js'; import { title } from '../gameui/title.js';
+import { rivals, lanesFor, nameOf, wobble, rivalButton, winner } from '../gameui/cpu.js'; import { fewer } from '../gameui/fewer.js'; import { leaving } from '../core/leave/leave.js'; import { Sound } from '../audio/sound.js'; import { title } from '../gameui/title.js';
 const r = new T.WebGLRenderer({ canvas: $('c'), antialias: true }), hud = $('h'), g = hud.getContext('2d');
-const out = leaving({ renderer: r });   // left: the loop stops and the graphics memory is given back
+const out = leaving({ renderer: r, sounds: [() => Sound.all] });   // left: loop and sound stop, the graphics memory is given back; put aside by Back: the round waits
 r.toneMapping = T.ACESFilmicToneMapping; r.setScissorTest(true);
 const scene = new T.Scene(); scene.background = new T.Color(0x2a1c30);
 scene.environment = new T.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.8;

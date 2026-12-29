@@ -14,9 +14,9 @@ import { Lane, ROUND, HOLES, level, waveOf, resting } from './core.js';
 import { endStage } from '../gameui/endstage.js';
 const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.search);
 for (const [k, v] of [['--plate', plate('#e8dcc0', '#14100c', '#8a7d63')], ['--platedn', plate('#cdbf9d', '#14100c', '#8a7d63')], ['--plateq', plate('#3a3026', '#e8dcc0', '#b3441f')]]) document.documentElement.style.setProperty(k, v);
-import { rivals, lanesFor, nameOf, wobble, rivalButton, winner } from '../gameui/cpu.js'; import { fewer } from '../gameui/fewer.js'; import { leaving } from '../core/leave/leave.js'; import { title } from '../gameui/title.js';
+import { rivals, lanesFor, nameOf, wobble, rivalButton, winner } from '../gameui/cpu.js'; import { fewer } from '../gameui/fewer.js'; import { leaving } from '../core/leave/leave.js'; import { Sound } from '../audio/sound.js'; import { title } from '../gameui/title.js';
 const r = new T.WebGLRenderer({ canvas: $('c'), antialias: true }), hud = $('h'), g = hud.getContext('2d');
-const out = leaving({ renderer: r });   // left: the loop stops and the graphics memory is given back
+const out = leaving({ renderer: r, sounds: [() => Sound.all] });   // left: loop and sound stop, the graphics memory is given back; put aside by Back: the round waits
 r.toneMapping = T.ACESFilmicToneMapping; r.setScissorTest(true); r.debug.checkShaderErrors = false;   /* asking for the shader log stops the picture */ r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap;
 const scene = new T.Scene(); { const c = document.createElement('canvas'); c.width = 4; c.height = 256; const x = c.getContext('2d'), gr = x.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#4f98d8'); gr.addColorStop(.55, '#a9d6f0'); gr.addColorStop(1, '#f6ecc8'); x.fillStyle = gr; x.fillRect(0, 0, 4, 256); const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace; scene.background = tx; }
 scene.fog = new T.Fog(0xcfe6ee, 12, 40);

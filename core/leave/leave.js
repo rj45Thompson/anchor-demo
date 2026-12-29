@@ -1,35 +1,41 @@
-// core/leave/leave.js: leaving a game gives everything back: the loop stops, the sound stops, the graphics memory is freed at once, and a page the browser brings back is started afresh. Plain ES module, no imports, no game words.
-// Why: a family stays in one tab and goes lobby > game > lobby > next game. A page that is left, or a frame that is taken away, frees its drawing context only when the
-// browser gets round to it, and a page kept in the browser's back/forward store keeps all of it.
+// core/leave/leave.js: leaving a game gives everything back: the loop stops, the sound stops, the graphics memory is freed at once. A page the browser only puts aside (Back and Forward) is paused and goes on where it was. Plain ES module, no imports, no game words.
+// Why: a family stays in one tab and goes lobby > game > lobby > next game. A page that is left, or a frame that is taken away, frees its drawing context only when the browser gets round to it.
 //
-//   const out = leaving({ renderer: r, sounds: [() => ac] });     // a function where the thing is made later (sound starts with the first tap)
+//   const out = leaving({ renderer: r, sounds: [() => ac, () => Sound.all] });   // a function where the thing is made later (sound starts with the first tap); one thing or a list of them
 //   function frame(now) { out.raf(frame); ... }                   // instead of requestAnimationFrame: no new picture is asked for once the page is left
-//   out.add(() => clearInterval(t));                              // anything else to stop: timers, workers, sockets, the camera
+//   out.add(() => clearInterval(t));                              // anything else to stop for good: timers, workers, sockets, the camera
 //
-// When the browser brings the page back (pageshow with persisted, or it is simply visible again after a false goodbye) the page is loaded afresh: its graphics are gone.
-// A game that can build itself again gives back: () => {...} instead; it runs once, and the loop goes on by itself.
+// pagehide with persisted: the page is put aside, nothing is freed, the round goes on when it comes back. pagehide without it: gone, everything is freed.
+// Loaded afresh only when it must be: the graphics were lost while the page was aside, or a page that said goodbye for good is visible again after all.
 // freeTree(object) is for PLAY AGAIN: buffers and materials of things made for one round.   Tested with stubs in leave.test.mjs.
 
-export function leaving({ renderer = null, sounds = [], stop = [], back = null, win = globalThis.window } = {}) {
-  const get = (x) => (typeof x === 'function' ? x() : x), stops = [...stop]; let left = false, reloading = false, next = null, asked = 0;
-  const safe = (f) => { try { const p = f(); p?.catch?.(() => {}); } catch (e) { /* one part that fails must not keep the others */ } };
+export function leaving({ renderer = null, sounds = [], stop = [], win = globalThis.window } = {}) {
+  const get = (x) => (typeof x === 'function' ? x() : x), stops = [...stop], held = new Set(); let state = 'on', reloading = false, next = null, asked = 0, watched = null;   // state: on, aside, gone
+  const safe = (f) => { try { const p = f(); p?.catch?.(() => {}); return p; } catch (e) { /* one part that fails must not keep the others */ } };
+  const each = (f) => { for (const s of sounds) safe(() => { const x = get(s); for (const c of x?.[Symbol.iterator] ? [...x] : [x]) if (c) safe(() => f(c)); }); };
   // a picture can be asked for while the page is left (the loop asks first, then draws): it is kept for the way back
-  const raf = (fn) => { next = fn; if (!left) asked = win.requestAnimationFrame(fn); return asked; };
+  const raf = (fn) => { next = fn; if (state === 'on') asked = win.requestAnimationFrame(fn); return asked; };
+  const again = () => { if (reloading) return; reloading = true; win.location.reload(); };
+  function aside() {
+    if (state !== 'on') return; state = 'aside'; win.cancelAnimationFrame(asked);
+    each((c) => { if (!c.dispose && c.state === 'running') { held.add(c); return c.suspend(); } });   // only what was sounding: a sound the player paused stays paused. audio/sound.js (it has dispose) goes quiet and comes back by itself
+    const cv = safe(() => get(renderer)?.domElement); if (cv && cv !== watched) { watched = cv; cv.addEventListener?.('webglcontextlost', () => { if (state === 'on') again(); }); }   // the news can come a moment after the page is back
+  }
   function leave() {
-    if (left) return; left = true; win.cancelAnimationFrame(asked);
+    if (state === 'gone') return; state = 'gone'; win.cancelAnimationFrame(asked);
     for (const f of stops) safe(f);
-    for (const s of sounds) safe(() => { const c = get(s); if (c && c.state !== 'closed') return back ? c.suspend() : c.close(); });
-    safe(() => { const r = get(renderer); if (!r) return; r.setAnimationLoop?.(null); if (!back) r.dispose?.(); r.forceContextLoss?.(); });   // losing the context frees every buffer, picture and target in one go
+    each((c) => (c.dispose ? c.dispose() : c.close && c.state !== 'closed' ? c.close() : null));
+    safe(() => { const r = get(renderer); if (!r) return; r.setAnimationLoop?.(null); r.dispose?.(); r.forceContextLoss?.(); });   // losing the context frees every buffer, picture and target in one go
   }
   function comeBack() {
-    if (!left || reloading) return;
-    if (!back) { reloading = true; win.location.reload(); return; }
-    left = false; safe(() => get(renderer)?.forceContextRestore?.()); for (const s of sounds) safe(() => get(s)?.resume?.()); safe(back); if (next) raf(next);
+    if (state === 'on') return;
+    if (state === 'gone' || safe(() => get(renderer)?.getContext?.().isContextLost())) { again(); return; }
+    state = 'on'; for (const c of held) safe(() => c.resume()); held.clear(); if (next) raf(next);
   }
-  win.addEventListener('pagehide', leave);
+  win.addEventListener('pagehide', (e) => (e?.persisted ? aside() : leave()));
   win.addEventListener('pageshow', (e) => { if (e.persisted) comeBack(); });
   win.document.addEventListener('visibilitychange', () => { if (!win.document.hidden) comeBack(); });   // some phones say pagehide on an app switch and never pageshow: never a dead picture
-  return { raf, leave, add: (f) => { stops.push(f); return f; }, get left() { return left; } };
+  return { raf, leave, add: (f) => { stops.push(f); return f; }, get left() { return state !== 'on'; } };
 }
 
 // frees what `root` holds on the graphics card. keep(thing) => true for a geometry, material or picture that others still use; pictures are only freed when asked for (they are nearly always shared)

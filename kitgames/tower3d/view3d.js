@@ -2,6 +2,7 @@
 import * as T from 'three';
 import { createStage, CH, CW } from './stage.js';
 import { leaving } from '../../core/leave/leave.js';
+import { Sound } from '../../audio/sound.js';
 import { step as fallStep } from './fall.js';
 import { topX, stable, HOLD_Y, danger, sway, MAGNET, craneX } from '../tower/rules.js';
 const KIND = ['wood', 'steel', 'stone', 'ice'], vr = (i, k) => (((i + 1) * 2654435761 + k * 40503) >>> 0) / 4294967296;
@@ -15,7 +16,7 @@ function makeHud() {
 }
 const HAT = (on) => `<svg viewBox="0 0 34 24"><path d="M3 20a14 14 0 0 1 28 0z" fill="${on ? '#f2c230' : '#3a3a3a'}" stroke="#14100c" stroke-width="3"/><rect x="1" y="19" width="32" height="4" fill="${on ? '#d9a420' : '#2a2a2a'}" stroke="#14100c" stroke-width="2"/></svg>`;
 // The menu first, over the loading picture; the harbour is built right after the menu has been drawn (it takes a slow phone seconds, and nobody should wait for that without a button).
-const out = leaving({ renderer: () => S?.renderer });   // left: the graphics memory is given back
+const out = leaving({ renderer: () => S?.renderer, sounds: [() => Sound.all] });   // left: the graphics memory is given back
 export function mount(cv, ctx) {
   hud = makeHud(); hud.el.style.display = 'none'; document.body.classList.add('building');
   const build = () => { S = createStage(cv, ctx.w, ctx.h); S.fallen = () => bodies; window.__stage = S; requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.remove('building'))); };

@@ -2,6 +2,7 @@ import { plate } from '../gameui/camsetup.js';
 import { friend } from '../gameui/friend.js';
 import { helpLine } from '../gameui/helpline.js';
 import { leaving } from '../core/leave/leave.js';
+import { Sound } from '../audio/sound.js';
 import { cue, music } from '../audio/arcade/api.js';
 import { lanesFor, nameOf, wobble, rivalButton } from '../gameui/cpu.js';
 for (const [k, v] of [['--plate', plate('#e8dcc0', '#14100c', '#8a7d63')], ['--platedn', plate('#cdbf9d', '#14100c', '#8a7d63')], ['--plateq', plate('#3a3026', '#e8dcc0', '#b3441f')]]) document.documentElement.style.setProperty(k, v);
@@ -16,7 +17,7 @@ const stashWallet = () => { try { if (localStorage.getItem(SK) === null) localSt
 const restoreWallet = () => { try { const v = localStorage.getItem(SK); if (v !== null) { const now = Math.max(0, parseInt(localStorage.getItem(WK), 10) || 0); if (v === '' && !now) localStorage.removeItem(WK); else localStorage.setItem(WK, String((parseInt(v, 10) || 0) + now)); localStorage.removeItem(SK); } } catch (e) {} };
 restoreWallet();
 // left during a rival's turn: the tokens go back at once; what was earned in between is added, not overwritten. Back again (the browser kept the page): the rival's turn goes on, set aside as before
-const out = leaving();   // the machine in the frame gives its own graphics back; this page is started afresh with it when the browser brings it back
+const out = leaving({ renderer: () => fr.contentWindow.__view, sounds: [() => Sound.all] });   // the machine in the frame looks after its own graphics; named here so that this page is loaded afresh together with it if they were lost
 addEventListener('pagehide', restoreWallet); addEventListener('pageshow', (e) => { if (e.persisted && bot) stashWallet(); });
 const cin = (() => { let tm = null; return (go) => { const e = $('cin'), skip = q.has('fake') || q.has('seed') || q.has('demo'); if (skip) { e.hidden = true; clearInterval(tm); go(); return; } let k = 3; e.hidden = false; e.textContent = k; cue('ui'); clearInterval(tm); tm = setInterval(() => { k--; if (k > 0) { e.textContent = k; cue('ui'); } else if (k === 0) { e.textContent = 'GO!'; cue('gold'); go(); } else { clearInterval(tm); e.hidden = true; } }, 800); }; })();
 function holdScreen() { const e = $('cin'); if (!(q.has('fake') || q.has('seed') || q.has('demo'))) { e.hidden = false; e.textContent = ''; } }   // the machine is loading: block input, no digits yet

@@ -21,7 +21,7 @@ export async function model(name, size, {h = false} = {}) {
 }
 export function stage({fov = 40, bg = 0x0b0718} = {}) {
   const r = new T.WebGLRenderer({antialias: true, canvas: document.querySelector('#c')});
-  view = r; const low = matchMedia('(pointer:coarse)').matches;
+  view = window.__view = r; const low = matchMedia('(pointer:coarse)').matches;
   r.setPixelRatio(Math.min(devicePixelRatio, low ? 1.75 : 2)); r.toneMapping = T.ACESFilmicToneMapping; r.shadowMap.enabled = !low; r.shadowMap.type = T.PCFSoftShadowMap;
   const scene = new T.Scene(); scene.background = new T.Color(bg);
   scene.environment = new T.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.55;
