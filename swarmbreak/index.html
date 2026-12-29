@@ -1089,7 +1089,7 @@ function twistBegin() {   // called at the top of startRoom: the waiting twist b
 }
 const BOOM_HURT = 3.3;
 // big foes (brutes, the mascot, bosses) that stand between the camera and a player fade to 40% so the player never disappears behind them
-function setFade(g, o) { if (g.userData.fade === o) return; g.userData.fade = o; g.traverse((m) => { if (m.isMesh) for (const mt of [].concat(m.material)) { mt.transparent = o < 1; mt.opacity = o; mt.depthWrite = o >= 1; } }); }
+function setFade(g, o) { if (g.userData.fade === o) return; g.userData.fade = o; g.traverse((m) => { if (m.isMesh) for (const mt of [].concat(m.material)) { mt.transparent = o < 1; mt.opacity = o; mt.depthWrite = o >= 1; mt.needsUpdate = true; } }); }   // needsUpdate: a shader built opaque keeps alpha 1 otherwise (the champion and the brutes never faded)
 const PHONE = LOD_LO || innerHeight <= 450;
 const FOE_SLOW = .8;   // every foe about 20% slower than before this round: the player (7.6 m/s) outruns them all
 const CONTACT = new URLSearchParams(location.search).get('contact') === '1';   // ?contact=1: the old rule, any touch hurts, no wind-up
@@ -1394,7 +1394,7 @@ function start(o = {}) {
   vote = null; voteHide(); twistNext = null; twistEnd(); clearField(); room = o.room || 0; cont = 0; shortT = 0; $('#over').hidden = true;
   for (const p of players) { p.dev = null; p.alive = false; p.lives = 0; p.cash = 0; p.a.g.visible = false; p.prizes = {}; p.pc = 0; p.pc0 = 0; p.rapid = p.x2 = 0; }
   state = 'play'; trans = null; exitDoor = null; arrow.visible = false; $('#cover').hidden = true; $('#go').blur();
-  const pad = navigator.getGamepads ? [...navigator.getGamepads()].findIndex((g) => g) : -1;
+  const pad = o.pad ?? -1;   // the seat goes to the device that pressed Start (a pad the browser merely lists, because a button was pressed on the page once, used to take seat 1 while WASD took seat 2); a pad joins on its first stick push
   if (!o.noHuman) join(touchSeen ? 'touch' : pad >= 0 ? pad : 'keys');
   if (cpuN || o.noHuman) fillBots(o.noHuman ? 4 : cpuN);
   applyPerks(); startRoom();
@@ -1502,7 +1502,7 @@ function awayStep(p, dt) {   // host: the seat's protection while its card shows
 function protLook() {   // a protected seat is half transparent (the same on the host and on every guest)
   for (const p of players) {
     const want = !!p.prot && p.dev !== null; if (!p.a || (p.protShown === want)) continue; if (p.protShown === undefined && !want) { p.protShown = false; continue; }
-    p.protShown = want; p.a.g.traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material)) { m.transparent = want; m.opacity = want ? .4 : 1; m.needsUpdate = true; } });
+    p.protShown = want; p.a.g.traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material)) { const u = m.userData ||= {}; if (!u.protOrig) u.protOrig = {tr: m.transparent, op: m.opacity}; if (u.protOrig.tr) continue; m.transparent = want ? true : u.protOrig.tr; m.opacity = want ? .4 : u.protOrig.op; m.needsUpdate = true; } });   // a material that began see-through (the ghost copy, the ring, the head marker) is left alone, and every other one goes back to what it was
   }
 }
 function readInput(p, pads) {
@@ -1954,7 +1954,7 @@ function frameStep(dt, draw = true) {   // one frame of the game: the render loo
   if (net?.host) hostNet(dt);
   if (net && !net.host) guestFrame(dt, pads);
   else if (state === 'play') { if (paused) { if (!cardPaused && pads.some((x) => x && x.buttons[9]?.pressed)) resume(); } else if (trans) stepTrans(dt); else update(dt, pads); }
-  else if (!tickContinue(dt, pads)) { const g = pads.find((x) => x && x.buttons[9]?.pressed); if (g && !$('#go').disabled) start(); }
+  else if (!tickContinue(dt, pads)) { const g = pads.find((x) => x && x.buttons[9]?.pressed); if (g && !$('#go').disabled) start({pad: g.index}); }
   if (state !== 'play') trans = null;
   let ox = 0, oz = 0, dark = 0;
   if (trans) { const t = trans.t, e = t < .5 ? (t * 2) ** 2 : -(((1 - t) * 2) ** 2); ox = Math.sign(trans.d.x) * e * 16; oz = Math.sign(trans.d.z) * e * 12; dark = Math.max(0, 1 - Math.abs(t - .5) * 5); }
