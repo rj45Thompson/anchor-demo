@@ -40,7 +40,12 @@
       if (g.lv.words.every(p => g.found[p.w] !== undefined)) { g.over = true; const m = Math.max(...g.scores); g.winner = g.scores.filter(s => s === m).length > 1 ? -1 : g.scores.indexOf(m); } return { kind: 'word', pts, slot }; }
     if (g.lv.bonus.includes(word)) { if (g.bonusFound[word] !== undefined) return { kind: 'dup', by: g.bonusFound[word] }; g.bonusFound[word] = pi; g.scores[pi] += 5; return { kind: 'bonus', pts: 5 }; }
     return { kind: 'bad' }; }
-  function hint(g, pi) { const slot = g.lv.words.find(p => g.found[p.w] === undefined); if (!slot) return null; const k = g.revealed[slot.w] || 0; if (k >= slot.w.length - 1) return null; g.revealed[slot.w] = k + 1; g.scores[pi] = Math.max(0, g.scores[pi] - 5); return { slot, count: k + 1 }; }
+  // reveals the next letter that is not on the board yet: letters a crossing word already shows are passed over for free, the last letter of a word is never given, and a hint that would show nothing costs nothing
+  function hint(g, pi) { const cells = cellsOf(g);
+    for (const slot of g.lv.words) { if (g.found[slot.w] !== undefined) continue;
+      for (let k = g.revealed[slot.w] || 0; k < slot.w.length - 1; k++) { const x = slot.dir === 'h' ? slot.x + k : slot.x, y = slot.dir === 'h' ? slot.y : slot.y + k; if (cells[x + ',' + y].shown) continue;
+        g.revealed[slot.w] = k + 1; g.scores[pi] = Math.max(0, g.scores[pi] - 5); return { slot, count: k + 1 }; } }
+    return null; }
   function cellsOf(g) { const m = {}; for (const p of g.lv.words) for (let i = 0; i < p.w.length; i++) { const x = p.dir === 'h' ? p.x + i : p.x, y = p.dir === 'h' ? p.y : p.y + i, k = x + ',' + y; m[k] = m[k] || { x, y, ch: p.w[i], shown: false }; if (g.found[p.w] !== undefined || i < (g.revealed[p.w] || 0)) m[k].shown = true; } return m; }
   // AI: every `delay` ticks finds a random unfound word (never bonus); level 1..5
   function aiAct(g, pi, level, rnd) { const delay = [0, 1100, 800, 560, 380, 240][Math.max(1, Math.min(5, level))]; if (g.tick % delay) return null; const left = g.lv.words.filter(p => g.found[p.w] === undefined); if (!left.length) return null; const w = left[Math.floor(rnd() * left.length)].w; return submit(g, pi, w); }
