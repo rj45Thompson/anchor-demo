@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { wetten } from './wet.js';
+import { KINDS } from './floors.js';
 
 const CELL = 4, WALL_H = 3, REACH = 17;
 
@@ -115,8 +116,20 @@ export class Zones {
       fit.rotation.y = Math.PI / 2;
       out.userData.long = { half: s.z * k * 0.5, deep: s.x * k * 0.5 };
     }
+    out.userData.tall = s.y * k;
     out.userData.radius = Math.max(s.x, s.z) * k * 0.5;
     out.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = this.max; } });
+    return out;
+  }
+
+  // the stretches of the walk where something tall comes at you: [{ x, z, h }], a point every half metre
+  tallWay(plan, world) {
+    const out = [];
+    for (const b of plan.beats) for (const c of [...(b.fight || []), b.still, b.creep && { ...b.creep, from: 'sleep' }, b.scream && { ...b.scream, from: 'dark' }]) {
+      if (!c) continue;
+      const h = KINDS[c.kind].height || 0, far = c.from === 'dark' ? (c.u0 ? 6 : 11.5) : c.from === 'sleep' ? b.creep.length + 2 : c.from ? 3.6 : 8;   // out of the dark it starts 10 m ahead (the Warden, already on its way, nearer); the one that lets you go walks off
+      for (let s = b.at; s <= b.at + far; s += 0.5) { const p = world.frameAt(s).pos; out.push({ x: p.x, z: p.z, h }); }
+    }
     return out;
   }
 
@@ -159,6 +172,7 @@ export class Zones {
         }
       }
     }
+    const tall = this.tallWay(plan, world);
     for (const [cx, cz, key] of cells) {
       const it = pick(THEMES[key].ceil);
       if (!it || (!cx && !cz)) continue;
@@ -167,6 +181,8 @@ export class Zones {
       const x = cx * CELL + (rand() - 0.5) * 1.6, z = cz * CELL + (rand() - 0.5) * 1.6;
       o.position.set(x, WALL_H - 0.04, z);
       o.rotation.y = rand() * 6.28;
+      // nothing hangs where a tall one has to walk through it with its head
+      if (tall.some((t) => t.h > WALL_H - 0.04 - o.userData.tall && (t.x - x) ** 2 + (t.z - z) ** 2 < 1)) continue;
       group.add(o);
       this.props.push({ x, z, o });
     }
