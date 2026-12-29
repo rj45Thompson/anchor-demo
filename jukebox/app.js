@@ -2102,7 +2102,12 @@ app.wizard = createWizard(els.wizard, {
   onClose() { document.querySelector(".stash").append(els.joinbox); renderMenu(); },
   async start(who) {
     // the song may still be loading on a slow connection
-    for (let i = 0; i < 100 && !canPlay(); i++) await new Promise((r) => setTimeout(r, 200));
+    // (no time limit: giving up after 20 s closed the wizard and started nothing; it leaves when the player went elsewhere)
+    while (!canPlay()) {
+      if (!rules.wizardMayStart(app, document.body.dataset.screen)) return;
+      await new Promise((r) => setTimeout(r, 200));
+    }
+    if (!rules.wizardMayStart(app, document.body.dataset.screen)) return;
     leaveRoad();
     app.demo = false;
     selectMenu(MENU.findIndex((m) => m.id === "party"));
