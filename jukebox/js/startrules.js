@@ -23,7 +23,7 @@ export function roadLoadCurrent(app, n) { return n === app.roadLoad && !app.runn
 export function againAction(app, seatCount) { return app.demo ? "demo" : seatCount > 0 ? "song" : "solo"; }
 // The wizard's last tap waits for the song to load, but gives up when the player went elsewhere.
 export function wizardMayStart(app, screen) {
-  return !(app.running || app.booting || app.pendingMode != null || screen !== "join");
+  return !(app.running || app.booting || app.pendingMode != null || (!!screen && screen !== "join"));
 }
 // The microphone and its analyser are kept for later songs only while the track is live.
 export function micReusable(mic) {

@@ -28,6 +28,7 @@ assert.equal(r.againAction({ demo: false }, 2), "song");
 assert.equal(r.againAction({ demo: true }, 0), "demo");
 // 6: the wizard's last tap leaves when the player went elsewhere.
 assert.equal(r.wizardMayStart({}, "join"), true);
+assert.equal(r.wizardMayStart({}, undefined), true, "no screen set yet counts as the menu");
 assert.equal(r.wizardMayStart({ running: true }, "join"), false);
 assert.equal(r.wizardMayStart({ booting: 2 }, "join"), false);
 assert.equal(r.wizardMayStart({ pendingMode: 0 }, "join"), false);
