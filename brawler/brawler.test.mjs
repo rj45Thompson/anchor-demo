@@ -149,6 +149,17 @@ const hold = (f) => { f.frozen = true; };
   for (let i = 0; i < 60 * 40 && !hurt; i++) { C.step(g, DT, [{}]); hurt = p.hp < 120; }
   check(hurt, 'a pigeon walks up and lands a hit on someone standing still'); }
 
+// the foe's jump kick (a review: it sailed over a standing hero, 5 hits in 132 kicks)
+{ const kick = (kind, gap, side) => { const {g, p, e} = setup(kind, gap); e.face = -1; e.state = 'attack'; e.move = 'jumpkick'; e.t = 0; e.hits = []; e.vx = e.vz = 0; e.jkWind = e.jkLand = C.JK_WIND; const hp0 = p.hp;
+    for (let t = 0; t < 1.5; t += DT) { if (side && t > 0.2 && t < 0.3) p.z = 2 + side; C.step(g, DT, [{}]); } return p.hp < hp0; };
+  for (const k of ['karate', 'presser']) check([1.0, 1.2, 1.4, 1.8].every((d) => kick(k, d, 0)), k + "'s jump kick hits a hero standing still 1.0 to 1.8 m away");
+  check(!kick('karate', 1.2, 1.3) && !kick('presser', 1.2, 1.3), 'and a side step in the wind-up (1.3 m of depth) avoids it'); }
+
+// a thrown foe who dies lying on the ground does not keep knocking his friends down
+{ const {g, p, e} = setup('pigeon', 3); hold(e); const mate = addEnemy(g, 'pigeon', 21.2); hold(mate); mate.hp = 34;
+  e.thrownBy = p.id; e.thrownHits = []; e.state = 'ko'; e.t = 0.5; e.y = 0; e.x = 20.5; e.vx = 0; e.hp = 0; C.step(g, DT, [{}]);
+  check(e.thrownBy == null && mate.state !== 'down' && mate.hp === 34, 'a foe lying dead from a throw no longer bowls over the one next to him'); }
+
 // the foe's health bar and the warning mark (a review: the bar sat full for half a Ledger fight; the "!" went out before the blow)
 { const g = C.newGame({area: 'ledger', x: 20}); const f = C.spawnForTest(g, 'karate', 25, 2);
   check(f.max > C.maxHp(f) && C.hpFrac(f) === 1, 'a Ledger Row foe spawns with 1.8x hp and its bar starts at exactly full (' + C.hpFrac(f) + ', the old maxHp-only fraction was ' + (f.hp / C.maxHp(f)).toFixed(2) + ')');

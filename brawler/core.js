@@ -117,6 +117,7 @@ export const wearStage = (kind, hp) => { const max = OBJECT_KINDS[kind]?.hp || 1
 
 // RJ's rule: no unavoidable hits. A foe's blow takes at least FOE_WIND s to land (a person answers in about 0.3 s and a guard takes a moment to come up); the hit window and the whole move shift by the same amount. Players' moves are untouched.
 const SPIN_PURSE = 30;   // the cheapest gear
+export const JK_WIND = 0.35;   // a foe's jump kick: a crouch on the ground this long, then take-off; its hit window opens at 0.45 s (FOE_WIND.default - 0.10 base = this)
 export const FOE_WIND = {default: 0.45, slam: 0.65};
 const foeMoves = {}, shifted = {};
 // the move of THIS fighter: a foe that starts a blow behind the player's back gets BEHIND_WIND s more wind-up (and a cue), so a hit from behind is never a surprise
@@ -859,7 +860,7 @@ function think(g, f, dt) {
     const crowd = g.fighters.filter((o) => o.team === f.team && o !== f && o.state === 'attack').length;
     if (inRange && (!g.lock || f.inFence) && !contactClash(g, f, goal.move) && target.state !== 'down' && target.inv <= 0 && (KINDS[f.kind].boss ? crowd < 2 : crowd < Math.max(AREAS[g.area].attackers || 1, g.players.filter((q) => !q.away && q.state !== 'ko').length) && g.t - (g.foeAtkAt ?? -9) > (AREAS[g.area].pace || 1) * Math.max(0.3, 0.7 - 0.12 * g.beaten.length) / Math.max(1, g.players.filter((q) => !q.away && q.state !== 'ko').length * 0.7))) {   // the gang takes turns: one attacker per hero, and the gap between starts (0.7 s) shortens by 0.12 s for every boss beaten and with more heroes
       f.face = dx < 0 ? -1 : 1; f.goal = null;
-      if (goal.move === 'jumpkick') { set(f, 'attack', 'jumpkick'); f.vy = JUMP.foeKick; f.vx = f.face * 5.5; f.vz = 0; g.events.push({type: 'swing', move: 'jumpkick', x: f.x, z: f.z, id: f.id}); }
+      if (goal.move === 'jumpkick') { set(f, 'attack', 'jumpkick'); f.vx = 0; f.vz = 0; f.jkWind = f.jkLand = JK_WIND + (f.windExtra || 0); }   // a crouch on the ground first (the window was always timed for it); take-off is in the attack step
       else { startMove(g, f, goal.move); f.retreatT = AI[f.kind]?.retreat || 0; g.foeAtkAt = g.t; }
       return;
     }
@@ -936,7 +937,8 @@ function fighterStep(g, f, dt) {
       if (f.move === 'slam') f.y = f.t < m.a ? Math.sin(f.t / m.a * Math.PI) * 2.1 : 0;
       doHits(g, f);
       if (f.move === 'slam' && f.t >= m.a && !f.hits.includes('boom')) { f.hits.push('boom'); g.events.push({type: 'slam', x: f.x, z: f.z}); }
-      if (f.move === 'jumpkick') { if (f.t > 0.1 && f.y <= 0) { set(f, 'idle'); f.vx = 0; f.landT = JUMP.land; separate(g, f); g.events.push({type: 'land', x: f.x, z: f.z}); } }
+      if (f.move === 'jumpkick' && f.jkWind && f.t >= f.jkWind) { f.jkWind = 0; f.vy = JUMP.foeKick; f.vx = f.face * 5.5; g.events.push({type: 'swing', move: 'jumpkick', x: f.x, z: f.z, id: f.id}); }
+      if (f.move === 'jumpkick') { if (!f.jkWind && f.t > (f.team === 1 ? f.jkLand || 0 : 0) + 0.1 && f.y <= 0) { set(f, 'idle'); f.vx = 0; f.landT = JUMP.land; separate(g, f); g.events.push({type: 'land', x: f.x, z: f.z}); } }
       else if (f.t >= m.dur * (f.hits && f.hits.length ? 1 : 1.3)) set(f, 'idle');   // a blow that hits nothing leaves its owner open 30% longer: the whiff punish
       break;
     }
@@ -956,7 +958,7 @@ function fighterStep(g, f, dt) {
       break;
     }
     case 'getup': if (f.t > 0.5) { set(f, 'idle'); f.inv = f.stats ? 1 : 0.35; } break;
-    case 'ko': if (f.y <= 0 && f.t > 0.25) f.vx *= Math.exp(-7 * dt); break;
+    case 'ko': if (f.y <= 0 && f.t > 0.25) { f.vx *= Math.exp(-7 * dt); f.thrownBy = null; } break;   // a foe killed by a throw stops bowling over his friends once he lies on the ground
     case 'held': {
       const h = g.fighters.find((o) => o.id === f.by);
       if (!h || h.held !== f.id) { set(f, 'idle'); f.by = null; break; }
