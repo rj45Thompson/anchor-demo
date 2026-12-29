@@ -30,3 +30,11 @@ export function giveWay(homes, offs, heroes, dt) {
   at.forEach((p, k) => { offs[k].x = p.x - homes[k].x; offs[k].z = p.z - homes[k].z; });
   return at;
 }
+
+// review 1228 finding 4: the town's walkers go round the hero and each other. A step `to` is pushed out to KEEP metres from every other body.
+export const KEEP = 1.1;
+export function keepApart(self, to, others) {
+  let x = to.x, z = to.z;
+  for (let pass = 0; pass < 2; pass++) for (const o of others) { if (!o || o === self) continue; const dx = x - o.x, dz = z - o.z, d = Math.hypot(dx, dz); if (d < KEEP) { if (d < 1e-6) { z += KEEP; } else { x = o.x + dx / d * KEEP; z = o.z + dz / d * KEEP; } } }
+  return {...to, x, z};
+}

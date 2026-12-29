@@ -14,7 +14,7 @@ export function makeCrowd({n = 6, doors, street, heroes, rnd = Math.random, way 
   function step(dt) {
     for (const b of list) {
       if (b.wave > 0) b.wave -= dt;
-      if (!b.to) { b.wait -= dt; b.m = 0; if (b.wait <= 0) b.to = goal(); continue; }
+      if (!b.to) { b.wait -= dt; b.m = 0; { const p = way(b, {x: b.x, z: b.z}); b.x = p.x; b.z = p.z; } if (b.wait <= 0) b.to = goal(); continue; }   // a walker standing still gives way too (review 1228)
       const dx = b.to.x - b.x, dz = b.to.z - b.z, d = Math.hypot(dx, dz);
       if (d < .2) { if (b.to.look != null) b.f = b.to.look; b.to = null; b.m = 0; b.wait = 2 + rnd() * 7; if (rnd() < .18) b.wave = 1.6; continue; }
       const s = Math.min(d, b.speed * dt), p = way(b, {x: b.x + dx / d * s, z: b.z + dz / d * s}); b.x = p.x; b.z = p.z; b.f = Math.atan2(dx, dz); b.m = 1;

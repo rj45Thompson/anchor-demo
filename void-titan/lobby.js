@@ -10,7 +10,7 @@ import {byId as STATION} from './hubstations.js';
 import {HUB_R, SHARD_CAP, STREET} from './server/lobby.js';
 import {makeCrowd} from './crowd.js';
 import {STATIONS as SHOPS} from './hubstations.js';
-import {giveWay} from './hubspace.js';
+import {giveWay, keepApart} from './hubspace.js';
 import {outOfPosts} from './hubstations.js';   // aaa-hub-npcs-clip 1-3
 import {save, fastestStore} from './save.js';   // the player's name and the fastest-kill board live in the save
 import {fastestToday, modOfDay} from './records.js';
@@ -136,7 +136,8 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status, hu
   let crowd = null;
   function strollers(dt) {
     if (!hub) return;
-    if (!crowd) crowd = makeCrowd({n: 4, doors: SHOPS.map((x) => x.door), street: STREET, heroes: ROSTER.map((r, i) => r.stick || i === ch ? -1 : i).filter((i) => i >= 0)});
+    if (!crowd) crowd = makeCrowd({n: 4, doors: SHOPS.map((x) => x.door), street: STREET, heroes: ROSTER.map((r, i) => r.stick || i === ch ? -1 : i).filter((i) => i >= 0),
+      way: (b, to) => { const o = outOfPosts(to.x, to.z); return keepApart(b, {...to, x: o.x, z: o.z}, [me(), ...crowd.list]); }});   // review 1228: round the hero, each other and the posts
     crowd.step(dt);
     for (const b of crowd.list) {
       let o = b.o;
