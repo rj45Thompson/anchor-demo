@@ -9,15 +9,18 @@ import {journey, THICK} from './journey.js';
 // the moon, port bow, sixteen degrees up
 export const MOON = new THREE.Vector3(-0.756, 0.282, -0.591).normalize();
 
-// Nothing here may hold the game up for ever. A picture that is late or lost, or a shader the browser never finishes (three r175 has no answer to a build that fails: it waits for good), costs
-// twelve seconds from here at the most: then the plain old sky, which needs no pictures, takes over. Back on the title the new one returns if it has come after all.
-const SKY0 = performance.now(), LIMIT = 12000, nap = (ms) => new Promise((r) => setTimeout(r, ms));
+// Nothing here may hold the game up for ever. A picture that is late or lost, or a shader the browser never finishes (three r175 has no answer to a build that fails: it waits for good), is
+// waited for until PICS or BUILT after this line and no longer, so that START is there within twelve seconds: then the plain old sky, which needs no pictures, takes over. Back on the title the new one returns if it has come after all.
+// The clock only runs while the page is free to answer: a slow processor busy with its own work is not a sky that does not come.
+const PICS = 5500, BUILT = 6500, nap = (ms) => new Promise((r) => setTimeout(r, ms));
+let clock = 0; { let last = performance.now(); setInterval(() => { const now = performance.now(); clock += Math.min(now - last, 150); last = now; }, 100); }
+const until = async (t) => { while (clock < t) await nap(100); };
 performance.mark('dday sky and city asked for');   // tests/loadsteps.py reads these marks
 let missing = 4;
 const waits = [], load = (name) => { let t; waits.push(new Promise((done) => { t = new THREE.TextureLoader().load(new URL('../art/' + name, import.meta.url).href, () => { missing--; done(); }, undefined, () => { console.warn('D-Day: no picture ' + name); done(); }); })); t.colorSpace = THREE.SRGBColorSpace; return t; };
 const [skyTex, deckTex, lightTex, seaTex] = ['sky-night.jpg', 'cloud-deck.webp', 'cloud-light.webp', 'sea.webp'].map(load);
 for (const t of [deckTex, lightTex, seaTex]) { t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.flipY = false; t.anisotropy = 4; }   // not flipped: down the picture is +z, as the moonlight in it was made
-await Promise.race([Promise.all(waits), nap(LIMIT - 6500)]);   // the rest of the twelve seconds is for the shaders
+await Promise.race([Promise.all(waits), until(PICS)]);
 skyTex.wrapS = THREE.RepeatWrapping; skyTex.generateMipmaps = false; skyTex.minFilter = THREE.LinearFilter;
 // The city is the biggest file of the game (1.9 MB) and lies under the overcast until 176 s into the raid (js/journey.js): START does not wait for it. Black until it is in.
 const cityTex = new THREE.Texture(); cityTex.colorSpace = THREE.SRGBColorSpace; cityTex.anisotropy = 8;
@@ -40,13 +43,14 @@ const SPEED = 95, CITY_W = 30000, CITY_H = CITY_W * 2 / 3;
 const hash = (v) => fract(sin(dot(v, vec2(127.1, 311.7))).mul(43758.5453));
 
 // the sky's own shaders, watched while the browser builds them
-const own = new Set(), asked = new Map();
+const own = new Set(), asked = new Map(); let end = 0;
 function watch(renderer) {
   const B = renderer.backend, make = B.createRenderPipeline; if (!B.isWebGPUBackend) return;
   B.createRenderPipeline = function (o, promises) {
     const mine = own.has(o.material), n = promises?.length; make.call(this, o, promises); if (!mine) return;
-    if (!asked.has(o.material)) asked.set(o.material, {data: this.get(o.pipeline), at: performance.now()});
-    if (promises) for (let i = n; i < promises.length; i++) promises[i] = Promise.race([promises[i], nap(Math.max(4000, SKY0 + LIMIT - performance.now()))]);   // whoever waits for it goes on after that
+    if (!asked.has(o.material)) asked.set(o.material, {data: this.get(o.pipeline), at: clock});
+    end ||= Math.max(BUILT, clock + 4500);
+    if (promises) for (let i = n; i < promises.length; i++) promises[i] = Promise.race([promises[i], until(end > clock ? end : clock + 4500)]);   // whoever waits for it goes on after that
   };
 }
 const unbuilt = (m) => { const a = asked.get(m); return !!a && !a.data.pipeline; };
@@ -235,14 +239,14 @@ export function makeWorld(scene) {
     return [dome, cloud(0.00016, 0.4, 0.62, 3.7), cloud(0.00027, 0.57, 0.76, 9.2), lid, floor];
   };
   const parts = [sky, deckLow, deckTop, ceiling, ground], fine = parts.map((m) => m.material); let spare = null;
-  for (const m of fine) own.add(m);
+  for (const m of fine) { own.add(m); m.name = 'dday-sky'; }   // the name is for tests/skyload.py
   const wear = (old) => { parts.forEach((m, i) => { m.material = old ? (spare ||= plain())[i] : fine[i]; }); globalThis.__sky = old ? 'old' : 'new'; };
   let drawn = false; wear(missing > 0);
   if (missing) Promise.all(waits).then(() => { if (!missing && !drawn) wear(false); });   // a slow line: they came while the aeroplanes were still on their way
   const choose = (mode) => {
     drawn = true;
     const late = missing > 0 || fine.some(unbuilt), old = parts[0].material !== fine[0];
-    if (!old && late && performance.now() > SKY0 + LIMIT && (missing > 0 || fine.some((m) => unbuilt(m) && performance.now() > asked.get(m).at + 4000))) { console.warn('D-Day: the new sky is not ready, the old one takes its place'); wear(true); }
+    if (!old && late && clock > BUILT && (missing > 0 || fine.some((m) => unbuilt(m) && clock > asked.get(m).at + 4500))) { console.warn('D-Day: the new sky is not ready, the old one takes its place'); wear(true); }
     else if (old && !late && mode === 'title') wear(false);
   };
 
