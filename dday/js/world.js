@@ -12,7 +12,7 @@ export const MOON = new THREE.Vector3(-0.756, 0.282, -0.591).normalize();
 // Nothing here may hold the game up for ever. A picture that is late or lost, or a shader the browser never finishes (three r175 has no answer to a build that fails: it waits for good), is
 // waited for until PICS or BUILT after this line and no longer, so that START is there within twelve seconds: then the plain old sky, which needs no pictures, takes over. Back on the title the new one returns if it has come after all.
 // The clock only runs while the page is free to answer: a slow processor busy with its own work is not a sky that does not come.
-const PICS = 5500, BUILT = 6500, nap = (ms) => new Promise((r) => setTimeout(r, ms));
+const PICS = 5500, BUILT = 4000, nap = (ms) => new Promise((r) => setTimeout(r, ms));
 let clock = 0; { let last = performance.now(); setInterval(() => { const now = performance.now(); clock += Math.min(now - last, 150); last = now; }, 100); }
 const until = async (t) => { while (clock < t) await nap(100); };
 performance.mark('dday sky and city asked for');   // tests/loadsteps.py reads these marks
@@ -49,8 +49,8 @@ function watch(renderer) {
   B.createRenderPipeline = function (o, promises) {
     const mine = own.has(o.material), n = promises?.length; make.call(this, o, promises); if (!mine) return;
     if (!asked.has(o.material)) asked.set(o.material, {data: this.get(o.pipeline), at: clock});
-    end ||= Math.max(BUILT, clock + 4500);
-    if (promises) for (let i = n; i < promises.length; i++) promises[i] = Promise.race([promises[i], until(end > clock ? end : clock + 4500)]);   // whoever waits for it goes on after that
+    end ||= Math.max(BUILT, clock + 3000);
+    if (promises) for (let i = n; i < promises.length; i++) promises[i] = Promise.race([promises[i], until(end > clock ? end : clock + 3000)]);   // whoever waits for it goes on after that
   };
 }
 const unbuilt = (m) => { const a = asked.get(m); return !!a && !a.data.pipeline; };
@@ -246,7 +246,7 @@ export function makeWorld(scene) {
   const choose = (mode) => {
     drawn = true;
     const late = missing > 0 || fine.some(unbuilt), old = parts[0].material !== fine[0];
-    if (!old && late && clock > BUILT && (missing > 0 || fine.some((m) => unbuilt(m) && clock > asked.get(m).at + 4500))) { console.warn('D-Day: the new sky is not ready, the old one takes its place'); wear(true); }
+    if (!old && late && clock > BUILT && (missing > 0 || fine.some((m) => unbuilt(m) && clock > asked.get(m).at + 3000))) { console.warn('D-Day: the new sky is not ready, the old one takes its place'); wear(true); }
     else if (old && !late && mode === 'title') wear(false);
   };
 
