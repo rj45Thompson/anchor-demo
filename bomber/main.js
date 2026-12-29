@@ -467,6 +467,7 @@ for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) bombBtn.ad
   }
   for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) zone.addEventListener(t, end);
   addEventListener('blur', () => { end(); bombUp(); });
+  addEventListener('pagehide', () => { end(); bombUp(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) { end(); bombUp(); } });   // an app switch may fire no pointercancel: let go here too
 })();
 if ('ontouchstart' in window || navigator.maxTouchPoints > 1) $('touch').hidden = false;
 
