@@ -341,6 +341,7 @@ const back = new Image(); back.src = 'art/backdrop.webp';
 const motes = Array.from({length: 110}, () => ({x: (Math.random() - .5) * 2300, y: (Math.random() - .5) * 1600, z: .25 + Math.random() * .9, r: .8 + Math.random() * 2.2, ph: Math.random() * 6.28, vy: -6 - Math.random() * 14}));
 let prev = performance.now();
 function frame(now) {
+  requestAnimationFrame(frame);   // first: one throw in a frame costs one frame, not the whole game
   const dt = Math.min(.033, (now - prev) / 1000); prev = now;
   if (hold > 0) hold -= dt; else if (state === 'play') update(dt);
   if (zoneT > 0) zoneT -= dt; updateMusic(dt);
@@ -403,7 +404,6 @@ function frame(now) {
   g.restore();
   if (state === 'play' || state === 'paused') drawHUD(now);
   hudButtons();
-  requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 window.__undertow = {get crys() { return crys; }, get picks() { return picks; }, me, mouse, sticks, start, bomb, pause, get bombs() { return bombs; }, get muted() { return muted; }, spawn, kill, hurt, art, get shards() { return shards; }, get foes() { return foes; }, get state() { return state; }, get score() { return score; }, get lives() { return lives; }, scr: (x, y) => [(x - cx) * S + W / 2, (y - cy) * S + H / 2]};
