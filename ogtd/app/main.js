@@ -692,7 +692,9 @@ addEventListener('pagehide', autoPause);
 
 buildHud();
 layout();
-view.load((p) => { $('#loadbar').style.width = Math.round(p * 100) + '%'; }).then(() => {
+// the frames of the menu come first, or a first visit shows bare black boxes (B138); at most 3 s, a lost picture never stops the game
+const frames = Promise.race([Promise.all(['panel', 'btn', 'btn_pressed', 'btn_hover'].map((n) => new Promise((ok) => { const i = new Image(); i.onload = i.onerror = ok; i.src = new URL(`../assets/ui/${n}.webp`, import.meta.url).href; }))), new Promise((ok) => setTimeout(ok, 3000))]);
+view.load((p) => { $('#loadbar').style.width = Math.round(p * 100) + '%'; }).then(() => frames).then(() => {
   $('#loading').remove();
   view.setBoard(S.newGame().board);
   if (SHORT || TEST_WAVE) start(null); else if (DEMO) { start(null); demoNewbie(); } else title();
