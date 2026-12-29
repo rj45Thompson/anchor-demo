@@ -255,7 +255,7 @@ function animate(p, f, dt) {
   if (s === 'down' || s === 'ko') {
     if (a.state !== 'ragdoll') a.knockout({part: 'body', dir: {x: Math.sign(f.vx) || -f.face, y: 0.35, z: 0}, power: s === 'ko' ? 1 : 0.8});
   } else if (s === 'getup') {
-    if (fresh && a.state === 'ragdoll') { a.getUp(); p.clip = null; if (p.sm) p.sm.state = null; }
+    if (fresh && a.state === 'ragdoll') { a.getUp(); { const fw = new T.Vector3(0, 0, 1).applyQuaternion(p.root.quaternion); p.yaw = Math.atan2(fw.x, fw.z); } p.clip = null; if (p.sm) p.sm.state = null; }
   } else if (s === 'attack' && !(LAYERED.includes(f.move) && (fresh ? f.steer > 0.3 : p.layer))) {
     if (a.layered) a.stopLayer();
     if (fresh || p.was !== 'attack') {
@@ -1176,7 +1176,7 @@ export class View {
       p.root.position.set(f.x + lunge(f), f.y, f.z);
       p.root.scale.setScalar(p.scale * size);
       animate(p, f, g.hitstop > 0 ? 0 : dt * (g.zone ? (f.player >= 0 ? 0.7 : 0.25) : 1));   // THE ZONE: the world at a quarter speed, Suds at 0.7
-      p.root.rotation.y = this.yawFor(g, f, p, dt); if (f.player >= 0) syncGear(p, f);
+      p.root.rotation.set(0, this.yawFor(g, f, p, dt), 0); if (f.player >= 0) syncGear(p, f);
       if (p.gearObjs?.some((o) => o.userData.keepUp)) { p.root.updateMatrixWorld(true); for (const o of p.gearObjs) if (o.userData.keepUp) { o.parent.getWorldQuaternion(_kq); _kq.invert(); o.quaternion.copy(_kq); o.rotateZ(f.face > 0 ? -0.18 : 0.18); } }
       p.shadow.position.y = (0.02 - f.y) / (size * p.scale);
       p.shadow.scale.setScalar(1 / p.scale / (1 + f.y * 0.35));
