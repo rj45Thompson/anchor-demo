@@ -1379,6 +1379,8 @@ export class MatchModel {
 
   _simulateGrunts() {
     if (!this.noRaiderRule && (this.tick % 6 === 0 || !this._gapSet)) { this._gapSet = this._gapSquares(); this._clearRaidersFromGaps(0); }
+    /* assisted rounds: a gap that a hit or a raider opens mid-repair may not fit the piece in hand, and nothing deals a new one until a placement: look again every third of a second */
+    if (this.phase === Phase.Repair && !this._grace && this.round <= this.assistRounds && this.tick % 10 === 0) this._dealFittingPieces();
     for (const g of this._grunts) if (g.alive) this._actGrunt(g);
     removeDead(this._grunts);
   }

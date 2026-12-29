@@ -10,15 +10,18 @@ import { COLORS, CSS, loadModels, make, hasModel } from './models.js';
 import { startAudio, sfx, toggleMusic, musicLabel, duck, sfxLabel, toggleSfx } from './audio.js';
 
 const $ = (id) => document.getElementById(id);
-const canvas = $('view'), menu = $('menu'), hud = $('hud'), banner = $('banner');
+let canvas = $('view'), menu = $('menu'), hud = $('hud'), banner = $('banner');
 const KEY_NAME = ['tanuki', 'kitsune', 'neko', 'usagi'];
 const WORLD = (x, y) => new THREE.Vector3(x - (W - 1) / 2, 0, y - (H - 1) / 2);
 
 /* ---------------------------------------------------------------------------------------- renderer + scene */
 // WebGPU first; with no adapter (an older browser, a locked-down GPU) three's WebGL 2 backend draws the same scene, and the menu says so.
 const adapter = navigator.gpu ? await navigator.gpu.requestAdapter().catch(() => null) : null;
-const renderer = new THREE.WebGPURenderer({ canvas, antialias: true, forceWebGL: !adapter, powerPreference: 'high-performance' });
-await renderer.init();
+const makeRenderer = (force) => new THREE.WebGPURenderer({ canvas, antialias: true, forceWebGL: force, powerPreference: 'high-performance' });
+let renderer;   // the device can fail after an adapter was found: one more try on a fresh canvas with WebGL 2, then a plain message
+try { renderer = makeRenderer(!adapter); await renderer.init(); } catch (e1) {
+  try { const c2 = canvas.cloneNode(false); canvas.replaceWith(c2); canvas = c2; renderer = makeRenderer(true); await renderer.init(); } catch (e2) {
+    const b = document.getElementById('boot'); if (b) b.textContent = 'This phone or browser cannot show Bakudan Bash (it needs WebGL 2). Try another browser or device.'; throw e2; } }
 const BACKEND = renderer.backend.isWebGPUBackend ? 'WebGPU' : 'WebGL 2';
 renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
@@ -246,7 +249,9 @@ const texL = new THREE.TextureLoader();
 const SHEET = { explosion: { f: 'vfx-explosion', c: 4, r: 2 }, flame: { f: 'vfx-flame', c: 3, r: 2 }, fuse: { f: 'vfx-fuse', c: 4, r: 1 } };
 for (const k in SHEET) { const t = texL.load(`art/${SHEET[k].f}.webp`); t.colorSpace = THREE.SRGBColorSpace; SHEET[k].tex = t; }
 function frameSprite(k, size, y = 0) {
-  const sh = SHEET[k], map = sh.tex.clone(); map.needsUpdate = true; map.repeat.set(1 / sh.c, 1 / sh.r); map.colorSpace = THREE.SRGBColorSpace;
+  const sh = SHEET[k];
+  if (!sh.tex.image) { const none = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, opacity: 0, depthWrite: false })); none.userData.set = () => {}; none.position.y = y; return none; }   // the sheet has not arrived yet (slow net, first bomb): no effect this time, never a clone of an empty picture
+  const map = sh.tex.clone(); map.needsUpdate = true; map.repeat.set(1 / sh.c, 1 / sh.r); map.colorSpace = THREE.SRGBColorSpace;
   const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 1 })); spr.scale.set(size, size, 1); spr.position.y = y; spr.renderOrder = 8;
   spr.userData.set = (i) => { i = Math.max(0, Math.min(sh.c * sh.r - 1, Math.floor(i))); map.offset.set((i % sh.c) / sh.c, 1 - (Math.floor(i / sh.c) + 1) / sh.r); };
   spr.userData.set(0); return spr;
@@ -462,6 +467,7 @@ for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) bombBtn.ad
   }
   for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) zone.addEventListener(t, end);
   addEventListener('blur', () => { end(); bombUp(); });
+  addEventListener('pagehide', () => { end(); bombUp(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) { end(); bombUp(); } });   // an app switch may fire no pointercancel: let go here too
 })();
 if ('ontouchstart' in window || navigator.maxTouchPoints > 1) $('touch').hidden = false;
 
@@ -813,6 +819,7 @@ function lights(v) {
 /* ---------------------------------------------------------------------------------------- main loop */
 let last = performance.now(), hudT = 0, sendT = 0, inT = 0, lastInp = '';
 function frame(nowMs) {
+  requestAnimationFrame(frame);   // first, so one throw in a frame (a missing model, a bad snapshot) costs one frame, not the whole game
   const dt = Math.min(0.1, (nowMs - last) / 1000); last = nowMs; const now = nowMs / 1000;
   if (mode === 'play' && !paused && g && isHost) {
     const out = !cfg.online && g.winner === null && !g.players[0].alive && !(cfg.couch && g.players[1].alive), speed = out ? 3 : 1;
@@ -831,7 +838,6 @@ function frame(nowMs) {
   if (safe === 2) makeUnlit();
   if (!window.__bbNoDraw) { if (safe) renderer.render(scene, camera); else post.render(); lookAtPicture(nowMs); }   /* the online test runs three games at once and skips the drawing */
   lights(view);
-  requestAnimationFrame(frame);
 }
 (async () => {   // the title screen shows the level behind the menu
   try { await loadModels(); } catch { /* stand-ins */ }

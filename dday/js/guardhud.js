@@ -22,6 +22,7 @@ const CSS = `
 #ghome { position: absolute; left: 50%; top: max(8px, env(safe-area-inset-top)); transform: translateX(-50%); display: flex; gap: 5px; pointer-events: none; z-index: 2; }
 #ghome svg { width: 27px; height: 20px; fill: #d9cfae; filter: drop-shadow(0 1px 2px #000); }
 #ghome svg[data-s=hurt] { fill: #f0a83a; } #ghome svg[data-s=burn] { fill: #ff4a2a; } #ghome svg[data-s=lost] { fill: #3a3a40; } #ghome svg[data-s=helps] { fill: #a9d977; }
+body.guard:not(.touch) #ghome { top: 54px; }   /* a PC has the gun's name plate at the top */
 body.cine #ghome, body.cine .gtag, body.seg #ghome { display: none; }
 body.guard.cine #tFire, body.guard.cine #tZoom { display: none; }   /* the bombs fall by themselves */
 body.guard.touch #calls { display: none; }
@@ -48,6 +49,8 @@ export function makeGuardHud(camera) {
   const say = document.createElement('div'); say.id = 'gsay'; say.setAttribute('role', 'status'); hud.append(say);
   const row = document.createElement('div'); row.id = 'ghome'; row.setAttribute('aria-label', 'The ships we look after'); row.innerHTML = PLANE.repeat(8); hud.append(row);
   const goal = ['long', 'short'].map((k) => document.querySelector('#goal .' + k)), words = goal.map((g) => g.textContent);
+  // the gun camera of a PC, looked up twice a second: a name goes under it, not over its caption
+  const cam0 = document.querySelector('#guncam'); let box = null, look = 0;
   let left = 0, floor = 0;   // floor: where the headline ends; her name never slides under it
   const show = (big, small, kind, secs) => { say.className = kind + ' on'; say.textContent = big; if (small) { const s = document.createElement('small'); s.textContent = small; say.append(s); } left = secs; floor = say.offsetTop + say.offsetHeight + 6; };
   const set = (t, k, x, f) => { if (t.was[k] !== x) { t.was[k] = x; f(x); } };
@@ -72,6 +75,7 @@ export function makeGuardHud(camera) {
       if (!on) { for (const t of tags) if (!t.d.hidden) t.d.hidden = true; }
       const W = two ? innerWidth / 2 : innerWidth, H = innerHeight, side = W > H && H < 520 ? 178 : 72, g = b.guard, called = on && (g.stage === 'call' || (g.stage === 'drop' && g.film === false && g.t <= 1.9)), live = called || (on && ['fight', 'drop'].includes(g.stage));   // called: she is still under the cloud, so her name waits at the edge she will be on
       b.squad.ships.forEach((s, i) => { const el = row.children[i], q = state(s); if (el.__s !== q) { el.__s = q; el.dataset.s = q; } });
+      if ((look -= dt) <= 0) { look = 0.5; const q = on && cam0 && !cam0.hidden ? cam0.getBoundingClientRect() : null; box = q && q.width && !document.body.classList.contains('touch') ? q : null; }
       const put = [];
       if (on) tags.forEach((t, i) => {
         const view = two ? i >> 1 : 0, cam = two ? two[view] : camera, which = two ? i % 2 : i, s = live && (two || i < 2) && which < g.targets.length ? b.squad.ships[g.targets[which]] : null, up = !!s && s.state !== 'falling' && s.state !== 'gone';
@@ -90,6 +94,7 @@ export function makeGuardHud(camera) {
         else { px = Math.max(side > 100 ? 158 : 66, Math.min(W - 66, (x + 1) / 2 * W)); py = Math.max(H * 0.2, (1 - y) / 2 * H - 9 / -v.z * k * H / 2 - 40); }
         if (side > 100 && px > W - 440) py = Math.min(py, H - 190);   // sideways the crew's line has the place over the dials: her name stays above it   // over her: under her are the guns
         if (left > 0) py = Math.max(py, floor);
+        if (box && px + 72 > box.left && px - 72 < box.right && py < box.bottom + 8) py = box.bottom + 8;
         for (const o of put) if (o[2] === view && Math.abs(o[0] - px) < 132 && Math.abs(o[1] - py) < 62) {   // two names never lie on each other: side by side, or one under the other at the edge
           const to = o[0] + (px < o[0] ? -132 : 132); if (to > side && to < W - 66) px = to; else py = o[1] + (o[1] > H * 0.4 ? -64 : 64);
         }

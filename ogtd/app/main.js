@@ -664,7 +664,7 @@ const TOWER_H = (t) => (S.TOWER[t.type].tier >= 3 ? 3.4 : 2.6);          // roug
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
-  if (g && !paused && !(modal && (modal.kind === 'pick' || modal.kind === 'menu' || modal.kind === 'perk'))) {
+  if (g && !paused && !(modal && (modal.kind === 'pick' || modal.kind === 'menu' || modal.kind === 'perk' || modal.kind === 'end'))) {      // 'end': no wave may start behind the win window
     hurrying = S.tailHurry(g);
     acc += dt * (hurrying ? Math.max(speed, S.TAIL_SPEED) : speed);
     let n = 0;
@@ -684,7 +684,7 @@ function layout() {
 }
 addEventListener('resize', layout);
 addEventListener('pointerdown', () => { view.touching = true; }, true);                 // the boss camera pull never moves the view under a finger
-for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => { view.touching = false; }, true);
+for (const t of ['pointerup', 'pointercancel', 'blur', 'pagehide', 'orientationchange']) addEventListener(t, () => { view.touching = false; }, true);   // blur etc: a finger lost to an app switch sends no pointerup
 // Leaving the app (a call, another app, a locked phone) pauses the game AND shows the Paused card, so coming back there is something to tap; Resume always goes on.
 function autoPause() { if (g && g.phase !== 'lost' && g.phase !== 'done' && !modal) menu(); }          // a window that is already open (title, choices, the menu itself) keeps the game still on its own
 document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); });
@@ -692,7 +692,9 @@ addEventListener('pagehide', autoPause);
 
 buildHud();
 layout();
-view.load((p) => { $('#loadbar').style.width = Math.round(p * 100) + '%'; }).then(() => {
+// the frames of the menu come first, or a first visit shows bare black boxes (B138); at most 3 s, a lost picture never stops the game
+const frames = Promise.race([Promise.all(['panel', 'btn', 'btn_pressed', 'btn_hover'].map((n) => new Promise((ok) => { const i = new Image(); i.onload = i.onerror = ok; i.src = new URL(`../assets/ui/${n}.webp`, import.meta.url).href; }))), new Promise((ok) => setTimeout(ok, 3000))]);
+view.load((p) => { $('#loadbar').style.width = Math.round(p * 100) + '%'; }).then(() => frames).then(() => {
   $('#loading').remove();
   view.setBoard(S.newGame().board);
   if (SHORT || TEST_WAVE) start(null); else if (DEMO) { start(null); demoNewbie(); } else title();

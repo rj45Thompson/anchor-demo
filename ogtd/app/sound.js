@@ -12,14 +12,18 @@ const logged = (n) => { soundLog.push([n, Math.round(performance.now())]); if (s
 export let muted = false;
 try { muted = localStorage.getItem('ogtd-muted') === '1'; } catch {}
 if (globalThis.__auMute) muted = globalThis.__auMute.muted();   // 12-25: the shared switch is the truth (audio/mute.js); the game's own M / Sound row still toggles it
-async function load(name) {
-  if (name in buf) return buf[name];
-  buf[name] = null;
-  try {
-    const r = await fetch(name.startsWith('sfx/') ? new URL(`../${name}.mp3`, import.meta.url) : new URL(`../assets/sound/${name}.ogg`, import.meta.url));
-    buf[name] = await ctx.decodeAudioData(await r.arrayBuffer());
-  } catch { /* a browser without Ogg plays silently */ }
-  return buf[name];
+const loading = {};
+function load(name) { return loading[name] ||= fetchSound(name); }      // one download per sound, everybody waits for the same one
+async function fetchSound(name) {
+  const url = name.startsWith('sfx/') ? new URL(`../${name}.mp3`, import.meta.url) : new URL(`../assets/sound/${name}.ogg`, import.meta.url);
+  for (let n = 0; n < 3; n++) {                                         // the host now and then refuses one file: try again after 1 s and 3 s
+    if (n) await new Promise((ok) => setTimeout(ok, n * 2000 - 1000));
+    let data;
+    try { const r = await fetch(url); if (!r.ok) continue; data = await r.arrayBuffer(); } catch { continue; }
+    try { buf[name] = await ctx.decodeAudioData(data); } catch { /* a browser without Ogg plays silently, no second download */ }
+    break;
+  }
+  return buf[name] || null;
 }
 export const audioState = () => ({ state: ctx ? ctx.state : 'none', muted, gain: master ? master.gain.value : null });   // for tests
 export function unlock() {
@@ -87,7 +91,7 @@ export function play(k) {
   const [base, vol] = FX[k]; let name = base;
   if (VAR[k]) { let i; do i = Math.floor(Math.random() * (VAR[k] + 1)); while (i === lastVar[k]); lastVar[k] = i; if (i && buf[`sfx/${k}v-${i}`]) name = `sfx/${k}v-${i}`; }
   const b = buf[name];
-  if (!b) { load(name); return; }
+  if (!b) { const p = load(name), t0 = performance.now(); if (k === 'win') p.then((x) => { if (x && performance.now() - t0 < 2500) { last[k] = 0; play(k); } }); return; }      // the victory sound is loaded when it is needed: play it as soon as it is there
   const s = ctx.createBufferSource(), v = ctx.createGain();
   s.buffer = b; v.gain.value = vol * (0.9 + Math.random() * 0.2); s.playbackRate.value = 0.94 + Math.random() * 0.12;   // no two shots sound alike
   s.connect(v); v.connect(master); s.start(); logged(k);

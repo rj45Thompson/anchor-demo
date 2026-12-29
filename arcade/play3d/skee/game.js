@@ -1,5 +1,5 @@
 // Skee ball. A glowing ring beside the middle pays extra; after every ball it is somewhere else. Flick the ball up the lane: how hard decides how high it lands on the target, how straight decides how near the middle. Nine balls.
-import {T, model, stage, button, beep, jingle, say, best, ready, loop, loader, clip} from '../common.js'; import {intro} from '../../../gameui/intro.js'; import {roundEnd} from '../../../gameui/roundend.js';
+import {T, model, stage, button, beep, jingle, say, best, ready, loop, loader, clip, padLeave} from '../common.js'; import {intro} from '../../../gameui/intro.js'; import {roundEnd} from '../../../gameui/roundend.js';
 import {inHall} from '../arcadehall.js';
 const {r, scene, cam} = stage({fov: 42});
 const L = 3.4;
@@ -55,6 +55,7 @@ function scoreIt() {
   window.__game.last = pts;
 }
 // drag up and let go; the length of the drag is the power, its slant the aim
+padLeave(() => !hint.open && state !== 'over');   // B asks twice while a round runs (the title and the result screen are not a round)
 let drag = null;
 addEventListener('pointerdown', (e) => { if (e.target.id !== 'c' || state !== 'aim') return; drag = {id: e.pointerId, x: e.clientX, y: e.clientY}; });
 addEventListener('pointermove', (e) => { if (!drag || e.pointerId !== drag.id) return; const dy = drag.y - e.clientY; power = Math.max(0, dy / (innerHeight * 0.5)); aim = dy > 12 ? (e.clientX - drag.x) / dy * 1.15 : 0; });

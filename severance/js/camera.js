@@ -41,6 +41,7 @@ export function install(api) {
       if (!(await cam.start())) return;
       // the microphone is asked for separately: saying no to it still leaves a game
       await api.mic.start();
+      if (!cam.running) { api.mic.stop(); return; }   // the player left while the microphone question was open
       err.textContent = '';
       source = cam;
       awake();
@@ -62,6 +63,7 @@ export function install(api) {
       try {
         if (!(await cam.start())) return 'The camera did not start.';
         await api.mic.start();
+        if (!cam.running) { api.mic.stop(); return 'The camera was closed.'; }
         source = cam;
         awake();
         return null;

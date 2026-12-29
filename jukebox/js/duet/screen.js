@@ -279,7 +279,7 @@ export async function createDuet(root, { onExit, onPlaying = () => {} }) {
 
   // One bar of clicks before the first note, only when no recording leads the singer in.
   function countIn(t) {
-    if (!app.ctx || app.song.recording) return;
+    if (!app.ctx || app.recording) return;   // what is playing, not what the chart names: a recording that failed to load leaves the singer the clicks
     const first = app.song.notes[0].start;
     for (let k = app.song.beats; k >= 1; k--) {
       const at = first - k * beat();

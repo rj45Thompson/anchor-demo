@@ -111,6 +111,7 @@ export function makeCine(o) {
   const css = document.createElement('style');
   css.textContent = `body.seg #hud { visibility: hidden; }
     body.seg #hud * { visibility: hidden !important; }
+    body.seg.quick #touch * { visibility: visible !important; }
     body.seg #view { cursor: none; }
     #seg { position: fixed; inset: 0; z-index: 40; pointer-events: none; visibility: hidden; }
     body.seg #seg { visibility: visible; }
@@ -185,11 +186,11 @@ export function makeCine(o) {
   function begin(name, def, then) {
     if (run) return false;
     run = {name, t: 0, then, mode: S.mode, born: performance.now(), arm: 0.45, world: null, ...def()};
-    S.mode = 'cine'; S.firing = false; S.zoom = false;
+    S.mode = 'cine'; S.zoom = false; if (!run.quick) S.firing = false;   // the change of guns: a trigger that is held stays held
     fill.intensity = run.light ?? 1.3;
     caption.textContent = run.text || '';
     hint.hidden = !!run.quick;
-    document.body.classList.add('seg');
+    document.body.classList.add('seg'); document.body.classList.toggle('quick', !!run.quick);
     guncam.update(battle || o.battle(), S.aim[S.station], 0, false);
     document.querySelector('#fade').style.opacity = 0;
     pose(0);
@@ -204,7 +205,7 @@ export function makeCine(o) {
     turret.visible = false;
     if (glass?.parent) { scene.remove(glass); own.visible = true; }
     fill.intensity = 0;
-    document.body.classList.remove('seg');
+    document.body.classList.remove('seg', 'quick');
     camera.visible = true;
     S.mode = 'play';
     r.then?.();
@@ -401,11 +402,13 @@ export function makeCine(o) {
   const armed = () => run && (performance.now() - run.born) / 1000 > run.arm;
   addEventListener('keydown', (e) => {
     if (!run || e.code === 'KeyM') return;
+    if (run.quick) { if (!e.repeat) finish(); return; }   // the change of guns ends at any press, and the press counts: FIRE was dead until it was pressed again
     e.stopImmediatePropagation(); e.preventDefault();
     if (!e.repeat && armed()) finish();
   }, true);
   for (const type of ['mousedown', 'pointerdown']) addEventListener(type, (e) => {
     if (!run || (type === 'pointerdown' && e.pointerType !== 'touch')) return;
+    if (run.quick) { if (!document.pointerLockElement) o.lock(); finish(); return; }
     e.stopImmediatePropagation();
     if (!armed()) return;
     if (!document.pointerLockElement) o.lock();

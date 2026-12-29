@@ -37,7 +37,8 @@ if (what === 'pause') {
   touch(1); await run(3); const L = A().lanes[0]; L.score = 120; $('pause').click(); await run(5);
   const b = $('resume'); ok(b && !b.hidden && !$('menu').hidden, 'pause in a touch round shows RESUME'); b?.click(); await run(0.5);
   ok(A().lanes[0] === L && L.score === 120 && A().mode() === 'play' && $('menu').hidden && !$('pause').hidden, 'RESUME goes on with the same round');
-  $('pause').click(); await run(0.2); touch(1); await run(0.5); ok(A().lanes[0] !== L, 'a new round can still be started from the pause');
+  if (game === 'rimriot') { A().shoot(0, 0.9, 0); await run(0.15); }
+  $('pause').click(); await run(0.2); touch(1); await run(0.5); if (game === 'rimriot') ok(A().hanging === 0, 'the ball in the air goes with the round that was dropped (' + A().hanging + ' left hanging)'); ok(A().lanes[0] !== L, 'a new round can still be started from the pause');
   end(); await run(2); ok(!$('resume') || $('resume').hidden, 'no RESUME on the result');
 }
 if (what === 'child') {

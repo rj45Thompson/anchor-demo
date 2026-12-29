@@ -1,8 +1,9 @@
 // D-Day: one bomb run, from a gunner's seat. This file owns the loop, the input and the screens.
 import {seenFilm} from './seen.js';
 import * as THREE from 'three';
-import {pass} from 'three/tsl';
+import {pass, renderOutput, screenCoordinate, fract, dot, vec2, vec4} from 'three/tsl';
 import {loadFx} from '../../vfx/lib/fx.js';
+import {createQuality, firstLevel} from '../../core/quality/quality.js';
 import {shake as camShake, fitFov} from '../../camkit/camkit.js';
 import {makeHits} from './hits.js';
 import {bloom} from 'three/addons/tsl/display/BloomNode.js';
@@ -62,7 +63,11 @@ scene.environmentIntensity = 0.75;
 performance.mark('dday world built');
 const fxIn = loadFx(THREE, scene, ['fire', 'impact']).catch((e) => { console.error('D-Day: the effects did not load', e); return null; });   // asked for beside the aeroplanes: after them it was a second more
 modelsIn.then(() => fxIn).finally(partsIn).catch(() => {});
-await modelsIn; performance.mark('dday aeroplanes in');
+try { await modelsIn; } catch (e) {   // asked for three times and nothing came: say so, and let him try again
+  const word = $('#smoke b') || $('#boot'); if (word) word.textContent = 'The planes did not load. Tap to try again.';
+  addEventListener('pointerdown', () => location.reload(), {once: true}); addEventListener('keydown', () => location.reload(), {once: true}); throw e;
+}
+performance.mark('dday aeroplanes in');
 const skin = skinMaterial();
 const own = makeOwnShip(skin);
 scene.add(own);
@@ -86,7 +91,7 @@ const fighters = escorts().map((e) => {
 const mount = makeMount(camera);
 const rounds = makeRounds(scene);
 // the baked smoke, sparks and fireballs; without them the game still flies, on its own sprites, and says so
-const fx = await fxIn;
+const fx = await Promise.race([fxIn, new Promise((r) => setTimeout(() => r(null), 20000))]);   // no answer for so long after the aeroplanes: without them
 performance.mark('dday effects in');
 const sight = makeSight(camera);
 const lampBtn = $('#lamp'), lampSay = () => { lampBtn.textContent = 'Gunsight lamp: ' + lampName(); };
@@ -182,7 +187,10 @@ const PERF = [...PERFS].find((p) => ['bare', 'nobloom', 'noglass'].includes(p)) 
 // BloomNode keeps its level count in a private field of three r175 (pinned in index.html), read each frame: lowering it after construction is enough.
 const glow = () => { const b = bloom(color, 0.22, 0.28, 1.02); if (phone && !PERFS.has('fullbloom')) { b._nMips = 3; b.strength.value = 0.3; } return b; };
 const framed = PERF === 'bare' ? color : PERF === 'nobloom' ? storm.glass(color) : PERF === 'noglass' ? color.add(glow()) : storm.glass(color).add(glow());
-post.outputNode = phone ? framed : guncam.node(framed);
+// the last step, colours to the screen, is written out here so that half a grey level of fine grain can go on top: night sky and haze run over so few levels that they showed as bands
+const grain = fract(fract(dot(screenCoordinate.xy, vec2(0.06711056, 0.00583715))).mul(52.9829189)).sub(0.5).div(255);
+post.outputColorTransform = false;
+post.outputNode = renderOutput(phone ? framed : guncam.node(framed), renderer.toneMapping, renderer.outputColorSpace).add(vec4(grain, grain, grain, 0));
 
 const ZOOM = 2.5, FULL_SKY = !location.search.includes('nosky');   // ?nosky: only the seven attacks (tests that need a quiet sky, and before/after pictures)
 const S = {mode: 'title', station: 'ball', aim: {}, want: {}, guns: {}, firing: false, t: 0, fov: 54, zoom: false, moving: 0, next: null, fps: 0};
@@ -227,7 +235,7 @@ const restart = makeRestart({S, battle: () => battle, call});
 document.addEventListener('visibilitychange', () => {
   const c = sound.ctx;
   if (document.hidden) { letGo(); if (S.mode === 'play') pause(); c?.suspend?.(); voice.hold(true); }
-  else if (S.mode !== 'pause') { c?.resume?.(); voice.hold(false); }
+  else if (S.mode !== 'pause') { if (c) sound.wake(); voice.hold(false); }
 });
 const panic = makePanic(sound);
 const chatter = makeChatter(sound, TARGET_AT, voice);
@@ -238,7 +246,8 @@ real = () => mission.on;
 const traitor = makeTraitor({S, sound, retry: () => { if (mission.on) { S.mode = 'results'; mission.again(); } else { S.mode = 'results'; start(); } }});
 const manTheGuns = () => { if (S.mode === 'brief' || S.mode === 'traitor' || (S.mode === 'results' && mission.on)) return; if (S.mode === 'title') reel.play(); else again(); };
 // whatever is held is let go: a touch or a key that ends while we are not looking never sends its release, and a lost aiming finger kept every new one from aiming
-function letGo() { S.firing = false; S.zoom = false; finger = null; held.clear(); }
+const onFire = new Set(), onZoom = new Set();   // the fingers on the two buttons: lifting one of two is not letting go
+function letGo() { onFire.clear(); onZoom.clear(); S.firing = false; S.zoom = false; finger = null; held.clear(); }
 function pause() {
   if (S.mode !== 'play') return;
   S.mode = 'pause'; letGo();
@@ -288,7 +297,7 @@ muteLabel();
 const volLabel = () => { $('#volume').textContent = 'Volume: ' + sound.volume; };
 $('#volume').onclick = (e) => { sound.nextVolume(); volLabel(); e.currentTarget.blur(); };
 volLabel();
-const firstGesture = () => { sound.wake(); if (S.mode === 'title' || S.mode === 'results') sound.mood('music'); };
+const firstGesture = () => { sound.wake(); if (S.mode === 'title' || (S.mode === 'results' && !mission.on)) sound.mood('music'); };   // no march over "They did not come home"
 addEventListener('pointerdown', firstGesture);
 addEventListener('keydown', (e) => {
   firstGesture();
@@ -321,7 +330,8 @@ $('#go').onclick = manTheGuns;
 $('#resume').onclick = start;
 $('#quit').onclick = () => { reset(); toTitle(); };   // reset: she may be on her way down, and the title shows her whole
 $('#back').onclick = leave;
-for (const b of document.querySelectorAll('#stations button')) b.onclick = () => moveTo(b.dataset.st);
+// at the touch, not at the click: a browser makes no click of a second finger, so with a thumb on FIRE the other thumb could not change guns
+for (const b of document.querySelectorAll('#stations button')) { b.onpointerdown = (e) => { if (e.pointerType !== 'mouse') moveTo(b.dataset.st); }; b.onclick = () => moveTo(b.dataset.st); }
 
 document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && S.mode === 'play') pause(); });
 addEventListener('blur', letGo);
@@ -339,8 +349,8 @@ addEventListener('contextmenu', (e) => e.preventDefault());
 addEventListener('keydown', (e) => { if (e.code === 'KeyZ' && !e.repeat && S.mode === 'play' && !jam.active) S.zoom = true; });
 addEventListener('keyup', (e) => { if (e.code === 'KeyZ') S.zoom = false; });
 const tZoom = $('#tZoom'), scopeRet = $('#scope .ret'), scopeLead = $('#scope .lead');
-tZoom.addEventListener('pointerdown', (e) => { e.preventDefault(); tZoom.setPointerCapture(e.pointerId); if (S.mode === 'play' && !jam.active) S.zoom = true; });
-for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) tZoom.addEventListener(t, () => { S.zoom = false; });
+tZoom.addEventListener('pointerdown', (e) => { e.preventDefault(); tZoom.setPointerCapture(e.pointerId); onZoom.add(e.pointerId); if (S.mode === 'play' && !jam.active) S.zoom = true; });
+for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) tZoom.addEventListener(t, (e) => { onZoom.delete(e.pointerId); if (!onZoom.size) S.zoom = false; });
 // the scratches on the old glass, drawn once
 { const c = document.querySelector('#scope canvas'); c.width = 1280; c.height = 720; const g = c.getContext('2d'); let r = 7; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
   g.lineCap = 'round'; for (let i = 0; i < 26; i++) { const x = rnd() * 1280, y = rnd() * 720, a = rnd() * 6.28, l = 20 + rnd() * 110; g.strokeStyle = `rgba(255,240,210,${0.05 + rnd() * 0.08})`; g.lineWidth = 0.6 + rnd() * 0.9; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a) * l / 2 + rnd() * 6, y + Math.sin(a) * l / 2, x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); } }
@@ -389,8 +399,8 @@ canvas.addEventListener('pointermove', (e) => {
 });
 for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(t, (e) => { if (finger && e.pointerId === finger.id) finger = null; });
 const tFire = $('#tFire');
-tFire.addEventListener('pointerdown', (e) => { tFire.setPointerCapture(e.pointerId); tFire.classList.add('down'); if (S.mode === 'play') S.firing = S.moving <= 0; });
-for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) tFire.addEventListener(t, () => { S.firing = false; tFire.classList.remove('down'); });
+tFire.addEventListener('pointerdown', (e) => { tFire.setPointerCapture(e.pointerId); onFire.add(e.pointerId); tFire.classList.add('down'); if (S.mode === 'play') S.firing = S.moving <= 0; });
+for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) tFire.addEventListener(t, (e) => { onFire.delete(e.pointerId); if (!onFire.size) { S.firing = false; tFire.classList.remove('down'); } });
 $('#tPause').onclick = () => pause();
 const held = new Set();
 addEventListener('keydown', (e) => {
@@ -539,7 +549,7 @@ function heard() { if (!battle.guard) return battle; if (!ears || Object.getProt
 function guardEvents(ev) {
   const g = battle.guard;
   if (g.stage === 'drop' && g.t > 0.75 && !g.faced) {   // in the white the turret is turned for him to the ship in trouble, on the gun that reaches
-    g.faced = true; const at = lookAt(battle); if (at && coop.on) coop.face(at); if (at && !coop.on) { if (S.station !== at.gun) setStation(at.gun); S.firing = false; const a = clampAim(STATIONS[at.gun], at.az, at.el); S.want[at.gun] = {...a}; S.aim[at.gun] = {...a}; }
+    g.faced = true; const at = lookAt(battle); if (at && coop.on) coop.face(at); if (at && !coop.on) { if (S.station !== at.gun) setStation(at.gun); const a = clampAim(STATIONS[at.gun], at.az, at.el); S.want[at.gun] = {...a}; S.aim[at.gun] = {...a}; }
   }
   if (g.stage === 'end' && g.lookBack && !S.firing) S.want[S.station] = {...g.lookBack};   // she is safe: the turret turns back to her to see her wobble her wings
   if (g.stage === 'climb') g.lookBack = null;
@@ -556,7 +566,9 @@ function guardEvents(ev) {
 
 const cine = makeCine({S, scene, camera, scenePass, post, world, own, friends, fighters, combat, rounds, sound, fx, guncam, coop, setStation, pause, lock, storm, battle: () => battle});
 function step(dt) {
-  if (cine.frame(dt)) return;
+  const film = cine.on, gone = cine.frame(dt);
+  if (film) padBtn = [...([...(navigator.getGamepads?.() || [])].find(Boolean)?.buttons || [])].map((b) => b.pressed);   // the press that ended a film is not a second press for the game
+  if (gone) return;
   S.t += dt;
   const t = S.t, padFire = gamepad(dt);
   if (battle.guard) { if (battle.guard.stage !== 'drop') battle.guard.film = !coop.on; battle.sky = guardSky(battle); }
@@ -733,8 +745,8 @@ function switchGun(g) {
   swapTo = to; swapTip.hidden = !to; document.body.classList.toggle('swapgun', !!to);
   for (const b of document.querySelectorAll('#stations button')) {
     b.classList.toggle('take', b.dataset.st === to); if (b.dataset.st !== to) continue;
-    const r = b.getBoundingClientRect(), up = innerHeight > innerWidth && document.body.classList.contains('touch'); swapTip.classList.toggle('above', up);
-    swapTip.style.left = (up ? Math.max(8, r.left) : r.right + 6) + 'px'; swapTip.style.top = (up ? r.top - 4 : r.top + r.height / 2) + 'px';
+    const r = b.getBoundingClientRect(), up = document.body.classList.contains('touch'); swapTip.classList.toggle('above', up);
+    swapTip.style.left = (up ? Math.max(8, r.left, innerWidth > innerHeight ? tZoom.getBoundingClientRect().right + 6 : 0) : r.right + 6) + 'px'; swapTip.style.top = (up ? r.top - 4 : r.top + r.height / 2) + 'px';
   }
 }
 let gaugeAt = 0;
@@ -762,26 +774,22 @@ function inspect(kind) {
   subject = null;
   if (kind) { subject = makePlane(kind, skin); subject.position.set(9000, 0, 9000); subject.scale.setScalar(kind === 'b17' ? 1 : kind === 'b24' ? 0.8 : kind === 'spitfire' ? 2.1 : 2.4); scene.add(subject); }
 }
-// dynamic resolution: on a high-density screen the game draws at a lower pixel ratio when it cannot hold about 50 fps, and climbs back slowly
-// when it can. It never goes below 1.0, and a screen at 1.0 is left alone (?fixedres turns it off).
-const PHONE = matchMedia('(pointer:coarse)').matches;
-const PR = [2, 1.75, 1.5, 1.25, 1, ...(PHONE ? [0.85, 0.7] : [])].filter((p) => p <= Math.min(devicePixelRatio, 2) + 1e-6);   // a phone may go below 1.0 when it must
-const drs = {i: 0, acc: 0, n: 0, good: 0, on: PR.length > 1 && !location.search.includes('fixedres')};
+// dynamic resolution (core/quality): a device that cannot hold about 50 frames a second draws fewer pixels, gets them back when it can, and starts there on its next visit. A phone may go
+// below 1.0 when it must; a screen at 1.0 is left alone (?fixedres turns it off).
+const PHONE = matchMedia('(pointer:coarse)').matches, FULL = Math.min(devicePixelRatio, 2);
+const PR = [FULL, ...[1.75, 1.5, 1.25, 1, ...(PHONE ? [0.85, 0.7] : [])].filter((p) => p < FULL - 0.05)], kept = (() => { try { return localStorage; } catch { return null; } })();
+const quality = createQuality({levels: PR.length, start: firstLevel(PR.length), key: 'dday-quality', sig: [screen.width, screen.height].sort((a, b) => a - b).join('x') + '@' + devicePixelRatio, store: kept, on: PR.length > 1 && !location.search.includes('fixedres')});
+let shownPR = 0;
 function adaptResolution(ms) {
-  if (!drs.on || S.mode !== 'play') { drs.acc = drs.n = 0; return; }
-  drs.acc += ms; if (++drs.n < 45) return;
-  const avg = drs.acc / drs.n; drs.acc = drs.n = 0;
-  if (avg > 21 && drs.i < PR.length - 1) { drs.i++; drs.good = 0; }
-  else if (avg < 15.5 && drs.i > 0 && ++drs.good >= 4) { drs.i--; drs.good = 0; }
-  else if (avg >= 15.5) drs.good = 0;
-  else return;
-  if (renderer.getPixelRatio() !== PR[drs.i]) { renderer.setPixelRatio(PR[drs.i]); resize(); }
+  const i = quality.frame(ms, S.mode === 'play'); if (i === shownPR) return;
+  shownPR = i; renderer.setPixelRatio(PR[i]); resize();
 }
+if (quality.state().level && !location.search.includes('fixedres')) { shownPR = quality.level; renderer.setPixelRatio(PR[shownPR]); resize(); }
 const prof = {step: 0, render: 0, frames: 0, mark: 0};   // CPU ms in the game step and in the render submit; read by tests/prof.py
 let prev = performance.now();
 let drawing = location.search.includes('oneatatime') || location.search.includes('nowarm');   // nothing is drawn behind the loading film until the shaders are built: a drawing builds them one after the other
 renderer.setAnimationLoop((now) => {
-  if (now - prev < 400) adaptResolution(now - prev);
+  adaptResolution(now - prev);
   const dt = Math.min(0.05, (now - prev) / 1000);
   S.rawDt = Math.min(0.25, (now - prev) / 1000);   // the jam lever's clutch runs on real time: a hitch (the jam film starting) must not slow the pedal under the player's hand
   S.fps += ((1000 / Math.max(1, now - prev)) - S.fps) * 0.05;
@@ -837,7 +845,7 @@ function buildShaders(objs, cam = camera, into = scenePass.renderTarget, alone =
   try { renderer.setRenderTarget(into); renderer.setMRT(into === scenePass.renderTarget ? scenePass.getMRT() : null); done = renderer.compileAsync(scene, cam); } catch (e) { console.warn('D-Day: shaders could not be built ahead', e); }
   renderer.setRenderTarget(target); renderer.setMRT(mrt); for (const o of away) o.visible = true; for (const o of [...lost, ...roots]) scene.remove(o);
   for (const [o, v, f] of part) { o.visible = v; o.frustumCulled = f; }
-  return Promise.resolve(done).catch((e) => console.warn('D-Day: shaders could not be built ahead', e));
+  return Promise.race([Promise.resolve(done).catch((e) => console.warn('D-Day: shaders could not be built ahead', e)), nap(20000)]);   // one that fails never answers: it is built at its first drawing then
 }
 const slices = (list, n) => Array.from({length: Math.ceil(list.length / n)}, (_, i) => list.slice(i * n, i * n + n));
 const nap = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -875,7 +883,10 @@ async function warmUp() {
   const hands = battle.guard && !seenFilm('reel') && !location.search.includes('oneatatime') ? solid.filter((o) => away(o) && !o.userData.keepVisible && !lit(o)).sort((a, b) => rank(a) - rank(b)) : [], first = solid.filter((o) => !hands.includes(o));
   if (!location.search.includes('oneatatime')) {
     const built = []; for (const part of slices(first, 12)) { built.push(buildShaders(part)); await nap(4); }
-    await Promise.race([Promise.all(built), nap(12000)]); performance.mark('dday shaders built');
+    // a slow phone may take its twelve seconds, but then something is finished every now and then; five seconds without one shader finished means that the browser gives no answer at all
+    let last = performance.now(), all = false; for (const b of built) b.then(() => { last = performance.now(); }); Promise.all(built).then(() => { all = true; });
+    for (const end = last + 12000; !all && performance.now() < Math.min(end, last + 5000);) await nap(50);
+    performance.mark('dday shaders built');
   }
   drawing = true;
   for (const part of slices(first, 12)) { warmDraw(part); await nap(4); }
@@ -927,7 +938,7 @@ await warmUp(); performance.mark('dday ready');
 document.body.classList.remove('booting');
 toTitle();
 const testing = new URLSearchParams(location.search).get('test') === '1';
-window.__dday = {masked, maskedSlow, restart, drs, prof, modelSize, assistInfo: () => [assistOn, threat, battle.enemies.length], chatter, killcam, traitor, mission, panic, cine, storm, sight, combat, hits, fx, coop, guncam, sound, voice, inspect, S, get battle() { return battle; }, rounds, friends, fighters, camera, moveTo, start, pause,
+window.__dday = {masked, maskedSlow, restart, quality, prof, modelSize, assistInfo: () => [assistOn, threat, battle.enemies.length], chatter, killcam, traitor, mission, panic, cine, storm, sight, combat, hits, fx, coop, guncam, sound, voice, inspect, S, get battle() { return battle; }, rounds, friends, fighters, camera, moveTo, start, pause,
   aimAt(az, el) { const c = clampAim(STATIONS[S.station], az, el); Object.assign(S.aim[S.station], c); Object.assign(S.want[S.station], c); },
   fire(on) { S.firing = on; },
   renderer};

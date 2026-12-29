@@ -24,6 +24,9 @@ export class Words {
     if (!im || !im.complete || !im.naturalWidth) return 0;
     const ar = im.naturalWidth / im.naturalHeight;
     let w = Math.min(W * 0.8, H * 0.34 * ar);
+    // sideways the word is as high up as the life bars top left: it stays between them and the pause button
+    const u = Math.min(W, H) / 100, life = 20 + u * 26;
+    if (y - w / ar / 2 < 20 + u * 10) w = Math.min(w, W - life * 2);
     const slam = 1 + 0.6 * (1 - out(t / 0.2)), pulse = 1 + 0.02 * Math.pow(Math.max(0, Math.sin(t * 4.2)), 6);
     w *= slam * pulse;
     const h = w / ar, shake = t < 0.3 ? (1 - t / 0.3) * H * 0.012 : 0;
@@ -32,7 +35,7 @@ export class Words {
     g.globalAlpha = alpha * Math.min(1, t / 0.07);
     const r = g.createRadialGradient(W / 2, y, 0, W / 2, y, w * 0.62);
     r.addColorStop(0, 'rgba(0,0,0,.72)'); r.addColorStop(0.6, 'rgba(30,0,0,.42)'); r.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = r; g.fillRect(0, y - w * 0.4, W, w * 0.8);
+    g.fillStyle = r; g.fillRect(0, y - w * 0.62, W, w * 1.24);   // all of the shade, or it ends in a line across the picture
     g.shadowColor = 'rgba(190,0,0,.85)'; g.shadowBlur = H * 0.05 * pulse;
     g.drawImage(im, x, top, w, h);
     g.restore();

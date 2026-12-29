@@ -100,7 +100,7 @@ export function settle(T, stands, spots) {
 }
 
 const S = 12.9898; const hash = (n) => { const v = Math.sin(n * S) * 43758.5453; return v - Math.floor(v); };
-export function makeFans(T, spots, { shadow = false, palette = PALETTE, haze = null, lift = 0.1, seed = 3, kids = 0.2, extra = null } = {}) {
+export function makeFans(T, spots, { shadow = false, palette = PALETTE, haze = null, lift = 0.1, seed = 3, kids = 0.2, extra = null, twinR = 0 } = {}) {
   let k = seed; const rnd = () => hash(k++), n = spots.length, g = body(T), PAL = { ...PALETTE, ...palette }, arr = (z) => new Float32Array(n * z), I = arr(4), J = arr(4), C1 = arr(4), C2 = arr(4);
   // a pick that never gives two people next to each other the same thing
   const last = {}, pick = (key, list) => { let i = Math.floor(rnd() * list.length); const l = last[key] || (last[key] = []); for (let q = 0; q < 6 && l.includes(i); q++) i = Math.floor(rnd() * list.length); l.push(i); if (l.length > Math.min(3, list.length - 2)) l.shift(); return list[i]; };
@@ -121,6 +121,8 @@ export function makeFans(T, spots, { shadow = false, palette = PALETTE, haze = n
     J.set([rnd() * 0.998 + 0.001, mood, q.en ?? (kid ? 0.7 + 0.3 * rnd() : rnd()), q.sit ? 1 : 0], i * 4); q.ph = J[i * 4];
     C1.set([pick('skin', SKIN), pick('shirt', PAL.shirts), pick('pants', PAL.pants), pick('hairc', HAIR)], i * 4);
     C2.set([pick('hatc', PAL.hats), pick('pat', dress ? [0, 0, 1, 0] : [0, 0, 1, 2, 3, 0]), kid ? 0.95 : 0.9 + 0.32 * rnd() * rnd(), kid ? 1.28 : 1], i * 4); put(i); });
+  // no twins side by side: the shirt (then the hair colour) of anyone who looks like a neighbour within twinR is picked again, from the hash, so the other picks (and the count, and the draws) stay as they were
+  for (const [col, all] of [[1, PAL.shirts], [3, HAIR]]) { const u = [...new Set(all)]; if (u.length < 3) continue; noTwins(list, Array.from({ length: n }, (_, i) => Math.max(0, u.indexOf(C1[i * 4 + col]))), u.length, { r: twinR || 1.1 * (spots.reduce((a, q) => a + (q.s || 1.5), 0) / Math.max(1, n)), seed: seed + col }).ids.forEach((v, i) => { C1[i * 4 + col] = u[v]; }); }
   for (const [nm, a] of [['aI', I], ['aJ', J], ['aC1', C1], ['aC2', C2]]) geo.setAttribute(nm, new T.InstancedBufferAttribute(a, 4));
   let moved = new Set(), aimed = 0;
   return { mesh, list, uniforms: u,
@@ -131,4 +133,35 @@ export function makeFans(T, spots, { shadow = false, palette = PALETTE, haze = n
     sad(v) { u.uSad.value = v; },
     thin() { let w = 0; for (let i = 0; i < list.length; i += 2, w++) { list[w] = list[i]; for (const a of [I, J, C1, C2]) a.copyWithin(w * 4, i * 4, i * 4 + 4); mesh.instanceMatrix.array.copyWithin(w * 16, i * 16, i * 16 + 16); } list.length = w; mesh.count = w; mesh.instanceMatrix.needsUpdate = true; for (const nm of ['aI', 'aJ', 'aC1', 'aC2']) geo.attributes[nm].needsUpdate = true; return w; },
     half(on) { mesh.count = on ? Math.ceil(list.length / 2) : list.length; } };
+}
+
+// ---- crowd options that need no THREE (node-testable; no game uses them yet, 12-28 CROWD_DECISION_1228.md) ----
+// kinds of crowd: block = makeFans above (far/mid rows, one draw); painted = flat cut-outs of baked people (jukebox/js/crowd.js, very far, cheapest); near = a few real 3D people in front (≤ 40)
+export const KINDS = { block: { draws: 1, tris: 340, from: 6, to: 60 }, painted: { draws: 1, tris: 2, from: 25, to: 400 }, near: { draws: 4, tris: 3000, from: 0, to: 9 } };
+// which kind to draw a person at distance d: the nearest kind whose range holds d (near before block before painted), null when out of every range
+export const kindAt = (d) => ['near', 'block', 'painted'].find((k) => d >= KINDS[k].from && d < KINDS[k].to) || null;
+// the same trait for the same (seed, index, slot) every time, whatever else was added or removed: a game can add a row without re-dressing the crowd
+export const traitOf = (seed, i, slot, count) => Math.floor(hash(seed * 7919 + i * 131 + slot * 17 + 0.5) * count);
+// no twins side by side: ids[i] is the look of spots[i] (a person index, a shirt colour...). Any person who shares a look with another within `r` metres (same plane x, z) is re-picked,
+// deterministically, from the other `count` looks. Returns a new array and the number of twins that could not be avoided (crowded by r with fewer than `count` looks)
+export function noTwins(spots, ids, count, { r = 1.2, seed = 5 } = {}) {
+  const out = ids.slice(), r2 = r * r, cell = new Map(), key = (x, z) => Math.floor(x / r) + ',' + Math.floor(z / r); let left = 0;
+  spots.forEach((q, i) => { const k = key(q.x, q.z); (cell.get(k) || cell.set(k, []).get(k)).push(i); });   // a grid of r-wide cells: only the 9 round a person are looked at (a crowd of thousands stays fast)
+  const near = (i) => { const l = [], cx = Math.floor(spots[i].x / r), cz = Math.floor(spots[i].z / r); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const j of cell.get((cx + a) + ',' + (cz + b)) || []) if (j !== i && (spots[j].x - spots[i].x) ** 2 + (spots[j].z - spots[i].z) ** 2 < r2) l.push(out[j]); return l; };
+  for (let i = 0; i < spots.length; i++) {
+    const bad = near(i); if (!bad.includes(out[i])) continue;
+    const free = []; for (let c = 0; c < count; c++) if (!bad.includes(c)) free.push(c);
+    if (free.length) out[i] = free[traitOf(seed, i, 99, free.length)]; else left++;
+  }
+  return { ids: out, left };
+}
+// feet on the ground: a flat picture of a person has empty space under the feet (padFrac of the picture height, 0..1), so it is dropped by that share of its drawn height * scale.
+// A 3D person built with feet at 0 needs no drop (padFrac 0). Sitting people are lowered by `seat` metres (the bench is in y already when you pass the bench top)
+export const feetDrop = (padFrac, height, scale = 1, seat = 0) => (-(padFrac * height * scale) - seat) || 0;
+// the ground under a person from a height function (ray-free twin of settle): returns spots standing on it, y set; those where the ground is missing (null/NaN) or further than `tol` from their row's typical height are left out
+export function stand(spots, groundAt, tol = 0.14) {
+  const rows = {}; const hit = spots.map((q) => { const y = groundAt(q.x, q.z); return Number.isFinite(y) ? y : null; });
+  hit.forEach((y, i) => { if (y !== null) (rows[spots[i].row ?? 0] ||= []).push(y); });
+  const top = {}; for (const r in rows) { const a = rows[r].slice().sort((p, q) => p - q); top[r] = a[Math.floor(a.length * 0.6)]; }
+  return spots.map((q, i) => ({ ...q, y: hit[i] })).filter((q, i) => hit[i] !== null && Math.abs(hit[i] - top[spots[i].row ?? 0]) < tol);
 }

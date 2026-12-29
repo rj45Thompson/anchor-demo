@@ -212,6 +212,7 @@ export function makeMission({S, start, leave, sound, battle: now}) {
       const left = Math.max(0, TARGET_AT - battle.t);
       clock.textContent = battle.phase === 'run' ? `TARGET ${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}` : battle.phase === 'drop' || battle.phase === 'won' ? 'BOMBS AWAY' : '';
       snap.classList.toggle('bad', battle.damage > 55 || dark > 0);
+      cut.classList.toggle('on', film > 0 && mode === 'play');   // it lay over the pause card
       if (mode !== 'play' || battle.phase !== 'run') { if (battle.phase !== 'run') quiet(); return; }
       BEATS.forEach((c, i) => { if (!done.has(i) && left <= c.left) { done.add(i); play(c, battle); } });
       if (cur !== null && (cur -= dt) <= 0) { cur = null; box.classList.remove('on'); }

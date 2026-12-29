@@ -1,6 +1,8 @@
 // Wobble Tower, 3D view for kit/game.js: mount(canvas, ctx) builds the stage (PLAY never waits for models), draw(null, state, ctx) places the tower, hand and driver from the rules state.
 import * as T from 'three';
 import { createStage, CH, CW } from './stage.js';
+import { leaving } from '../../core/leave/leave.js';
+import { Sound } from '../../audio/sound.js';
 import { step as fallStep } from './fall.js';
 import { topX, stable, HOLD_Y, danger, sway, MAGNET, craneX } from '../tower/rules.js';
 const KIND = ['wood', 'steel', 'stone', 'ice'], vr = (i, k) => (((i + 1) * 2654435761 + k * 40503) >>> 0) / 4294967296;
@@ -13,7 +15,13 @@ function makeHud() {
   document.head.appendChild(st); document.body.appendChild(d); return { el: d, score: d.querySelector('#h-score'), cap: d.querySelector('#h-cap'), hats: d.querySelector('#h-hats'), pop: d.querySelector('#h-pop'), tall: d.querySelector('#h-tall'), warn: d.querySelector('#h-warn'), here: d.querySelector('#h-here') };
 }
 const HAT = (on) => `<svg viewBox="0 0 34 24"><path d="M3 20a14 14 0 0 1 28 0z" fill="${on ? '#f2c230' : '#3a3a3a'}" stroke="#14100c" stroke-width="3"/><rect x="1" y="19" width="32" height="4" fill="${on ? '#d9a420' : '#2a2a2a'}" stroke="#14100c" stroke-width="2"/></svg>`;
-export function mount(cv, ctx) { S = createStage(cv, ctx.w, ctx.h); hud = makeHud(); window.__stage = S; S.fallen = () => bodies; }
+// The menu first, over the loading picture; the harbour is built right after the menu has been drawn (it takes a slow phone seconds, and nobody should wait for that without a button).
+const out = leaving({ renderer: () => S?.renderer, sounds: [() => Sound.all] });   // left: the graphics memory is given back
+export function mount(cv, ctx) {
+  hud = makeHud(); hud.el.style.display = 'none'; document.body.classList.add('building');
+  const build = () => { S = createStage(cv, ctx.w, ctx.h); S.fallen = () => bodies; window.__stage = S; requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.remove('building'))); };
+  requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(build, 0)));
+}
 export const resize = (ctx) => S?.fit(ctx.w, ctx.h);
 export function event(ev, s, ctx) {
   if (!S) return; const n = s.xs.length, top = 0.7 + n * CH;
@@ -29,7 +37,7 @@ export function event(ev, s, ctx) {
     const dir = Math.sign(s.xs[n - 1] - s.xs[Math.max(0, bad - 1)]) || -1, tm = S.setTower(Array.from({ length: n }, (_, i) => KIND[i % 4]));
     for (let i = bad; i < n; i++) { const m = tm[i]; S.tower.remove(m); S.world.add(m); bodies.push({ m, x: m.position.x, y: m.position.y, z: m.position.z, vx: dir * (1.6 + Math.random() * 1.4 + Math.min(12, i - bad) * 0.28), vy: 2.5 + Math.random() * 3, vz: 0.5 + Math.random() * 3, wx: (Math.random() - 0.5) * 5, wy: (Math.random() - 0.5) * 4, wz: dir * -(2 + Math.random() * 4), q: m.quaternion.toArray(), hx: (s.ws?.[i] ?? 2) / 2, hy: CH / 2, hz: CW / 2, sunk: 0, hit: false }); m.scale.set((s.ws?.[i] ?? 2) / 2, 1, 1); } tm.length = bad; S.flyHats(s.xs[n - 1], top + 1, 0, 4); }
 }
-export function draw(g, s, ctx) {
+export function draw(g, s, ctx) { if (out.left) return;
   if (!S) return; const dt = Math.min(0.05, ctx.dt || 0.016); t += dt; lever *= Math.exp(-4 * dt);
   const menu = ctx.phase === 'menu'; hud.el.style.display = menu ? 'none' : '';
   if (s !== last) { last = s; resOn = false; warnHold = false; steadyPend = false; hud.tall.style.display = 'none'; for (const b of bodies) { S.world.remove(b.m); b.m.visible = true; b.m.rotation.set(0, 0, 0); S.free(b.m); } bodies = []; S.setTower([]); S.setMood('work', 0); perfect = null; }

@@ -1,5 +1,5 @@
 // Arcade hoops. In the last ten seconds board, rim and net glide left and right. Flick the ball at the rim: the length of the drag is the power, its slant the aim. 45 seconds from your first shot; baskets count 3 in the last ten.
-import {T, model, stage, button, beep, jingle, say, best, ready, loop, loader, clip} from '../common.js'; import {intro} from '../../../gameui/intro.js'; import {roundEnd} from '../../../gameui/roundend.js';
+import {T, model, stage, button, beep, jingle, say, best, ready, loop, loader, clip, padLeave} from '../common.js'; import {intro} from '../../../gameui/intro.js'; import {roundEnd} from '../../../gameui/roundend.js';
 import {inHall} from '../arcadehall.js';
 const {r, scene, cam} = stage({fov: 44});
 const H = 3;
@@ -52,6 +52,7 @@ function physics(b, dt) {
   b.o.position.copy(b.p); b.o.rotation.x -= b.v.length() * dt * 2.2;
   return b.t < 3.4 && b.p.y > -0.5;
 }
+padLeave(() => started && !done);   // B asks twice from the first throw to the result (the title and the result screen are not a round)
 let drag = null;
 addEventListener('pointerdown', (e) => { if (e.target.id !== 'c' || drag) return; drag = {id: e.pointerId, x: e.clientX, y: e.clientY}; });
 addEventListener('pointermove', (e) => { if (!drag || e.pointerId !== drag.id) return; const dy = drag.y - e.clientY; const q = Math.max(0, dy / (innerHeight * (innerHeight > innerWidth ? 0.28 : 0.5))); power = q < 0.73 ? q : 0.73 + (q - 0.73) * 0.28; aim = dy > 12 ? (e.clientX - drag.x) / dy * 0.65 : 0; });   // a long swipe or a thumb's lean is forgiven: upright only 160-246 px used to score, straight up

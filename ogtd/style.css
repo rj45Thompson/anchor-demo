@@ -167,6 +167,7 @@ body.wide #toast { top: 68px; }
 @media (max-height: 520px) and (orientation: landscape) {
   .modal.title .panel { width: min(700px, 100%); }
   .modal.title .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 14px; margin: 4px 0; }
+  .modal.title .opts > :only-child { grid-column: 1 / -1; }   /* one group alone takes the whole width: four levels in one row (B138) */
   .modal.title .sub { margin: 2px 0; }
   .modal.title .go { position: sticky; bottom: 0; margin-top: 12px; padding: 4px 0; background: linear-gradient(transparent, rgba(26, 18, 8, .92) 35%); }
 }

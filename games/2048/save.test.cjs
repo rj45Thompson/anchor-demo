@@ -11,8 +11,9 @@ function boot(store) {
   vm.createContext(ctx);
   for (const s of srcs) vm.runInContext(fs.readFileSync(path.join(__dirname, s), 'utf8'), ctx, { filename: s });
   vm.runInContext('var gm = new GameManager(4, KeyboardInputManager, HTMLActuator, LocalStorageManager)', ctx);
-  return vm.runInContext('gm', ctx);
+  ctxOf = ctx; return vm.runInContext('gm', ctx);
 }
+let ctxOf;
 const tile = (x, y, value) => ({ position: { x, y }, value });
 const cells = () => [0, 1, 2, 3].map(() => [null, null, null, null]);
 const good = () => { const c = cells(); c[1][2] = tile(1, 2, 8); c[3][0] = tile(3, 0, 2); return { grid: { size: 4, cells: c }, score: 40, over: false, won: false, keepPlaying: false, moves: 5 }; };
@@ -46,4 +47,12 @@ t('a good save still loads', () => {
   assert.equal(gm.storageManager.getBestScore(), 120);
 });
 t('no save starts a fresh game', () => { const gm = boot({}); assert.equal(gm.score, 0); assert.equal(gm.grid.cells.flat().filter(Boolean).length, 2); });
+t('a full board with a boulder and no pair is over (the boulder only crumbles on a move, so it must not keep the game alive)', () => {
+  const gm = boot({});
+  const body = `(function () { var g = new Grid(4); var v = [[2,4,2,4],[4,2,4,2],[2,4,2,4],[4,2,4,-1]];
+    for (var y = 0; y < 4; y++) for (var x = 0; x < 4; x++) g.insertTile(v[y][x] < 0 ? new Tile({x:x,y:y}, -1, 6) : new Tile({x:x,y:y}, v[y][x])); gm.grid = g; return gm.movesAvailable(); })()`;
+  assert.equal(vm.runInContext(body, ctxOf), false);
+  const body2 = body.replace('[4,2,4,-1]', '[4,2,4,-1]').replace('[2,4,2,4],[4,2,4,2],[2,4,2,4]', '[2,4,2,4],[4,2,4,2],[2,2,2,4]');
+  assert.equal(vm.runInContext(body2, ctxOf), true, 'a pair next to each other still counts');
+});
 console.log('2048 save: ' + n + ' passed');

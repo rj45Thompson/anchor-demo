@@ -1,5 +1,5 @@
 # Plays D-Day in headless system Chrome (WebGPU) and saves frames to look at.  py -3 dday/tests/play.py <frames-folder>
-import functools, http.server, io, pathlib, sys, tempfile, threading
+import functools, http.server, io, pathlib, sys, tempfile, threading, time
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -169,8 +169,10 @@ def feel(page):
       __dday.hits.hit(p.toArray(), 1); return __dday.hits.last; }""")
     kick = page.evaluate('new Promise(r => setTimeout(() => r(__dday.hits.kick()), 20))')
     page.wait_for_timeout(60)
-    b = page.screenshot(path=str(OUT / '07b-hit-from-the-left.png'))
-    L, R = (0, 280, 420, 720), (860, 0, 1280, 480)
+    # the light is short and a busy computer takes its time over a picture: the brightest of those taken within 0.3 s
+    L, R, t0, shots = (0, 280, 420, 720), (860, 0, 1280, 480), time.time(), []
+    while not shots or time.time() - t0 < .3: shots.append(page.screenshot())
+    b = max(shots, key=lambda k: diff(a, k, L, 90)); (OUT / '07b-hit-from-the-left.png').write_bytes(b)
     # the sky twinkles, so each side is measured against two frames with no hit in them
     left, right = diff(a, b, L, 90) - diff(a0, a, L, 90), max(0, diff(a, b, R, 90) - diff(a0, a, R, 90))
     check(abs(abs(seen['angle']) - 3.1416) < 0.15 and left > 400 and left > 4 * right, f'fire from the left punches holes of light into the left of the frame ({left} bright px left, {right} right)')

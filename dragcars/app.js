@@ -503,9 +503,9 @@ function skinWheelFx(r, v, dt) {
   let fx = sk.userData.fx;
   if (!fx) {
     const disc = new THREE.CircleGeometry(0.34, 20), mat = () => new THREE.MeshBasicMaterial({ color: 0x15171a, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide });
-    fx = sk.userData.fx = { discs: v.wheels.map(() => { const m = new THREE.Mesh(disc, mat()); m.renderOrder = 3; root.add(m); return m; }), sp: [], t: 0 };
+    fx = sk.userData.fx = { discs: v.wheels.map(() => { const m = new THREE.Mesh(disc, mat()); m.renderOrder = 3; m.userData.fxOwn = true; root.add(m); dragAdded.push(m); return m; }), sp: [], t: 0 };   // 12-28: dragAdded, so the next race takes them out (four discs and a point cloud stayed in the scene for every race of the visit)
     const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(60 * 3), 3));
-    fx.pts = new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xffb040, size: 0.07, transparent: true, depthWrite: false })); fx.pts.frustumCulled = false; root.add(fx.pts);
+    fx.pts = new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xffb040, size: 0.07, transparent: true, depthWrite: false })); fx.pts.frustumCulled = false; fx.pts.userData.fxOwn = true; root.add(fx.pts); dragAdded.push(fx.pts);
   }
   const sp = Math.abs(v.forwardSpeedCmS) / 100, k = Math.min(1, sp / 40);
   v.wheels.forEach((ws, i) => {
@@ -979,8 +979,9 @@ async function buildDragStrip(scene) {
   // the finish gantry and the distance boards
   const post = (x, z, h) => { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, h, 10), mat(0x9aa0a6, 0.4)); p.position.set(x, h / 2, z); p.castShadow = true; p.userData.late = x > 150; g.add(p); };
   post(Q, -W / 2 - 1, 7); post(Q, W / 2 + 1, 7);
-  const bar = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.6, W + 2.4), [mat(0x222, 0.5), mat(0x222, 0.5), mat(0x222, 0.5), mat(0x222, 0.5),
-    new THREE.MeshBasicNodeMaterial({ map: dragBoard('FINISH · 1/4 MILE', 1024, 96, '#0a0a0a', PAL.accent) }), new THREE.MeshBasicNodeMaterial({ map: dragBoard(ONLY.on ? 'DRAG STRIP' : 'CAR LOT', 1024, 96, '#0a0a0a', '#fefefe') })]);
+  // 12-28: the lettering was on the box's two END faces (+z, -z: 0.5 x 1.6 m, never seen); the long faces (+x seen from beyond the line, -x seen by the driver) were plain dark. FINISH on both long faces now
+  const finTex = dragBoard('FINISH · 1/4 MILE', 1024, 96, '#0a0a0a', PAL.accent);
+  const bar = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.6, W + 2.4), [new THREE.MeshBasicNodeMaterial({ map: finTex }), new THREE.MeshBasicNodeMaterial({ map: finTex }), mat(0x222, 0.5), mat(0x222, 0.5), mat(0x222, 0.5), mat(0x222, 0.5)]);
   bar.position.set(Q, 6.6, 0); bar.userData.late = true; g.add(bar);
   for (const [x, label] of [[Drag.MARKS.sixty, '60 FT'], [Drag.MARKS.eighth, '1/8 MILE'], [Q - 0.5, '1/4 MILE']]) {
     post(x, W / 2 + 2.2, 2.6);
@@ -1103,9 +1104,22 @@ function storyRival(id) { const d = STORY_RIVALS[id]; return { key: d.car, drive
 // UC-DS steps 5-6: inside the story page, the finished (or failed) run is told to it
 function tellStory(r) { if (ONLY.story && window.parent !== window) window.parent.postMessage({ type: 'hoc-drag', run: Object.assign({ auto: !!r.selfDrive }, lastDrag) }, location.origin); }
 // dragrace/LOAD_FAILURE_NOTE.md 1: a load that fails (a car file that did not download) is said plainly with Try again (strip.js), never the loading screen for ever
+// 12-28 (review 1): a second tap on RACE AGAIN (or RESTART, or TRY IT) while a race is loading used to start a second load on top of the first: an extra car and rival stood on the line for the visit.
+// One load at a time; a request that comes in meanwhile is kept (the newest wins) and runs when this one is done
+let dragCam = null, dragPost = null;   // 12-28 one race camera and one post chain for the visit (review 4)
+let hushed = false;   // 12-28 the engine and wind notes were silenced for a covered run (once, not every frame)
+let dragBusy = false, dragNext = null, dragAdded = [];   // dragAdded: every car group a load put in the scene; the next load takes them all out
+// takes a race's object out of the scene. Its geometry is given back once the next race is in the scene (freeDropped), and only what nothing left in the scene still draws:
+// graphics memory grew by about 14 geometries with every RACE AGAIN (the old cars' buffers stayed allocated), but disposing at once broke the picture (a geometry the strip or the new car shares)
+let dragDropped = [];
+function dropFromScene(g) { g.removeFromParent(); g.traverse((o) => { if (o.geometry) dragDropped.push(o.geometry); if (o.userData && o.userData.fxOwn && o.material) o.material.dispose(); }); }
+function freeDropped() { const live = new Set(); trackView.scene.traverse((o) => { if (o.geometry) live.add(o.geometry); }); for (const g of new Set(dragDropped)) if (!live.has(g)) g.dispose(); dragDropped = []; }
 async function startDrag(entry, o = {}) {
-  hideLoadFail();
-  try { await startDragRun(entry, o); } catch (e) { console.error(e); showLoadFail(e, () => startDrag(entry, o)); }
+  if (dragBusy) { dragNext = [entry, o]; return; }
+  dragBusy = true;
+  try { hideLoadFail(); try { await startDragRun(entry, o); } catch (e) { console.error(e); showLoadFail(e, () => startDrag(entry, o)); } }
+  finally { dragBusy = false; }
+  if (dragNext) { const [e2, o2] = dragNext; dragNext = null; return startDrag(e2, o2); }
 }
 function garageHTML(r, s) { return GAR && r.garage ? GAR.finish(r, s, dragResult(r, s)).html : ''; }
 // 12-23 the strip's pre-run sims (the player's best and house run, the rival's house run) cost 3.6 s of the page's thread at CPU x4: they run in a worker
@@ -1175,12 +1189,15 @@ async function startDragRun(entry, o = {}) {
   }
   window.HOC.dragView = dragView;                                       // UC-44.4 the page check: the smoke pool, the tree's glows
   window.HOC.track = trackView;
-  if (race && race.car) { trackView.scene.remove(race.car.group); if (race.ghostCar) trackView.scene.remove(race.ghostCar); if (race.opp) trackView.scene.remove(race.opp.car.group); }
+  if (race && race.car) { dropFromScene(race.car.group); if (race.ghostCar) dropFromScene(race.ghostCar); if (race.opp) dropFromScene(race.opp.car.group); }
+  for (const g of dragAdded) dropFromScene(g); dragAdded = [];   // a load that failed after it added its car leaves nothing behind
+  silence(audio); hushed = true;   // 12-28 (review 6): the last engine and wind note held for the whole load of a RACE AGAIN
+  document.body.classList.remove('partcam');   // 12-28 (review 5): the garage closed within 1.2 s of a buy: only partCamTick took the class off, and a new race has no partCam: START, GAS and SHIFT stayed hidden
   mode = 'show';
   setDragScene(true);
   clearSkids(trackView.skids);
   const car = entry.sim ? await simBody(entry.name, carJson) : await buildCar(entry);
-  trackView.scene.add(car.group);
+  trackView.scene.add(car.group); dragAdded.push(car.group);
   car.group.matrixAutoUpdate = false;
   const wi = wheelInfo(entry.name, carJson);
   if (!NTK('nomarks')) addTyreShadows(THREE, car.group, carJson.bounds_cm.value, wi);   // 12-24 a dark patch under each tyre, day and night
@@ -1230,10 +1247,13 @@ async function startDragRun(entry, o = {}) {
   { let seen = false; try { seen = localStorage.getItem(FTUE_KEY) === '1'; } catch (e) { seen = false; } if (!seen) showFtue(race); }   // UC-52.2 the first strip on this device
   coachStart(race, false);                                             // UC-51.1 until a launch has been coached to its end on this device
   syncLive();
-  race.camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 3000);
+  // 12-28 (review 4): ONE camera and ONE post chain for the whole visit. three keeps a render context per scene + camera, and a post chain owns full-screen half-float targets with no dispose:
+  // a new pair for every race left the old ones reachable (graphics memory grew with each RACE AGAIN). aspect, fov and the garage's view offset are set again here and every frame
+  race.camera = dragCam || (dragCam = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 3000));
+  dragCam.fov = 60; dragCam.aspect = innerWidth / innerHeight; dragCam.clearViewOffset(); dragCam.updateProjectionMatrix();
   const wxChanged = rainDay.set(WEATHER.rain);                          // UC-40: rain or dry, as the switch says at the start of the run
   dragView.halo(WEATHER.rain); dragView.smoke.clear();                  // UC-44.4 the tree's glow for the day; no smoke left from the last run
-  mark('drag: hud'); race.post = makePost(renderer, trackView.scene, race.camera, { bloomStrength: 0.35, bloomRadius: 0.3, bloomThreshold: 1.2, vignette: 0.45, bloomCap: 6, saturation: 1.08, lowTier: LOW_TIER || NTK('nopost') }); mark('drag: post made');   // UC-40.4 the strip's shafts are in its scene, not the post
+  mark('drag: hud'); race.post = dragPost || (dragPost = makePost(renderer, trackView.scene, dragCam, { bloomStrength: 0.35, bloomRadius: 0.3, bloomThreshold: 1.2, vignette: 0.45, bloomCap: 6, saturation: 1.08, lowTier: LOW_TIER || NTK('nopost') })); mark('drag: post made');   // UC-40.4 the strip's shafts are in its scene, not the post
   mark('drag: car and rivals built');
   // UC-44.4 / UC-30 / UC-44.2 the strip behind the loading screen, a step a frame (the old warm-up's steps 16 ms apart fell inside one frame,
   // so only the first drew anything: measured 11-08 by both the strip's and the speed pass), and the loading screen goes once the GPU has
@@ -1268,7 +1288,7 @@ async function startDragRun(entry, o = {}) {
   loadSfx(audio).catch((e) => reportError(e));                         // UC-34 4b the stick's sounds
   loadTakes(audio, new URL('../audio/dragrace/', import.meta.url).href).catch((e) => console.warn('drag: the recorded launch and shift takes did not load', e));   // 12-24 the audio session's takes (audio/dragrace)
   window.HOC.state = race;
-  mode = 'drag';
+  mode = 'drag'; freeDropped();   // 12-28: the last race's geometry nothing draws any more
   $('showroom').style.display = 'none'; $('race').style.display = 'block'; document.body.classList.add('inrun'); mark('INRUN');
   if (CLEAN) setTimeout(() => { if (race && race.kind === 'drag' && !race.run.done) window.HOC.dragBot(); }, 900);   // ?clean: the house driver runs it
   if (!o.online) setTimeout(() => autoLobby().catch((e) => reportError(e)), LOBBY_DELAY_MS);   // UC-53.1 once the strip is up (mode drag), after its first frames
@@ -1649,7 +1669,8 @@ function partCamTick(r, cam, dt) {
 }
 function tickDrag(dt) {
   const r = race, v = r.v, c = v.cfg, run = r.run;
-  if (r.armed && !r.over && !run.done && !r.online && (!r.bot || r.selfDrive) && coveredBy()) { touch.throttle = false; return; }   // the run waits behind the menu, the garage and TURN SIDEWAYS
+  if (r.armed && !r.over && !run.done && !r.online && (!r.bot || r.selfDrive) && coveredBy()) { touch.throttle = false; if (!hushed) { silence(audio); hushed = true; } return; }   // the run waits behind the menu, the garage and TURN SIDEWAYS; 12-28 (review 6) and its engine note with it
+  hushed = false;
   if (online || liveTest || noteUntil) syncLive();                    // UC-53 the lobby's line follows the run (painted only on a change)
   // 12-24 the boot's bench can pick wrong on a busy device: if the first 3 s of driving ran under 45 frames a second, the page remembers the device as low for the next load (hoc.tier); ?tier=high ignores it and forgets it
   if (run.green !== null && !r.tierDone && !document.hidden) { (r.tierDt || (r.tierDt = [])).push(dt); if (run.t - run.green > 3 && r.tierDt.length > 20) { r.tierDone = true; const ds = r.tierDt.slice().sort((a, b) => a - b), med = ds[ds.length >> 1]; try { if (med > 0.0222 && !LOW_TIER && PIC === 'auto') localStorage.setItem('hoc.tier', JSON.stringify({ v: TIER_V, low: true, n: 0 })); else if (/[?&]tier=high\b/.test(location.search)) localStorage.removeItem('hoc.tier'); } catch (e) { /* not kept */ } } }
@@ -1931,7 +1952,7 @@ async function stageCar(key, gravity, strip) {                        // a lot c
 }
 async function rivalRun(rival0, rivalP, playerKey) {   // its sims were asked for at the start of startDragRun (the worker): here its body, once they are in
   const { rJson, sims } = await rivalP, rival = ONLY.on && !ONLY.vs ? fairRival(rival0, sims.slip, readLastRun(), garageWins(), freshGainS(playerKey)) : rival0, key = rival.key, { B, x0, rec } = sims, run = { slip: sims.slip };
-  const body = await simBody(key, rJson); body.group.matrixAutoUpdate = false; trackView.scene.add(body.group);
+  const body = await simBody(key, rJson); body.group.matrixAutoUpdate = false; trackView.scene.add(body.group); dragAdded.push(body.group);
   addTyreShadows(THREE, body.group, rJson.bounds_cm.value, wheelInfo(key, rJson));   // 12-24
   const fin = rec.find((p) => (p.pos[0] - x0) / 100 >= Drag.MARKS.quarter);
   if (!fin) throw new Error('rivals: the ' + key + ' house run never reached the quarter mile in its recording');
@@ -2403,7 +2424,9 @@ function quarterBoard(r, s) {
   const run = r.run, id = 'drag.' + r.entry.name, el = $('dboard');
   const house = { name: HOUSE_NAME, score: r.house.slip.quarter_s, kmh: r.house.slip.quarter_kmh, at: '' };
   const fmt = (x) => x.score.toFixed(3) + ' s' + (x.kmh ? ' @ ' + Math.round(x.kmh) + ' km/h' : '');
-  const show = (rows, mine) => { $('dbrows').innerHTML = boardHTML(ranked(rows, house, true), fmt, mine); };
+  // 12-28 (review 7): the garage says an upgraded car stays off the board; so does a run with AUTO SHIFT. Both still SEE the board, but the house row (a time of THIS upgraded car) is not shown for them
+  const stockRun = !(r.garage && !r.garage.stock) && !r.autoShift;
+  const show = (rows, mine) => { $('dbrows').innerHTML = boardHTML(ranked(rows, stockRun ? house : null, true), fmt, mine); };
   const live = () => race === r && r.run === run;       // the slip still shows this run (not a rerun or another car)
   el.innerHTML = '<p class="kick">Quarter-mile board: everyone in this car</p><div id="dbrows"></div>' +
     '<form id="dbform" hidden><label for="dbname">Your name for the board</label><div><input id="dbname" maxlength="16" autocomplete="nickname" spellcheck="false"><button class="act go" type="submit">Save</button></div></form>' +
@@ -2414,6 +2437,7 @@ function quarterBoard(r, s) {
     if (!live()) return;
     show(rows);
     if (r.selfDrive) { msg('AUTO: no leaderboard score' + ' in automatic mode. That would be cheating!'); return; }   // UC-45.2
+    if (!stockRun) { msg(r.autoShift ? 'AUTO SHIFT does not go on the board.' : 'An upgraded car does not go on the board.'); return; }
     if (s.foul || s.quarter_s === null) { msg(s.foul ? 'A red light does not go on the board.' : ''); return; }
     if (!qualifies(rows, house, true, s.quarter_s)) { msg(s.quarter_s < house.score ? '' : 'Beat ' + HOUSE_NAME + '’s ' + house.score.toFixed(3) + ' s: every shift on the light.'); return; }
     msg('You made the top ten.'); $('dbform').hidden = false;

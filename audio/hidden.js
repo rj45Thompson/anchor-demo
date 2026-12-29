@@ -7,7 +7,11 @@
   // 12-25 (review 100): remember a pause the GAME asked for, so coming back to the tab does not start it again
   const pause0 = HTMLMediaElement.prototype.pause; let ours = false;
   HTMLMediaElement.prototype.pause = function (...a) { if (!ours) this.__gamePaused = true; return pause0.apply(this, a); };
-  HTMLMediaElement.prototype.play = function (...a) { media.add(this); this.__gamePaused = false; return play0.apply(this, a); };
+  HTMLMediaElement.prototype.play = function (...a) {
+    media.add(this); this.__gamePaused = false;
+    if (!this.__hEnd && this.addEventListener) { this.__hEnd = true; this.addEventListener('ended', () => { if (!this.__hiddenByTab) media.delete(this); }); }   // 12-28: a finished clip is forgotten (a game that makes one Audio per shot kept every one of them for good)
+    return play0.apply(this, a);
+  };
   const Base = window.AudioContext || window.webkitAudioContext;
   if (!Base || Base.__hiddenSafe) return;
   const all = new Set();

@@ -1309,7 +1309,8 @@ export class View {
       if (!c.heal) {   // quarters: Boss Ripper's spinning pixel coin, always facing the camera
         let st = this.coinState.get(c.id);
         if (!st) { st = {id: c.id, ph: (c.id * 2.399) % 6.283, fly: -1, rest: false, sc: 1}; this.coinState.set(c.id, st); }
-        st.dx = c.x; st.dy = c.y + 0.12 + (c.bag ? 0.2 : 0); st.z = c.z; st.sc = c.bag ? 1.4 : 1;
+        const fl = Math.min(1, 0.35 + c.t * 1.2), nl = Math.max(0.6, Math.min(1, 1.25 - 0.18 * c.z));   // the DRAWN drop starts low and rises into its true height, and shrinks a little near the lens (the physics in core is unchanged: a side-flying drop cost Market 8 points)
+        st.dx = c.x; st.dy = c.y * fl + 0.12 + (c.bag ? 0.2 : 0); st.z = c.z; st.sc = (c.bag ? 1.4 : 1) * nl;
         if (nc < 200) cs.put(nc++, st, dt, time);
         continue;
       }
@@ -1323,7 +1324,7 @@ export class View {
         }
         this.coins.set(c.id, m); this.scene.add(m);
       }
-      m.position.set(c.x, c.y + 0.12, c.z); m.rotation.y = time * 6 + c.id;
+      m.position.set(c.x, c.y * Math.min(1, 0.35 + c.t * 1.2) + 0.12, c.z); m.scale.setScalar(Math.max(0.6, Math.min(1, 1.25 - 0.18 * c.z))); m.rotation.y = time * 6 + c.id;
     }
     cs.end(nc, dt);
     for (const id of this.coinState.keys()) if (!seen.has(id)) this.coinState.delete(id);

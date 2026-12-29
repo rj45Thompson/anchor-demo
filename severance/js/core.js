@@ -16,6 +16,8 @@ export const GIVE = 0.28;            // seconds of moving or noise it takes to g
 // seconds between a cue (door, claws, thud, breath) and the moment the creature can reach you
 export const LEAD = { 'door-l': 1.3, 'door-r': 1.3, 'side-l': 1.2, 'side-r': 1.2, ceiling: 1.2, low: 1.25, vent: 1.25, wall: 1.2, floor: 1.2, behind: 1.45, any: 1.15, dark: 0.95, sleep: 0, face: 0 };
 export const CREEP_FAST = 0.72;      // while creeping, motion above this is too fast
+// the big ones stand side by side in front of you: the middle, the left, the right. whoever finds all three taken waits behind (this far in)
+export const SLOTS = 3, WAIT_U = 0.7;
 export const CREEP_MIN = 0.06;       // and below this you are not going anywhere
 
 export function rng(seed) {
@@ -147,12 +149,19 @@ export class Game {
     return mon;
   }
 
+  // which of the places in front of you a big one takes: the middle, else its own side, else the other. it keeps it until it is dead or gone
+  placeFor(mon) {
+    const held = (i) => this.monsters.some((x) => x !== mon && x.slot === i && x.state !== 'pending' && x.state !== 'dead' && x.state !== 'leave');
+    const left = mon.from.endsWith('-l') || (!mon.from.endsWith('-r') && mon.lane < 0);
+    return [0, left ? 1 : 2, left ? 2 : 1].find((i) => !held(i)) ?? -1;
+  }
+
   // A swing that cut nothing. It heard that: they come on, and the blade takes a moment to come back.
   miss() {
     if (!this.strict || this.paused || this.phase !== 'fight' || this.recover > 0 || this.freeze?.on) return false;
     let any = false;
     if (this.monsters.some((x) => KINDS[x.kind].swarm && x.state !== 'dead')) return false;   // spiders are for flailing at
-    for (const x of this.monsters) if (x.state === 'coming') { x.u = Math.min(1, x.u + 0.12); any = true; }
+    for (const x of this.monsters) if (x.state === 'coming') { x.u = Math.min(x.slot === -1 ? WAIT_U : 1, x.u + 0.12); any = true; }
     if (!any && !this.monsters.some((x) => x.state === 'strike')) return false;
     this.recover = 0.7;
     this.emit('miss');
@@ -235,7 +244,7 @@ export class Game {
     if (this.recover > 0) return 'no';
     const mon = this.monsters.find((x) => x.id === id);
     if (!mon || mon.state === 'pending' || mon.state === 'dead' || mon.state === 'leave' || mon.cool > 0) return 'no';
-    if (mon.mode === 'still') { if (mon.state !== 'opening') { this.take(mon, 'moved'); return 'taken'; } mon.mode = 'fight'; this.phase = 'fight'; }
+    if (mon.mode === 'still') { if (mon.state !== 'opening') { this.take(mon, 'moved'); return 'taken'; } mon.mode = 'fight'; this.phase = 'fight'; if (mon.state === 'opening') { mon.state = 'coming'; mon.t = 0; mon.u = 0.75; mon.reach = 3; this.enc = null; } }   // a cut in the opening must not leave it standing with its back turned (review 12-25, MOVE-4)
     const kd = KINDS[mon.kind];
     if (kd.armoured) {   // plates: only the back of the neck, and only while it sleeps or is stumbling
       if (zones.includes('head') && (mon.mode === 'sleep' || mon.exposed > 0)) { mon.mode = 'fight'; mon.state = 'coming'; mon.hp = 1; this.phase = 'fight'; this.enc = null; this.emit('neckcut', { m: mon }); }
@@ -347,7 +356,7 @@ export class Game {
     } else if (b.creep) {
       this.phase = 'creep'; this.phaseT = 0;
       const mon = this.spawn({ kind: b.creep.kind, from: 'sleep', after: 0, reach: 4 }, { mode: 'sleep', ahead: b.creep.length + 1.2 });
-      mon.lane = this.rand() < 0.5 ? -1 : 1;
+      mon.lane = KINDS[mon.kind].armoured ? 0 : this.rand() < 0.5 ? -1 : 1;
       this.enc = { id: mon.id, length: b.creep.length, p: 0, from: this.s, give: 0, look: 'asleep', t: 0, next: 2.6 + this.rand() * 1.5 };
       this.emit('creep', { m: mon });
     } else if (b.scream) {
@@ -379,7 +388,7 @@ export class Game {
   }
 
   blindSwing(mon) {
-    mon.bphase = 'swing'; mon.state = 'strike'; mon.t = 0; this.emit('blindswing', { m: mon });
+    mon.bphase = 'swing'; mon.bt = 0; mon.state = 'strike'; mon.t = 0; this.emit('blindswing', { m: mon });
   }
 
   updateBlind(mon, dt) {
@@ -410,6 +419,7 @@ export class Game {
     }
     mon.t += dt;
     if (mon.mode !== 'fight' || mon.state === 'dead') return;
+    if (!KINDS[mon.kind].small && !(mon.slot >= 0)) mon.slot = this.placeFor(mon);
     if (mon.stagger > 0) { mon.stagger -= dt; return; }
     if (KINDS[mon.kind].blind) { if (mon.state !== 'dead') this.updateBlind(mon, dt); return; }
     if (this.phase === 'dark' && (mon.state === 'coming' || mon.state === 'strike')) {
@@ -426,6 +436,7 @@ export class Game {
       const k = KINDS[mon.kind];
       const hunt = k.hears ? (this.noise > NOISE_LIMIT ? k.hears : 0.75) : k.hunts && this.motion > 0.5 ? k.hunts : 1;
       mon.u = Math.min(1, mon.u + dt / mon.reach * (mon.crawling ? 0.5 : 1) * hunt);
+      if (mon.slot === -1) mon.u = Math.min(mon.u, WAIT_U);
       if (k.armoured && !mon.stumbled && mon.u >= 0.62) { mon.stumbled = true; mon.exposed = 0.95; mon.stagger = 0.95; this.emit('stumble', { m: mon }); return; }
       if (mon.u >= 1) { mon.state = 'strike'; mon.t = 0; this.emit('lunge', { m: mon }); }
     } else if (mon.state === 'strike' && KINDS[mon.kind].swarm) {

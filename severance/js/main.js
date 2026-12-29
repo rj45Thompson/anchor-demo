@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import {shake as camShake} from '../../camkit/camkit.js';
 import { Game, FLOORS, KINDS, MAX_HP, cutBy, segSeg } from './core.js';
 import { World, EYE } from './world.js';
-import { MonsterView, ready as modelsReady, need, have, needStump, warmGroup, setCompiler, rimBoost } from './monsters.js';
+import { MonsterView, ready as modelsReady, need, have, needStump, warmGroup, setCompiler, rimBoost, crossing, CROSS } from './monsters.js';
 import { THEMES } from './zones.js';
 import { SmallView } from './small.js';
 import { SpiderView } from './spiders.js';
@@ -18,8 +18,16 @@ import { isCircle, Bend } from './gesture.js';
 // its cap, and nothing had drawn those yet. compile them off the main thread the moment the kind first appears
 const warmed = new Set();
 setCompiler(() => { try { return (renderer.compileAsync ? renderer.compileAsync(scene, camera) : Promise.resolve(renderer.compile(scene, camera))).catch(() => {}); } catch { return Promise.resolve(); } });
-function viewFor(m, frame) {
+// draw the meshes under these roots one at a time, a frame each (the first draw of a program is the slow part), then call done
+function sliceDraw(roots, done, fast) {
+  const ms = []; for (const root of roots) root.traverse((o) => { if (o.isMesh) { ms.push([o, o.visible]); o.visible = false; } });
+  let i = 0, held = 0;
+  const step = () => { if (i > 0 && held === 0) ms[i - 1][0].visible = false; if (held > 0) { held--; return requestAnimationFrame(step); } if (i < ms.length) { ms[i][0].visible = true; i++; held = fast ? 0 : 1; return requestAnimationFrame(step); } if (fast) return requestAnimationFrame(done); requestAnimationFrame(() => requestAnimationFrame(done)); };
+  requestAnimationFrame(step);
+}
+function viewFor(m, frame, onDone) {
   const v = new (VIEW[KINDS[m.kind].rig] || MonsterView)(scene, m, frame, gore);
+  let cutWarm = null;
   if (!warmed.has(m.kind) && v.meshes?.length && !KINDS[m.kind].swarm) {
     warmed.add(m.kind);
     const w = warmGroup(v);
@@ -37,21 +45,68 @@ function viewFor(m, frame) {
     const mark = null;
     gore.warmDecals();
     // programs first (off the main thread), then two real frames with the copy in the scene so the shadow-pass programs build too
-    const drop = () => requestAnimationFrame(() => requestAnimationFrame(() => { for (const [m, par, pos] of homes) { m.visible = false; par.add(m); m.position.copy(pos); } if (mark) mark.visible = false; scene.remove(w); w.traverse((o) => { if (o.isSkinnedMesh) o.skeleton?.dispose(); }); }));
+    const finish = () => { for (const [m, par, pos] of homes) { m.visible = false; par.add(m); m.position.copy(pos); } if (mark) mark.visible = false; scene.remove(w); w.traverse((o) => { if (o.isSkinnedMesh) o.skeleton?.dispose(); }); if (m.prewarm && cutWarm) cutWarm(); if (onDone) { if (m.prewarm && prewarm.gate) requestAnimationFrame(onDone); else requestAnimationFrame(() => requestAnimationFrame(onDone)); } };
+    // the first draw of each program is the slow part (up to a second or two for a creature's whole set): draw the copy one mesh per frame, so no frame carries more than one program's worth
+    const drop = () => sliceDraw(m.prewarm ? [w, v.root] : [w], finish, !!m.prewarm && !!prewarm.gate);
     try { (renderer.compileAsync ? renderer.compileAsync(scene, camera) : Promise.resolve(renderer.compile(scene, camera))).then(drop, drop); } catch { drop(); }
     // and one whole cut on a throw-away copy far below the floor, a moment after it appears: the mesh split, the cap, the loose
     // piece's skeleton and a batch of blood all run once here, so the first real cut finds them warm
-    setTimeout(() => {
+    cutWarm = () => {
       try {
-        const v2 = new (VIEW[KINDS[m.kind].rig] || MonsterView)(scene, { ...m, id: -1000 - m.id }, frame, gore);
+        const v2 = new (VIEW[KINDS[m.kind].rig] || MonsterView)(scene, { ...m, id: -1000 - m.id, prewarm: false }, frame, gore);
         v2.root.position.set(0, -300, 0); v2.root.updateMatrixWorld(true);
         v2.sever('lArm', null, new THREE.Vector3(0, 0, 1));
         gore.spray(new THREE.Vector3(0, -300, 0), new THREE.Vector3(0, 1, 0), 260, 1);
         setTimeout(() => { try { v2.dispose(); } catch { /* gone */ } }, 1500);
       } catch (e) { console.warn('warm cut', e); }
-    }, 700);
+    };
+    if (!m.prewarm) setTimeout(cutWarm, 700);
   }
+  else if (m.prewarm && onDone) sliceDraw([v.root], onDone, !!prewarm.gate);
   return v;
+}
+// every kind this floor will show is built and drawn once, out of sight, in the quiet at the start (one at a time, one mesh a frame), so the first
+// real appearance in a fight finds its programs ready; the late kinds follow in the walk's quiet
+const prewarm = { cur: null, quietAt: 0, fake: 0, done: new Set(), gate: null, keep: [], finished: 0 };
+// programs are kept for the whole visit: the throw-away bodies stay (out of the scene, never disposed), so a floor change or a retired creature
+// cannot take a program away from the next one. They are drawn once each on the title screen and behind the cards, one at a time, and never
+// within 300 ms of a touch.
+let lastTouch = 0;
+for (const ev of ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'click', 'keydown']) addEventListener(ev, () => { lastTouch = performance.now(); }, true);
+const allKinds = () => Object.keys(KINDS).filter((q) => KINDS[q].model);
+const wantedKinds = () => { const want = new Set(); for (const b of game.plan.beats) { for (const x of (b.fight || [])) want.add(x.kind); for (const x of [b.still, b.creep, b.scream]) if (x) want.add(x.kind); if (b.spiders) want.add('spider'); if (b.dark) SMALL.forEach((k) => want.add(k)); } return [...want].filter((q) => KINDS[q]); };   // swarm kinds too (the spiders, the skitterers): their first draw was the 0.6 s hits that were left
+// before the floor is shown: a black cover with a bar, and every kind of the floor drawn once behind it (the game does not run meanwhile)
+function openGate() {
+  if (!game || prewarm.gate) return;
+  const kinds = wantedKinds(); api.visibleAt = performance.now(); api.gateMs = 0; if (!kinds.some((q) => !warmed.has(q) && !prewarm.done.has(q))) return;
+  const el = document.createElement('div'); el.id = 'warmcover';
+  el.style.cssText = 'position:fixed;inset:0;z-index:60;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#8d8472;font:600 15px inherit;letter-spacing:.12em;text-transform:uppercase';
+  el.innerHTML = '<span>Getting the floor ready</span><div style="width:min(60vw,320px);height:6px;border:1px solid #3a352c"><i style="display:block;height:100%;width:100%;background:#8d8472;transform:scaleX(0);transform-origin:0 50%"></i></div>';
+  document.body.appendChild(el);
+  prewarm.gate = { el, bar: el.querySelector('i'), total: kinds.length, t0: performance.now(), kinds };
+}
+function gateProgress() {
+  const g = prewarm.gate; if (!g) return;
+  const left = wantedKinds().filter((q) => !warmed.has(q) && !prewarm.done.has(q) && have(KINDS[q].model)).length, missing = wantedKinds().filter((q) => !warmed.has(q) && !prewarm.done.has(q) && !have(KINDS[q].model)).length;
+  g.bar.style.transform = `scaleX(${Math.min(1, (g.total - left - missing) / g.total)})`;
+  const waited = performance.now() - g.t0;
+  if (!prewarm.cur && left === 0 && (missing === 0 || api.loaded || waited > 8000)) { g.el.remove(); prewarm.gate = null; prewarm.quietAt = performance.now() + 300; api.visibleAt = performance.now(); api.gateMs = Math.round(api.visibleAt - g.t0); api.programsAtVisible = renderer.info.programs.length; }   // done, or whatever has not arrived yet is warmed later in the quiet
+}
+function prewarmStep(now) {
+  const idle = !game && (state === 'title' || state === 'warn' || state === 'how');
+  if (!idle && (!game || state !== 'play')) return;
+  if (prewarm.gate) gateProgress();
+  if (prewarm.cur) return;
+  if (idle) {
+    if (!api.firstBatch || document.visibilityState !== 'visible' || now - lastTouch < 300 || now < prewarm.quietAt) return;
+  } else if (!prewarm.gate) {
+    if (game.phase !== 'walk' || game.monsters.some((m) => m.state && m.state !== 'pending' && m.state !== 'gone')) return;
+    if (!prewarm.quietAt) prewarm.quietAt = now + 400; if (now < prewarm.quietAt) return;
+  }
+  const k = (idle ? allKinds() : wantedKinds()).find((q) => !warmed.has(q) && !prewarm.done.has(q) && have(KINDS[q].model)); if (!k) return; if (k !== 'spider' || (prewarm.spiderN = (prewarm.spiderN || 0) + 1) >= 3) prewarm.done.add(k);   /* the spiders come in three models (by id): all three are drawn once */
+  const fr = idle ? frameFor(0) : (fightFrame || frameFor(game.s));   // the same kind of frame the fights use
+  const mon = { kind: k, id: k === 'spider' ? 9000 + ((prewarm.spiderN || 1) - 1) : -5000 - (prewarm.fake++), x: 0, z: 0, state: 'pending', from: (KINDS[k].froms || ['floor'])[0], lane: 0, prewarm: true };
+  try { const v = viewFor(mon, fr, () => { scene.remove(v.root); prewarm.keep.push(v); prewarm.finished++; prewarm.cur = null; prewarm.quietAt = performance.now() + (prewarm.gate ? 0 : idle ? 150 : 250); if (prewarm.gate) gateProgress(); }); prewarm.cur = v; v.root.position.y = -300; v.root.traverse((o) => { o.visible = true; o.frustumCulled = false; }); } catch (e) { console.warn('prewarm', k, e); prewarm.cur = null; prewarm.quietAt = performance.now() + 2000; prewarm.fails = prewarm.fails || {}; if ((prewarm.fails[k] = (prewarm.fails[k] || 0) + 1) < 3) prewarm.done.delete(k); }   /* tried again (twice), then given up */
 }
 import { Gore, Lens, loadBlood, warmSplats } from './fx.js';
 import { Mic } from './mic.js';
@@ -79,7 +134,8 @@ try {
   throw e;
 }
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.15;
+const EXPOSURE = 1.15;
+renderer.toneMappingExposure = EXPOSURE;
 renderer.shadowMap.enabled = MAX;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
@@ -128,7 +184,7 @@ function overhead() {
 }
 let shake = 0, bob = 0, T = 0, lookYaw = 0, lookDown = 0, hitStop = 0, stepT = 0;
 let banner = null, overTimer = 0, downTimer = 0;
-const dev = { down: false, speed: 0, noise: 0, noiseHeld: 0, noiseT: 0, last: null };
+const dev = { id: null, down: false, speed: 0, noise: 0, noiseHeld: 0, noiseT: 0, last: null };
 const hooks = { frame: () => {}, hud: () => {}, leave: () => {} };
 
 function show(id) {
@@ -137,7 +193,7 @@ function show(id) {
   $('devbar').hidden = !(state === 'play' && mode === 'dev');
 }
 const seenHints = new Set(store.get('hints', []));
-function hintOnce(key, line) { if (seenHints.has(key)) return; seenHints.add(key); store.set('hints', [...seenHints]); const [a, ...r] = line.split('. '); announce(a + (r.length ? '.' : ''), r.join('. '), 3.4, '#d9cfb8'); }
+function hintOnce(key, line) { if (seenHints.has(key)) return; seenHints.add(key); store.set('hints', [...seenHints]); const [a, ...r] = line.split('. '); announce(a + (r.length ? '.' : ''), r.join('. '), 2.0, '#d9cfb8'); banner.hint = true; }
 function announce(big, small, life = 2.6, color = '#9d0a0d') { banner = { big, small, t: 0, life, color }; }
 function text(s, x, y, size, color, max) {
   g.textAlign = 'center';
@@ -178,7 +234,7 @@ function newGame(m) {
   store.set('resume', null);
   const floor = back && Date.now() - back.t < 120000 ? back.floor : Math.max(0, Math.min(FLOORS.length - 1, (+params.get('floor') || +params.get('go') || 1) - 1));
   game = new Game({ seed: (Math.random() * 1e9) | 0, floor: DEV || params.has('go') || (back && Date.now() - back.t < 120000) ? floor : 0, ease: m === 'dev' ? 1 : 1.35, mic: m === 'dev' || mic.on, strict: m === 'dev' });
-  swing = null; bodyCuts = 0;
+  swing = null; bodyCuts = 0; blindCuts = 0;
   if (DEV && params.has('enter')) {   // test hook: ?dev&go=N&enter=door-l[&kind=flayed] stages ONE creature and nothing else, 2 s in
     const from = params.get('enter'), kind = params.get('kind') || 'flayed';
     if (from === 'creep') game.plan = { ...game.plan, beats: [{ at: 2, creep: { kind, length: 8 } }] }; else
@@ -186,8 +242,9 @@ function newGame(m) {
   }
   api.game = game;
   state = 'play'; show(null);
+  openGate();
   banner = null; overTimer = downTimer = 0;
-  dev.down = false; dev.last = null; dev.speed = 0; dev.noiseHeld = dev.noiseT = 0;
+  dev.id = null; dev.down = false; dev.last = null; dev.speed = 0; dev.noiseHeld = dev.noiseT = 0;
 }
 
 function setPause(on) {
@@ -200,6 +257,7 @@ function setPause(on) {
 }
 
 function toTitle() {
+  if (prewarm.gate) { prewarm.gate.el.remove(); prewarm.gate = null; }   // never leave the cover up behind the title
   state = 'title'; tutNext = false; game = null; api.game = null;
   clearViews();
   gore.clear(); lens.clear(); words.clear();
@@ -215,7 +273,7 @@ function toTitle() {
 function isEntering() { for (const v of views.values()) if (v.entT !== undefined && !v.entered && !v.dead) return true; return false; }
 
 // ---- the slash ----
-let lastSwing = 0, swing = null, bodyCuts = 0;
+let lastSwing = 0, swing = null, bodyCuts = 0, blindCuts = 0;
 // one swing is every stroke until the blade rests. a swing that touched nothing is a miss
 function endSwing() {
   if (swing && !swing.touched && game && state === 'play') game.miss();
@@ -269,13 +327,14 @@ function wound(ev) {
   const out = dir.clone().addScaledVector(camera.position.clone().sub(at).normalize(), 0.55);
   const kill = ev.type === 'kill';
   if (kill) { v.killZone = ev.zones[0]; slowT = 1.25; } else v.flinch(ev.zones, v.impulse);
-  gore.spray(at, out, kill ? 260 : 130, kill ? 1.25 : 1);
+  const half = KINDS[ev.m.kind].armoured ? 0.5 : 1;   // Type Z: half the spray, so the opening is seen
+  gore.spray(at, out, (kill ? 260 : 130) * half, kill ? 1.25 : 1);
   for (const zone of ev.severed) {
     const joint = v.sever(zone, at, dir);
     if (!joint) continue;
-    gore.spray(joint, out.clone().setY(out.y + 0.6), 220, 1.25);
+    gore.spray(joint, out.clone().setY(out.y + 0.6), 220 * half, 1.25);
     // both sides of the cut bleed: the stump in pulses, the piece for a moment
-    gore.squirt(v.wound(), zone === 'head' ? 4.5 : 3.4, zone === 'head' ? 1.25 : 1);
+    gore.squirt(v.wound(), (zone === 'head' ? 4.5 : 3.4) * half, zone === 'head' ? 1.25 : 1);
   }
   if (!ev.severed.length) gore.squirt(v.gash(at, out), 1.3, 0.7);
   if (v.cutScreen && at.distanceTo(camera.position) < 7) {
@@ -290,13 +349,14 @@ function wound(ev) {
 
 {
   stage.addEventListener('pointerdown', (e) => {
-    if (mode !== 'dev' || state !== 'play') return;
+    if (mode !== 'dev' || state !== 'play' || (dev.id !== null && !e.isPrimary)) return;   // one finger owns the stroke; a second one is nothing (a first finger always counts: the last one was lost)
+    dev.id = e.pointerId;
     bend.reset(); drawn = [[e.clientX, e.clientY]]; downAt = [e.clientX, e.clientY, e.timeStamp];
     dev.down = true; dev.touched = 0.5; dev.speed = 0; dev.last = [e.clientX, e.clientY, e.timeStamp];
     try { stage.setPointerCapture(e.pointerId); } catch { /* a synthetic pointer */ }
   });
   stage.addEventListener('pointermove', (e) => {
-    if (!dev.down || !dev.last) return;
+    if (!dev.down || !dev.last || e.pointerId !== dev.id) return;
     if (drawn.length < 400) drawn.push([e.clientX, e.clientY]);
     const curving = bend.add(e.clientX, e.clientY);
     const [x, y, t] = dev.last, dx = e.clientX - x, dy = e.clientY - y, dt = Math.max(8, e.timeStamp - t) / 1000;
@@ -307,18 +367,21 @@ function wound(ev) {
     if (state === 'play' && mode === 'dev' && dev.speed > 0.9 && game && (game.phase !== 'creep' || neckRange()) && !curving) stroke([x, y], [e.clientX, e.clientY], touchDevice ? 0.5 : 0.2);
   });
   stage.addEventListener('pointerup', (e) => {
-    if (mode !== 'dev' || state !== 'play' || !game || !downAt) return;
+    if (mode !== 'dev' || state !== 'play' || !game || !downAt || e.pointerId !== dev.id) return;
     const moved = Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]);
     if (isCircle(drawn, Math.min(W, Hpx) * 0.16)) throwRing();
     else if (drawn.length < 6 && moved < 16 && e.timeStamp - downAt[2] < 300) stabAt(e.clientX, e.clientY);
     drawn = []; downAt = null;
   });
-  const up = () => { dev.down = false; dev.last = null; dev.speed = 0; endSwing(); };
+  const up = (e) => { if (e?.pointerId !== undefined && e.pointerId !== dev.id) return; dev.id = null; dev.down = false; dev.last = null; dev.speed = 0; endSwing(); };
   stage.addEventListener('pointerup', up);
   stage.addEventListener('pointercancel', up);
+  addEventListener('pointerup', up); addEventListener('blur', up); addEventListener('pagehide', up);   // a finger lifted outside the stage, an app switch: the swing ends
   const nb = $('dev-noise');
   nb.addEventListener('pointerdown', (e) => { e.preventDefault(); dev.noiseHeld = 0.001; });
-  for (const t of ['pointerup', 'pointercancel', 'pointerleave']) nb.addEventListener(t, () => { if (dev.noiseHeld > 0 && dev.noiseHeld < 0.45) dev.noiseT = 0.9; dev.noiseHeld = 0; });
+  const nup = () => { if (dev.noiseHeld > 0 && dev.noiseHeld < 0.45) dev.noiseT = 0.9; dev.noiseHeld = 0; };
+  for (const t of ['pointerup', 'pointercancel', 'pointerleave']) nb.addEventListener(t, nup);
+  addEventListener('blur', nup); addEventListener('pagehide', nup);
 }
 addEventListener('keydown', (e) => {
   if (e.code === 'KeyF' && !e.repeat) {
@@ -328,6 +391,8 @@ addEventListener('keydown', (e) => {
   if (e.code === 'Escape' || e.code === 'KeyP') { if (state === 'play') setPause(true); else if (state === 'pause') setPause(false); }
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play') setPause(true); });
+// a finger that was down when the page lost focus or went away must not stay down (held control released)
+addEventListener('pagehide', () => { if (state === 'play') setPause(true); });
 
 // what the player is doing right now: how much they move, how loud they are
 function senses(dt) {
@@ -475,9 +540,9 @@ const SCARES = {
     const fr = frameFor(game.s);
     const mon = { id: -1, kind: 'hollow', from: 'dark', lane: 0, u: 0, state: 'coming', t: 0, lost: {} };
     const view = new MonsterView(scene, mon, fr, gore);
-    view.root.visible = true;
-    view.play('zombie_walk', 1.6);
-    figure = { view, t: 0, frame: fr };
+    const walk = view.play('zombie_walk');
+    walk.speed = CROSS.speed / Math.max(0.2, walk.clip.speed * view.actor.size);   // the feet keep up with it
+    figure = { view, t: 0, frame: fr, dark: 0 };
     audio.hush(3); audio.sfx('figure');
   },
 };
@@ -490,7 +555,7 @@ let baitNow = 0, lurchT = 0, goT = 0, bossFlared = false;
 let beepCtx = null;
 function goBeep() { audio.sfx('go_cue'); }   // a bright rising bell (severance/sfx/go_cue-1.mp3, audio/tools/make_dm_cues.py): never mistaken for the low falling freeze cue
 // the big ones read as bosses: a named bar across the top for the toughest one in the fight, and a small bar over each head
-const NAMES = { flayed: 'THE FLAYED', bloated: 'THE BLOATED', hollow: 'THE HOLLOW', gaunt: 'THE GAUNT', cantor: 'THE CANTOR', warden: 'THE WARDEN' };
+const NAMES = { flayed: 'THE FLAYED', bloated: 'THE BLOATED', hollow: 'THE HOLLOW', gaunt: 'THE GAUNT', cantor: 'THE CANTOR', warden: 'THE WARDEN', scuttler: 'THE SCUTTLER', skitter: 'THE SKITTER', blind: 'THE BLIND ONE', armoured: 'TYPE Z' };
 const _hp = new THREE.Vector3(), _ft = new THREE.Vector3();
 function tough(dt) {
   if (!game || (game.phase !== 'fight' && game.phase !== 'dark')) return;
@@ -530,8 +595,9 @@ function signal(dt, hold, cutting, windowed) {
     const th = Math.max(8, m * 0.035), a = 0.6 + 0.25 * Math.sin(T * 7);
     g.fillStyle = 'rgba(70,100,160,.2)'; g.fillRect(0, 0, W, Hpx);   // cold and still: the picture says it too, with the sound off
     g.strokeStyle = `rgba(214,20,26,${a})`; g.lineWidth = th * 2; g.strokeRect(0, 0, W, Hpx);
-    text(String(Math.max(1, Math.ceil(hold))), W / 2, Hpx * 0.66, m * 0.2, '#ff3a3a', W * 0.5);
-    text('STAY STILL. DO NOT CUT', W / 2, Hpx * 0.74, m * 0.05, '#ffd0d0', W * 0.9);
+    const small = game?.monsters.some((q) => q.bphase === 'listen');   // the Blind One: the count sits at the top, off its face
+    text(String(Math.max(1, Math.ceil(hold))), small ? W * 0.09 : W / 2, small ? Hpx * 0.42 : Hpx * 0.66, small ? m * 0.24 : m * 0.2, '#ff3a3a', W * 0.5);
+    if (!small) text('STAY STILL. DO NOT CUT', W / 2, Hpx * 0.74, m * 0.05, '#ffd0d0', W * 0.9);
   } else if (goT > 0) {
     goT -= dt;
     const k = Math.max(0, goT / 1.1), pop = 1 + 0.5 * Math.max(0, (goT - 0.9) / 0.2);
@@ -542,7 +608,7 @@ function signal(dt, hold, cutting, windowed) {
     text('CUT NOW', W / 2, Hpx * 0.7, m * 0.05, '#e8ffe8', W * 0.9);
   } else if (cutting) {
     g.strokeStyle = 'rgba(90,255,120,.4)'; g.lineWidth = Math.max(4, m * 0.012) * 2; g.strokeRect(0, 0, W, Hpx);
-    if (!greenSeen && !isEntering()) { greenT += dt; g.globalAlpha = Math.min(1, (3.2 - greenT) * 2); text('GREEN = SAFE TO CUT', W / 2, Hpx * 0.2, m * 0.05, '#c8ffd0', W * 0.9); g.globalAlpha = 1; if (greenT > 3.2) { greenSeen = true; store.set('greenSeen', true); } }   // said once, the first time the frame shows
+    if (!greenSeen && !isEntering() && !banner) { greenT += dt; g.globalAlpha = Math.min(1, (3.2 - greenT) * 2); text('GREEN = SAFE TO CUT', W / 2, Hpx * 0.2, m * 0.05, '#c8ffd0', W * 0.9); g.globalAlpha = 1; if (greenT > 3.2) { greenSeen = true; store.set('greenSeen', true); } }   // said once, the first time the frame shows
     // while it is safe to swing in a fight that has holds in it, say so for the whole window
     if (windowed) { g.globalAlpha = 0.75 + 0.25 * Math.sin(T * 6); text('STRIKE', W / 2, Hpx * 0.9, m * 0.08, '#8dff9b', W * 0.5); }
   }
@@ -620,10 +686,10 @@ function onEvent(ev) {
       navigator.vibrate?.(110);
       break;
     case 'clang': audio.cue('clang', ev.m); audio.cue('spark', ev.m, { delay: 0.04 }); shake = Math.max(shake, 0.05); lens.hurt = Math.max(lens.hurt, 0); break;
-    case 'neckcut': audio.cue('neck_cut', ev.m); shake = Math.max(shake, 0.12); break;
+    case 'neckcut': audio.cue('neck_cut', ev.m); shake = Math.max(shake, 0.16); slowT = 1.6; break;
     case 'stumble': audio.cue('grip_stone', ev.m); break;
     case 'blindlisten': audio.cue('blind_listen', ev.m); hintOnce('blind', 'IT IS BLIND. HOLD STILL WHILE IT LISTENS.'); break;
-    case 'blindturn': break;
+    case 'blindturn': if (!seenHints.has('blindcut')) { seenHints.add('blindcut'); store.set('hints', [...seenHints]); announce('CUT!', 'GREEN = SAFE TO CUT', 2.0, '#9dffb0'); } else announce('CUT!', '', 0.9, '#9dffb0'); break;
     case 'blindswing': audio.cue('blind_swing', ev.m); shake = Math.max(shake, 0.1); break;
     case 'lunge': if (!KINDS[ev.m.kind].swarm) audio.sfx('groan', ev.m); break;
     case 'spiders': announce('SPIDERS', mode === 'camera' ? 'swat them, or draw a circle with your hand' : 'swipe through them, or draw a circle', 2.6); audio.sfx('jump'); break;
@@ -667,7 +733,7 @@ function onEvent(ev) {
     case 'hurt':
       lens.bump(0.6);
       wound(ev);
-      if (game.strict && ev.zones.every((z) => z === 'torso') && ++bodyCuts === 2) announce('', 'the body barely feels it. take the head', 2.6, '#d9cfb8');
+      if (KINDS[ev.m.kind].blind) { if (++blindCuts === 1) announce('', 'KEEP CUTTING', 1.6, '#d9cfb8'); } else if (game.strict && ev.zones.every((z) => z === 'torso') && ++bodyCuts === 2) announce('', 'the body barely feels it. take the head', 2.6, '#d9cfb8');
       break;
     case 'kill': {
       lens.bump(1);
@@ -732,7 +798,7 @@ function drawHud(dt) {
     } else if (ph === 'creep' && e) {
       if (e.look === 'looking') words.hold('freeze');
       else if (e.look === 'turning') words.hold('waking');
-      else {
+      else if (!banner) {
         text('IT IS ASLEEP', W / 2, y, u * 10, '#d9cfb8', W * 0.9);
         text(mode === 'camera' ? 'creep: move slowly, make no sound' : 'hold the screen to creep. let go to freeze', W / 2, y + u * 6.5, u * 3.6, '#8d8472', W * 0.9);
       }
@@ -740,7 +806,7 @@ function drawHud(dt) {
       const by = e.look === 'asleep' ? y + u * 10 : Hpx * 0.885;
       g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(W * 0.25, by, W * 0.5, u * 1.3);
       g.fillStyle = '#d9cfb8'; g.fillRect(W * 0.25, by, W * 0.5 * e.p, u * 1.3);
-    } else if (ph === 'fight' && mode === 'dev' && !game.stats.limbs && !game.stats.kills && !isEntering() && !game.monsters.some((m) => m.bphase === 'listen') && game.monsters.some((m) => m.state === 'coming' || m.state === 'strike')) {
+    } else if (ph === 'fight' && mode === 'dev' && !game.stats.limbs && !game.stats.kills && !isEntering() && !game.monsters.some((m) => KINDS[m.kind].blind) && game.monsters.some((m) => m.state === 'coming' || m.state === 'strike')) {
       text('swipe across it to cut', W / 2, W < Hpx ? Hpx * 0.14 : Hpx - u * 6, u * 4.2, '#d9cfb8', W * 0.6);
     } else if (ph === 'scream' && e) {
       const p = 1 + Math.sin(T * (reduce ? 2 : 7)) * 0.03;
@@ -770,7 +836,7 @@ function drawHud(dt) {
     const entering = isEntering();
     const lettersUp = words.hit || words.key || entering;   // the big 3D letters own the top of the screen and an entrance owns the picture: the line waits for them
     if (!lettersUp) banner.t += dt;
-    if (banner.t > banner.life) banner = null;
+    if (banner && (banner.t > banner.life || (banner.hint && game?.enc && game.enc.p > 0.3))) banner = null;
     else if (!lettersUp) {
       g.globalAlpha = Math.min(1, banner.t * 3, (banner.life - banner.t) * 2.5);
       if (banner.big) text(banner.big, W / 2, Hpx * 0.2, u * 13, banner.color, W * 0.9);
@@ -886,8 +952,9 @@ function tick(real, now) {
     }
     world.update(dt, T);
     gore.update(dt);
+    prewarmStep(performance.now());
     if (game && fightFrame) {
-      for (const m of game.monsters) if (!views.has(m.id)) views.set(m.id, viewFor(m, fightFrame));
+      for (const m of game.monsters) if (!views.has(m.id)) { views.set(m.id, viewFor(m, fightFrame)); break; }   // one body per frame: building a view (and, the first time for a kind, measuring its reach, 6-20 ms) never lands on one frame together with the others
     }
     for (const [id, v] of views) {
       const m = game && game.monsters.find((x) => x.id === id);
@@ -908,13 +975,18 @@ function tick(real, now) {
       eyes.mat.opacity = blink ? 0 : Math.min(1, eyes.t * 2.5, (eyes.life - eyes.t) * 5);
       if (eyes.t > eyes.life) eyes.group.visible = false;
     }
+    renderer.toneMappingExposure = EXPOSURE;
     if (figure) {
       figure.t += dt;
-      const f = figure.frame.at(Math.min(7.5, figure.frame.room)), x = -2.4 + figure.t * 2.3;
+      const f = figure.frame.at(Math.min(5.5, figure.frame.room)), at = crossing(figure.t), x = at.x;
+      if (at.dark > figure.dark) { figure.dark = at.dark; world.blackout = Math.max(world.blackout, CROSS.dark); }
+      figure.view.root.visible = at.seen;
+      if (at.seen) { const lit = Math.min(1, world.flashLevel * 2); renderer.toneMappingExposure *= 1 + CROSS.bright * lit; rimBoost.value = Math.max(rimBoost.value, 1 + 0.6 * lit); }   // with the light, so the dark before and after stays black; a dip of the torch does not take it away
       figure.view.root.position.copy(f.pos).addScaledVector(f.right, x);
       figure.view.root.rotation.y = Math.atan2(f.right.x, f.right.z);
       figure.view.actor.update(dt);
-      if (x > 2.6) { figure.view.dispose(); figure = null; }
+      figure.view.dt = dt; figure.view.liftFloor();
+      if (at.gone) { figure.view.dispose(); figure = null; }
     }
   }
   renderer.render(scene, camera);
@@ -969,10 +1041,11 @@ function refresh() {
 }
 async function theRest() {
   const Z = world.zones;
-  await Promise.all([need(['spider', 'spiderBone', 'spiderSac']), needStump(), loadBlood().then(() => { gore.ready(); warmSplats(gore.blood); }), weapons.load(), world.loadDoor(), Z.propsFor('ward')]);
+  await Promise.all([need(['spider', 'spiderBone', 'spiderSac']), needStump(), loadBlood().then(() => { gore.ready(); warmSplats(gore.blood); }).catch((e) => console.warn('no blood picture, the walk goes on without it', e)), weapons.load(), world.loadDoor(), Z.propsFor('ward')]);
+  api.firstBatch = true;
   refresh();
   audio.start();
-  await Promise.all([world.interior.load(), torch.load(), need(['skitter', 'infant', 'worm', 'crawler', 'hollow', 'warden'])]);   // the Warden's model comes with the first floor's, long before floor three
+  await Promise.all([world.interior.load(), torch.load(), need(['skitter', 'scuttler', 'worm', 'crawler', 'hollow', 'warden'])]);   // the Warden's model comes with the first floor's, long before floor three
   refresh();
   await Promise.all([Z.surfacesFor('brick'), Z.surfacesFor('rust'), Z.propsFor('brick'), Z.propsFor('rust'), need(['bloated', 'gaunt', 'cantor'])]);
   await Promise.all([Z.surfacesFor('hive'), Z.surfacesFor('bone'), Z.propsFor('hive'), Z.propsFor('bone'), Z.propsFor('throne'), need(['warden'])]);
@@ -982,6 +1055,7 @@ async function theRest() {
 // is what the next stretch needs here yet?
 const SMALL = Object.keys(KINDS).filter((k) => KINDS[k].small && !KINDS[k].swarm);
 function arrived() {
+  if (prewarm.gate) return false;   // the cover is up: the floor has not started
   if (api.loaded || !game) return true;
   if (game.phase !== 'walk') return true;
   const at = game.s + 6, f = world.frameAt(Math.min(world.length, at)).pos;
@@ -1000,9 +1074,9 @@ track([modelsReady(), world.zones.surfacesFor('ward'), new Promise((r) => { cons
   world.build(game ? game.plan : FLOORS[0]);
   api.ready = true;
   $('loadbar').hidden = true;
-  $('play').disabled = $('play-swipe').disabled = false;
-  $('play').textContent = 'Play with camera';
-  $('play-swipe').textContent = 'Play with swipe';
+  // the buttons wait until the first creature kind has been drawn once (its stall carries the programs everything shares): that is the one long hitch, and it happens while the title still says Loading
+  const t0 = performance.now(), enable = () => { $('play').disabled = $('play-swipe').disabled = false; $('play').textContent = 'Play with camera'; $('play-swipe').textContent = 'Play with swipe'; };
+  const waitFirst = setInterval(() => { if (prewarm.finished > 0 || performance.now() - t0 > 15000) { clearInterval(waitFirst); enable(); } }, 100);
   theRest().catch((e) => console.error(e));
 }).catch((e) => {
   console.error(e);

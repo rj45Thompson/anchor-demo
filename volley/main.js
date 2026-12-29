@@ -227,7 +227,7 @@ function readCup() {
   } catch { return null; }
 }
 let cup = readCup();
-function saveCup(c) { cup = c; if (c) localStorage.setItem('slam.cup', JSON.stringify(c)); else localStorage.removeItem('slam.cup'); }
+function saveCup(c) { cup = c; try { if (c) localStorage.setItem('slam.cup', JSON.stringify(c)); else localStorage.removeItem('slam.cup'); } catch { /* storage blocked or full: the cup still plays from memory (a throw here stopped the menu and the frame loop) */ } }
 const ladder = (team) => [...[0, 1, 2, 3, 4].filter((i) => i !== team), 5];
 // before a cup match: who you are about to play, and where. Any press moves on.
 const VENUE_NAMES = ['THE BEACH', 'CITY ROOFTOP', 'SUNSET PIER', 'NIGHT BOARDWALK'];
@@ -658,6 +658,7 @@ function hint() {
 }
 
 let stickAlpha = 1;
+let hudBox = {r: 0, b: 0, hintY: 0, wordY: 0, wordL: 0};   /* the score plate and its touch dots: pop-up words keep out of it */
 function kidBehind(c) {
   const me = m.players[m.me || 0];
   return [0.2, 1.1, 2].some((up) => { const [x, y] = project(me.x, me.y + up, me.z); return Math.hypot(x - c.x, y - c.y) < c.r * 1.15; });
@@ -667,6 +668,7 @@ function drawHud() {
   const sw = Math.min(portrait ? W * 0.82 : W * 0.27, 340), sh = sw * 110 / 520;
   const x = 8, y = 6;
   g.drawImage(IMG.score, x, y, sw, sh);
+  hudBox.r = x + sw; hudBox.b = y + sh * 1.75;
   const [a, b] = m.teams;
   text(a.name, x + sw * 0.215, y + sh * 0.5, sh * 0.3, 'aqua', 'center', sw * 0.28);
   text(b.name, x + sw * 0.785, y + sh * 0.5, sh * 0.3, 'coral', 'center', sw * 0.28);
@@ -684,10 +686,13 @@ function drawHud() {
   const fs = Math.min(30, W * (portrait ? 0.055 : 0.028));
   if (h && m.phase === 'serve' && m.phaseT > SERVE_CLOCK - 5) h = `SERVE! ${Math.max(1, Math.ceil(SERVE_CLOCK - m.phaseT))}`;
   // on a wide screen the hint sits on the sand, between the thumbs: the top belongs to the scoreboard and the ball
-  if (h) text(h, W / 2, portrait ? sh * 1.75 + 34 : H - fs * 0.95, fs, 'gold', 'center', W * (touchy && !portrait ? 0.5 : 0.94));
+  /* upright, the top is the plate and the big screen on the beach: the hint sits on the sand just above the thumbs */
+  const hintY = portrait ? Math.min(P.hit.y - P.hit.r, P.stick.y - P.stick.r) - fs * 0.9 : H - fs * 0.95;
+  hudBox.hintY = h ? hintY : 0;
+  if (h) text(h, W / 2, hintY, fs, 'gold', 'center', W * (touchy && !portrait ? 0.5 : 0.94));
   if (lineT > 0 && line) {
     g.globalAlpha = Math.min(1, lineT * 3);
-    text(line, W / 2, portrait ? H * 0.69 : H - fs * 2.4, fs, 'white', 'center', W * 0.92);
+    text(line, W / 2, portrait ? hintY - fs * 1.7 : H - fs * 2.4, fs, 'white', 'center', W * 0.92);
     g.globalAlpha = 1;
   }
   if (touchy) {
@@ -715,7 +720,9 @@ function drawFx(dt) {
     const half = textW(f.word, size) / 2 + 6;
     g.globalAlpha = Math.min(1, a * 2.5);
     const [wx, wy] = project(f.x, f.y + f.t * 0.9, f.z);
-    text(f.word, Math.min(W - half, Math.max(half, wx)), Math.max(size, wy), size, f.col);
+    const cx = Math.min(W - half, Math.max(half, wx)), under = cx - half < hudBox.r + 6;   /* over the score plate: drop below it */
+    const fy = Math.max(under ? hudBox.b + size * 0.7 : size, wy); hudBox.wordY = fy; hudBox.wordL = cx - half;
+    text(f.word, cx, fy, size, f.col);
   }
   g.globalAlpha = 1;
 }
@@ -902,7 +909,7 @@ window.__slam = {
   /* test hook: fire the super slam moment (slow motion, camera in, sand) at the ball */ superNow: (hold = 0) => { const b = m.ball; m.events.push({type: 'super', x: b.x, y: Math.max(1, b.y), z: b.z}); takeEvents(); if (hold > 0) { slowT = hold; world.push(1, hold); } return {slowT}; },
   /* test hook: one REAL super slam (the core's own: jump, contact at the top, ball into the sand); the other side is on the sand so it scores. Call in a match, it plays by itself */ superRally: () => { const p = m.players.find((q) => q.human !== null && q.team === 0) || m.players[0], b = m.ball; for (const q of m.players) if (q.team !== p.team) { q.state = 'down'; q.st = -5; } m.phase = 'rally'; m.phaseT = 1; m.poss = p.team; m.touches = 2; m.last = p.i ^ 1; m.rally = Math.max(m.rally, 3); p.x = -3; p.z = 0; p.y = 1.3; p.vy = 0.2; p.state = 'jump'; p.vx = p.vz = 0; Object.assign(b, {held: false, tossed: false, perfect: true, sup: false, x: -3, z: 0, y: 3.85, vx: 0, vy: 0, vz: 0}); superPlan = p.i; return p.i; },
   /* test hook: you win the match now (2-0) so the end scene can be looked at */ endNow: (win = true) => { const t = win ? 0 : 1; m.score = [0, 0]; m.score[t] = m.to; m.winner = t; m.wonBy = t; m.phase = 'over'; m.phaseT = 0; m.events.push({type: 'over', team: t}); takeEvents(); return m.phase; },   // works in any phase, also right after a point or a super slam
-  fx: () => world.fxProbe(), ballLook: () => world.ballLook(), ballFacing: () => world.ballFacing(), ballSides: () => world.ballSides(), get net() { return net; }, get m() { return m; }, get screen() { return screen; }, buttons() { return menuLayout().rects.map((r, i) => ({...r, label: menuItems()[i].label})); }, pad: padLayout};
+  hud: () => ({...hudBox}), fx: () => world.fxProbe(), ballLook: () => world.ballLook(), ballFacing: () => world.ballFacing(), ballSides: () => world.ballSides(), get net() { return net; }, get m() { return m; }, get screen() { return screen; }, buttons() { return menuLayout().rects.map((r, i) => ({...r, label: menuItems()[i].label})); }, pad: padLayout};
 
 // ?autostart=1 (or 2 for hard, 0 for easy) goes straight into a solo match against the computer; window.__slam.start(level) does the same
 window.__slam.start = (lvl = 1) => startMatch({...LEVELS[Math.max(0, Math.min(2, lvl))], mode: 'solo'});

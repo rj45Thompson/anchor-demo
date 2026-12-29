@@ -30,6 +30,7 @@ import { bender, roadAt } from "./js/roadmap.js";
 import { headline } from "./js/results.js";
 import { DELAY_CHOICES, clampDelayMs, pressOffset, suggestDelay } from "./js/tvdelay.js";
 import { createWizard } from "./js/wizard.js";
+import * as rules from "./js/startrules.js";
 import { createStagePic } from "./js/stagepic.js";
 import { beatLabel, createMoods, moodAt, moodLabel, noteResult } from "./js/moods.js";
 import { A as PAD_A, B as PAD_B, X as PAD_X, Y as PAD_Y, START as PAD_START, createRepeater, nextInDirection, padDirection, stepDirection, stepOrder } from "./js/padnav.js";
@@ -199,7 +200,8 @@ function noticeSeat(seat) {
 
 // ---------------------------------------------------------------- the microphone
 async function openMic() {
-  if (app.mic.analyser) return true;
+  if (rules.micReusable(app.mic)) { app.mic.analyser.context.resume?.().catch?.(() => {}); return true; }   // the track must still be live; a context made before any song starts suspended (iPhone)
+  if (app.mic.analyser) { try { app.mic.stream?.getTracks().forEach((t) => t.stop()); } catch { /* gone */ } app.mic = { stream: null, analyser: null, buffer: null, recent: [] }; }   // the track ended (headset unplugged): open it again
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     els.micnote.textContent = "This browser has no microphone API, so nobody can sing.";
     return false;
@@ -213,6 +215,7 @@ async function openMic() {
     analyser.fftSize = 2048;
     ctx.createMediaStreamSource(stream).connect(analyser);
     app.mic = { stream, analyser, buffer: new Float32Array(analyser.fftSize), recent: [] };
+    ctx.resume?.().catch?.(() => {});   // nothing else wakes a context made here
     els.micnote.textContent = "Microphone is on. Headphones help, so the speakers do not sing along.";
     return true;
   } catch (e) {
@@ -753,7 +756,7 @@ async function startSong(live = null) {
   try { await startSongOnce(live, id); } finally { if (app.booting === id) app.booting = 0; renderMenu(); }   // the menu button comes back however the start ended
 }
 // A start the player has left (another song picked, Back) lets go of the flag at once; when its awaits finish it stands down.
-function abandonStart() { app.startId = (app.startId || 0) + 1; app.booting = 0; }
+function abandonStart() { rules.abandonStart(app); }
 async function startSongOnce(live, id) {
   if (!app.backend || app.running || app.starting || (!live && !(app.track && app.track.active) && !app.bundle)) return;
   app.bundle?.ctx.resume(); // while the tap that started this still counts
@@ -761,8 +764,7 @@ async function startSongOnce(live, id) {
   if (app.stageDeferred && !app.stage && !live) {
     app.starting = true;
     await buildStageBehindCurtain();
-    app.starting = false;
-    if (app.running || app.duetOpen || app.startId !== id) return;
+    if (!rules.endWait(app, id) || app.running || app.duetOpen) return;
   }
   // The 3D stage loads after the menu is up. Building it takes seconds of the page's
   // time, so a song started before it is ready would freeze for those seconds mid-song
@@ -778,10 +780,10 @@ async function startSongOnce(live, id) {
     const t0 = performance.now(), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     if (goodProbe && !app.bandDone && app.bandReady) await Promise.race([app.bandReady, sleep(10000)]);
     if (!app.stage) await Promise.race([app.liteReady, sleep(Math.max(0, 20000 - (performance.now() - t0)))]);
-    app.starting = false;
+    const wanted = rules.endWait(app, id);
     els.maction.textContent = label;
     renderMenu();
-    if (app.running || app.duetOpen || app.startId !== id) return;   // Duet Night was opened while the stage loaded, or the player left
+    if (!wanted || app.running || app.duetOpen) return;   // Duet Night was opened while the stage loaded, or the player left
   }
   const seats = activeSeats();
   if (!seats.length) return;
@@ -995,10 +997,9 @@ function castBand(seats) {
     const tag = document.createElement("div");
     tag.className = "tag";
     const [r, g, b] = PART_COLORS[part];
-    tag.style.background = `rgb(${Math.round(r * 255)}, ${Math.round(g * 255)}, ${Math.round(b * 255)})`;
-    tag.style.color = tag.style.background;
+    const lit = `rgb(${Math.round(r * 255)}, ${Math.round(g * 255)}, ${Math.round(b * 255)})`;   /* no tag background: it would show in the plate's cut corners */
     const label = document.createElement("span");
-    label.style.color = "#050816";
+    label.style.color = lit;   /* lit in the part's colour on the dark framed plate */
     label.textContent = cast[part].name;
     tag.append(label);
     els.tags.append(tag);
@@ -1138,10 +1139,12 @@ async function loadMusic() {
 
 async function loadRoadSong(m) {
   if (app.running) return;
+  const loadNo = rules.beginRoadLoad(app);   // the number is taken at the tap, so a slow download cannot overtake a later tap
   els.roadnote.textContent = `Loading "${m.title}"...`;
   try {
     const blob = await (await fetch(`songs/music/${m.file}`)).blob();
-    await loadRoadFile(new File([blob], m.file, { type: "audio/mpeg" }), { title: m.title, artist: m.author });
+    if (!rules.roadLoadCurrent(app, loadNo)) return;
+    await loadRoadFile(new File([blob], m.file, { type: "audio/mpeg" }), { title: m.title, artist: m.author, loadNo });
   } catch (e) {
     els.roadnote.textContent = `"${m.title}" could not be loaded: ${e.message}`;
   }
@@ -1350,11 +1353,12 @@ function renderMenu() {
       b.type = "button";
       b.textContent = m.title;
       b.style.setProperty("--c", m.color);
-      b.addEventListener("click", () => { selectMenu(i); if (TOUCH && TAP_STARTS.has(m.id)) pressMode(i); });   // on a phone one tap on JOIN THE BAND, WATCH A DEMO or DUET MODE starts it; Band party and Song Road show their card (QR, songs) and PLAY starts them
+      b.addEventListener("click", () => { selectMenu(i); if (TOUCH && TAP_STARTS.has(m.id)) { b.classList.add("pending"); pressMode(i); } });   // the tap shows at once (green, pulsing) and stays while the mode waits for the stage   // on a phone one tap on JOIN THE BAND, WATCH A DEMO or DUET MODE starts it; Band party and Song Road show their card (QR, songs) and PLAY starts them
       return b;
     }));
   }
   [...els.modes.children].forEach((b, i) => b.setAttribute("aria-current", String(i === app.menuIndex)));
+  [...els.modes.children].forEach((b, i) => b.classList.toggle("pending", app.pendingMode === i || (!!app.booting && i === app.menuIndex && TAP_STARTS.has(MENU[i].id))));
 }
 
 // A touch screen: no button does nothing. Every mode button, and PLAY, starts its mode on ONE tap; before the page is ready the tap is remembered.
@@ -1441,8 +1445,9 @@ for (const type of ["touchend", "pointerup", "click", "keydown"]) document.addEv
 // ---------------------------------------------------------------- Song Road
 // A song file chosen or dropped: decoded by the browser, charted and turned into a road
 // (js/songfile.js), then ridden. The file never leaves the device.
-async function loadRoadFile(file, { title = null, artist = "Your music" } = {}) {
+async function loadRoadFile(file, { title = null, artist = "Your music", loadNo: given = 0 } = {}) {
   if (!file || app.running) return;
+  const loadNo = given || rules.beginRoadLoad(app);   // two loads can overlap (song A, then B); only the latest may become the track
   selectMenu(MENU.findIndex((m) => m.id === "road"));
   const name = title || file.name.replace(/\.[^.]+$/, "").replace(/[_]+/g, " ").trim() || "Your song";
   els.roadnote.textContent = `Listening to "${name}"...`;
@@ -1456,6 +1461,7 @@ async function loadRoadFile(file, { title = null, artist = "Your music" } = {}) 
       title: name,
       onProgress: (p) => { els.roadprog.firstElementChild.style.width = `${Math.round(p * 100)}%`; },
     });
+    if (!rules.roadLoadCurrent(app, loadNo)) return;   // a later load, or a song already running, took over
     song.artist = artist;
     if (app.pendingLyrics) { song.lyrics = app.pendingLyrics; app.pendingLyrics = null; }
     app.track = { song, road, buffer, ctx: app.roadCtx, name, active: false };
@@ -1468,7 +1474,7 @@ async function loadRoadFile(file, { title = null, artist = "Your music" } = {}) 
     els.roadnote.textContent = `That song could not be read: ${e.message}`;
     console.error(e);
   } finally {
-    els.roadprog.hidden = true;
+    if (loadNo === app.roadLoad) els.roadprog.hidden = true;   // an older load must not hide the newer one's progress bar
     renderMenu();
   }
 }
@@ -1974,7 +1980,11 @@ askFirst(els.restart, async () => {
 });
 // Leaving the tab pauses the song rather than letting it play on to a string of misses.
 document.addEventListener("visibilitychange", () => { if (document.hidden && app.running) setPaused(true); });
-els.again.addEventListener("click", () => (app.demo ? startDemo() : startSong()));
+els.again.addEventListener("click", () => {
+  // the phone seats time out 35 s after they were last seen; with none left the song would return silently, so play alone
+  const what = rules.againAction(app, activeSeats().length);
+  if (what === "demo") startDemo(); else if (what === "song") startSong(); else startSolo();
+});
 els.ytopen.addEventListener("click", openYouTube);
 els.ytplay.addEventListener("click", playYouTube);
 els.back.addEventListener("click", () => { abandonStart(); app.demo = false; show("join"); renderSeats(); });
@@ -2101,7 +2111,12 @@ app.wizard = createWizard(els.wizard, {
   onClose() { document.querySelector(".stash").append(els.joinbox); renderMenu(); },
   async start(who) {
     // the song may still be loading on a slow connection
-    for (let i = 0; i < 100 && !canPlay(); i++) await new Promise((r) => setTimeout(r, 200));
+    // (no time limit: giving up after 20 s closed the wizard and started nothing; it leaves when the player went elsewhere)
+    while (!canPlay()) {
+      if (!rules.wizardMayStart(app, document.body.dataset.screen)) return;
+      await new Promise((r) => setTimeout(r, 200));
+    }
+    if (!rules.wizardMayStart(app, document.body.dataset.screen)) return;
     leaveRoad();
     app.demo = false;
     selectMenu(MENU.findIndex((m) => m.id === "party"));

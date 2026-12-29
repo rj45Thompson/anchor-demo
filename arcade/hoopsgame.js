@@ -28,9 +28,11 @@ export function createHoops({sfx, onClose = () => {}, onFree = null}) {
     $('#hoopA').oninput = (e) => { aim = e.target.value / 100; $('#hoopAv').textContent = Math.abs(aim) < 0.05 ? 'centre' : aim < 0 ? 'left ' + Math.round(-aim * 100) : 'right ' + Math.round(aim * 100); if (!busy) draw(); };
     const sb = $('#hoopShoot'); sb.addEventListener('pointerdown', (e) => { e.preventDefault(); try { sb.setPointerCapture(e.pointerId); } catch (x) {} press(); }); sb.addEventListener('pointerup', release); sb.addEventListener('pointercancel', release);
     box.addEventListener('pointerdown', (e) => { if (e.target === box) close(); });
-    addEventListener('keydown', (e) => { if (box.hidden) return; e.stopImmediatePropagation(); if (e.code === 'Escape') close(); else if (e.code === 'ArrowLeft' || e.code === 'KeyA') nudge(-8); else if (e.code === 'ArrowRight' || e.code === 'KeyD') nudge(8); else if (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyE') { if (!e.repeat) { if (!game) start(); else press(); } } }, true);
-    addEventListener('keyup', (e) => { if (!box.hidden && e.code === 'Space') release(); }, true);
+    addEventListener('keydown', (e) => { if (box.hidden) return; e.stopImmediatePropagation(); if (e.code === 'Escape') close(); else if (e.code === 'ArrowLeft' || e.code === 'KeyA') nudge(-8); else if (e.code === 'ArrowRight' || e.code === 'KeyD') nudge(8); else if (SHOOT.includes(e.code)) { e.preventDefault(); if (!e.repeat) hold_(); } }, true);
+    addEventListener('keyup', (e) => { if (!box.hidden && SHOOT.includes(e.code)) release(); }, true);
   }
+  // the keys that start a round and shoot (E and Enter open the machine, so they must also let the ball go), and what the gamepad's A does: the same, down and up
+  const SHOOT = ['Space', 'Enter', 'KeyE'], hold_ = () => { if (!game || game.over) start(); else press(); };
   const nudge = (d) => { const a = $('#hoopA'); a.value = Math.max(-100, Math.min(100, +a.value + d)); a.oninput({target: a}); };
   function say(t) { $('#hoopSay').textContent = t; }
   function ballAt(sp) { return {x: RIMX + sp.x * 150, y: FLOORY, r: 36 - 20 * (sp.power - 0.4)}; }
@@ -75,5 +77,5 @@ export function createHoops({sfx, onClose = () => {}, onFree = null}) {
   }
   function open() { if (!box) build(); box.hidden = false; game = null; busy = false; hold = null; fly = null; $('#hoopN').textContent = String(balance()); $('#hoopB').textContent = String(best()); $('#hoopGo').disabled = false; $('#hoopGo').textContent = 'START (' + COST + ')'; $('#hoopShoot').disabled = true; setMeter(0, 0.6); say(balance() < COST ? 'No tokens. Feed the change machine on the back wall, it pays 3 fake ones.' : 'Press START: 5 balls for 1 fake token.'); draw(); }
   function close() { if (!box || box.hidden) return; cancelAnimationFrame(raf); busy = false; hold = null; box.hidden = true; onClose(); }
-  return {open, close, get isOpen() { return !!box && !box.hidden; }};
+  return {open, close, hold: hold_, release, say, get running() { return !!game && !game.over; }, get isOpen() { return !!box && !box.hidden; }};
 }

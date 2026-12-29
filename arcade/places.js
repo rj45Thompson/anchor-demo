@@ -66,7 +66,7 @@ const CORNER = [{x: -8.05, z: 7.1, yaw: 1.45}];
 export const TABLE = {w: 1.9, l: 3.1, th: 1.25, h: 2.75};
 const tableAt = (cab, x, z, yaw, off = 0) => { const d = TABLE.l / 2 + (off ? 0.2 : 0.65); return {cab, table: true, x, z, yaw, h: TABLE.h, r: TABLE.w / 2, front: {x: +(x + Math.sin(yaw) * d + Math.cos(yaw) * off).toFixed(2), z: +(z + Math.cos(yaw) * d - Math.sin(yaw) * off).toFixed(2)}}; };
 
-const PUZZLE_GAP = 4.6;
+const PUZZLE_GAP = 4.6, CAM_H = 3.0;   // CAM_H: the Camera room's machines, a person and a head
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 export function streetCabinets(list = ROOM === 'school' ? SCHOOL : ROOM === 'quake' ? QUAKE_ROOM : ROOM === 'puzzle' ? (PARTY ? PARTY_ROOM : CAMERA ? CAMERA_ROOM : PUZZLE_ROOM) : HALL_LIST, bossId = FEATURED_ID) {
   const boss = list.find((c) => c.id === bossId);
@@ -101,6 +101,8 @@ export function streetCabinets(list = ROOM === 'school' ? SCHOOL : ROOM === 'qua
     const side = list.filter((c) => c !== boss), A = [-32, 30, -60, 52, -82, 74, -104, 96], R = 5.8, C = {x: 0, z: -1.0};   // the table is wider than a cabinet: its side has more room
     return [{...at(boss, {x: 0, z: -6.2, yaw: 0}, BOSS_H), also: {x: 0, z: -4.2}}, ...side.map((c, i) => { const a = A[i] * Math.PI / 180; if (c.id === 'airhockey') return tableAt(c, +(5.4 * Math.sin(a)).toFixed(2), +(C.z - 5.4 * Math.cos(a)).toFixed(2), +(-a).toFixed(3)); const s = at(c, {x: +(R * Math.sin(a)).toFixed(2), z: +(C.z - R * Math.cos(a)).toFixed(2), yaw: +(-a).toFixed(3)}, CAB_H); if (i === 1) s.front.x = 1.95; return s; })];   // the second one's front lay 17 cm from Party Games' own
   }
+  // the Camera room (12-29): two stages, one machine on each, a big one you walk up to; the claw machine on the right, the mole machine on the left
+  if (ROOM === 'puzzle' && CAMERA) return list.map((c) => { const L = c.id === 'whomp' ? -1 : 1; return at(c, {x: L * 3.3, z: -1.0, yaw: -L * 0.22}, CAM_H); });
   // the Puzzle room: every cabinet the same size in one row along the back wall, space between them (no big middle machine)
   if (ROOM === 'puzzle') return list.map((c, i) => at(c, {x: +((i - (list.length - 1) / 2) * PUZZLE_GAP).toFixed(2), z: -4.5, yaw: 0}, CAB_H));
   // out of order: off the row, against the right wall by the door
@@ -123,6 +125,7 @@ export const DOOR = (() => {
     : ROOM === 'quake' ? {...BACK_TO_HALL, href: '../arcade/?at=quakeroom', color: 0xe8801f}
     : ROOM === 'puzzle' ? {...BACK_TO_HALL, href: PARTY ? '../arcade/?at=partyroom' : CAMERA ? '../arcade/?at=cameraroom' : '../arcade/?at=puzzleroom', color: PARTY ? 0xffc93d : 0xff6fa5}
     : {id: 'school', title: 'MAD SCIENTIST LAB FOR WORLD DOMINATION', sub: 'HOW LLMS WRITE CODE', href: '../school/', color: 0x59a7ff};
+  if (ROOM === 'puzzle' && CAMERA) return mkDoor(to, -10.2, 4.7, Math.PI / 2, 1);   // the Camera room's way back stands in the left wall (12-29), not free in the room
   return mkDoor(to, ZONED ? -5.2 : PARTY ? -11 : -3.0, ZONED ? 5.5 : PARTY ? 7.6 : 5.4, 0.3, 1);   // the Party Room's gate stands off to the side, behind the start
 })();
 // the hall's second door, the Quake room's, at the front right

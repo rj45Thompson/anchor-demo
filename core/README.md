@@ -1,5 +1,7 @@
 # core: the shared game tool library
 
+**Looking for a module? [INDEX.md](INDEX.md) (made from the code, always current). Starting a game? [NEW_GAME.md](NEW_GAME.md).** The notes below are from 24 Dec 2026: where they count users ("no game uses it yet"), INDEX.md is right.
+
 One folder of small, plain tools that many of our games can share, so a fix is made once and every game gets it.
 Each tool below starts with two lines (what it is, what a player notices), then the facts.
 State words: **solid** = several games use it and it is tested. **young** = built and tested, few or no games use it yet.

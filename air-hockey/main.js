@@ -8,6 +8,7 @@ import { createMatch, step, isOver, result, touchTarget, cameraTarget, stickTarg
 import { SLOTS, IMAGES, PU_SLOT, pending } from './assets.js';
 import { Look, lay, TB } from './look.js';
 import { shake, damp } from '../camkit/camkit.js';
+import { leaving, freeTree } from '../core/leave/leave.js';
 import { guestName } from '../arcade/guest.js';
 import { CamSetup, FakeSource, cursor } from '../gameui/camsetup.js';
 
@@ -38,6 +39,7 @@ async function soundInit() {
     for (const [n, e] of Object.entries(j.events)) snd.bank[n] = { gain: e.gain || 1, bufs: (await Promise.all(e.files.map(async (f) => { try { return await snd.ctx.decodeAudioData(await (await fetch(new URL('sfx/' + f, import.meta.url))).arrayBuffer()); } catch { return null; } }))).filter(Boolean) };
   } catch (e) { snd.ctx = null; }
 }
+const out = leaving({ renderer: () => renderer, sounds: [() => snd.ctx] });   // left: the loop and the sound stop, the graphics memory is given back
 let paused = false;   // 12-25: a hidden tab or a locked phone really pauses the match (the computers stop too) and suspends the sound; coming back resumes both
 document.addEventListener('visibilitychange', () => { paused = document.hidden; try { if (snd.ctx) { if (paused) snd.ctx.suspend(); else snd.ctx.resume(); } } catch (e) { /* no context yet */ } });
 const muted = () => { try { return localStorage.getItem("au.muted") === "1" || localStorage.getItem("muted") === "1"; } catch { return false; } };   // the speaker button (arcade/mutebtn.js) and the other games share this setting
@@ -72,7 +74,7 @@ function thumbsFrom() { // one picture per power-up icon, rendered from its own 
   const sc = new THREE.Scene(), cm = new THREE.PerspectiveCamera(30, 1, 0.1, 100); sc.add(new THREE.HemisphereLight(0xffffff, 0x886644, 2.2)); const dl = new THREE.DirectionalLight(0xffffff, 2); dl.position.set(2, 4, 3); sc.add(dl);
   for (const [type, slot] of Object.entries(PU_SLOT)) { const m = clone(slot); if (!m) continue; const sz = m.userData.size, big = Math.max(sz.x, sz.y, sz.z); m.scale.multiplyScalar(2 / big); m.position.y = -sz.y / big; m.rotation.y = 0.6; sc.add(m);
     cm.position.set(0, 0.4, 6.2); cm.lookAt(0, 0, 0); r.render(sc, cm); thumbs[type] = r.domElement.toDataURL(); sc.remove(m); }
-  r.dispose();
+  r.dispose(); r.forceContextLoss();   // dispose alone keeps this second drawing context alive
 }
 
 // ---------------------------------------------------------------- the 3D table: look.js dresses it (real table model, SDXL surface + arena, reflection, glow)
@@ -97,7 +99,7 @@ addEventListener('resize', size);
 
 // ---------------------------------------------------------------- match objects
 function buildMatchObjects() {
-  if (objs) { for (const o of objs.all) scene.remove(o); }
+  if (objs) { const ours = new Set(); for (const m of Object.values(models)) m?.traverse((o) => { ours.add(o.geometry); ours.add(o.material); }); for (const o of objs.all) freeTree(o, { keep: (x) => ours.has(x) }); }   // the last match's own rings, rims and tints; the models' shapes stay
   const all = [], pm = models.paddle && models.paddle.userData.mat, qm = models.puck && models.puck.userData.mat; objs = { rails: [], pads: [], gates: [], shields: [], rings: [], marks: [], pucks: [], items: new Map(), all, pmat: pm, qmat: qm };
   const add = (o) => { scene.add(o); all.push(o); return o; };
   for (let s = 0; s < 4; s++) {
@@ -155,7 +157,7 @@ function hud() {
     const pw = el.querySelector('.pips'); const key = S.lives[s] + '|' + RULES.lives; if (pw.dataset.k !== key) { pw.dataset.k = key; pw.innerHTML = Array.from({ length: RULES.lives }, (_, i) => `<i class="${i < S.lives[s] ? '' : 'off'}"></i>`).join(''); }
     const f = fxOf(s), im = el.querySelector('.fx'); im.hidden = !f; if (f && thumbs[f[0]]) im.src = thumbs[f[0]];
   }
-  if (mode === 'one') $('fz').querySelectorAll('button').forEach((b) => { const s = +b.dataset.s, k = names[s] + (S.alive[s] ? '' : 'x') + (picks[0] === s) + '|' + b.clientWidth; if (b.dataset.k !== k) { b.dataset.k = k; b.className = picks[0] === s ? 'sel' : ''; b.disabled = !S.alive[s]; const w1 = names[s].split(' ')[0]; b.innerHTML = `FREEZE<i style="color:${COLORS[s]}">${w1}</i>`;
+  if (mode === 'one') $('fz').querySelectorAll('button').forEach((b) => { const s = +b.dataset.s, k = names[s] + (S.alive[s] ? '' : 'x') + (picks[0] === s) + '|' + b.clientWidth; if (b.dataset.k !== k) { b.dataset.k = k; b.className = picks[0] === s ? 'sel' : ''; b.disabled = !S.alive[s]; const w1 = names[s].split(' ')[0]; b.innerHTML = `FREEZE<i style="color:${COLORS[s]}">${w1}</i>`; { const ie = b.querySelector('i'); if (ie) for (let f = 15; f > 8 && ie.scrollWidth > b.clientWidth - 2; f--) ie.style.fontSize = f + 'px'; }
     if (!b.clientWidth) delete b.dataset.k; const nm = b.querySelector('i'); let fs = parseFloat(getComputedStyle(nm).fontSize); const av = b.getBoundingClientRect().width - 4; while (nm.scrollWidth > av && fs > 11) nm.style.fontSize = (--fs) + 'px';      // the whole first name, the font shrinks to fit (never a cut word)
     if (nm.scrollWidth > av) { nm.style.fontSize = ''; nm.textContent = w1.slice(0, 5); } } });   // a very long name: first 5 letters (as before)
   const me = human.findIndex(Boolean), sl = $('slot');
@@ -268,7 +270,7 @@ function toCover() { setup?.off(); mode = 'cover'; S = null; over = false; $('ov
 
 // ---------------------------------------------------------------- loop
 function frame(now) {
-  requestAnimationFrame(frame); const raw = now - last, dt = Math.min(0.05, raw / 1000); last = now;
+  out.raf(frame); const raw = now - last, dt = Math.min(0.05, raw / 1000); last = now;
   if (S && !over && !paused) { if (mode === 'camera' && hub) camRead(now); const inp = buildInputs(dt); step(S, inp, dt * (slow > 0 ? 0.3 + 0.7 * (1 - slow / 0.5) : 1)); events(); hud(); if (isOver(S) || S.done) finish(); }
   if (S) syncScene(now / 1000); if (flash > 0) flash = Math.max(0, flash - dt * 3); if (slow > 0) slow = Math.max(0, slow - dt);
   if (renderer) { L.sk = shake(shakeAmt, 1.4); shakeAmt = damp(shakeAmt, 0, 7, dt); L.update(now / 1000, dt, S); L.render(dt); L.tick(raw); }
@@ -279,7 +281,7 @@ window.__ah = { startMatch: (...a) => startMatch(...a), get cpuSolo() { return c
 
 async function boot() {
   const how = await (await fetch(new URL('howto.txt', import.meta.url))).text(); $('how').innerHTML = how.trim().split(/\r?\n/).filter(Boolean).map((l) => `<p>${l.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</p>`).join('');
-  texes = buildScene(await loadAll()); thumbsFrom(); size(); window.__ahReady = true; requestAnimationFrame(frame);
+  texes = buildScene(await loadAll()); thumbsFrom(); size(); window.__ahReady = true; out.raf(frame);
   const paintCpu = () => document.querySelectorAll('#cpu button').forEach((b) => b.classList.toggle('go', b.dataset.n ? +b.dataset.n === cpuSolo.n : b.dataset.k === cpuSolo.lv));
   document.querySelectorAll('#cpu button').forEach((b) => { b.onclick = () => { if (b.dataset.n) cpuSolo.n = +b.dataset.n; else cpuSolo.lv = b.dataset.k; try { localStorage.setItem('ah-cpu2', JSON.stringify(cpuSolo)); } catch (e) {} paintCpu(); }; }); paintCpu();
   $('m1').onclick = () => startMatch('one'); $('mb').onclick = () => startMatch('attract'); $('mp').onclick = openJoin; $('mc').onclick = openCamera;

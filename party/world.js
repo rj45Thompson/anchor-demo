@@ -31,7 +31,7 @@ export async function loadWorld(loader) {
     const seats = new T.BufferGeometry(); for (const [nm, a] of Object.entries(flat.attributes)) { const out = new Float32Array(keep.length * a.itemSize); keep.forEach((v, i) => { for (let j = 0; j < a.itemSize; j++) out[i * a.itemSize + j] = a.getComponent(v, j); }); seats.setAttribute(nm, new T.BufferAttribute(out, a.itemSize)); }
     M.seats = { geo: seats, material: M.bleachers.material }; }
   return true; }));   // the props are fetched on the first full() call, after the menu is usable
-  return { sand, sea, sheet, M, full, build: (S) => build(S, { sand, sea, sheet, M }) };
+  return { sand, sea, sheet, M, full, shared: () => [sand, sea, sheet, ...Object.values(M).flatMap((m) => (m ? [m.geo, m.material] : []))], build: (S) => build(S, { sand, sea, sheet, M }) };
 }
 
 function build(S, A) {

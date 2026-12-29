@@ -21,7 +21,7 @@
     var n = 3; try { n = +sessionStorage.getItem(tries) || 0; if (n < 3) sessionStorage.setItem(tries, n + 1); } catch (e) { /* no storage: no second try, or it could loop */ }
     if (n < 3) { again = true; setTimeout(function () { location.reload(); }, 700 * (n + 1)); }
   }
-  window.addEventListener('error', function (e) { var t = e.target; if (t && t.tagName === 'SCRIPT' && t.src) failed(t.src); }, true);
+  window.addEventListener('error', function (e) { var t = e.target; if (t && t.tagName === 'SCRIPT' && (t.src || t.type === 'module')) failed(t.src); }, true);   // an inline module (arcade/play.html) whose import failed has no src
   window.addEventListener('unhandledrejection', function (e) { if (/dynamically imported module|Importing a module script failed/i.test(String(e.reason && e.reason.message))) failed(''); });
   setTimeout(function () { if (!again) try { sessionStorage.removeItem(tries); } catch (e) { /* nothing kept */ } }, 31000);
   var touchy = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
@@ -140,7 +140,7 @@
     var cs = getComputedStyle(document.documentElement), top = parseFloat(cs.getPropertyValue('--fs-sat')) || 0;
     var at = [[W / 2 - bw / 2, top], [W * 0.3 - bw / 2, top], [W * 0.7 - bw / 2, top], [0, H * 0.3], [W - bw, H * 0.3], [0, H * 0.45], [W - bw, H * 0.45], [0, top], [W - bw, top], [0, H * 0.18], [W - bw, H * 0.18]];
     for (var gy = 0; gy < H - 44; gy += 46) { at.push([0, gy], [W - bw, gy]); } for (var gx = 0; gx < W - bw; gx += 46) at.push([gx, top], [gx, H - 44]);
-    if (pref) at.unshift(pref);
+    if (pref) at = (pref[0].length ? pref : [pref]).concat(at);   // one place, or a list of them, best first
     for (var kk = 0; kk < at.length; kk++) if (!blocked(at[kk][0], at[kk][1])) return [Math.round(at[kk][0]), Math.round(at[kk][1])];
     return [0, Math.round(H * 0.3)];
   };

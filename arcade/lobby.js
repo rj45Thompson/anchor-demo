@@ -37,7 +37,7 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
   let built = false, open = false, board = null, link = null, myId = null, ch = 0, t = 0, sendT = 0, lastKey = '', parties = [], invite = null, noteT = 0, target = null, arrived = false;
   let pendId = null, carry = null, dialing = null, dialTok = 0;
   // our party's way back after a matched fight: the fight is another page, so the ticket waits in this tab
-  const PARTY = 'arcade-party'; let ticket = null; try { ticket = JSON.parse(sessionStorage.getItem(PARTY)); } catch (_) {}
+  const PARTY_KEY = 'arcade-party'; let ticket = null; try { ticket = JSON.parse(sessionStorage.getItem(PARTY_KEY)); } catch (_) {}
   // PARTY INVITES: ?party=CODE (a link from a friend, any device) is kept for 2 hours, so a reload, a page change or a dropped link
   // joins the same party again; the leader's own code is kept the same way. No account, nothing but the code is stored.
   const INVITES_LIVE = false;   // flip to true only after RJ allows the void-titan server deploy (party codes, GO together): until then the button stays hidden
@@ -48,7 +48,7 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
   try { const q = new URLSearchParams(location.search).get('party'); if (q && /^[1-8][A-Za-z0-9]{6}$/.test(q)) { keepPcode(q.toUpperCase()); const u = new URL(location.href); u.searchParams.delete('party'); history.replaceState(null, '', u); } } catch (_) {}
   // the games a party can start together, and how each takes the shared room code (GO opens the game page; the room code is the party's)
   const GO_GAMES = [['swarmbreak', 'Smashed TV (online co-op)', '../swarmbreak/'], ['brawler', 'Brawler (online)', '../brawler/?code={room}']];
-  const keepTicket = (v) => { ticket = v; try { sessionStorage.setItem(PARTY, JSON.stringify(v)); } catch (_) {} };   // UC-HUB 1a: the server id we wait to see in a state, and where the local hero stood
+  const keepTicket = (v) => { ticket = v; try { sessionStorage.setItem(PARTY_KEY, JSON.stringify(v)); } catch (_) {} };   // UC-HUB 1a: the server id we wait to see in a state, and where the local hero stood
   const held = {};
   // arcade-profile: while the profile card is up the camera comes round to the front of the player's own hero (main.js setShot)
   const shot = {k: 0, to: 0, side: 0, ly: 1.3, dist: 5.6, ey: 2.4, fov: 40};
@@ -373,6 +373,7 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
     cam.fov = 42 + 20 * up;
     let ex = fx, ez = dz, lookX = null;
     if (PARTY) { C = {y: 8.6 + 1.0 * up - 0.5 * short, z: 13.0 + 1.6 * up - 0.3 * short, ly: 1.2, lz: -2.4}; ex = px * 0.25; ez = 0; cam.fov = 50 + 12 * up; }   // the Party Room (12-23): the whole half circle in view, the player small in front of it
+    if (CAMERA) { C.z += 4.5 * up; C.y += 1.2 * up; cam.fov -= 3 * up; }   // the Camera room: both machines whole in an upright picture
     if (ROOM === 'hall') {
       // the hall's camera (RJ 12-17 "more zoomed in and theatrical"): low, over the player's shoulder. Walking up to a machine eases it in to frame
       // that machine's screen; pressing play pushes on into the screen (pushIn). It stays on the floor's side of the machines and inside the walls.
@@ -394,7 +395,7 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
       C = {y: e[1], z: Math.min(HALL.front - 1, e[2]), ly: l[1], lz: l[2]}; ex = inWall(e[0]); ez = 0; lookX = l[0];
     }
 
-    if (board) board.mesh.visible = up < 0.5 && !PARTY;   // an upright screen would cut the score board in half
+    if (board) board.mesh.visible = up < 0.5 && !PARTY && !CAMERA;   // an upright screen would cut the score board in half
     eye.set(ORG[0] + mix(ex, focus.x), mix(C.y, 4.2), ORG[2] + mix(C.z + ez, focus.z + 6.5)); look.set(ORG[0] + mix(lookX === null ? ex : lookX, focus.x), mix(C.ly, 1.9), ORG[2] + mix(C.lz + ez, focus.z - 2));
     shot.k += (shot.to - shot.k) * Math.min(1, dt * 5); if (Math.abs(shot.to - shot.k) < 0.002) shot.k = shot.to;
     if (shot.k > 0 && a) {   // arcade-profile: the eye in front of the hero's face, looking back at it

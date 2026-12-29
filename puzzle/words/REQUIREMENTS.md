@@ -14,3 +14,4 @@ Prior art: Wordscapes / WordWhizzle (swipe wheel fills crossword, bonus words, h
 - design-1 swipe-through-letters wheel with a drawn trail (Wordscapes).
 - design-2 shared board, first finder claims the word (race), bonus words are private points.
 - design-3 hints cost points so racing stays fair.
+- [x] W-LIST-02 everyday words (plurals, -s/-ed/-ing/-er/-est, irregular forms, small words) are accepted as bonus words; blocked words absent; tests/words_everyday.mjs (434 words laid from real wheels, 50 nonsense strings refused). Rebuild: tools/extend_list.mjs

@@ -2,12 +2,19 @@
 (function (root) {
   function rng(seed) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
   const canMake = (w, letters) => { const c = {}; for (const l of letters) c[l] = (c[l] || 0) + 1; for (const ch of w) { if (!c[ch]) return false; c[ch]--; } return true; };
+  // the same test as canMake, without building a table per word: the full list holds about 50,000 words and is checked once per level
+  const letterCounts = (letters) => { const c = new Int8Array(26); for (const l of letters) c[l.charCodeAt(0) - 97]++; return c; };
+  const fits = (w, cnt, n) => { if (w.length < 3 || w.length > n) return false; const t = cnt.slice(); for (let i = 0; i < w.length; i++) { const k = w.charCodeAt(i) - 97; if (k < 0 || k > 25 || --t[k] < 0) return false; } return true; };
+  // every accepted word the letters can lay that is not in the crossword: these score 5 as bonus words
+  const commonSets = new WeakMap();
+  function bonusWords(list, letters, placed) { let cset = commonSets.get(list); if (!cset) commonSets.set(list, cset = new Set(list.common)); const cnt = letterCounts(letters);
+    return list.valid.filter(w => fits(w, cnt, letters.length) && !placed.some(p => p.w === w) && (cset.has(w) || (/[aeiouy]/.test(w) && !/^[^aeiouy]{3}/.test(w)))); }
   function makeLevel(seed, list, size, maxWords) { size = size || 6; maxWords = maxWords || 10; const rnd = rng(Math.imul(seed + 1, 2654435761) >>> 0), common = list.common, valid = new Set(list.valid);
     const srcs = common.filter(w => w.length === size); let tries = 0;
     while (tries++ < 400) { const src = srcs[Math.floor(rnd() * srcs.length)], letters = src.split('');
       const subs = common.filter(w => w.length >= 3 && canMake(w, letters)); if (subs.length < 10) continue;
       const placed = layout(src, subs, rnd, maxWords); if (placed.length < Math.min(6, maxWords)) continue;
-      const cset = new Set(common), bonus = list.valid.filter(w => w.length >= 3 && canMake(w, letters) && !placed.some(p => p.w === w) && (cset.has(w) || (/[aeiouy]/.test(w) && !/^[^aeiouy]{3}/.test(w))));
+      const bonus = bonusWords(list, letters, placed);
       for (let i = letters.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [letters[i], letters[j]] = [letters[j], letters[i]]; }
       const W = Math.max(...placed.map(p => p.x + (p.dir === 'h' ? p.w.length : 1))), H = Math.max(...placed.map(p => p.y + (p.dir === 'v' ? p.w.length : 1)));
       return { letters, words: placed, bonus, w: W, h: H, seed }; }
@@ -33,11 +40,16 @@
       if (g.lv.words.every(p => g.found[p.w] !== undefined)) { g.over = true; const m = Math.max(...g.scores); g.winner = g.scores.filter(s => s === m).length > 1 ? -1 : g.scores.indexOf(m); } return { kind: 'word', pts, slot }; }
     if (g.lv.bonus.includes(word)) { if (g.bonusFound[word] !== undefined) return { kind: 'dup', by: g.bonusFound[word] }; g.bonusFound[word] = pi; g.scores[pi] += 5; return { kind: 'bonus', pts: 5 }; }
     return { kind: 'bad' }; }
-  function hint(g, pi) { const slot = g.lv.words.find(p => g.found[p.w] === undefined); if (!slot) return null; const k = g.revealed[slot.w] || 0; if (k >= slot.w.length - 1) return null; g.revealed[slot.w] = k + 1; g.scores[pi] = Math.max(0, g.scores[pi] - 5); return { slot, count: k + 1 }; }
+  // reveals the next letter that is not on the board yet: letters a crossing word already shows are passed over for free, the last letter of a word is never given, and a hint that would show nothing costs nothing
+  function hint(g, pi) { const cells = cellsOf(g);
+    for (const slot of g.lv.words) { if (g.found[slot.w] !== undefined) continue;
+      for (let k = g.revealed[slot.w] || 0; k < slot.w.length - 1; k++) { const x = slot.dir === 'h' ? slot.x + k : slot.x, y = slot.dir === 'h' ? slot.y : slot.y + k; if (cells[x + ',' + y].shown) continue;
+        g.revealed[slot.w] = k + 1; g.scores[pi] = Math.max(0, g.scores[pi] - 5); return { slot, count: k + 1 }; } }
+    return null; }
   function cellsOf(g) { const m = {}; for (const p of g.lv.words) for (let i = 0; i < p.w.length; i++) { const x = p.dir === 'h' ? p.x + i : p.x, y = p.dir === 'h' ? p.y : p.y + i, k = x + ',' + y; m[k] = m[k] || { x, y, ch: p.w[i], shown: false }; if (g.found[p.w] !== undefined || i < (g.revealed[p.w] || 0)) m[k].shown = true; } return m; }
   // AI: every `delay` ticks finds a random unfound word (never bonus); level 1..5
   function aiAct(g, pi, level, rnd) { const delay = [0, 1100, 800, 560, 380, 240][Math.max(1, Math.min(5, level))]; if (g.tick % delay) return null; const left = g.lv.words.filter(p => g.found[p.w] === undefined); if (!left.length) return null; const w = left[Math.floor(rnd() * left.length)].w; return submit(g, pi, w); }
   function spec(n) { n = Math.max(1, n | 0); return n <= 2 ? { size: 5, max: 6 } : n <= 5 ? { size: 5, max: 8 } : n <= 9 ? { size: 6, max: 8 } : { size: n % 2 ? 7 : 6, max: 10 }; }
-  const api = { spec, makeLevel, newGame, submit, hint, cellsOf, aiAct, canMake, rng };
+  const api = { bonusWords, spec, makeLevel, newGame, submit, hint, cellsOf, aiAct, canMake, rng };
   if (typeof module !== 'undefined') module.exports = api; else root.WordCore = api;
 })(this);

@@ -22,6 +22,7 @@
 </script>
 <!-- every code file at once, instead of each one asking for the next (dday.test.mjs keeps this list whole). In a template: nothing is fetched until the age question is answered -->
 <template id="code">
+<link rel="preload" as="image" href="art/btn.png">
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.175.0/build/three.webgpu.js">
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.175.0/build/three.core.js">
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.175.0/build/three.tsl.js">
@@ -34,6 +35,7 @@
 <link rel="modulepreload" href="js/seen.js">
 <link rel="modulepreload" href="../vfx/lib/fx.js">
 <link rel="modulepreload" href="../camkit/camkit.js">
+<link rel="modulepreload" href="../core/quality/quality.js">
 <link rel="modulepreload" href="js/hits.js">
 <link rel="modulepreload" href="js/cutout.js">
 <link rel="modulepreload" href="js/rules.js">

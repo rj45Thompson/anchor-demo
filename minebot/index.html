@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="../audio/mute.js" data-game="minebot" data-own="minebot.sound=off"></script>
 <script src="../arcade/fit.js" data-home="../school/?at=minebot"></script>
 <title>That Time I Had to Program an AI to Mine an Asteroid</title>
 <meta name="description" content="You are not allowed to fly the drone. Teach it with rules or plain words, and keep re-teaching it as the pirates get smarter. Mine the asteroid, make the money.">
@@ -192,8 +193,8 @@ if (!OLD) { try { const m = await import('./view3d.js'); view = m.createView(doc
 let rules = (() => { try { const r = JSON.parse(localStorage.getItem('minebot-rules')); if (Array.isArray(r) && r.length) { const f = r.filter((x) => x && CONDITIONS[x.c] && ACTIONS[x.a]).map((x) => ({c: x.c, a: x.a})); if (f.length) return f; } } catch (_) {} return STARTER.map((r) => ({...r})); })();
 let qAvg = 0, qHold = 6000, frameNo = 0, qDown = false, qFast = 0, qWork = 0;
 let w = createWorld(Date.now() % 100000), running = false, speed = 1, log = '', last = performance.now(), acc = 0, endAt = 0, quiet = 0, offered = null, offeredAt = 0;
-const best = () => +localStorage.getItem('minebot-banked') || 0;   // the score is what a won shift leaves in the bank: every dollar counts to the end
-function save() { localStorage.setItem('minebot-rules', JSON.stringify(rules)); }
+const best = () => { try { return +localStorage.getItem('minebot-banked') || 0; } catch { return 0; } };   // the score is what a won shift leaves in the bank: every dollar counts to the end
+function save() { try { localStorage.setItem('minebot-rules', JSON.stringify(rules)); } catch { /* storage blocked: the rules last until the page closes */ } }
 
 // the pictures on the rule cards and the start card are the game's own models, once they are photographed
 let icons = null;
@@ -566,7 +567,7 @@ function frame(now) {
   if (w.over && running) {
     if (!endAt) endAt = now + 1700;   // the last second plays before the card
     else if (now >= endAt) {
-      const banked = Math.floor(w.money), prevBest = best(), record = w.over === 'won' && banked > prevBest; if (record) localStorage.setItem('minebot-banked', banked);
+      const banked = Math.floor(w.money), prevBest = best(), record = w.over === 'won' && banked > prevBest; if (record) try { localStorage.setItem('minebot-banked', banked); } catch { /* storage blocked */ }
       const l = w.over === 'won' ? null : lesson();
       endCard(w.over === 'won', w.over === 'won' ? '' : (l ? l.why : 'You had the right rules in there somewhere: try moving shooting higher up.'));
       $('#fix').hidden = !l; if (l) $('#fix').textContent = l.say;

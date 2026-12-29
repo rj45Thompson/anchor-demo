@@ -16,6 +16,7 @@ import {createMachines} from './machines.js';
 import {createGameOverlay} from './overlay.js';
 import {createCoins} from './coins.js';
 import {createHoops} from './hoopsgame.js';
+import {makeLeave} from './play3d/padkeys.js';
 import {CAMERA, PARTY, PLACED, MACHINES, BOSS_ID, FEATURED_ID, START, ROOM, DOOR, DOORS, SPOTS, BOARD} from './places.js';
 import {guestName} from './guest.js';
 import {INTRO} from './school.js';
@@ -233,15 +234,15 @@ function start() {
     // the one in reach first; a sign the others push well away from its own machine is left out, or a stack of them lies over the player
     const near = labels.findIndex((L) => L.s === cab), order = near > 0 ? [labels[near], ...labels.filter((L, i) => i !== near)] : labels;
     for (const L of order) {
-      tp.set(L.s.x + O[0], L.y, L.s.z + O[2]).project(cam);
+      tp.set(L.s.x + O[0], L.y, L.s.z + O[2] + (L.dz || 0)).project(cam);
       const on = tp.z < 1 && Math.abs(tp.x) < (L.name ? 0.98 : 1.05) && Math.abs(tp.y) < (cab === L.s && L.s.cab.door ? 3 : 1.05) && (cab === L.s || lobby.hall.clear.k(L.s) > 0.5) && !(L.s === front && cab === front) && !(L.name && lobby.me && Math.abs(L.s.x - lobby.me.x) > 7.2);
       L.el.style.display = on ? '' : 'none'; L.el.classList.toggle('on', cab === L.s); document.body.classList.toggle('atdoor', !!(cab && cab.cab && cab.cab.door));
       if (!on) continue;
       const w = L.el.offsetWidth, h = L.el.offsetHeight, x = Math.max(w / 2 + 4, Math.min(W - w / 2 - 4, (tp.x + 1) / 2 * W));
-      const y0 = Math.max(4, Math.min(H - h - 4, (1 - tp.y) / 2 * H - h)); let y = y0;
-      for (const p of placed) if (p.l < x + w / 2 && p.r > x - w / 2 && p.t < y + h && p.b > y) y = p.b + 3;   // under the top strip, never beneath it
+      const y0 = Math.max(4, Math.min(H - h - 4, (1 - tp.y) / 2 * H - h)), xx = x; let y = y0;
+      for (const p of placed) if (p.l < xx + w / 2 && p.r > xx - w / 2 && p.t < y + h && p.b > y) y = p.b + 3;   // under the top strip, never beneath it
       const away = cab !== L.s && y - y0 > (L.name ? 4 : h); L.el.style.visibility = away ? 'hidden' : ''; if (away) continue;
-      L.el.style.transform = `translate(${x - w / 2}px,${y}px)`; placed.push({l: x - w / 2, t: y, r: x + w / 2, b: y + h});
+      L.el.style.transform = `translate(${xx - w / 2}px,${y}px)`; placed.push({l: xx - w / 2, t: y, r: xx + w / 2, b: y + h});
     }
     const rank = (el) => el.classList.contains('me') ? 0 : el.classList.contains('npc') ? 2 : 1;
     for (const tag of [...document.querySelectorAll('#lTags .ltag')].filter((el) => el.style.display !== 'none').sort((a, b) => rank(a) - rank(b))) {
@@ -297,7 +298,9 @@ function start() {
   const cardUp = () => profile.isOpen();   // a guest can always go back to being a guest
   // the small cards over the hall: the token machine, hoops, the poster. One list for the gamepad and a phone's Back
   const press = (id) => () => { const b = $(id); if (b && !b.disabled && !b.hidden) b.click(); };
-  const openCard = () => coins.isOpen ? {close: () => coins.close(), act: press('#coinAgain')} : hoops.isOpen ? {close: () => hoops.close(), act: press('#hoopGo')} : $('#posterCard') && !$('#posterCard').hidden ? {close: () => poster(false)} : guestAt ? {close: () => guestCard(null), act: press('#guestGo')} : null;
+  // pad B on the hoops card: idle it closes at once; during a paid round the first B says so and only a second B within 2 s leaves (the token is gone with the round)
+  const hoopsB = makeLeave({busy: () => hoops.running, warn: () => hoops.say('B again to leave'), leave: () => hoops.close()});
+  const openCard = () => coins.isOpen ? {close: () => coins.close(), act: press('#coinAgain')} : hoops.isOpen ? {close: () => hoops.close(), act: () => hoops.hold(), rel: () => hoops.release(), bpad: hoopsB} : $('#posterCard') && !$('#posterCard').hidden ? {close: () => poster(false)} : guestAt ? {close: () => guestCard(null), act: press('#guestGo')} : null;
   const back = createBackGuard({isOpen: () => !$('#arcMenu').hidden || cardUp() || !!openCard(), close: () => { if (!$('#arcMenu').hidden) menu(false); else if (openCard()) openCard().close(); else profile.close(false); }, hist: history});
   addEventListener('popstate', () => back.pop());
   for (const el of [$('#arcMenu'), $('#profile')]) if (el) new MutationObserver(() => back.sync()).observe(el, {attributes: true, attributeFilter: ['hidden']});
@@ -343,7 +346,7 @@ function start() {
       if (profile.isOpen()) { pad.a = !!(g.buttons[0] && g.buttons[0].pressed); profile.gamepad(g); continue; }   // the A that says DONE is not a press in the hall
       if (introOpen()) { const a = !!(g.buttons[0] && g.buttons[0].pressed); if (a && !pad.a) $('#siGo').click(); pad.a = a; continue; }   // nor the A that shuts the welcome card
       const B = (n) => !!(g.buttons[n] && g.buttons[n].pressed), dz = (v) => Math.abs(v) > 0.2 ? v : 0, x = dz(g.axes[0] || 0), z = dz(g.axes[1] || 0), a = B(0), st = B(9), b = B(1);
-      if (card) { if (b && !pad.b) card.close(); else if (a && !pad.a && card.act) card.act(); pad.a = a; pad.s = st; pad.b = b; continue; }   // a card is up: B closes it, A presses its button, the hero stands still
+      if (card) { if (b && !pad.b) (card.bpad || card.close)(); else if (a && !pad.a && card.act) card.act(); else if (!a && pad.a && card.rel) card.rel(); pad.a = a; pad.s = st; pad.b = b; continue; }   // a card is up: B closes it, A presses its button, the hero stands still
       if ($('#arcMenu').hidden) { sx += x; sz += z; if (a && !pad.a) $('#hubAct').onclick(); if (st && !pad.s) menu(true); }
       else if (st && !pad.s || B(1)) menu(false);
       pad.a = a; pad.s = st; pad.b = b;
@@ -357,7 +360,7 @@ function start() {
   /* ---------------- in ---------------- */
   const sub = {bossripper: ['★ BOSS RIPPER', 'UP TO 5 PLAYERS'], blueprint: ['★ BLUEPRINT', 'THE GAME BESIDE ITS OWN CODE'], quake: ['★ QUAKE', 'THE 1996 SHOOTER'], school: ['MAD SCIENTIST LAB ▶', 'FOR WORLD DOMINATION'], arcade: ['◀ ARCADE', 'BACK TO THE HALL'], quakeroom: ['QUAKE ROOM ▶', 'ONE GREAT CABINET'], puzzleroom: ['PUZZLE ROOM ▶', 'CUTE BRAIN GAMES'], cameraroom: ['CAMERA ROOM ▶', 'YOUR HANDS ARE THE CONTROLLER'], partyroom: ['PARTY ROOM ▶', 'THE BEACH FESTIVAL'], partygames: ['★ PARTY GAMES', 'MINIGAMES FOR UP TO 4'], airhockey: ['★ AIR HOCKEY', 'UP TO 4'], volley: ['★ SALTWATER SLAM', 'BEACH VOLLEYBALL'], wobbletower: ['★ WOBBLE TOWER', 'STACK IT, DO NOT TIP IT'], hurdle: ['★ HURDLE', 'PARTY MINIGAME'], coinrain: ['★ COIN RAIN', 'PARTY MINIGAME'], segaroom: ['DREAMCAST ROOM ▶', 'PRIVATE'], ringroll: ['★ RING ROLL', 'CAMERA SKEE-BALL'], whomp: ['★ WHOMP HOLLOW', 'WHACK WITH YOUR HANDS'], grabnight: ['★ GRAB NIGHT', 'CLAW MACHINE NIGHT'], rimriot: ['★ RIM RIOT', 'CAMERA BASKETBALL'], popstack: ['★ POP STACK', 'SWAP BLOCKS, CHAIN THEM'], gembrawl: ['★ GEM BRAWL', 'DROP GEMS, CAST SPELLS'], wordwheel: ['★ WORD WHEEL', 'SWIPE LETTERS, BEAT RIVALS']};
   for (const s of MACHINES) if (!s.table) sub[s.cab.id] = [s.cab.title, s.cab.sub];
-  labels = [...(front && front !== boss ? [front] : []), boss, ...(ROOM === 'puzzle' ? PLACED.filter((p) => p !== boss) : []), ...DOORS, ...MACHINES].filter((s) => !s.table).map((s) => { const el = document.createElement('div'); el.className = 'hlabel boss'; el.textContent = sub[s.cab.id][0]; el.dataset.cab = s.cab.id; el.dataset.sub = sub[s.cab.id][1]; el.onclick = () => goCabinet(s); $('#hubLabels').appendChild(el); return {s, el, y: PARTY && s === boss ? s.h * 0.8 : s.h + (s.cab.door ? 0.7 : 0.12)}; });
+  labels = [...(front && front !== boss ? [front] : []), boss, ...(ROOM === 'puzzle' ? PLACED.filter((p) => p !== boss) : []), ...DOORS, ...MACHINES].filter((s) => !s.table).map((s) => { const el = document.createElement('div'); el.className = 'hlabel boss'; el.textContent = sub[s.cab.id][0]; el.dataset.cab = s.cab.id; el.dataset.sub = sub[s.cab.id][1]; el.onclick = () => goCabinet(s); $('#hubLabels').appendChild(el); const stg = ROOM === 'puzzle' && CAMERA && !s.cab.door; if (stg) el.classList.add('stage'); return stg ? {s, el, y: 0.05, dz: 3.2} : {s, el, y: PARTY && s === boss ? s.h * 0.8 : s.h + (s.cab.door ? 0.7 : 0.12)}; });
   // a phone's cabinets carry their names as plates: painted on the machine they are a few pixels tall there
   if (coarse && ROOM === 'hall') for (const s of PLACED) if (s !== boss && s !== front) { const el = document.createElement('div'); el.className = 'hlabel name'; el.textContent = s.cab.title; el.dataset.cab = s.cab.id; el.onclick = () => goCabinet(s); $('#hubLabels').appendChild(el); labels.push({s, el, name: true, y: s.h + 0.08}); }
   panels = [...document.querySelectorAll('#lobby .lp, #hubAct, #lStick, #hubGames, #grTab')];

@@ -18,8 +18,8 @@ function load() {                                        // UC-DS step 1, A4
     save = s; return true;
   } catch (e) { saveError = 'Your saved story could not be read (' + e.message + '). Start a new one.'; return false; }
 }
-function store() {
-  try { localStorage.setItem(KEY, JSON.stringify(save)); }
+function store(s = save) {
+  try { localStorage.setItem(KEY, JSON.stringify(s)); }
   catch (e) { saveError = 'This browser will not keep your progress: ' + e.message; $('chap').textContent = saveError; }
 }
 
@@ -113,6 +113,7 @@ function leaveStrip() {
   const i = save.chapter;                                // UC-DS step 5
   const t = r.reaction + r.quarter;
   if (Number.isFinite(t) && !(save.best[i] <= t)) save.best[i] = t;
+  store({ ...save, chapter: i + 1 });                    // kept before the talk: closing the page during it must not lose the win
   playLines(c.win, () => {
     save.chapter = i + 1; store();
     const text = c.unlock ? 'The ' + CARS[c.unlock].short + ' is yours.' : 'One rung up.';

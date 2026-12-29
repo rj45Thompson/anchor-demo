@@ -3,12 +3,13 @@
 // +-8 % in size; every person steps through the 4 moments on the beat with an offset of their own, and the higher the hype, the more they jump.
 // Phone lights are small points held in the raised hand of every sixth person.
 import * as THREE from "three/webgpu";
-import { attribute, uniform, uv, texture, vec2, vec3, float, floor, mod, fract, sin, cos, positionLocal } from "three/tsl";
+import { createArt } from "../../core/art/loader.js";
+import { attribute, uniform, uv, texture, vec2, vec3, vec4, float, floor, mod, fract, sin, cos, clamp, positionLocal } from "three/tsl";
 
 const rand = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 const PERSONS = 12, MOMENTS = 4, COLS = 8, ROWS = 6, CELL_W = 128, CELL_H = 170;
 // where a raised hand is in each picture (share of the cell, from the top left), null = the hand is down: [person][moment], printed by tools/bake_crowd.html
-const HANDS = [[[0.525,0.088],null,[0.674,0.081],null],[null,[0.509,0.114],null,[0.644,0.099]],[[0.623,0.138],null,[0.499,0.151],null],[null,[0.6,0.139],null,[0.482,0.155]],[[0.508,0.131],null,[0.622,0.114],null],[null,[0.738,0.259],null,[0.709,0.252]],[[0.674,0.081],null,[0.525,0.088],null],[null,[0.644,0.099],null,[0.509,0.114]],[[0.499,0.151],null,[0.623,0.138],null],[null,[0.482,0.155],null,[0.6,0.139]],[[0.622,0.114],null,[0.508,0.131],null],[null,[0.709,0.252],null,[0.738,0.259]]];
+const HANDS = [[[0.525,0.141],null,[0.674,0.169],null],[null,[0.509,0.185],null,[0.644,0.205]],[[0.623,0.208],null,[0.499,0.186],null],[null,[0.6,0.233],null,[0.482,0.214]],[[0.508,0.219],null,[0.622,0.238],null],[null,[0.738,0.318],null,[0.709,0.346]],[[0.674,0.169],null,[0.525,0.141],null],[null,[0.644,0.205],null,[0.509,0.185]],[[0.499,0.186],null,[0.623,0.208],null],[null,[0.482,0.214],null,[0.6,0.233]],[[0.622,0.238],null,[0.508,0.219],null],[null,[0.709,0.346],null,[0.738,0.318]]];
 
 function lightTexture() {
   const c = Object.assign(document.createElement("canvas"), { width: 32, height: 32 }), g = c.getContext("2d");
@@ -17,6 +18,20 @@ function lightTexture() {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
+// [x, half width, z of the player, z of the farthest person kept out]: nobody stands in the strip behind the keys (-9.4, -8.6) and the drums (5.1, -10)
+const CLEAR = [[-9.4, 4.2, -8.6, -34], [5.1, 5.2, -10, -34]];
+// Who stands here: never the same person as one within 2.6 m (no twins side by side), never two white-haired people (2, 5) within 5 m, and never person 11 (the white-haired
+// professor in a tinted coat: his hair took the tint too).
+const WHITE_HAIR = new Set([2, 5]);
+function pickPerson(people, x, z, i) {
+  let pick = Math.floor(rand(i + 2500) * PERSONS);
+  for (let t = 0; t < PERSONS; t++, pick = (pick + 1) % PERSONS) {
+    if (pick === 11) continue;
+    const clash = people.some((o) => { const dx = o.x - x, dz = o.z - z, d2 = dx * dx + dz * dz; return (o.person === pick && d2 < 2.6 * 2.6) || (WHITE_HAIR.has(o.person) && WHITE_HAIR.has(pick) && d2 < 25); });
+    if (!clash) return pick;
+  }
+  return pick;
+}
 export function buildCrowd(deck, height) {
   const people = [];
   let i = 0;
@@ -25,13 +40,13 @@ export function buildCrowd(deck, height) {
       i++;
       const px = x + (rand(i) - 0.5) * 0.9, pz = z + (rand(i + 50) - 0.5) * 0.9, ax = Math.abs(px);
       if (ax < 3.5) continue;                                        // the fretboard's corridor
-      if (pz > deck.back - 0.8 && ax < deck.outer + 0.9) continue;   // the decks
+      if (pz > deck.back - 22 && ax < deck.outer + 2.6) continue;   // the decks, and the strip behind their amps: nobody stands before an amp or hangs over the stage edge (upright, the front row showed there)
+      if (CLEAR.some((c) => Math.abs(px - c[0]) < c[1] && pz < c[2] && pz > c[3])) continue;   // the lines behind the keyboard player and the drummer stay free, so they do not vanish in the crowd
       if (rand(i + 70) < 0.18) continue;                             // gaps, so the rows do not read as rows
-      people.push({ x: px, z: pz, scale: 0.92 + rand(i + 900) * 0.16, phase: rand(i + 1700), sway: 0.5 + rand(i + 2100), person: Math.floor(rand(i + 2500) * PERSONS), flip: rand(i + 3100) < 0.5 ? -1 : 1, light: people.length % 6 === 5 });
+      people.push({ x: px, z: pz, scale: 0.92 + rand(i + 900) * 0.16, phase: rand(i + 1700), sway: 0.5 + rand(i + 2100), person: pickPerson(people, px, pz, i), flip: rand(i + 3100) < 0.5 ? -1 : 1, light: people.length % 6 === 5 });
     }
   }
-  const sheet = new THREE.TextureLoader().load(new URL("../art/crowd-sheet.webp", import.meta.url).href);
-  sheet.colorSpace = THREE.SRGBColorSpace;
+  const art = createArt({ THREE }), slot = art.texture(new URL("../art/crowd-sheet.webp", import.meta.url).href, { colorSpace: THREE.SRGBColorSpace }), sheet = slot.texture;   // core/art: a stand-in until the picture is there, one retry
   const pw = height * 1.25 * CELL_W / CELL_H, ph = height * 1.25;
   // ONE draw for all the people: what is fixed per person (place, size, which person, start, mirror, sway) is an instance attribute; the beat, the hype and the floor are three
   // uniforms; the jump, the lean and which of the 4 pictures to show are worked out in the shader. Nothing is rewritten per person per frame.
@@ -50,8 +65,12 @@ export function buildCrowd(deck, height) {
   const frameUv = uv().mul(vec2(1 / COLS, 1 / ROWS)).add(vec2(col.div(COLS), float(1).sub(row.add(1).div(ROWS))));
   const material = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide, alphaTest: 0.4 });
   material.positionNode = vec3(iPos.x.add(rx.mul(sc)), uFloor.add(jump).add(ry.mul(sc)), iPos.y);
-  material.colorNode = texture(sheet, frameUv);
+  // the band is the brightest thing: the people are a little dimmer than their picture and fade darker the farther back they stand (z -6 .. -42)
+  const dim = float(0.86).sub(clamp(iPos.y.negate().sub(6).div(36), 0, 1).mul(0.4));
+  material.colorNode = texture(sheet, frameUv).mul(vec4(dim, dim, dim, 1));
   const crowd = new THREE.Mesh(geometry, material); crowd.frustumCulled = false;
+  // drawn only once the sheet's picture has loaded (a texture with no image must never reach the renderer); setCrowd() still switches it on and off
+  let want = true; Object.defineProperty(crowd, "visible", { get: () => want && slot.loaded, set: (v) => { want = v; } });
   const meshes = [crowd];
   const lit = people.filter((p) => p.light);
   const lights = new THREE.InstancedMesh(new THREE.PlaneGeometry(height * 0.05, height * 0.05), new THREE.MeshBasicMaterial({ map: lightTexture(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }), Math.max(1, lit.length));
@@ -59,7 +78,7 @@ export function buildCrowd(deck, height) {
   meshes.push(lights);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), at = new THREE.Vector3(), s = new THREE.Vector3();
   return {
-    people, meshes,
+    people, meshes, dispose: () => art.dispose(),
     update(now, bpm, hype, floor) {
       const beats = now / (60 / bpm);
       uBeats.value = beats; uHype.value = hype; uFloor.value = floor;

@@ -31,11 +31,11 @@ export function createGame(spec) {
   addEventListener('keydown', (e) => { io.keys.add(e.code); anyInput = true; if ((e.code === 'Escape' || e.code === 'KeyP') && (phase === 'play' || phase === 'paused')) setPhase(phase === 'play' ? 'paused' : 'play'); });
   addEventListener('keyup', (e) => io.keys.delete(e.code));
   cv.addEventListener('pointerdown', (e) => { io.pointer.down = io.pointer.pressed = true; anyInput = true; mv(e); const r = cv.getBoundingClientRect(); io.touches.set(e.pointerId, { id: e.pointerId, x: e.clientX - r.left, y: e.clientY - r.top, sx: e.clientX - r.left, sy: e.clientY - r.top }); }); cv.addEventListener('pointermove', (e) => { mv(e); const t = io.touches.get(e.pointerId); if (t) { const r = cv.getBoundingClientRect(); t.x = e.clientX - r.left; t.y = e.clientY - r.top; } });
-  addEventListener('pointerup', (e) => { io.pointer.down = false; io.touches.delete(e.pointerId); }); addEventListener('pointercancel', (e) => { io.touches.delete(e.pointerId); if (!io.touches.size) io.pointer.down = false; });
+  addEventListener('pointerup', (e) => { io.touches.delete(e.pointerId); if (!io.touches.size) io.pointer.down = false; }); addEventListener('pointercancel', (e) => { io.touches.delete(e.pointerId); if (!io.touches.size) { if (io.pointer.down) io.pointer.cancelled = true; io.pointer.down = false; } });
   // an app switch, a call or a lock screen can swallow the finger-up or the key-up: nothing may stay held (core/input lost-finger rules)
-  const letGo = () => { io.pointer.down = false; io.touches.clear(); io.keys.clear(); }; addEventListener('blur', letGo); addEventListener('pagehide', letGo); document.addEventListener('visibilitychange', () => { if (document.hidden) letGo(); });
+  const letGo = () => { if (io.pointer.down) io.pointer.cancelled = true; io.pointer.down = false; io.touches.clear(); io.keys.clear(); }; addEventListener('blur', letGo); addEventListener('pagehide', letGo); document.addEventListener('visibilitychange', () => { if (document.hidden) letGo(); });
   function mv(e) { const r = cv.getBoundingClientRect(); io.pointer.x = e.clientX - r.left; io.pointer.y = e.clientY - r.top; }
-  const humanInputs = () => { const out = []; for (let i = 0; i < m.seats.length; i++) if (m.seats[i] === 'human') out[i] = window.__kit?.drive ? window.__kit.drive(m.state, i) : controls?.read ? controls.read(i, io, m.state) : null; io.pointer.pressed = false; return out; };
+  const humanInputs = () => { const out = []; for (let i = 0; i < m.seats.length; i++) if (m.seats[i] === 'human') out[i] = window.__kit?.drive ? window.__kit.drive(m.state, i) : controls?.read ? controls.read(i, io, m.state) : null; io.pointer.pressed = false; io.pointer.cancelled = false; return out; };
   function save() { try { localStorage.setItem(key, JSON.stringify(cfg)); } catch {} }
   const menuBest = () => { try { return +localStorage.getItem('kit-' + id + '-best') || 0; } catch { return 0; } };
   function menu() {

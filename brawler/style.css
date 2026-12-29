@@ -318,6 +318,8 @@ kbd { display: inline-block; min-width: 26px; padding: 3px 7px 4px; text-align: 
 #boot .bar i { display: block; height: 100%; width: 0; background: #35e6ff; box-shadow: 0 0 10px #35e6ff; transition: none; }
 #boot small { display: block; margin-top: 12px; font-family: "Chakra Petch", sans-serif; font-size: 13px; letter-spacing: .3em; color: #9aa0b8; }
 @media (pointer: coarse) and (max-height: 430px) { #panel:has(#quick) .tag { display: none; } }
+@media (orientation: portrait) { #panel:has(#quick) .tag { display: none; } }   @media (orientation: portrait) { #panel:has(#quick) #quick { transform: translateY(-30px); } }   /* the card touched the heroes' heads */
+/* the story line lay over the three heroes' faces on an upright phone */
 
 /* the help line: one slim sentence at the bottom, the next step not yet done; never takes a tap */
 #helpline { position: fixed; left: 50%; bottom: 8px; transform: translateX(-50%); z-index: 5; pointer-events: none; max-width: 34vw; padding: 3px 12px 4px; text-align: center; font-family: "Chakra Petch", sans-serif; font-weight: 700; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: #e9ecf8; background: rgba(8, 8, 14, .62); border-bottom: 2px solid #ff2d6f; opacity: 0; transition: opacity .3s; }

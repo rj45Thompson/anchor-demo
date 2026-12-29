@@ -985,6 +985,7 @@ function hud(dt) {
       el.classList.toggle('hard', C.warnHard(f));
       el.style.left = at.x + 'px'; el.style.top = Math.max(64, at.y) + 'px';
     });
+    { const rs = warns.filter((e) => !e.hidden).map((e) => e.getBoundingClientRect()); for (const sy of document.querySelectorAll('.say')) { const r = sy.getBoundingClientRect(); sy.style.visibility = rs.some((m) => m.right > r.left && m.left < r.right && m.bottom > r.top && m.top < r.bottom) ? 'hidden' : ''; } }   // a bubble never lies under the mark of a blow that is coming: the mark wins
   }
   { const bm = $('#behindMark'); if (behind && performance.now() < behind.until) { const q = g.players.find((x) => x.id === behind.id); if (q) { const sp = view.screen(q.x + behind.side * 1.0, 0.1, q.z); bm.style.left = (sp.x - 22) + 'px'; bm.style.top = (sp.y - 22) + 'px'; } } else if (bm.classList.contains('on')) { bm.classList.remove('on'); behind = null; } }   // the arrow sits at the hero's ring on the side of the threat
   const inShop = mode === 'play' && g.area === 'oddshop' && !!globalThis.__SHOP; document.body.classList.toggle('shopmode', inShop); shopOn = inShop; if (!inShop) { shopGoal = null; shopWas = false; }

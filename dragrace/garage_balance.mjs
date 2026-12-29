@@ -9,12 +9,12 @@ const J = (f) => JSON.parse(fs.readFileSync(R + 'data/' + f, 'utf8'));
 const imp = (f) => import(pathToFileURL(f).href);
 const Chaos = await imp(R + 'chaos_vehicle.js'), Drag = await imp(R + 'drag.js'), Replay = await imp(R + 'drag_replay.js'), G = await imp(join(root, 'dragrace/garage.js'));
 const track = J('track.json'), rules = J('timetrial_rules.json'), grav = J('physics.json').gravity_z.value;
-export function et(key, upg) {
+export function et(key, upg, houseOpts = undefined) {   // houseOpts: undefined = the quick shift (the page's default); { road: 'dry' } = the clutch gearbox's run (strip_times.test.mjs keeps its recorded values on that)
   const carJson = G.applyUpgrades(J('sim_cars/' + key + '.json'), upg, key), unexported = J('sim_cars/' + key + '.unexported.json');
   const opts = { gravityZ: grav, unexported, angularDampingOnGround: rules.angular_damping.on_ground, angularDampingInAir: rules.angular_damping.in_air };
   const strip = Drag.flatStrip(track.surface_friction.road), stage = Replay.stagePoint(carJson, -600);
   const settle = (v) => Replay.settle(Chaos, v, stage, strip, 1 / 120);
-  return Drag.houseRun(Chaos, settle(Chaos.makeVehicle(carJson, opts)), strip, null, { road: 'dry' }).slip;
+  return Drag.houseRun(Chaos, settle(Chaos.makeVehicle(carJson, opts)), strip, null, houseOpts).slip;   // 12-28 (review 2): the QUICK SHIFT house run, as the page runs it (app.js houseOpts is undefined unless the clutch gearbox is on); it was { road: 'dry' }, the clutch gearbox's run
 }
 if (process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url))) {
   const keys = process.argv.slice(2).length ? process.argv.slice(2) : G.CARS.map((c) => c.key);

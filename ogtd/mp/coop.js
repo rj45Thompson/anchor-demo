@@ -111,7 +111,7 @@ function drawPreview() {
   (START_AT[b.kind === 'maze' ? 'maze' : 'classic']).forEach(([cx, cy], i) => { const [px, py] = P((cx + 0.5) * b.tile, (cy + 0.5) * b.tile); x.lineWidth = 2; x.strokeStyle = COLORS[i]; if (seats[i]) { x.fillStyle = COLORS[i]; x.fillRect(px - 6, py - 6, 12, 12); } else x.strokeRect(px - 6, py - 6, 12, 12); });
 }
 function lobby() {
-  state = 'lobby'; c = null; paused = false; lobbySig = '';
+  state = 'lobby'; c = null; paused = false; lobbySig = ''; snd.warn('break', 99, 1, 1);      // the heartbeat ends with the match
   for (const e of ['#cstats', '#cseats', '#cbar']) $(e).hidden = true;
   document.getElementById('howplate')?.remove();
   snd.setMusic('musicBuild'); $('#gl').style.filter = 'brightness(.55)';
@@ -325,7 +325,7 @@ function hud() {
     toast(`Wave ${g.wave} cleared: ${leaked ? leaked + ' leaked' : 'no leaks'}, ${g.towers.length} tower${g.towers.length === 1 ? '' : 's'}` + (seats.length > 1 && best >= 0 ? `, TOP: P${best + 1}` : ''));
   }
   prevPhase = g.phase;
-  snd.warn(g.phase, g.timer, g.lives, g.startLives);                      // build-time ticks and the low-lives heartbeat (shared lives)
+  if (!paused && state === 'play') snd.warn(g.phase, g.timer, g.lives, g.startLives);                      // build-time ticks and the low-lives heartbeat (shared lives)
   set('gold', q('.gold b'), T.fmt(g.gold)); set('lives', q('.lives b'), String(g.lives));
   const nextN = g.phase === 'break' ? g.wave + 1 : Math.max(1, g.wave);
   set('wave', q('.wave b'), nextN > g.last ? 'Boss ' + (nextN - g.last) : `${Math.min(g.last, nextN)}/${g.last}`);

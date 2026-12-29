@@ -17,6 +17,7 @@ LOOK = """async () => { const P = await import(new URL("js/planes.js", document.
     (g.userData.levels || [g.children[0]]).forEach((L, i) => { const key = k + (g === __own ? ' our own' : ' level ' + (i + 1 + (g.userData.levels.length < 3 ? 1 : 0))); if (seen[key]) return; L.updateMatrixWorld(true); const inv = g.matrixWorld.clone().invert(), pts = [];
       L.traverse((n) => { if (!n.isMesh || n.name === 'propellers') return; const a = n.geometry.attributes.position, ix = n.geometry.index; for (let j = 0; j < (ix ? ix.count : a.count); j++) pts.push(v.fromBufferAttribute(a, ix ? ix.getX(j) : j).applyMatrix4(n.matrixWorld).applyMatrix4(inv).toArray()); });
       let still = 0; for (const x of E[k][0]) { const near = pts.filter((q) => Math.abs(q[0] - x) < 2), hub = near.filter((q) => Math.abs(q[0] - x) < .7), z = Math.min(...hub.map((q) => q[2])), tip = hub.filter((q) => q[2] < z + .3), cy = tip.reduce((s, q) => s + q[1], 0) / tip.length, cx = tip.reduce((s, q) => s + q[0], 0) / tip.length; const l = near.filter((q) => q[2] < z + .5 && Math.hypot(q[0] - cx, q[1] - cy) > E[k][1]); still += l.length; (window.__where ||= []).push([key, x, 'hub', cx.toFixed(2), cy.toFixed(2), z.toFixed(2), l.slice(0, 5).map((q) => q.map((n) => +n.toFixed(2)).join('/')).join(' ')].join(' ')); }
+      if (k === 'b17') { const far = (s) => Math.min(...pts.filter((q) => q[0] * s > 9.6 && q[0] * s < 11.6).map((q) => q[2])); (window.__wings ||= {})[key] = [far(-1), far(1)].map((z) => +z.toFixed(2)); }
       seen[key] = {still, turning: g.children.some((o) => o.name === 'propellers')}; }); }
   return seen; }"""
 # four pictures of what the game draws, 60 ms apart by the clock, with where the aeroplane was in each
@@ -30,6 +31,7 @@ with sync_playwright() as p:
     r = g.evaluate(LOOK)
     if 'where' in sys.argv: print('\n'.join(g.evaluate('__where')))
     for k, x in sorted(r.items()): check(x['still'] == 0 and x['turning'], f"{k}: {x['still']} corners of still blade, turning propellers {x['turning']}")
+    for k, (l, r2) in sorted(g.evaluate('__wings').items()): check(abs(l - r2) < .1, f'{k}: no fifth engine, the outer wings reach as far forward as each other ({l}, {r2})')
     def film(name, who):
         shots = g.evaluate(SHOOT, who); o = Image.new('RGB', (1930, 480)); ims = [Image.open(io.BytesIO(base64.b64decode(s[1].split(',')[1]))).convert('RGB') for s in shots]
         for i, im in enumerate(ims): o.paste(im, (i * 483, 0))

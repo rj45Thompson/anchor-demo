@@ -1,4 +1,5 @@
 // Voxel stage: one three.js scene, flat-colour boxes, fitted camera, particles, shake. Uses global THREE (../three.min.js).
+import { freeTree, keepSet } from './free.js';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -47,7 +48,9 @@ export class Stage {
     for (let i = -9; i <= 9; i++) for (let j = -6; j <= 6; j++) this.box(2, .3, 2, (i + j) & 1 ? th[2] : th[3], i * 2, -.75, j * 2, gp);
     let k = 7; const rr = () => (k = (k * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 14; i++) { const hh = 2 + rr() * 5, x2 = -26 + i * 4 + rr() * 2; this.box(3 + rr() * 3, hh, 3, 0x2f2060 + (i % 3) * 0x0a0a0a, x2, hh / 2 - .5, -16 - rr() * 4, gp); }
     for (let i = 0; i < 6; i++) { const cx = -18 + i * 7 + rr() * 3, cy = 9 + rr() * 5; this.box(4, .9, 1.6, 0xffe9d0, cx, cy, -14, gp); this.box(2.4, .9, 1.4, 0xffe9d0, cx + 1, cy + .8, -14, gp); } }
-  clear() { this.mixers = []; this.blobs = []; this.stOff = null; this.stGroups = []; this.pscale = 0; while (this.root.children.length) this.root.remove(this.root.children[0]); this.parts.length = 0; this.wd = null; this.scene.fog = null; this.hemi.color.set(0xfff1d8); this.hemi.groundColor.set(0x3a2a66); this.hemi.intensity = 1.05; this.sun.intensity = 0.9; this.sun.color.set(0xffffff); this.sun.position.set(7, 15, 10);
+  // what the next round shares and must keep on the card: the cached models' parts and the world's pictures and props
+  keepShared() { const items = []; for (const g of Object.values(this.mod || {})) if (g && g.scene) g.scene.traverse((o) => { if (o.geometry) items.push(o.geometry); for (const m of [].concat(o.material || [])) items.push(m); }); if (this.Wr && this.Wr.shared) items.push(...this.Wr.shared()); return keepSet(items); }
+  clear() { try { freeTree(this.root, this.keepShared()); } catch (e) { console.warn('free', e); } this.mixers = []; this.blobs = []; this.stOff = null; this.stGroups = []; this.pscale = 0; while (this.root.children.length) this.root.remove(this.root.children[0]); this.parts.length = 0; this.wd = null; this.scene.fog = null; this.hemi.color.set(0xfff1d8); this.hemi.groundColor.set(0x3a2a66); this.hemi.intensity = 1.05; this.sun.intensity = 0.9; this.sun.color.set(0xffffff); this.sun.position.set(7, 15, 10);
     this.turn = !!(this.fit && this.fit.turn && this.cam.aspect < 1 && !OLD); const W = this.Wr; if (W && !OLD && !this.noWorld) this.wd = W.build(this); else this.backdrop(this.theme); }
   hiDpi() { const p = Math.min(devicePixelRatio || 1, 2); if (this.r.getPixelRatio() !== p) { this.r.setPixelRatio(p); this.resize(); } }
   resize() {

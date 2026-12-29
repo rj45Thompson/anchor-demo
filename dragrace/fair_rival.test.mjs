@@ -29,6 +29,12 @@ check('a rival that is not there stays not there', fairRival(null, slip, { at: 1
 const was = total(r1), quick = fairRival(marge(2), slip, { at: 11.0, rt: { tripo_hotrod: was }, lw: true }, 2);
 check('tuned: a win, then a rival ' + (was - total(quick)).toFixed(2) + ' s quicker than her last race says so', quick.tuned === true);
 check('not tuned after a loss, nor when she is about the same', !fairRival(marge(2), slip, { at: 11.0, rt: { tripo_hotrod: was }, lw: false }, 2).tuned && !fairRival(r1, slip, { at: bot, rt: { tripo_hotrod: total(r1) }, lw: true }, 0).tuned);
+// 12-28 (review 3): RACE AGAIN gives the rival back to fairRival: the rival of the last race, already changed. Six rematches against a player who dominates must not walk its start to before the green
+{ let r = marge(2), last = { at: 9, rt: {}, lw: true }; const first = r.reaction; let lowest = Infinity;
+  for (let n = 0; n < 6; n++) { r = fairRival(r, slip, last, 2); lowest = Math.min(lowest, r.reaction); }
+  check('rematch x6 with a dominant player: the start stays within ' + FAIR.sharpen + ' s of its own (' + first.toFixed(2) + ' -> ' + r.reaction.toFixed(2) + ', lowest ' + lowest.toFixed(2) + ')', Math.abs(r.reaction - (first - FAIR.sharpen)) < 1e-9 && lowest >= first - FAIR.sharpen - 1e-9);
+  check('rematch: the same inputs give the same rival every time (fairRival is stable under its own output)', fairRival(r, slip, last, 2).reaction === r.reaction && r.own === first);
+  check('the rival never leaves before the green with 0.4 s human reaction and a rematch chain (reaction stays > 0)', r.reaction > 0); }
 // the holeshot: four wordings each way, one per margin, and every one names the right things
 check('holeshot: ' + HOLESHOT_WON.length + ' wordings for a win and ' + HOLESHOT_LOST.length + ' for a loss, all different', HOLESHOT_WON.length >= 3 && HOLESHOT_LOST.length >= 3 && new Set(HOLESHOT_WON).size === HOLESHOT_WON.length && new Set(HOLESHOT_LOST).size === HOLESHOT_LOST.length);
 const seen = (kind, list) => new Set(list.map((_, i) => verdictWords({ kind, margin_s: 0.101 + i * 0.001, holeshot: true, et: 12 }, 'Marge').note));

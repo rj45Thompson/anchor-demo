@@ -1,7 +1,7 @@
 // Saltwater Slam's sound: recorded takes (sfx/CREDITS.md, cut by tools/sfx_recipe.py), played by the site's shared player.
 import {Sound} from '../audio/sound.js';
 
-const snd = new Sound(new URL('./sfx/', import.meta.url), {reverb: 0});
+const snd = new Sound(new URL('./sfx/', import.meta.url), {reverb: 0, output: 0.67});   // 12-28 page recording: median -25.1, peak -0.4 -> one last level after the limiter (-3.5 dB)
 let on = window.__auMute ? !window.__auMute.muted() : localStorage.getItem('slam.sound') !== 'off';   // 12-25: the shared switch is the truth
 let musicOn = localStorage.getItem('slam.music') !== 'off', tune = 'menu';
 snd.setEnabled(on);
