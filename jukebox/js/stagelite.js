@@ -22,6 +22,36 @@ export async function createLiteStage(canvas, { bpm, forceWebGL = false }) {
   scene.add(track.group);
   // the people of the full stage (crowd.js), drawn over the stage picture at the same places, in motion, so level 4 and the full stage look alike
   const fans = buildCrowd(DECK, CROWD.height); scene.add(...fans.meshes);
+  // the band (guitar, bass, keys, drums): flat pictures of the real members' recorded playing, baked from the full stage with the game's own camera (tools/bakeband), drawn as
+  // camera-facing planes at the places the full stage puts them, stepping through 12 frames with the beat
+  const bandSprites = { info: null, sheets: {}, planes: {} };
+  try {
+    bandSprites.info = await (await fetch(new URL("../art/band-sprites.json", import.meta.url))).json();
+    for (const o of ["wide", "tall"]) bandSprites.sheets[o] = new THREE.TextureLoader().load(new URL(`../art/band-${o}.webp`, import.meta.url).href);
+    for (const o of ["wide", "tall"]) for (const part of Object.keys(bandSprites.info[o])) {
+      const mat = new THREE.MeshBasicMaterial({ map: bandSprites.sheets[o].clone(), transparent: true, alphaTest: 0.25, side: THREE.DoubleSide, depthWrite: true });
+      mat.map.needsUpdate = true; mat.map.colorSpace = THREE.SRGBColorSpace;
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat); mesh.visible = false; mesh.frustumCulled = false; scene.add(mesh); (bandSprites.planes[o] ||= {})[part] = mesh;
+    }
+  } catch (e) { console.error("band pictures:", e); bandSprites.info = null; }
+  const camR = new THREE.Vector3(), camU = new THREE.Vector3(), camF = new THREE.Vector3(), wp = new THREE.Vector3();
+  const placeBand = (now, aspect) => {
+    if (!bandSprites.info) return;
+    const orient = aspect >= 1 ? "wide" : "tall", info = bandSprites.info[orient], planes = bandSprites.planes[orient];
+    for (const o of ["wide", "tall"]) for (const m of Object.values(bandSprites.planes[o] || {})) m.visible = o === orient;
+    camera.updateMatrixWorld(true); camera.getWorldDirection(camF); camR.setFromMatrixColumn(camera.matrixWorld, 0); camU.setFromMatrixColumn(camera.matrixWorld, 1);
+    const beats = now / (60 / bpm);
+    for (const [part, m] of Object.entries(planes)) {
+      const d = info[part], img = m.material.map.image; if (!img || !img.width) continue;
+      wp.set(...d.world); const depth = wp.clone().sub(camera.position).dot(camF); if (depth <= 0.1) { m.visible = false; continue; }
+      const unit = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) * depth, hv = d.H, c = d.clip;
+      const ox = ((c.x + c.width / 2) - d.screen[0]) / hv, oy = (d.screen[1] - (c.y + c.height / 2)) / hv;
+      m.position.copy(wp).addScaledVector(camR, ox * unit).addScaledVector(camU, oy * unit); m.quaternion.copy(camera.quaternion);
+      m.scale.set((c.width / hv) * unit, (c.height / hv) * unit, 1);
+      const k = Math.floor(beats * 2 + Object.keys(planes).indexOf(part) * 3) % 12, tex = m.material.map;
+      tex.repeat.set(d.cw / img.width, d.ch / img.height); tex.offset.set((k * d.cw) / img.width, 1 - ((d.row + 1) * d.ch) / img.height);
+    }
+  };
   try {
     const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
     const gltf = await new Promise((ok, no) => loader.load(new URL("../models/fret_catcher.glb", import.meta.url).href, ok, undefined, no));
@@ -51,7 +81,7 @@ export async function createLiteStage(canvas, { bpm, forceWebGL = false }) {
           const x = Math.round(i * each), vw = Math.round((i + 1) * each) - x;
           renderer.setViewport(x, 0, vw, bh); renderer.setScissor(x, 0, vw, bh);
           fans.update(Math.max(0, now), bpm, 0, -DECK.drop);
-          aim(view.cam, w / n / h);
+          aim(view.cam, w / n / h); placeBand(now, w / n / h);
           track.update({ ...view.road, now: Math.max(0, now), bend });
           renderer.render(scene, camera);
         });
@@ -60,7 +90,7 @@ export async function createLiteStage(canvas, { bpm, forceWebGL = false }) {
       }
       let hype = 0; if (play) for (const s of play.seats.values()) hype = Math.max(hype, Math.min(1, s.combo / 40), s.starUntil > now ? 1 : 0);
       fans.update(Math.max(0, now), bpm, hype, -DECK.drop);
-      aim(cam, w / h);
+      aim(cam, w / h); placeBand(now, w / h);
       track.group.visible = !!road;
       if (road) track.update({ ...road, now: Math.max(0, now), bend });
       renderer.render(scene, camera);
