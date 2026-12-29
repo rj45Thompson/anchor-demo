@@ -3,7 +3,7 @@ import {T, model, stage, button, beep, jingle, say, best, ready, loop, loader, c
 import {inHall} from '../arcadehall.js';
 const {r, scene, cam} = stage({fov: 40}); r.localClippingEnabled = true;
 const H = 1.6;
-padKeys({stick: false, buttons: {4: ['KeyQ'], 3: ['KeyW'], 5: ['KeyE'], 2: ['KeyA'], 0: ['KeyS'], 1: ['KeyD']}});   // a gamepad's six buttons are the six holes (LB Y RB / X A B), like Q W E / A S D
+padKeys({stick: false, buttons: {4: ['KeyQ'], 3: ['KeyW'], 5: ['KeyE'], 2: ['KeyA'], 0: ['KeyS'], 6: ['KeyD']}});   // a gamepad's six holes: LB Y RB / X A LT, like Q W E / A S D (B leaves)
 const [cab, mole] = await Promise.all([model('whack-cabinet', H, {h: true}), model('mole', 0.36, {h: true})]);
 scene.add(cab); cab.updateMatrixWorld(true);
 cab.traverse((n) => { if (n.isMesh) { n.receiveShadow = true; n.material.side = T.DoubleSide; } });

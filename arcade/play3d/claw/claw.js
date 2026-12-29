@@ -1,6 +1,6 @@
 // A claw machine. Aim with the stick, press DROP: the claw falls on its cable, closes, and whatever it has centred well comes up with it. A
 // bad grip slips on the way. The prizes are rigid bodies; one that falls through the hole at the front left comes out of the chute.
-import {T, model, stage, stick, button, beep, jingle, say, best, ready, loop} from '../common.js';
+import {T, model, stage, stick, button, beep, jingle, say, best, ready, loop, padLeave} from '../common.js';
 import {inHall} from '../arcadehall.js';
 import * as C from 'cannon-es';
 import {sfx} from '../../../void-titan/sfx.js';
@@ -105,6 +105,7 @@ const FRAME = {top: TOP + 0.03, low: 0.14, z: 0.45, y: 1.85};
 function frameUp(fov) { const {top, low, z, y} = FRAME, A = (d) => [Math.atan((top - y) / d), Math.atan((low - y) / d)]; let a = 0.6, b = 6; for (let i = 0; i < 24; i++) { const d = (a + b) / 2, [u, l] = A(d); if (u - l > fov * Math.PI / 180 * 0.98) a = d; else b = d; } const [u, l] = A(b); return {D: b + z, tilt: Math.tan((u + l) / 2)}; }
 let clockHeld = GUEST;   // Grab Night's count-in holds the 30 s aim clock until GO (release())
 let drops = 0, state = 'aim', st = 0, timer = 30, won = 0, held = null, grip = 0, slipAt = 1e9, side = 0, camK = 0;
+padLeave(() => tokenRound);   // B leaves, but a token round asks twice
 let tokenRound = false, sk = null, fate = null, skillT = null, zk = 0, shake = 0, secretLoading = false;   // the skill grab: its rules (skill.js), what the grab is decided to do, the prize it is on, the zoom 0..1, the fail rattle
 const input = stick(), camLook = new T.Vector3(), zf = new T.Vector3(), zd = new T.Vector3(), zp = new T.Vector3();
 function go(s) { state = s; st = 0; window.__claw.state = s; }

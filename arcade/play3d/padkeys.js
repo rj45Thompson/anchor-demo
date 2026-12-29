@@ -11,3 +11,10 @@ export function codesOf(pads, map = DEFAULT) {
 }
 // what to fire to go from the keys held last frame to the ones held now
 export function diff(prev, next) { return {down: [...next].filter((c) => !prev.has(c)), up: [...prev].filter((c) => !next.has(c))}; }
+// B leaves the machine. Outside a paid round at once; during one the first B only warns and a second B within `within` ms leaves, so a stray press loses no token.
+export function makeLeave({busy = () => false, now = () => Date.now(), warn = () => {}, leave = () => {}, within = 2000} = {}) {
+  let armed = -Infinity;
+  return function press() { const t = now(); if (!busy()) { leave(); return 'left'; } if (t - armed <= within) { armed = -Infinity; leave(); return 'left'; } armed = t; warn(); return 'warned'; };
+}
+// true on the frame B (button 1) of any pad goes down
+export const bEdge = (wasDown, pads) => { const down = pads.some((p) => on(p || {}, 1)); return {down, edge: down && !wasDown}; };

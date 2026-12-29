@@ -45,3 +45,22 @@ test('pad for the 3D machines: A is Space + Enter, stick and d-pad are arrows, r
   const a = codesOf([pad([0, 0], 0)]), d1 = diff(new Set(), a), d2 = diff(a, new Set()); assert.deepEqual(d1.down.sort(), ['Enter', 'Space']); assert.deepEqual(d2.up.sort(), ['Enter', 'Space']); assert.equal(diff(a, a).down.length + diff(a, a).up.length, 0);
   const whack = {stick: false, buttons: {4: ['KeyQ'], 0: ['KeyS']}}; assert.deepEqual([...codesOf([pad([1, 0], 4, 0)], whack)].sort(), ['KeyQ', 'KeyS']);
 });
+
+// ---- B leaves a 3D machine ----
+import {makeLeave, bEdge} from '../play3d/padkeys.js';
+test('B outside a paid round leaves at once', () => { let out = 0; const p = makeLeave({leave: () => out++}); assert.equal(p(), 'left'); assert.equal(out, 1); });
+test('B during a paid round: the first warns, a second within 2 s leaves, a late second only warns again', () => {
+  let t = 1000, out = 0, warns = 0; const p = makeLeave({busy: () => true, now: () => t, warn: () => warns++, leave: () => out++});
+  assert.equal(p(), 'warned'); assert.equal([out, warns].join(), '0,1'); t += 1500; assert.equal(p(), 'left'); assert.equal(out, 1);
+  t += 100; assert.equal(p(), 'warned'); t += 2500; assert.equal(p(), 'warned'); assert.equal(out, 1, 'too late: no leave');
+});
+test('B edge: one press is one edge, holding is not a second one', () => {
+  const pad = (b) => ({buttons: Array.from({length: 17}, (_, i) => ({pressed: i === 1 && b}))}); let s = bEdge(false, [pad(true)]); assert.ok(s.edge); s = bEdge(s.down, [pad(true)]); assert.equal(s.edge, false); s = bEdge(s.down, [pad(false)]); assert.equal(s.down, false);
+});
+test('pad A is one key press, not two: held for 10 frames it is one down and one up (no double token, no double shot)', () => {
+  const a = {axes: [0, 0], buttons: Array.from({length: 17}, (_, i) => ({pressed: i === 0}))}, none = {axes: [0, 0], buttons: Array.from({length: 17}, () => ({pressed: false}))};
+  let held = new Set(), downs = 0, ups = 0; for (const p of [none, ...Array(10).fill(a), none, none]) { const n = codesOf([p]), d = diff(held, n); held = n; downs += d.down.length; ups += d.up.length; }
+  assert.equal(downs, 2, 'Space + Enter once each'); assert.equal(ups, 2);
+  // two pads holding A at once is still one press of each key
+  const both = codesOf([a, a]); assert.equal(both.size, 2);
+});
