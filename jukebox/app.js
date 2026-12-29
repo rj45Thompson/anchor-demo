@@ -997,10 +997,9 @@ function castBand(seats) {
     const tag = document.createElement("div");
     tag.className = "tag";
     const [r, g, b] = PART_COLORS[part];
-    tag.style.background = `rgb(${Math.round(r * 255)}, ${Math.round(g * 255)}, ${Math.round(b * 255)})`;
-    tag.style.color = tag.style.background;
+    const lit = `rgb(${Math.round(r * 255)}, ${Math.round(g * 255)}, ${Math.round(b * 255)})`;   /* no tag background: it would show in the plate's cut corners */
     const label = document.createElement("span");
-    label.style.color = "#050816";
+    label.style.color = lit;   /* lit in the part's colour on the dark framed plate */
     label.textContent = cast[part].name;
     tag.append(label);
     els.tags.append(tag);
