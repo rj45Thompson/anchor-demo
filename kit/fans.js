@@ -100,7 +100,7 @@ export function settle(T, stands, spots) {
 }
 
 const S = 12.9898; const hash = (n) => { const v = Math.sin(n * S) * 43758.5453; return v - Math.floor(v); };
-export function makeFans(T, spots, { shadow = false, palette = PALETTE, haze = null, lift = 0.1, seed = 3, kids = 0.2, extra = null } = {}) {
+export function makeFans(T, spots, { shadow = false, palette = PALETTE, haze = null, lift = 0.1, seed = 3, kids = 0.2, extra = null, twinR = 1.0 } = {}) {
   let k = seed; const rnd = () => hash(k++), n = spots.length, g = body(T), PAL = { ...PALETTE, ...palette }, arr = (z) => new Float32Array(n * z), I = arr(4), J = arr(4), C1 = arr(4), C2 = arr(4);
   // a pick that never gives two people next to each other the same thing
   const last = {}, pick = (key, list) => { let i = Math.floor(rnd() * list.length); const l = last[key] || (last[key] = []); for (let q = 0; q < 6 && l.includes(i); q++) i = Math.floor(rnd() * list.length); l.push(i); if (l.length > Math.min(3, list.length - 2)) l.shift(); return list[i]; };
@@ -121,6 +121,8 @@ export function makeFans(T, spots, { shadow = false, palette = PALETTE, haze = n
     J.set([rnd() * 0.998 + 0.001, mood, q.en ?? (kid ? 0.7 + 0.3 * rnd() : rnd()), q.sit ? 1 : 0], i * 4); q.ph = J[i * 4];
     C1.set([pick('skin', SKIN), pick('shirt', PAL.shirts), pick('pants', PAL.pants), pick('hairc', HAIR)], i * 4);
     C2.set([pick('hatc', PAL.hats), pick('pat', dress ? [0, 0, 1, 0] : [0, 0, 1, 2, 3, 0]), kid ? 0.95 : 0.9 + 0.32 * rnd() * rnd(), kid ? 1.28 : 1], i * 4); put(i); });
+  // no twins side by side: the shirt (then the hair colour) of anyone who looks like a neighbour within twinR is picked again, from the hash, so the other picks (and the count, and the draws) stay as they were
+  for (const [col, all] of [[1, PAL.shirts], [3, HAIR]]) { const u = [...new Set(all)]; if (u.length < 3) continue; noTwins(list, Array.from({ length: n }, (_, i) => Math.max(0, u.indexOf(C1[i * 4 + col]))), u.length, { r: twinR, seed: seed + col }).ids.forEach((v, i) => { C1[i * 4 + col] = u[v]; }); }
   for (const [nm, a] of [['aI', I], ['aJ', J], ['aC1', C1], ['aC2', C2]]) geo.setAttribute(nm, new T.InstancedBufferAttribute(a, 4));
   let moved = new Set(), aimed = 0;
   return { mesh, list, uniforms: u,
@@ -143,8 +145,9 @@ export const traitOf = (seed, i, slot, count) => Math.floor(hash(seed * 7919 + i
 // no twins side by side: ids[i] is the look of spots[i] (a person index, a shirt colour...). Any person who shares a look with another within `r` metres (same plane x, z) is re-picked,
 // deterministically, from the other `count` looks. Returns a new array and the number of twins that could not be avoided (crowded by r with fewer than `count` looks)
 export function noTwins(spots, ids, count, { r = 1.2, seed = 5 } = {}) {
-  const out = ids.slice(), r2 = r * r; let left = 0;
-  const near = (i) => { const l = []; for (let j = 0; j < spots.length; j++) if (j !== i && (spots[j].x - spots[i].x) ** 2 + (spots[j].z - spots[i].z) ** 2 < r2) l.push(out[j]); return l; };
+  const out = ids.slice(), r2 = r * r, cell = new Map(), key = (x, z) => Math.floor(x / r) + ',' + Math.floor(z / r); let left = 0;
+  spots.forEach((q, i) => { const k = key(q.x, q.z); (cell.get(k) || cell.set(k, []).get(k)).push(i); });   // a grid of r-wide cells: only the 9 round a person are looked at (a crowd of thousands stays fast)
+  const near = (i) => { const l = [], cx = Math.floor(spots[i].x / r), cz = Math.floor(spots[i].z / r); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const j of cell.get((cx + a) + ',' + (cz + b)) || []) if (j !== i && (spots[j].x - spots[i].x) ** 2 + (spots[j].z - spots[i].z) ** 2 < r2) l.push(out[j]); return l; };
   for (let i = 0; i < spots.length; i++) {
     const bad = near(i); if (!bad.includes(out[i])) continue;
     const free = []; for (let c = 0; c < count; c++) if (!bad.includes(c)) free.push(c);

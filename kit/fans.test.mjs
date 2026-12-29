@@ -18,3 +18,27 @@ test('stand: puts people on the ground and drops those off their row / over a ho
   const g = (x, z) => (x > 10 ? NaN : x === 3 ? 1.0 : 0.4), s = [{ x: 0, z: 0, row: 1 }, { x: 1, z: 0, row: 1 }, { x: 2, z: 0, row: 1 }, { x: 3, z: 0, row: 1 }, { x: 11, z: 0, row: 1 }];
   const o = stand(s, g); assert.deepEqual(o.map((q) => q.x), [0, 1, 2]); assert.ok(o.every((q) => q.y === 0.4));
 });
+
+// ---- makeFans itself, with a stand-in for THREE (no GL): checks the data that goes to the GPU ----
+import { makeFans } from './fans.js';
+function fakeT() {
+  const made = { InstancedMesh: 0 };
+  class V { constructor() { this.x = this.y = this.z = this.w = 0; } set(x, y, z, w) { this.x = x; this.y = y; this.z = z; this.w = w; return this; } setScalar() { return this; } }
+  class Geo { constructor() { this.attributes = {}; } setAttribute(k, v) { this.attributes[k] = v; } }
+  class Obj { constructor() { this.position = new V(); this.rotation = new V(); this.scale = new V(); this.matrix = {}; } updateMatrix() {} }
+  class IM { constructor(g, m, n) { made.InstancedMesh++; this.geometry = g; this.count = n; this.instanceMatrix = { array: new Float32Array(n * 16) }; } setMatrixAt() {} }
+  class Attr { constructor(a, n) { this.array = a; this.itemSize = n; } }
+  const T = { BufferGeometry: Geo, Float32BufferAttribute: Attr, InstancedBufferAttribute: Attr, Object3D: Obj, InstancedMesh: IM, MeshLambertMaterial: class {}, MeshDepthMaterial: class {}, Vector3: V, Vector4: V, Color: class { constructor() { this.r = this.g = this.b = 0; } }, RGBADepthPacking: 1 };
+  return { T, made };
+}
+const stands = () => Array.from({ length: 160 }, (_, i) => ({ x: (i % 40) * 0.84, y: 0, z: -Math.floor(i / 40) * 0.9, ry: 0, s: 1.3, row: Math.floor(i / 40) }));
+test('makeFans: no neighbour within twinR has the same shirt; deterministic; same seats and one draw', () => {
+  const run = (o) => { const { T, made } = fakeT(), f = makeFans(T, stands(), o); return { f, made, C1: f.mesh.geometry.attributes.aC1.array }; };
+  const a = run({ seed: 7 }), b = run({ seed: 7 });
+  assert.deepEqual(Array.from(a.C1), Array.from(b.C1));   // deterministic
+  assert.equal(a.f.list.length, 160); assert.equal(a.made.InstancedMesh, 1);   // same seats, one draw
+  const sp = stands(); let twins = 0;
+  for (let i = 0; i < 160; i++) for (let j = i + 1; j < 160; j++) if ((sp[i].x - sp[j].x) ** 2 + (sp[i].z - sp[j].z) ** 2 < 1.0 && a.C1[i * 4 + 1] === a.C1[j * 4 + 1]) twins++;
+  assert.equal(twins, 0);
+  assert.notDeepEqual(Array.from(a.C1), Array.from(run({ seed: 8 }).C1));
+});
