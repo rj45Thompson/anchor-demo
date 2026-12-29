@@ -10,15 +10,18 @@ import { COLORS, CSS, loadModels, make, hasModel } from './models.js';
 import { startAudio, sfx, toggleMusic, musicLabel, duck, sfxLabel, toggleSfx } from './audio.js';
 
 const $ = (id) => document.getElementById(id);
-const canvas = $('view'), menu = $('menu'), hud = $('hud'), banner = $('banner');
+let canvas = $('view'), menu = $('menu'), hud = $('hud'), banner = $('banner');
 const KEY_NAME = ['tanuki', 'kitsune', 'neko', 'usagi'];
 const WORLD = (x, y) => new THREE.Vector3(x - (W - 1) / 2, 0, y - (H - 1) / 2);
 
 /* ---------------------------------------------------------------------------------------- renderer + scene */
 // WebGPU first; with no adapter (an older browser, a locked-down GPU) three's WebGL 2 backend draws the same scene, and the menu says so.
 const adapter = navigator.gpu ? await navigator.gpu.requestAdapter().catch(() => null) : null;
-const renderer = new THREE.WebGPURenderer({ canvas, antialias: true, forceWebGL: !adapter, powerPreference: 'high-performance' });
-await renderer.init();
+const makeRenderer = (force) => new THREE.WebGPURenderer({ canvas, antialias: true, forceWebGL: force, powerPreference: 'high-performance' });
+let renderer;   // the device can fail after an adapter was found: one more try on a fresh canvas with WebGL 2, then a plain message
+try { renderer = makeRenderer(!adapter); await renderer.init(); } catch (e1) {
+  try { const c2 = canvas.cloneNode(false); canvas.replaceWith(c2); canvas = c2; renderer = makeRenderer(true); await renderer.init(); } catch (e2) {
+    const b = document.getElementById('boot'); if (b) b.textContent = 'This phone or browser cannot show Bakudan Bash (it needs WebGL 2). Try another browser or device.'; throw e2; } }
 const BACKEND = renderer.backend.isWebGPUBackend ? 'WebGPU' : 'WebGL 2';
 renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
