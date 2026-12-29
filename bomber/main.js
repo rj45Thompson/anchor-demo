@@ -813,6 +813,7 @@ function lights(v) {
 /* ---------------------------------------------------------------------------------------- main loop */
 let last = performance.now(), hudT = 0, sendT = 0, inT = 0, lastInp = '';
 function frame(nowMs) {
+  requestAnimationFrame(frame);   // first, so one throw in a frame (a missing model, a bad snapshot) costs one frame, not the whole game
   const dt = Math.min(0.1, (nowMs - last) / 1000); last = nowMs; const now = nowMs / 1000;
   if (mode === 'play' && !paused && g && isHost) {
     const out = !cfg.online && g.winner === null && !g.players[0].alive && !(cfg.couch && g.players[1].alive), speed = out ? 3 : 1;
@@ -831,7 +832,6 @@ function frame(nowMs) {
   if (safe === 2) makeUnlit();
   if (!window.__bbNoDraw) { if (safe) renderer.render(scene, camera); else post.render(); lookAtPicture(nowMs); }   /* the online test runs three games at once and skips the drawing */
   lights(view);
-  requestAnimationFrame(frame);
 }
 (async () => {   // the title screen shows the level behind the menu
   try { await loadModels(); } catch { /* stand-ins */ }
