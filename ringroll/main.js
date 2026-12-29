@@ -13,8 +13,9 @@ import { CountIn } from '../gameui/countin.js';
 import { Lane, Roller, RINGS, BALLS } from './core.js';
 const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.search), ci = new CountIn(q.has('fake') || q.has('seed') || q.has('demo'));
 for (const [k, v] of [['--plate', plate('#e8dcc0', '#14100c', '#8a7d63')], ['--platedn', plate('#cdbf9d', '#14100c', '#8a7d63')], ['--plateq', plate('#3a3026', '#e8dcc0', '#b3441f')]]) document.documentElement.style.setProperty(k, v);
-import { rivals, lanesFor, nameOf, wobble, rivalButton, winner } from '../gameui/cpu.js'; import { fewer } from '../gameui/fewer.js'; import { title } from '../gameui/title.js';
+import { rivals, lanesFor, nameOf, wobble, rivalButton, winner } from '../gameui/cpu.js'; import { fewer } from '../gameui/fewer.js'; import { leaving } from '../core/leave/leave.js'; import { title } from '../gameui/title.js';
 const r = new T.WebGLRenderer({ canvas: $('c'), antialias: true }), hud = $('h'), g = hud.getContext('2d');
+const out = leaving({ renderer: r });   // left: the loop stops and the graphics memory is given back
 r.toneMapping = T.ACESFilmicToneMapping; r.setScissorTest(true);
 const scene = new T.Scene(); scene.background = new T.Color(0x2a1c30);
 scene.environment = new T.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.8;
@@ -137,7 +138,7 @@ function botTick(dt) { for (let i = humans; i < n; i++) { const L = lanes[i], b 
 setTimeout(() => END.warm(4), 600);
 let last = performance.now(); window.__ft = [];
 function frame(now) {
-  requestAnimationFrame(frame); const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now; const t0 = performance.now();
+  out.raf(frame); const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now; const t0 = performance.now();
   if (mode === 'play') {
     if (hub) { const ps = hub.poll(now); for (let i = 0; i < n; i++) { const p = ps[i]; if (!p) continue; const asp = p.asp, sp = lock.span[i];
       for (const [s, h, sh] of [['l', p.lh, p.ls], ['r', p.rh, p.rs]]) { const t = rl[i][s].feed(h.y, h.x * asp, sh.x * asp, lock.shoulderY[i], sp, dt); if (t) doShoot(i, t.p, t.a); } } }
@@ -148,7 +149,7 @@ function frame(now) {
   }
   draw(dt, now); const ft = window.__ft; ft.push(performance.now() - t0); if (ft.length > 300) ft.shift();
 }
-requestAnimationFrame(frame);
+out.raf(frame);
 const P = ['#d9a82b', '#5aa0c8', '#c8506a', '#8fbf6a'];
 // the ball follows the lane model: runs up the lane (0 .. .85 s), hops to the board (.85 .. 1.3 s), then drops
 function placeBall(rg, L) {
