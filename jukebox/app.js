@@ -1350,11 +1350,12 @@ function renderMenu() {
       b.type = "button";
       b.textContent = m.title;
       b.style.setProperty("--c", m.color);
-      b.addEventListener("click", () => { selectMenu(i); if (TOUCH && TAP_STARTS.has(m.id)) pressMode(i); });   // on a phone one tap on JOIN THE BAND, WATCH A DEMO or DUET MODE starts it; Band party and Song Road show their card (QR, songs) and PLAY starts them
+      b.addEventListener("click", () => { selectMenu(i); if (TOUCH && TAP_STARTS.has(m.id)) { b.classList.add("pending"); pressMode(i); } });   // the tap shows at once (green, pulsing) and stays while the mode waits for the stage   // on a phone one tap on JOIN THE BAND, WATCH A DEMO or DUET MODE starts it; Band party and Song Road show their card (QR, songs) and PLAY starts them
       return b;
     }));
   }
   [...els.modes.children].forEach((b, i) => b.setAttribute("aria-current", String(i === app.menuIndex)));
+  [...els.modes.children].forEach((b, i) => b.classList.toggle("pending", app.pendingMode === i || (!!app.booting && i === app.menuIndex && TAP_STARTS.has(MENU[i].id))));
 }
 
 // A touch screen: no button does nothing. Every mode button, and PLAY, starts its mode on ONE tap; before the page is ready the tap is remembered.
