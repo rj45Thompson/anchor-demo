@@ -467,8 +467,11 @@ function drawBoard(m) {
 const BAKED_BALL = new URL('./models/ball-baked.webp', import.meta.url).href;
 function bakedBallPicture(mt) {
   if (!mt.map) return;
-  const old = mt.map, tex = new T.TextureLoader().load(BAKED_BALL, () => { mt.needsUpdate = true; });
-  tex.flipY = old.flipY; tex.colorSpace = old.colorSpace; tex.wrapS = old.wrapS; tex.wrapT = old.wrapT; tex.anisotropy = old.anisotropy; mt.map = tex;
+  const old = mt.map;   // the baked picture replaces the model's own only once it is loaded (a texture with no picture must never reach the renderer)
+  new T.TextureLoader().load(BAKED_BALL, (tex) => {
+    tex.flipY = old.flipY; tex.colorSpace = old.colorSpace; tex.wrapS = old.wrapS; tex.wrapT = old.wrapT; tex.anisotropy = old.anisotropy;
+    if (mt.emissiveMap === old) mt.emissiveMap = tex; mt.map = tex; mt.needsUpdate = true;
+  });
 }
 
 function buildBall(src) {
