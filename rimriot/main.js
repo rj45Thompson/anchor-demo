@@ -9,7 +9,8 @@ import { friend } from '../gameui/friend.js';
 import { again, pauseMenu } from '../gameui/again.js';
 import { endStage } from '../gameui/endstage.js';
 import { CountIn } from '../gameui/countin.js';
-import { Lane, Thrower, RIM, BR, START, BALLS } from './core.js';
+import { Motion } from '../core/motion/motion.js';
+import { Lane, power, RIM, BR, START, BALLS } from './core.js';
 import { cue, music } from '../audio/arcade/api.js';
 import { Sound } from '../audio/sound.js';
 const rr = new Sound(new URL('../audio/rimriot/', import.meta.url));   // the net, the crowd's rise on the last two balls, its sigh on a miss; it unlocks itself on the first touch
@@ -75,7 +76,7 @@ wallTex.wrapS = T.RepeatWrapping;
 new T.ImageLoader().load('art/floor.jpg', (im) => { courtMat.map = paintCourt(im); courtMat.needsUpdate = true; });
 scene.background = new T.Color(0x23203f); scene.fog = new T.Fog(0x23203f, 14, 60);
 const END = await endStage(scene, loader, { base: '../', ball: ballMesh, renderer: r, free: () => mode !== 'play' || ci.on || (!dragS.size && !lanes.some((L) => L.balls.length)) });   // the podium's players come in while you read the menu, and between throws
-let W = 0, H = 0, mode = 'menu', n = 1, touchN = 1, lanes = [], hub = null, lock = null, cells = [], rigs = [], th = [], dragS = new Map(), over = false;
+let W = 0, H = 0, mode = 'menu', n = 1, touchN = 1, lanes = [], hub = null, lock = null, cells = [], rigs = [], mo = null, dragS = new Map(), over = false;
 let best = +localStorage.getItem('rimriot-best') || 0; $('best').textContent = best ? `BEST: ${best}` : '';
 function size() { const d = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; r.setPixelRatio(d); r.setSize(W, H, false); hud.width = W * d; hud.height = H * d; g.setTransform(d, 0, 0, d, 0, 0); layout(); }
 function layout() {
@@ -109,11 +110,11 @@ function start(players, hubIn, lockIn) {
   music('play'); again(false); END.close(); ci.start();
   humans = players; n = lanesFor(players); bots = Array.from({ length: n }, (_, i) => ({ t: 1.2 + Math.random() * 1.5, k: 1 + 0.12 * (i - humans) })); hub = hubIn; lock = lockIn; setup.round(hub); mode = 'play'; over = false; lanes = Array.from({ length: n }, () => new Lane());
   for (const x of rigs) { scene.remove(...x.balls.values()); x.balls.clear(); }   // a round dropped in a pause: its ball in the air goes with it
-  th = Array.from({ length: n }, () => ({ l: new Thrower(), r: new Thrower() })); layout();
+  mo = hub && new Motion({ kinds: ['throw'], n: humans, lock }); layout();
   $('menu').hidden = true; $('pause').hidden = false;
   window.__rim = { get hanging() { return rigs.reduce((k, x, i) => k + [...x.balls.keys()].filter((b) => !lanes[i]?.balls.includes(b)).length, 0); }, end: END, sound: rr, crowd: lanesArt, get thin() { return thin; }, lanes, mode: () => mode, shoot: (i, p, a) => doShoot(i, p, a) };
 }
-const setup = new CamSetup({ players: 4, source: q.get('fake') ? (window.__fakeSource = new FakeSource((now) => (window.__pose ? window.__pose(now) : []))) : undefined, fallbackLabel: 'PLAY WITH MOUSE', onTouch: () => start(1, null, null), onReady: (h, l) => start(Math.max(1, l.n), h, l), onCancel: () => { $('menu').hidden = false; } });
+const setup = new CamSetup({ players: 4, source: q.get('fake') ? (window.__fakeSource = new FakeSource((now) => (window.__pose ? window.__pose(now) : []), 4 / 3, +q.get('fps') || 30)) : undefined, fallbackLabel: 'PLAY WITH MOUSE', onTouch: () => start(1, null, null), onReady: (h, l) => start(Math.max(1, l.n), h, l), onCancel: () => { $('menu').hidden = false; } });
 window.__setup = setup;
 const fresh = setup.o.onReady; $('cam').onclick = () => { setup.o.onReady = fresh; $('menu').hidden = true; setup.open(); };   // a pause lends onReady to the round it stopped
 rivalButton($('cnt')); fewer();
@@ -152,8 +153,7 @@ function frame(now) {
   const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now; const t0 = performance.now();
   if (mode === 'play') {
     if (!thin) { slowT = dt > 0.02 ? slowT + dt : Math.max(0, slowT - dt * 2); if (slowT > 2) { thin = true; for (const A of lanesArt) A.halve(); } }   // a weak phone (over 20 ms a frame for 2 s): every other seat stays empty
-    if (hub) { const ps = hub.poll(now); for (let i = 0; i < n; i++) { const p = ps[i]; if (!p) continue; const asp = p.asp, sp = lock.span[i];
-      for (const [s, h, sh] of [['l', p.lh, p.ls], ['r', p.rh, p.rs]]) { const t = th[i][s].feed(h.y, h.x * asp, sh.x * asp, sp, dt); if (t) doShoot(i, t.p, t.a); } } }
+    if (hub) for (const e of mo.read(hub, now)) if (e.phase === 'peak') doShoot(e.who, power(e.speed), e.aim);   // the ball leaves at the hand's fastest moment
     ci.tick(dt); botTick(dt);
     lanes.forEach((L, i) => { const f = rigs[i].slow > 0 || falling(L) ? 0.36 : 1; L.update(dt * f, ev(i)); hoopTick(rigs[i], dt * (f < 1 ? 0.6 : 1), now); });
     lanes.forEach((L, i) => { for (const b of L.balls) if (!b.scored && !b.out && b.vy < 0 && b.y < RIM.y - 0.3) { b.out = true; tell('miss', i, { touched: !!b.rim }); rigs[i].sadAt = now; fxs.push({ i, t: 0, txt: b.rim ? 'OFF THE RIM' : 'AIR BALL', miss: true }); rr.play('sigh'); } });   // a miss is felt the moment it drops past the rim, not when it lands

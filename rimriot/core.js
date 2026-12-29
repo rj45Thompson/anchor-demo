@@ -52,19 +52,5 @@ export class Lane {
     if (!this.over && this.left === 0 && !this.balls.length) { this.over = true; this.paid = payout(this.best); }
   }
 }
-/** The throw detector: feed it one hand's height (picture y), its x and the player's shoulder x, every camera frame. Calls back with (power, aim) when a push-up throw is released. */
-export class Thrower {
-  constructor() { this.py = null; this.act = false; this.peak = 0; this.sy = 0; this.t = 0; this.cool = 0; }
-  feed(y, x, shoulderX, span, dt) {
-    if (this.py == null || dt <= 0) { this.py = y; return null; }
-    const v = (this.py - y) / dt / span;            // upward speed, in shoulder-widths per second
-    this.py = y; this.cool = Math.max(0, this.cool - dt);
-    if (!this.act) { if (v > 1.8 && this.cool === 0) { this.act = true; this.peak = v; this.sy = y + v * dt * span; this.t = 0; } return null; }
-    this.t += dt; this.peak = Math.max(this.peak, v);
-    if (v < 0.4 * this.peak || this.t > 0.6) {
-      this.act = false; this.cool = 0.5;
-      if (this.peak > 2.2 && (this.sy - y) > 0.3 * span) return { p: this.peak / 5.5, a: Math.max(-1, Math.min(1, (x - shoulderX) / (1.6 * span))) };
-    }
-    return null;
-  }
-}
+/** How hard the ball flies for a hand going up at `speed` shoulder widths a second (core/motion). An easy throw (6.5 to 11) goes in, a lazy one falls short, a wild one flies over. */
+export const power = (speed) => 0.9 * Math.pow(speed / 9, 0.55);

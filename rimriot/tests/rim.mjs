@@ -23,7 +23,7 @@ await p.addInitScript(() => {
         if (m === 'right') spec.rw = [x + 0.14, 0.5];
         if (m === 'swing') { spec.rw = [x + 0.08, 0.25 + 0.4 * (0.5 + 0.5 * Math.sin(T * 14))]; spec.lw = [x - 0.08, 0.6]; }
       } else if (window.__rim && window.__rim.mode() === 'play') {
-        const ph = (T + i * 0.37) % 1.8, y0 = y + 2.6 * S, v = 0.9 * 5.5 * 2 * S * 1.3333, d = ph < 0.25 ? v * ph : ph < 0.5 ? v * 0.25 : 0;
+        const E = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * k * (10 - 15 * k + 6 * k * k)), ph = (T + i * 0.37) % 2.2, y0 = y + 2.6 * S, d = 5 * S * E(ph / 0.42) * (1 - E((ph - 0.6) / 0.9));   // a real arm: from rest to rest, 1.9 shoulder widths in 0.42 s, 30 camera pictures a second (it was a jerk of even speed at 60)
         spec.rw = [x + S, y0 - d];
       }
       out.push(spec);

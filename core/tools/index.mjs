@@ -11,6 +11,8 @@ export const NEEDS = [
   ['sound effects, loops, 3D sound, ducking', 'audio/sound.js', 'audio play noise sfx music volume'],
   ['one mute for the whole arcade, silence in a hidden tab', 'audio/mute.js, audio/hidden.js, arcade/mutebtn.js', 'sound off background tab'],
   ['ready recorded sounds for cabinet or puzzle games', 'audio/arcade/api.js, audio/puzzle/api.js', 'beep jingle cue sample'],
+  ['movements from the camera: throw, swing, punch, jump, squat, lean, copy a pose', 'core/motion/motion.js', 'gesture body pose slash roll reach block step hold still'],
+  ['leaving a game: loop, sound and graphics given back', 'core/leave/leave.js', 'pagehide dispose memory back forward'],
   ['stick and buttons on a phone', 'kit/pad.js, kit/input.js, gameui/touch.js', 'touch thumb joystick controls swipe tap drag'],
   ['body tracking through the phone camera', 'gameui/camsetup.js', 'pose webcam motion wave'],
   ['phones as controllers: the relay address', 'gameui/relay-url.js', 'online multiplayer room code join network'],

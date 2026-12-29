@@ -17,7 +17,7 @@ const TAU = Math.PI * 2;
 
 // ---------- pure pose maths (node-testable) ----------
 const mid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
-const pt = (p, mirror) => ({ x: mirror ? 1 - p.x : p.x, y: p.y, v: p.visibility ?? 1 });
+const pt = (p, mirror) => ({ x: mirror ? 1 - p.x : p.x, y: p.y, z: p.z ?? 0, v: p.visibility ?? 1 });
 /** One MediaPipe landmark list (33 points) to the pose summary. Mirrored so it matches the selfie view. */
 export function fromLandmarks(lm, asp = 4 / 3, mirror = true) {
   if (!lm || lm.length < 29) return null;
@@ -29,7 +29,8 @@ export function fromLandmarks(lm, asp = 4 / 3, mirror = true) {
   const span = Math.abs(ls.x - rs.x) * asp || 0.001;   // in units of picture height
   const vis = Math.min(1, (a.v + b.v + nose.v) / 3);
   const hand = (h, w) => (h.v > 0.3 ? h : w);
-  return { cx: c.x, cy: c.y, head: nose, ls, rs, lw, rw, lh: hand(lh, lw), rh: hand(rh, rw), span, vis, asp };
+  return { cx: c.x, cy: c.y, head: nose, ls, rs, lw, rw, lh: hand(lh, lw), rh: hand(rh, rw), span, vis, asp,
+    le: P(14), re: P(13), lp: P(24), rp: P(23), lk: P(26), rk: P(25), la: P(28), ra: P(27) };   // for core/motion: elbows, hips (p), knees, ankles, screen-left first
 }
 /** Hands to count as "visible": both wrists seen with some confidence. */
 export const handsVisible = (p) => !!p && p.lw.v > 0.35 && p.rw.v > 0.35;
@@ -156,11 +157,11 @@ export class CameraSource {
   picture(g, x, y, w, h) { g.save(); g.translate(x + w, y); g.scale(-1, 1); g.drawImage(this.video, 0, 0, w, h); g.restore(); }   // mirrored
   stop() { this.stream?.getTracks().forEach((t) => t.stop()); this.stream = null; this.lm = null; this.video.srcObject = null; }
 }
-/** For tests and demos: feeds scripted landmark lists. script(now) returns an array of 33-point lists (or poseSpec objects, see makeLandmarks). */
+/** fps: pictures a second like a real camera (detect gives null in between); without it every screen frame has a new pose, which NO camera does and which hid that Rim Riot and Ring Roll saw no throw at 30. For tests and demos: feeds scripted landmark lists. script(now) returns an array of 33-point lists (or poseSpec objects, see makeLandmarks). */
 export class FakeSource {
-  constructor(script, aspect = 4 / 3) { this.script = script; this.aspect = aspect; this.running = true; this.ms = 0; this.num = 4; }
+  constructor(script, aspect = 4 / 3, fps = 0) { this.script = script; this.fps = fps; this.next = -1; this.aspect = aspect; this.running = true; this.ms = 0; this.num = 4; }
   async start() {}
-  detect(now) { return this.script(now).map((s) => (Array.isArray(s) ? s : makeLandmarks(s))); }
+  detect(now) { if (this.fps) { if (now < this.next - 0.01) return null; this.next = Math.max(this.next < 0 ? now : this.next, now - 1000 / this.fps) + 1000 / this.fps; } return this.script(now).map((s) => (Array.isArray(s) ? s : makeLandmarks(s))); }
   picture(g, x, y, w, h) { g.fillStyle = '#1b1612'; g.fillRect(x, y, w, h); }
   stop() {}
 }
@@ -192,7 +193,7 @@ export class PoseHub {
       if (next[s]) { next[s].slot = s; this.lost[s] = 0; if (!this.lock) this.slots[s] = next[s].cx; this.poses[s] = next[s]; }
       else if (++this.lost[s] > 12) { this.poses[s] = null; if (!this.lock) this.slots[s] = null; }
     }
-    this.frames++;
+    this.frames++; this.found = found;
     return this.poses;
   }
 }
