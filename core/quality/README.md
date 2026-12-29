@@ -21,4 +21,4 @@ Rules for `apply`: small steps (a quarter of the pixel ratio, one effect), nothi
 Next users, in order of gain: Suds & Thunder (nothing today), Tidewall (nothing automatic), Void Titan (one system in place of two), Juke Box (its own rule works; keep its processor probe as `start`).
 
 ## Proof so far
-Simulated devices only (frame = processor + pixels, shown in the screen's own rhythm), the D-Day rule against this one over 90 s. Printed by the test. Real recordings go into `recordings/<device>.json` as `{"ms": [16.7, ...], "level": 2}`; the test plays them all. There are none yet.
+Simulated devices only (frame = processor + pixels, shown in the screen's own rhythm), the D-Day rule against this one over 90 s. Printed by the test. Real recordings go into `recordings/<device>.json` as `{"ms": [16.7, ...], "level": 2}`; the test plays them all. There is one so far, and not from a phone: a PC with its processor slowed 4 times. It showed what the simulated devices did not: uneven frames made the picture change 37 times in 82 s.

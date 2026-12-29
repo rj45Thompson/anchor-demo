@@ -330,7 +330,8 @@ $('#go').onclick = manTheGuns;
 $('#resume').onclick = start;
 $('#quit').onclick = () => { reset(); toTitle(); };   // reset: she may be on her way down, and the title shows her whole
 $('#back').onclick = leave;
-for (const b of document.querySelectorAll('#stations button')) b.onclick = () => moveTo(b.dataset.st);
+// at the touch, not at the click: a browser makes no click of a second finger, so with a thumb on FIRE the other thumb could not change guns
+for (const b of document.querySelectorAll('#stations button')) { b.onpointerdown = (e) => { if (e.pointerType !== 'mouse') moveTo(b.dataset.st); }; b.onclick = () => moveTo(b.dataset.st); }
 
 document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && S.mode === 'play') pause(); });
 addEventListener('blur', letGo);

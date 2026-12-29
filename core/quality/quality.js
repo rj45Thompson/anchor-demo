@@ -19,7 +19,7 @@ export function createQuality(options = {}) {
   const o = {levels: 3, start: 0, key: '', sig: '', store: null, on: true, now: () => Date.now(), ...DEFAULTS, ...options}, last = o.levels - 1;
   const inside = (l) => Math.max(0, Math.min(last, Math.round(l) || 0));
   let level = inside(o.start), win = [], sum = 0, bad = 0, good = 0, warm = o.settleMs, was = false, long = false, held = 0, seen = 0;
-  let top = null, given = null, freed = false;   // top: {level, ms} at the first step down; given: giving the picture back, {ms} of the lowest level; freed: pixels are not what costs here
+  let top = null, given = null, freed = false, block = 0, rest = 30;   // top: {level, ms} at the first step down; given: giving the picture back, {ms} of the lowest level; freed: pixels are not what costs here; block, rest: seconds before either is looked at again
   const wait = Array(o.levels).fill(o.climbS), failed = new Set();   // wait: seconds of steady play before a level is tried; failed: fell from it in this visit
   if (o.on && o.key && o.store) try {   // damaged, old or from another screen: as if it were the first visit
     const s = JSON.parse(o.store.getItem(o.key));
@@ -31,15 +31,16 @@ export function createQuality(options = {}) {
   const clear = () => { win = []; sum = 0; };
   const go = (l) => { level = l; good = held = seen = 0; warm = 150; clear(); };   // the first frames of a new size are its own cost
   function judge(ms) {
-    if (given) {   // back up a step at a time for as long as it costs nothing
-      if (ms > given.ms * 1.08 + 0.5) { given = null; go(inside(level + 1)); save(); return; }
-      if (level <= given.to) { given = null; freed = true; failed.clear(); save(); return; }
-      go(level - 1); return;
+    if (given) {   // the full picture again, in one jump and looked at once. (A step at a time, starting over at every wobble, it changed 37 times in 82 s of a real recording)
+      if (ms > given.ms * 1.25) { given = null; block = Math.max(60, block * 2); go(last); save(); return; }   // so pixels do cost here: the fight had only grown heavier on the way down
+      given = null; freed = true; top = {level, ms}; failed.clear(); save(); return;
     }
-    if (freed) { if (ms > top?.ms * 1.35) { freed = false; top = null; bad = 1; } else { top ||= {level, ms}; if (ms > o.slow) return; } }
+    if (freed) {   // much slower than then, and it was left alone for a good while: worth another look
+      if (ms > top?.ms * 1.5 && held > rest) { freed = false; top = null; bad = 1; rest *= 2; } else { top ||= {level, ms}; if (ms > o.slow) return; }
+    }
     if (ms > o.slow) {
       good = 0;
-      if (level === last) { if (top && top.level < last && ms > top.ms * 0.93) { given = {ms, to: top.level}; go(level - 1); } return; }
+      if (level === last) { if (top && top.level < last && ms > top.ms * 0.93 && held >= block) { given = {ms}; go(top.level); } return; }
       if (++bad < (top ? 1 : 2)) return;
       top ||= {level, ms}; bad = 0; wait[level] = Math.min(o.climbMax, wait[level] * 3); failed.add(level);
       go(inside(level + (ms > o.slow * 1.6 ? 2 : 1))); save(); return;
