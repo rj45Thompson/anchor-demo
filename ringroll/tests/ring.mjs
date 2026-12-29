@@ -23,7 +23,7 @@ await p.addInitScript(() => {
         if (m === 'right') spec.rw = [x + 0.14, 0.5];
         if (m === 'swing') { spec.rw = [x + 0.08, 0.25 + 0.4 * (0.5 + 0.5 * Math.sin(T * 14))]; spec.lw = [x - 0.08, 0.6]; }
       } else if (window.__ring && window.__ring.mode() === 'play') {
-        const ph = (T + i * 0.37) % 2.2, y0 = y + 3.6 * S, v = 0.75 * 3.4 * 1.3333 * 2 * S, d = ph < 0.25 ? v * ph : ph < 0.5 ? v * 0.25 : 0;
+        const E = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * k * (10 - 15 * k + 6 * k * k)), ph = (T + i * 0.37) % 2.2, y0 = y + 6.4 * S, d = 4.3 * S * E(ph / 0.4) * (1 - E((ph - 0.6) / 0.9));   // a real arm from rest to rest, 30 camera pictures a second
         spec.rw = [x + S, y0 - d];
       }
       out.push(spec);

@@ -10,7 +10,7 @@ import { again, pauseMenu } from '../gameui/again.js';
 import { endStage } from '../gameui/endstage.js';
 import { inHall } from '../arcade/play3d/arcadehall.js';
 import { CountIn } from '../gameui/countin.js';
-import { Lane, Roller, RINGS, BALLS } from './core.js';
+import { Lane, Roller, power, RINGS, BALLS } from './core.js';
 const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.search), ci = new CountIn(q.has('fake') || q.has('seed') || q.has('demo'));
 for (const [k, v] of [['--plate', plate('#e8dcc0', '#14100c', '#8a7d63')], ['--platedn', plate('#cdbf9d', '#14100c', '#8a7d63')], ['--plateq', plate('#3a3026', '#e8dcc0', '#b3441f')]]) document.documentElement.style.setProperty(k, v);
 import { rivals, lanesFor, nameOf, wobble, rivalButton, winner } from '../gameui/cpu.js'; import { fewer } from '../gameui/fewer.js'; import { leaving } from '../core/leave/leave.js'; import { Sound } from '../audio/sound.js'; import { title } from '../gameui/title.js';
@@ -80,7 +80,7 @@ function start(players, h, l) {
   bots = Array.from({ length: n }, () => ({ t: 1.5 + Math.random() * 2 }));
   window.__ring = { end: END, sign: () => rigs[0].sign.txt, humans, lanes, mode: () => mode, shoot: (i, p, a) => doShoot(i, p, a) };
 }
-const setup = new CamSetup({ players: 4, source: q.get('fake') ? (window.__fakeSource = new FakeSource((now) => (window.__pose ? window.__pose(now) : []))) : undefined, fallbackLabel: 'PLAY WITH MOUSE', onTouch: () => start(1, null, null), onReady: (h, l) => start(Math.max(1, l.n), h, l), onCancel: () => { $('menu').hidden = false; } });
+const setup = new CamSetup({ players: 4, source: q.get('fake') ? (window.__fakeSource = new FakeSource((now) => (window.__pose ? window.__pose(now) : []), 4 / 3, +q.get('fps') || 30)) : undefined, fallbackLabel: 'PLAY WITH MOUSE', onTouch: () => start(1, null, null), onReady: (h, l) => start(Math.max(1, l.n), h, l), onCancel: () => { $('menu').hidden = false; } });
 window.__setup = setup;
 const fresh = setup.o.onReady; $('cam').onclick = () => { setup.o.onReady = fresh; $('menu').hidden = true; setup.open(); };   // a pause lends onReady to the round it stopped
 rivalButton($('cnt')); fewer();
@@ -136,12 +136,13 @@ function landed(i, s) {
 let bots = [];
 function botTick(dt) { for (let i = humans; i < n; i++) { const L = lanes[i], b = bots[i]; if (!L || L.over || L.busy) continue; b.t -= dt; if (b.t > 0) continue; b.t = 1.6 + Math.random() * 1.6; doShoot(i, Math.max(0.25, Math.min(1.15, 0.75 + wobble() * 0.22)), Math.max(-1, Math.min(1, wobble() * 0.3))); } }   // aims for the middle but swings like a person: sometimes short, sometimes wide
 setTimeout(() => END.warm(4), 600);
-let last = performance.now(); window.__ft = [];
+let last = performance.now(), camF = -1, camT = 0; window.__ft = [];
 function frame(now) {
   out.raf(frame); const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now; const t0 = performance.now();
   if (mode === 'play') {
-    if (hub) { const ps = hub.poll(now); for (let i = 0; i < n; i++) { const p = ps[i]; if (!p) continue; const asp = p.asp, sp = lock.span[i];
-      for (const [s, h, sh] of [['l', p.lh, p.ls], ['r', p.rh, p.rs]]) { const t = rl[i][s].feed(h.y, h.x * asp, sh.x * asp, lock.shoulderY[i], sp, dt); if (t) doShoot(i, t.p, t.a); } } }
+    if (hub) { const ps = hub.poll(now), fresh = hub.frames !== camF, cd = Math.min(0.2, (now - camT) / 1000); if (fresh) { camF = hub.frames; camT = now; }   // the hand is judged once per camera picture: asked on every screen frame it seemed to stop in between, and at 30 pictures a second no roll was seen
+      if (fresh) for (let i = 0; i < n; i++) { const p = ps[i]; if (!p) continue; const asp = p.asp, sp = lock.span[i];
+      for (const [s, h, sh] of [['l', p.lh, p.ls], ['r', p.rh, p.rs]]) { const t = rl[i][s].feed(h.y, h.x * asp, sh.x * asp, lock.shoulderY[i], sp, cd); if (t) doShoot(i, power(t.p), t.a); } } }
     ci.tick(dt); botTick(dt);
     lanes.forEach((L, i) => { const s = L.shot; L.update(s && s.pts === 100 && s.t > 1.02 && s.t < 1.3 ? dt * 0.42 : dt); if (s && !s.fx && s.t >= 1.3) { s.fx = 1; landed(i, s); } });   // the ball touches the board at 1.3 s: the hit is felt there, not when the score is booked
     if (q.get('demo') === 'hit' && lanes[0] && !lanes[0].busy && (demoT -= dt) < 0) { demoT = 1.5; lanes[0].left = Math.max(2, lanes[0].left); doShoot(0, 0.75, 0); }   // for graders: perfect balls, for ever

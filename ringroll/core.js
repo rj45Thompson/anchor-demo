@@ -18,6 +18,8 @@ export class Lane {
     if (this.shot.t >= 1.5) { const s = this.shot; this.score += s.pts; this.last = s; this.shot = null; on.land?.(s, this); if (this.left === 0) { this.over = true; this.best = this.score; } }
   }
 }
+/** What the Roller reads (p x 3.4 = shoulder widths a second) to how hard the ball rolls. A real swing is 7 to 13 a second: easy lands low on the rings, wild lands high; before, all of them flew over the board. */
+export const power = (p) => 0.75 * Math.pow(p * 3.4 / 9, 0.6);
 /** The underhand roll: the hand starts LOW (below the belt), swings up and forward fast and lets go still below the chest. Feeds one hand per camera frame. */
 export class Roller {
   constructor() { this.py = null; this.act = false; this.peak = 0; this.sy = 0; this.t = 0; this.cool = 0; }
