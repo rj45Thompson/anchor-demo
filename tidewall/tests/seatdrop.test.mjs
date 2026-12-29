@@ -1,5 +1,5 @@
 // Review 12-25 (19): a phone or pad that goes away frees its seat; a keyboard seat that never had another device stays; a seat whose keys were used stays. node tidewall/tests/seatdrop.test.mjs
-globalThis.Element = class {}; globalThis.document = { querySelectorAll: () => [], body: { appendChild() {} }, createElement: () => ({ style: {}, remove() {} }) }; globalThis.window = { innerWidth: 1000, innerHeight: 700 };
+globalThis.Element = class {}; globalThis.addEventListener = () => {}; globalThis.document = { addEventListener: () => {}, hidden: false, querySelectorAll: () => [], body: { appendChild() {} }, createElement: () => ({ style: {}, remove() {} }) }; globalThis.window = { innerWidth: 1000, innerHeight: 700 };
 const realPads = [null, null, null, null, null, null, null, null]; Object.defineProperty(globalThis, 'navigator', { value: { getGamepads: () => realPads }, configurable: true });
 const si = globalThis.setInterval; globalThis.setInterval = () => 0;
 const { InputHub } = await import('../app/input.js'); globalThis.setInterval = si;

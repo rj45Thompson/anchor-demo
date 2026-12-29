@@ -601,7 +601,7 @@ class Game {
   /** One photograph per island of the voyage (art/islands/<name>.webp, taken once from the real game): saved = in colour with a gold flag, `here` = dimmed with a white rim, later = dark. `all` = every one saved. */
   stampRow(here, all) {
     const v = this.voyage, row = document.createElement('div'); row.style.cssText = 'display:flex;gap:5px;justify-content:center;margin-top:7px';
-    if (!v) return row; const px = innerWidth < 640 ? 40 : 52;
+    if (!v) return row; const px = innerWidth < 640 ? 40 : all && innerHeight < 500 ? 34 : 52;
     v.names.forEach((name, i) => { const saved = all || i < here, now = !all && i === here, box = document.createElement('div'); box.style.cssText = 'position:relative;width:' + px + 'px;height:' + px + 'px;border-radius:8px;overflow:hidden;border:2px solid ' + (now ? '#fff' : saved ? '#ffd24a' : '#000');
       const img = new Image(); img.src = 'art/islands/' + name + '.webp'; img.alt = ''; img.style.cssText = 'width:100%;height:100%;display:block;filter:' + (saved ? 'none' : now ? 'brightness(.7)' : 'brightness(.12)'); box.appendChild(img);
       if (saved) { const f = document.createElement('div'); f.style.cssText = 'position:absolute;right:4px;top:2px;width:2px;height:' + px * 0.45 + 'px;background:#5a3b1c'; const t = document.createElement('div'); t.style.cssText = 'position:absolute;left:2px;top:0;border-left:' + px * 0.3 + 'px solid #ffd24a;border-top:' + px * 0.12 + 'px solid transparent;border-bottom:' + px * 0.12 + 'px solid transparent'; f.appendChild(t); box.appendChild(f); }
@@ -611,9 +611,10 @@ class Game {
   /** After the last island: all of them with their flags in one picture, the points below. */
   finalCard() {
     softly('final card', () => { const m = this.model; for (const old of document.querySelectorAll('.arrivalcard')) old.remove();
-      const el = document.createElement('div'); el.className = 'arrivalcard'; el.innerHTML = '<div style="font-size:' + (innerWidth < 640 ? 24 : 32) + 'px;color:#ffd24a">ALL ISLANDS SAVED</div>'; el.appendChild(this.stampRow(0, true));
-      const pts = document.createElement('div'); pts.style.cssText = 'font-size:20px;color:#fff;margin-top:10px'; pts.textContent = m.teamScore.toLocaleString('en-US') + ' POINTS'; el.appendChild(pts);
-      el.style.cssText = 'position:fixed;left:50%;top:22%;transform:translateX(-50%);z-index:8;max-width:94vw;box-sizing:border-box;padding:14px 18px;border-radius:14px;background:rgba(40,24,10,.92);border:3px solid #ffd24a;font:900 16px system-ui,sans-serif;text-align:center;pointer-events:none;letter-spacing:1px';
+      const wide = innerWidth >= 640 && innerHeight < 500;   /* sideways the victory screen's own lines (team score, bonuses) fill the middle: a short card at the top, no points line (the team score is on screen) */
+      const el = document.createElement('div'); el.className = 'arrivalcard'; el.innerHTML = '<div style="font-size:' + (innerWidth < 640 || wide ? 24 : 32) + 'px;color:#ffd24a">ALL ISLANDS SAVED</div>'; el.appendChild(this.stampRow(0, true));
+      if (!wide) { const pts = document.createElement('div'); pts.style.cssText = 'font-size:20px;color:#fff;margin-top:10px'; pts.textContent = m.teamScore.toLocaleString('en-US') + ' POINTS'; el.appendChild(pts); }
+      el.style.cssText = 'position:fixed;left:50%;top:' + (wide ? '4px' : '22%') + ';transform:translateX(-50%);z-index:8;max-width:94vw;box-sizing:border-box;padding:' + (wide ? '4px 16px 6px' : '14px 18px') + ';border-radius:14px;background:rgba(40,24,10,.92);border:3px solid #ffd24a;font:900 16px system-ui,sans-serif;text-align:center;pointer-events:none;letter-spacing:1px';
       document.body.appendChild(el); setTimeout(() => el.remove(), 9000); });
   }
   /** A new island: its name large for two seconds with one true line of what is new here (app/islandFacts.js), shown once the island is ready. */
