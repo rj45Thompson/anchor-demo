@@ -10,15 +10,15 @@ const canvas = (n, draw) => {
 const random = (seed) => { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; };
 // a lump of smoke, soft all round: many faint round clouds on top of each other. White: the sprite gives it its colour
 export function smokeTexture(seed = 5) {
-  const r = random(seed);
-  return canvas(128, (g) => {
-    for (let i = 0; i < 26; i++) {
-      const a = r() * 6.283, d = 26 * Math.sqrt(r()), R = 14 + r() * 20, x = 64 + Math.cos(a) * d, y = 64 + Math.sin(a) * d, w = 150 + r() * 105;
-      const gr = g.createRadialGradient(x, y, 0, x, y, R);
-      gr.addColorStop(0, `rgba(${w},${w},${w},.34)`); gr.addColorStop(0.55, `rgba(${w},${w},${w},.15)`); gr.addColorStop(1, `rgba(${w},${w},${w},0)`);
-      g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  const r = random(seed), N = 128, sum = new Float32Array(N * N * 2);   // light (times cover), cover
+  for (let i = 0; i < 26; i++) {
+    const a = r() * 6.283, d = 26 * Math.sqrt(r()), R = 14 + r() * 20, x = 64 + Math.cos(a) * d, y = 64 + Math.sin(a) * d, w = 150 + r() * 105;
+    for (let v = Math.max(0, Math.floor(y - R)); v < Math.min(N, y + R); v++) for (let u = Math.max(0, Math.floor(x - R)); u < Math.min(N, x + R); u++) {
+      const k = Math.hypot(u + 0.5 - x, v + 0.5 - y) / R; if (k >= 1) continue;
+      const c = k < 0.55 ? 0.34 - 0.19 * k / 0.55 : 0.15 * (1 - k) / 0.45, q = (v * N + u) * 2; sum[q] = sum[q] * (1 - c) + w * c; sum[q + 1] = sum[q + 1] * (1 - c) + c;
     }
-  });
+  }
+  return canvas(N, (g) => { const im = g.createImageData(N, N); for (let i = 0; i < N * N; i++) { const c = sum[i * 2 + 1], l = c > 0 ? sum[i * 2] / c : 200; im.data.set([l, l, l, c * 255 + Math.random() - 0.5], i * 4); } g.putImageData(im, 0, 0); });
 }
 export const coreTexture = () => canvas(64, (g) => {
   const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);

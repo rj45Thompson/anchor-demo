@@ -3,20 +3,21 @@
 // The sky is a photograph (art/sky-night.jpg, graded from two Poly Haven pure skies, CC0) and so is the city (art/city.jpg, NASA ISS035-E-017335);
 // the cloud and the sea are TSL shaders over three small pictures made by art/clouds.py: how high the cloud is, how the moon lights it, how high the swell is.
 import * as THREE from 'three';
-import {Fn, If, Loop, Break, dFdx, dFdy, atan, texture, equirectUV, vec2, vec3, vec4, float, uniform, positionLocal, positionWorld, cameraPosition, normalize, mix, smoothstep, pow, max, dot, mx_noise_float, length, abs, exp, sin, floor, fract, uv, normalWorld} from 'three/tsl';
+import {Fn, log2, If, Loop, Break, dFdx, dFdy, atan, texture, equirectUV, vec2, vec3, vec4, float, uniform, positionLocal, positionWorld, cameraPosition, normalize, mix, smoothstep, pow, min, max, dot, mx_noise_float, mx_fractal_noise_float, length, abs, exp, sin, floor, fract, uv, normalWorld} from 'three/tsl';
 import {journey, THICK} from './journey.js';
 
 // the moon, port bow, sixteen degrees up
 export const MOON = new THREE.Vector3(-0.756, 0.282, -0.591).normalize();
 
-const load = async (name) => {
-  const t = await new THREE.TextureLoader().loadAsync(new URL('../art/' + name, import.meta.url).href);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-};
+// Nothing here may hold the game up for ever. A picture that is late or lost, or a shader the browser never finishes (three r175 has no answer to a build that fails: it waits for good), costs
+// twelve seconds from here at the most: then the plain old sky, which needs no pictures, takes over. Back on the title the new one returns if it has come after all.
+const SKY0 = performance.now(), LIMIT = 12000, nap = (ms) => new Promise((r) => setTimeout(r, ms));
 performance.mark('dday sky and city asked for');   // tests/loadsteps.py reads these marks
-const [skyTex, deckTex, lightTex, seaTex] = await Promise.all([load('sky-night.jpg'), load('cloud-deck.webp'), load('cloud-light.webp'), load('sea.webp')]);
+let missing = 4;
+const waits = [], load = (name) => { let t; waits.push(new Promise((done) => { t = new THREE.TextureLoader().load(new URL('../art/' + name, import.meta.url).href, () => { missing--; done(); }, undefined, () => { console.warn('D-Day: no picture ' + name); done(); }); })); t.colorSpace = THREE.SRGBColorSpace; return t; };
+const [skyTex, deckTex, lightTex, seaTex] = ['sky-night.jpg', 'cloud-deck.webp', 'cloud-light.webp', 'sea.webp'].map(load);
 for (const t of [deckTex, lightTex, seaTex]) { t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.flipY = false; t.anisotropy = 4; }   // not flipped: down the picture is +z, as the moonlight in it was made
+await Promise.race([Promise.all(waits), nap(LIMIT - 6500)]);   // the rest of the twelve seconds is for the shaders
 skyTex.wrapS = THREE.RepeatWrapping; skyTex.generateMipmaps = false; skyTex.minFilter = THREE.LinearFilter;
 // The city is the biggest file of the game (1.9 MB) and lies under the overcast until 176 s into the raid (js/journey.js): START does not wait for it. Black until it is in.
 const cityTex = new THREE.Texture(); cityTex.colorSpace = THREE.SRGBColorSpace; cityTex.anisotropy = 8;
@@ -37,6 +38,18 @@ const moonHaze = Fn(([d]) => {   // the haze's light in direction d
 const PHONE = !!globalThis.matchMedia?.('(pointer:coarse)').matches;
 const SPEED = 95, CITY_W = 30000, CITY_H = CITY_W * 2 / 3;
 const hash = (v) => fract(sin(dot(v, vec2(127.1, 311.7))).mul(43758.5453));
+
+// the sky's own shaders, watched while the browser builds them
+const own = new Set(), asked = new Map();
+function watch(renderer) {
+  const B = renderer.backend, make = B.createRenderPipeline; if (!B.isWebGPUBackend) return;
+  B.createRenderPipeline = function (o, promises) {
+    const mine = own.has(o.material), n = promises?.length; make.call(this, o, promises); if (!mine) return;
+    if (!asked.has(o.material)) asked.set(o.material, {data: this.get(o.pipeline), at: performance.now()});
+    if (promises) for (let i = n; i < promises.length; i++) promises[i] = Promise.race([promises[i], nap(Math.max(4000, SKY0 + LIMIT - performance.now()))]);   // whoever waits for it goes on after that
+  };
+}
+const unbuilt = (m) => { const a = asked.get(m); return !!a && !a.data.pipeline; };
 
 export function makeWorld(scene) {
   const uT = uniform(0), sun = uniform(MOON);
@@ -84,19 +97,21 @@ export function makeWorld(scene) {
   // on them (moonlit side, blue shadow, dark gaps) was worked out beforehand in cloud-light.webp. From underneath it is a broken ceiling, thin edges bright with the moon behind them.
   const TILE = 6000;
   const deck = (tile, lo, hi, speed, seed, deep, low) => {
-    const m = new THREE.MeshBasicNodeMaterial({transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false}), STEPS = PHONE ? 7 : 14;
+    const m = new THREE.MeshBasicNodeMaterial({transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false}), STEPS = PHONE ? 6 : 10;
     const hit = Fn(() => {   // rgb and how thick
       const ray = positionWorld.sub(cameraPosition), view = normalize(ray).toVar(), far = length(positionWorld.xz).toVar();
       const at = drift(positionWorld, speed, 1 / tile).add(seed).toVar(), gx = dFdx(at).toVar(), gy = dFdy(at).toVar();
       const wide = texture(deckTex, at.mul(0.173).add(0.31)).r.sub(0.55).mul(0.85).toVar();   // open and closed weather, many kilometres across
-      const q = at.toVar(), h = texture(deckTex, at).r.toVar();
+      // the heights are read a little out of focus, more so far away, and heaps lie flatter in the distance: sharp, their steep sides broke up into slats and their far edges crawled
+      const a1 = length(gx), a2 = length(gy), sharp = log2(max(max(min(a1, a2), max(a1, a2).div(4)).mul(768), 0.001)), soft = view.y.lessThan(0).select(max(sharp.add(1), 3), sharp).toVar();
+      const q = at.toVar(), h = texture(deckTex, at).level(soft).r.toVar();
       If(view.y.lessThan(0), () => {
-        const slide = view.xz.div(max(view.y.negate(), 0.14)).mul(deep / tile).toVar(), top = float(1).toVar(), over = float(1).sub(h).toVar();
+        const slide = view.xz.div(max(view.y.negate(), 0.38)).mul(exp(far.mul(-0.0001)).mul(deep / tile)).toVar(), top = float(1).toVar(), over = float(1).sub(h).toVar();
         Loop(STEPS, () => {
-          const next = top.sub(1 / STEPS).toVar(), p = at.add(slide.mul(float(1).sub(next))), k = texture(deckTex, p).grad(gx, gy).r.toVar(), gap = next.sub(k).toVar();
+          const next = top.sub(1 / STEPS).toVar(), p = at.add(slide.mul(float(1).sub(next))), k = texture(deckTex, p).level(soft).r.toVar(), gap = next.sub(k).toVar();
           If(gap.lessThanEqual(0), () => {
-            const a = top.toVar(), b = next.toVar();   // between these two heights: halved twice, then a straight line, or steep sides show as slats
-            for (let i = 0; i < 2; i++) { const mid = a.add(b).mul(0.5).toVar(), g = mid.sub(texture(deckTex, at.add(slide.mul(float(1).sub(mid)))).grad(gx, gy).r).toVar(); If(g.lessThanEqual(0), () => { b.assign(mid); gap.assign(g); }).Else(() => { a.assign(mid); over.assign(g); }); }
+            const a = top.toVar(), b = next.toVar();   // between these two heights: halved three times, then a straight line, or steep sides show as slats
+            for (let i = 0; i < 3; i++) { const mid = a.add(b).mul(0.5).toVar(), g = mid.sub(texture(deckTex, at.add(slide.mul(float(1).sub(mid)))).level(soft).r).toVar(); If(g.lessThanEqual(0), () => { b.assign(mid); gap.assign(g); }).Else(() => { a.assign(mid); over.assign(g); }); }
             h.assign(mix(a, b, over.div(max(over.sub(gap), 0.0001)))); q.assign(at.add(slide.mul(float(1).sub(h)))); Break(); });
           top.assign(next); over.assign(gap); q.assign(p); h.assign(k);
         });
@@ -139,7 +154,7 @@ export function makeWorld(scene) {
   scene.add(ceiling);
 
   // sea first, then the city
-  const groundMat = new THREE.MeshBasicNodeMaterial({fog: false});
+  const groundMat = new THREE.MeshBasicNodeMaterial({fog: false}); let cityCol;
   {
     // the sea: how the swell leans decides where the moon is seen in it. Wide and broken under the moon, a dull shine of the sky elsewhere, more of it towards the horizon
     const seaCol = Fn(([view]) => {
@@ -153,7 +168,7 @@ export function makeWorld(scene) {
       const flat = max(view.y.negate().add(dot(lean, view.xz).mul(1.6)), 0), shine = pow(float(1).sub(flat).clamp(0, 1), 5).mul(0.9).add(0.03);
       return mix(vec3(0.004, 0.0075, 0.016), air(vec3(view.x, abs(view.y), view.z)), shine).add(vec3(0.62, 0.72, 0.95).mul(glint.mul(0.85).mul(float(1).sub(uUnder))));
     });
-    const cityCol = Fn(() => {
+    cityCol = Fn(() => {
     // the city's own frame: its middle is under the aiming point when the clock reaches the drop
     const q = vec2(positionWorld.x, positionWorld.z.sub(500).sub(uRun.sub(360).mul(SPEED)));
     const cuv = vec2(q.x.div(CITY_W).add(0.5), float(0.5).sub(q.y.div(CITY_H)));
@@ -192,7 +207,8 @@ export function makeWorld(scene) {
       const view = normalize(positionWorld.sub(cameraPosition)).toVar(), c = vec3(0).toVar();
       If(uCity.lessThan(1), () => { c.assign(seaCol(view)); });
       If(uCity.greaterThan(0), () => { c.assign(mix(c, cityCol(), uCity)); });
-      return mix(mix(c, air(view), reach(length(positionWorld.xz), 0.000036)), vec3(0.54, 0.62, 0.775), uWhite);
+      const fires = vec3(0.075, 0.031, 0.008).mul(uCity.mul(float(1).sub(uUnder)).mul(smoothstep(0.015, 0.3, view.y.negate())));   // the burning city lights the haze above it, low down
+      return mix(mix(c, air(view).add(fires), reach(length(positionWorld.xz), 0.000036)), vec3(0.54, 0.62, 0.775), uWhite);
     })();
   }
   const ground = new THREE.Mesh(new THREE.CircleGeometry(65000, 96), groundMat);
@@ -200,6 +216,35 @@ export function makeWorld(scene) {
   scene.add(ground);
 
   const deckLow = deck(TILE * 1.35, 0.43, 0.58, SPEED, 0.37, 600, 0.8), deckTop = deck(TILE * 0.8, 0.42, 0.6, SPEED, 0.12, 420, 0.96);
+
+  // the plain sky the game had before, for when the pictures or the shaders above do not come: made only then
+  const plain = () => {
+    const basic = (o) => new THREE.MeshBasicNodeMaterial({fog: false, ...o}), flat = {transparent: true, depthWrite: false, side: THREE.DoubleSide}, far = length(positionWorld.xz), view = normalize(positionWorld.sub(cameraPosition)), rim = float(1).sub(smoothstep(42000, 58000, far));
+    const noise = (at, seed, n) => mx_fractal_noise_float(vec3(at, seed), n, 2.1, 0.52, 1).mul(0.5).add(0.5), mist = (k) => float(1).sub(exp(far.mul(-k)));
+    const cloud = (scale, lo, hi, seed) => {
+      const m = basic(flat), at = drift(positionWorld, SPEED, scale), n = noise(at, seed, 5), sh = smoothstep(-0.08, 0.1, n.sub(noise(at.add(vec2(sun.x, sun.z).mul(0.06)), seed, 3))), haze = mist(0.000055);
+      const c = mix(vec3(0.034, 0.045, 0.075), vec3(0.25, 0.31, 0.45), sh).add(vec3(0.32, 0.4, 0.62).mul(pow(max(dot(view, sun), 0), 7).mul(0.3))).add(vec3(0.55, 0.62, 0.9).mul(uFlash.mul(pow(n, 2)).mul(2.2)));
+      m.colorNode = mix(c, air(view), haze); m.opacityNode = max(smoothstep(lo, hi, n), haze.mul(0.96)).mul(rim).mul(float(1).sub(uUnder)).mul(float(1).sub(uMurk)); return m;
+    };
+    const lid = basic(flat), n = noise(drift(positionWorld, SPEED, 0.00022), 5.1, 5);
+    lid.colorNode = mix(mix(vec3(0.012, 0.013, 0.02), vec3(0.15, 0.095, 0.05), pow(n, 1.6).mul(uCity)).add(vec3(0.6, 0.66, 0.95).mul(uFlash.mul(pow(n, 2.5)).mul(2.4))), air(view), mist(0.00007)); lid.opacityNode = max(smoothstep(0.2, 0.55, n), mist(0.00007)).mul(rim).mul(uUnder);
+    const floor = basic({}), w = mx_fractal_noise_float(vec3(drift(positionWorld, SPEED, 0.0016), uT.mul(0.03)), 4, 2.3, 0.55, 1), glint = pow(max(dot(normalize(vec3(view.x, abs(view.y), view.z).add(vec3(w, 0, w).mul(0.08))), sun), 0), 40);
+    const sea = mix(vec3(0.002, 0.004, 0.009), vec3(0.010, 0.018, 0.034), w.mul(0.5).add(0.5)).add(vec3(0.6, 0.72, 1.0).mul(glint.mul(0.8).mul(float(1).sub(uUnder))));
+    floor.colorNode = mix(mix(mix(sea, cityCol(), uCity), air(view), mist(0.000048)), vec3(0.54, 0.62, 0.775), uWhite);
+    const dome = basic({side: THREE.BackSide, depthWrite: false}); dome.colorNode = mix(air(normalize(positionLocal)), murkCol, uMurk);
+    return [dome, cloud(0.00016, 0.4, 0.62, 3.7), cloud(0.00027, 0.57, 0.76, 9.2), lid, floor];
+  };
+  const parts = [sky, deckLow, deckTop, ceiling, ground], fine = parts.map((m) => m.material); let spare = null;
+  for (const m of fine) own.add(m);
+  const wear = (old) => { parts.forEach((m, i) => { m.material = old ? (spare ||= plain())[i] : fine[i]; }); globalThis.__sky = old ? 'old' : 'new'; };
+  let drawn = false; wear(missing > 0);
+  if (missing) Promise.all(waits).then(() => { if (!missing && !drawn) wear(false); });   // a slow line: they came while the aeroplanes were still on their way
+  const choose = (mode) => {
+    drawn = true;
+    const late = missing > 0 || fine.some(unbuilt), old = parts[0].material !== fine[0];
+    if (!old && late && performance.now() > SKY0 + LIMIT && (missing > 0 || fine.some((m) => unbuilt(m) && performance.now() > asked.get(m).at + 4000))) { console.warn('D-Day: the new sky is not ready, the old one takes its place'); wear(true); }
+    else if (old && !late && mode === 'title') wear(false);
+  };
 
   // inside the cloud: two shells of torn vapour streaming past the ship
   const shell = (radius, scale, speed, thick) => {
@@ -215,7 +260,7 @@ export function makeWorld(scene) {
     scene.add(mesh);
     return mesh;
   };
-  const shells = [shell(520, 2, 0.22, 0.8), shell(75, 1, 0.5, 0.45)];
+  const shells = [shell(520, 2, 0.22, 0.8), shell(75, 1, 0.5, 0.45)]; for (const m of shells) own.add(m.material);
 
   // searchlights, standing on the city and drifting back with it
   const beamMat = new THREE.MeshBasicNodeMaterial({transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false});
@@ -268,7 +313,7 @@ export function makeWorld(scene) {
       uFlak.value = Math.min(1.6, uFlak.value + (near ? 1.2 : 0.3));
     },
     update(t, dt, battle, mode, flash = 0) {
-      uT.value = t;
+      uT.value = t; choose(mode);
       // the clock can jump (next contact, a lull): the sky runs on to meet it in a couple of seconds, and snaps over a big jump
       const clock = !battle || mode === 'title' || mode === 'room' ? 0 : battle.t;
       if (shown === null || clock < shown || clock - shown > 75) shown = clock;
@@ -334,6 +379,7 @@ export function makeWorld(scene) {
 
 // what the aircraft skins reflect: the night sky, with the moon and a little skylight added so they read
 export function skyEnvironment(renderer) {
+  watch(renderer);
   const env = new THREE.Scene();
   const m = new THREE.MeshBasicNodeMaterial({side: THREE.BackSide});
   const turn = 0.606 - Math.atan2(MOON.z, MOON.x), d = normalize(positionLocal);

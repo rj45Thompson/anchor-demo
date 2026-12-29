@@ -22,7 +22,7 @@ with sync_playwright() as p:
         got = {k: [] for k in pages}
         for i in range(N):
             for k in (list(pages) if i % 2 == 0 else list(pages)[::-1]): pages[k].bring_to_front(); got[k].append(pages[k].evaluate(MEASURE))
-        o, n = ([st.median(x[j] for x in got[k]) for j in (0, 1)] for k in ('old', 'new')); print(f'{W}x{H}@{D} {name:10s} frame old {o[0]:5.2f} ms, new {n[0]:5.2f} ms ({n[0] - o[0]:+.2f}) | processor old {o[1]:5.2f}, new {n[1]:5.2f} ({n[1] - o[1]:+.2f})', flush=True)
+        o, n = ([st.median(x[j] for x in got[k]) for j in (0, 1)] for k in ('old', 'new')); print(f'{W}x{H}@{D} {name:10s} frame old {o[0]:5.2f} ms, new {n[0]:5.2f} ms ({n[0] - o[0]:+.2f}) | processor old {o[1]:5.2f}, new {n[1]:5.2f} ({n[1] - o[1]:+.2f}) | middle of the {N} differences {st.median(y[0] - x[0] for x, y in zip(got['old'], got['new'])):+.2f}', flush=True)
     if 'city' in sys.argv: SCENES = []
     else: turns('title')
     for g in pages.values(): g.bring_to_front(); g.evaluate('__dday.start()'); g.wait_for_timeout(300)
