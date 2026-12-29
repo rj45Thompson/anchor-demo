@@ -24,6 +24,8 @@ export function loadingClip() {
   document.head.append(css);
   document.body.append(box);
   const v = box.querySelector('video');
+  // a browser asks for the picture of a hidden button only once it is shown: CONTINUE stood there as bare text until its plate came
+  const plate = new Image(); plate.src = new URL('../art/btn.png', import.meta.url).href; const plated = Promise.race([plate.decode().catch(() => {}), new Promise((r) => setTimeout(r, 12000))]);
   let ready = false, seen = false, gone = false, timer = 0;
   const drop = () => {
     if (gone) return;
@@ -53,7 +55,7 @@ export function loadingClip() {
   return {loaded() {
     ready = true; box.classList.add('ready');
     box.querySelector('b').textContent = 'Ready';
-    box.querySelector('.btn').hidden = false;
+    plated.then(() => { box.querySelector('.btn').hidden = false; });
     maybe();
   }, drop};
 }

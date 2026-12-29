@@ -882,7 +882,10 @@ async function warmUp() {
   const hands = battle.guard && !seenFilm('reel') && !location.search.includes('oneatatime') ? solid.filter((o) => away(o) && !o.userData.keepVisible && !lit(o)).sort((a, b) => rank(a) - rank(b)) : [], first = solid.filter((o) => !hands.includes(o));
   if (!location.search.includes('oneatatime')) {
     const built = []; for (const part of slices(first, 12)) { built.push(buildShaders(part)); await nap(4); }
-    await Promise.race([Promise.all(built), nap(12000)]); performance.mark('dday shaders built');
+    // a slow phone may take its twelve seconds, but then something is finished every now and then; five seconds without one shader finished means that the browser gives no answer at all
+    let last = performance.now(), all = false; for (const b of built) b.then(() => { last = performance.now(); }); Promise.all(built).then(() => { all = true; });
+    for (const end = last + 12000; !all && performance.now() < Math.min(end, last + 5000);) await nap(50);
+    performance.mark('dday shaders built');
   }
   drawing = true;
   for (const part of slices(first, 12)) { warmDraw(part); await nap(4); }
