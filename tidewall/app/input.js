@@ -163,6 +163,9 @@ export class InputHub {
     };
     target.addEventListener('pointerup', lift);
     target.addEventListener('pointercancel', lift);
+    // app switch / rotation / a call: the lost fingers never send a pointerup, so a stale finger would block every later tap (fingers.size never reaches 0) - let go of all of them
+    const letGo = () => { this.fingers.clear(); this.fingerAt.clear(); this.twoFinger = false; this.fingerInPlay = false; this.right = null; };
+    addEventListener('blur', letGo); addEventListener('pagehide', letGo); addEventListener('orientationchange', letGo); document.addEventListener('visibilitychange', () => { if (document.hidden) letGo(); });
     target.addEventListener('pointermove', (e) => {
       if (e.pointerType === 'touch' && this.fingerAt.has(e.pointerId)) {
         if (this.fingers.size >= 2) {                                   // two fingers: their middle pans, their spread zooms
