@@ -146,6 +146,15 @@ const hold = (f) => { f.frozen = true; };
   for (let i = 0; i < 60 * 40 && !hurt; i++) { C.step(g, DT, [{}]); hurt = p.hp < 120; }
   check(hurt, 'a pigeon walks up and lands a hit on someone standing still'); }
 
+// losing, after the ending (a review found the next knock-out froze the game for good)
+{ const {g, p, e} = setup(); hold(e);
+  g.won = true; g.money = 90; p.hp = 1; C.damage(g, p, 50, -1, 3, false, e); run(g, 4);
+  check(g.over && C.overPanelAllowed('play', 0), 'after the ending a knock-out ends the run and the "You went down" panel is allowed');
+  check(!C.overPanelAllowed('won', 0) && !C.overPanelAllowed('play', 123), 'but not on top of the ending, nor while the ending is on its way');
+  const t0 = g.t; run(g, 1); check(g.t === t0, 'step() stands still while g.over (so something must clear it)');
+  check(C.keepGoing(g) && !g.over, 'Keep brawling / Keep playing: keepGoing revives, so the street moves again');
+  const t1 = g.t; run(g, 0.5); check(g.t > t1, 'and the clock runs'); }
+
 // losing
 { const {g, p, e} = setup(); hold(e);
   g.money = 90; p.hp = 1; C.damage(g, p, 50, -1, 3, false, e);

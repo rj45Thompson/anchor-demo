@@ -1194,6 +1194,10 @@ export function step(g, dt, inputs) {
 }
 
 // after a knock-out: back on your feet at Nana's, a third of the quarters gone
+// the "You went down" panel is held back only while the ending is on its way or on screen; g.won stays true after the ending, and a later knock-out must still end the run (g.over freezes step())
+export function overPanelAllowed(mode, wonPending) { return !(mode === 'won' || wonPending); }
+// "Keep brawling" after the ending (or "Keep playing" on the leave card): if the run is over, get back up first, or step() stays frozen
+export function keepGoing(g) { if (g.over) { revive(g); return true; } return false; }
 export function revive(g) {
   g.over = false;
   for (const f of g.fighters) if (KINDS[f.kind].boss && f.state !== 'ko') g.wounds[f.kind] = f.hp / (f.max || maxHp(f));
