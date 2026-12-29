@@ -7,4 +7,5 @@ A player notices: the ball leaves at the throw, not a moment later; a child coun
 - A camera gives 15 to 30 pictures a second, the screen 60: use `read()` (or `hub.frames`), never feed the same pose twice. `new FakeSource(script, 4 / 3, 30)` behaves like a camera.
 - Needs the hips for squat and jump at their best, shoulders are enough; sitting players: hands, lean, reach, still.
 - Not measured with real people yet: `core/motion/look.html` shows skeleton and events (open it on the phone; the picture stays there). The camera's own delay comes on top of the numbers of the test.
-- Used by: Rim Riot. Test: `node core/motion/motion.test.mjs`. Made-up people: `bodies.js`.
+- `poseOf(p)` gives a body in degrees limb by limb, `apart`, `mirrored`; `tester.js` is the copyable line of our test pages.
+- Used by: Rim Riot, sandwall (box test). Test: `node core/motion/motion.test.mjs`. Made-up people: `bodies.js`.

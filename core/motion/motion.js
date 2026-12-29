@@ -59,14 +59,21 @@ const STROKE = {
   roll: { min: 3.9, full: 8, can: (s, d) => d[1] < -0.28 && s.low > 1.15 && (s.py > 1.06 || (s.gap && s.low > 1.5)) && -s.pv[1] > 0.5 * Math.hypot(s.pv[0], s.pv[1]) },
   punch: { min: 4.5, full: 14, can: (s, d) => s.now.e - s.base > 0.42 && s.pv[2] > 3 && s.now.y > -0.9 && s.now.y < 0.75 },
 };
-/** How alike a body is to a pose, 0..1. want: { l: [upper arm, forearm], r: [...], ll / rl: [thigh, shin], lean } in degrees, 0 = hanging down, 90 = out to that side, 180 = up. mirror: also try the other way round. */
+/** The pose of a body in degrees: { l: [upper arm, forearm], r, ll: [thigh, shin], rl, lean }, 0 = hanging down, 90 = out to that side, 180 = up. null = not seen. A limb pointing at the camera is short in the picture and says little: short lists those. */
+export function poseOf(p, u = size(p)) {
+  const short = {}, a = (id, q, w, out, need) => { if (!seen(q) || !seen(w)) return null; const x = (w.x - q.x) * p.asp * out, y = w.y - q.y; if (Math.hypot(x, y) < need * u) short[id] = true; return Math.atan2(x, y) * 57.2958; };
+  return { l: [a('l0', p.ls, p.le, -1, 0.3), a('l1', p.le, p.lw, -1, 0.28)], r: [a('r0', p.rs, p.re, 1, 0.3), a('r1', p.re, p.rw, 1, 0.28)], ll: [a('ll0', p.lp, p.lk, -1, 0.3), a('ll1', p.lk, p.la, -1, 0.3)], rl: [a('rl0', p.rp, p.rk, 1, 0.3), a('rl1', p.rk, p.ra, 1, 0.3)], lean: tilt(p), short };
+}
+/** How far two directions are apart, 0..180. */
+export const apart = (a, b) => Math.abs(((a - b) % 360 + 540) % 360 - 180);
+/** The same pose as in a mirror. */
+export const mirrored = (w) => ({ ...w, l: w.r, r: w.l, ...(w.ll || w.rl ? { ll: w.rl, rl: w.ll } : {}), lean: w.lean == null ? w.lean : -w.lean });
+/** How alike a body is to a pose, 0..1. want: any part of what poseOf gives. mirror: also try the other way round. */
 export function poseMatch(p, want, mirror = false) {
-  if (!p) return 0; const ang = (a, b, out) => { const x = (b.x - a.x) * p.asp * out, y = b.y - a.y; return Math.atan2(x, y) * 57.2958; }, dif = (a, b) => Math.abs(((a - b) % 360 + 540) % 360 - 180);
-  const score = (w) => { let sum = 0, n = 0; const add = (a, b, out, v, k) => { if (v == null) return; n += k; if (seen(a) && seen(b)) sum += k * clamp(1 - Math.max(0, dif(ang(a, b, out), v) - 8) / 50); };
-    if (w.l) { add(p.ls, p.le, -1, w.l[0], 1); add(p.le, p.lw, -1, w.l[1], 1); } if (w.r) { add(p.rs, p.re, 1, w.r[0], 1); add(p.re, p.rw, 1, w.r[1], 1); }
-    if (w.ll) { add(p.lp, p.lk, -1, w.ll[0], 0.8); add(p.lk, p.la, -1, w.ll[1], 0.8); } if (w.rl) { add(p.rp, p.rk, 1, w.rl[0], 0.8); add(p.rk, p.ra, 1, w.rl[1], 0.8); }
-    if (w.lean != null) { n += 1; sum += clamp(1 - Math.max(0, Math.abs(tilt(p) - w.lean) - 4) / 25); } return n ? sum / n : 0; };
-  const a = score(want); return mirror ? Math.max(a, score({ l: want.r, r: want.l, ll: want.rl, rl: want.ll, lean: want.lean == null ? null : -want.lean })) : a;
+  if (!p) return 0; const now = poseOf(p);
+  const score = (w) => { let sum = 0, n = 0; for (const [k, g] of [['l', 1], ['r', 1], ['ll', 0.8], ['rl', 0.8]]) if (w[k]) for (const i of [0, 1]) if (w[k][i] != null) { n += g; if (now[k][i] != null) sum += g * clamp(1 - Math.max(0, apart(now[k][i], w[k][i]) - 8) / 50); }
+    if (w.lean != null) { n += 1; sum += clamp(1 - Math.max(0, Math.abs(now.lean - w.lean) - 4) / 25); } return n ? sum / n : 0; };
+  const a = score(want); return mirror ? Math.max(a, score(mirrored(want))) : a;
 }
 /** Degrees the back leans to the right (+) or left (-). Without hips in the picture (sitting at a table): from the slope of the shoulders and where the head is. */
 export function tilt(p) { if (seen(p.lp) && seen(p.rp)) return Math.atan2((p.cx - (p.lp.x + p.rp.x) / 2) * p.asp, Math.max(0.01, (p.lp.y + p.rp.y) / 2 - p.cy)) * 57.2958; return Math.atan2(p.rs.y - p.ls.y, Math.max(0.01, (p.rs.x - p.ls.x) * p.asp)) * 57.2958; }
@@ -144,5 +151,5 @@ export class Motion {
   }
   /** A point ('lh', 'rh', 'head', 'c') as it should be drawn now: picture place 0..1, up to 80 ms ahead of the last picture. */
   at(who, k, now) { const q = this.is[who], o = q?.pos[k]; if (!o) return null; const v = q.vel[k], sp = Math.hypot(v[0], v[1]) / q.u, a = sp < 0.3 ? 0 : clamp((now - q.t) / 1000 + 0.03, 0, 0.08), f = Math.min(1, 0.5 * q.u / (Math.hypot(v[0], v[1]) * a || 1)); return { x: (o.x + v[0] * a * f) / q.p.asp, y: o.y + v[1] * a * f }; }
-  view(who) { const q = this.is[who]; return q && { pose: q.p, u: q.u, lean: q.lean - (q.ref?.lean || 0), motion: q.motion, score: q.score || {}, path: { l: q.hands.l.path, r: q.hands.r.path }, on: Object.keys(q.on) }; }
+  view(who) { const q = this.is[who]; return q && { pose: q.p, t: q.t, straight: q.ref?.lean || 0, u: q.u, lean: q.lean - (q.ref?.lean || 0), motion: q.motion, score: q.score || {}, path: { l: q.hands.l.path, r: q.hands.r.path }, on: Object.keys(q.on) }; }
 }

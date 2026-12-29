@@ -16,3 +16,5 @@ export function body(o = {}) {
 }
 /** The tracker's trembling: s for the body, hands twice as much, now and then one point that jumps. */
 export function tremble(L, r, u, s = 0.014, asp = 4 / 3, jumps = 0.004) { return L.map((p, i) => { const h = i >= 13 && i <= 22, k = (h ? 2 : 1) * s * u, j = h && r() < jumps ? 12 : 1; return { ...p, x: p.x + gauss(r) * k * j / asp, y: p.y + gauss(r) * k * j, z: p.z + gauss(r) * k * 2 / asp }; }); }
+/** Arms for body() out of a pose in degrees (see poseOf in motion.js). arm: lengths of upper arm and forearm in u. */
+export function arms(w, arm = [0.8, 0.75]) { const n = (w.lean || 0) / 57.2958, o = { lean: w.lean || 0 }; for (const [k, s] of [['l', -1], ['r', 1]]) { const q = [s * 0.5 * Math.cos(n), s * 0.5 * Math.sin(n)], d = (a, m) => [s * Math.sin(a / 57.2958) * m, Math.cos(a / 57.2958) * m], a = d(w[k][0], arm[0]), b = d(w[k][1], arm[1]), e = [q[0] + a[0], q[1] + a[1]]; o['e' + k] = e; o[k + 'w'] = [e[0] + b[0], e[1] + b[1], 0]; } return o; }
