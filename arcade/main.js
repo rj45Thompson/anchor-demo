@@ -239,10 +239,10 @@ function start() {
       L.el.style.display = on ? '' : 'none'; L.el.classList.toggle('on', cab === L.s); document.body.classList.toggle('atdoor', !!(cab && cab.cab && cab.cab.door));
       if (!on) continue;
       const w = L.el.offsetWidth, h = L.el.offsetHeight, x = Math.max(w / 2 + 4, Math.min(W - w / 2 - 4, (tp.x + 1) / 2 * W));
-      const y0 = Math.max(4, Math.min(H - h - 4, (1 - tp.y) / 2 * H - h)); let y = y0;
-      for (const p of placed) if (p.l < x + w / 2 && p.r > x - w / 2 && p.t < y + h && p.b > y) y = p.b + 3;   // under the top strip, never beneath it
+      const y0 = Math.max(4, Math.min(H - h - 4, (1 - tp.y) / 2 * H - h)), xx = x; let y = y0;
+      for (const p of placed) if (p.l < xx + w / 2 && p.r > xx - w / 2 && p.t < y + h && p.b > y) y = p.b + 3;   // under the top strip, never beneath it
       const away = cab !== L.s && y - y0 > (L.name ? 4 : h); L.el.style.visibility = away ? 'hidden' : ''; if (away) continue;
-      L.el.style.transform = `translate(${x - w / 2}px,${y}px)`; placed.push({l: x - w / 2, t: y, r: x + w / 2, b: y + h});
+      L.el.style.transform = `translate(${xx - w / 2}px,${y}px)`; placed.push({l: xx - w / 2, t: y, r: xx + w / 2, b: y + h});
     }
     const rank = (el) => el.classList.contains('me') ? 0 : el.classList.contains('npc') ? 2 : 1;
     for (const tag of [...document.querySelectorAll('#lTags .ltag')].filter((el) => el.style.display !== 'none').sort((a, b) => rank(a) - rank(b))) {

@@ -46,12 +46,13 @@ export function createMachines(T, root, {V, hall, high}) {
       c.fillStyle = '#07040f'; c.fillRect(0, 0, 256, H); c.save(); c.translate(0, (H - 192) / 2); c.beginPath(); c.rect(0, 0, 256, 192); c.clip(); paint(c, t); c.restore();
       c.fillStyle = hex(s.cab.color); c.font = '900 30px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('INSERT COIN', 128, (H - 192) / 4, 236); c.fillText('1 UP', 128, H - (H - 192) / 4, 236);
     };
-    let draw2 = draw;
+    let draw2 = draw, camPic = null;
     if (ROOM === 'puzzle' && CAMERA && !s.cab.broken) {   // the Camera room's machines show the game in action (arcade/ui/cam-<id>.webp: a frame of the game), not its title page
-      const im = new Image(); im.src = new URL('./ui/cam-' + s.cab.id + '.webp', import.meta.url).href;
+      const im = camPic = new Image(); im.src = new URL('./ui/cam-' + s.cab.id + '.webp', import.meta.url).href;
       draw2 = (c) => { c.fillStyle = '#07040f'; c.fillRect(0, 0, 256, H); if (im.complete && im.naturalWidth) { const k = Math.max(256 / im.naturalWidth, H / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k; c.drawImage(im, (256 - w) / 2, (H - h) / 2, w, h); } };
     }
     const tex = canvasTex(T, 256, H, (c) => draw2(c, 0));
+    if (camPic) camPic.onload = () => { draw2(tex.image.getContext('2d'), 0); tex.needsUpdate = true; };   // the picture arrives after the first draw (a phone's slow load): paint again, or the screen stays black
     const scr = face(F.screen, tex, 0.02), name = face(F.name, marqueeTex(T, s.cab), 0.01);
     // the machine's own colour: a pool of light on the carpet
     if (s.cab.broken) name.material.color.setScalar(0.4);

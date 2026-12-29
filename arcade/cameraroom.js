@@ -1,7 +1,7 @@
 // The Camera room (12-29): a small TV studio of the 80s arcade. Two round stages with a big machine each (machines.js builds the machines: the mole machine
 // of Whomp Hollow and the claw machine of Grab Night), light stands on both sides, a lit truss over them, a big bulb frame in the middle of the back wall that
-// shows the games' pictures, a sofa and palms in one corner and the way back to the hall with a sign that says where the other camera games went.
-// Only models the repo owns (decor/, party/shared/models/lo, dragrace/models); the floor discs, the light pools and the sign's plate are drawn here.
+// shows the games' pictures, a sofa and palms in one corner.
+// Only models the repo owns (decor/, party/shared/models/lo, dragrace/models); the floor discs and the light pools are drawn here.
 const M = (p) => new URL('../' + p, import.meta.url).href;
 export async function dressCamera({T, V, live, high, HALL, place, loadOnce, stand, PLACED}) {
   const glowT = new T.CanvasTexture((() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 4, 64, 64, 62); r.addColorStop(0, '#fff'); r.addColorStop(0.55, '#fff8'); r.addColorStop(1, '#fff0'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); return c; })());
@@ -41,14 +41,6 @@ export async function dressCamera({T, V, live, high, HALL, place, loadOnce, stan
   // the neon on the walls
   place('neon-wall-piece', 1.7, -HALL.x + 0.35, 3.1, -1.5, Math.PI / 2);
   place('neon-wall-piece', 1.7, HALL.x - 0.35, 3.1, -1.5, -Math.PI / 2);
-  // the sign at the way out: where the other camera games went
-  const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 384; const g = cv.getContext('2d');
-  g.fillStyle = '#1a1230'; g.fillRect(0, 0, 1024, 384); g.strokeStyle = '#f0cd7a'; g.lineWidth = 12; g.strokeRect(14, 14, 996, 356);
-  g.fillStyle = '#f0cd7a'; g.beginPath(); g.moveTo(40, 192); g.lineTo(190, 80); g.lineTo(190, 150); g.lineTo(290, 150); g.lineTo(290, 234); g.lineTo(190, 234); g.lineTo(190, 304); g.closePath(); g.fill();
-  g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.font = '900 96px "Space Grotesk", system-ui, sans-serif'; g.fillText('PARTY ROOM', 330, 130, 650);
-  g.fillStyle = '#ff9bd6'; g.font = '800 70px "Space Grotesk", system-ui, sans-serif'; g.fillText('RIM RIOT', 330, 235, 650); g.fillText('RING ROLL', 330, 315, 650);
-  const st = new T.CanvasTexture(cv); st.colorSpace = T.SRGBColorSpace; st.anisotropy = 8;
-  const sign = new T.Mesh(new T.PlaneGeometry(4.6, 1.72), new T.MeshBasicMaterial({map: st, fog: false})); sign.position.set(-HALL.x + 0.06, 3.0, 2.0); sign.rotation.y = Math.PI / 2; sign.name = 'camera-door-sign'; live.add(sign);
   await Promise.all(jobs.map((j) => j.catch((e) => console.error('camera room piece:', e))));
   return (t) => { for (const f of ticks) f(t); };
 }

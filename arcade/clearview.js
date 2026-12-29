@@ -3,6 +3,7 @@
 //   const c = createClearView();  c.add(spot, object, halfWidth, height)  c.tick(dt, player, camera)  c.k(spot) -> 1 solid .. 0 gone
 // player and camera are in the hall's own coordinates ({x, z} and {x, y, z}).
 export function between(o, p, cam) {
+  if (Math.hypot(o.x - p.x, o.z - p.z) < 3.6) return true;   // the player stands in or at a door (or between two): their frames are out of the picture, whichever side of them the camera is on
   if (o.z < p.z + 0.35 || o.z > cam.z + 0.6 || cam.z - p.z < 0.5) return false;
   const t = Math.min(1, (o.z - p.z) / (cam.z - p.z)), x = p.x + (cam.x - p.x) * t, feet = 0.1 + (cam.y - 0.1) * t;   // the lowest line of sight: from the camera to the feet
   return Math.abs(x - o.x) < o.half + 0.7 && feet < o.h + 0.35;
