@@ -3,6 +3,10 @@
 <title>Smashed TV</title>
 <link rel="icon" href="data:,">
 <base href="../void-titan/">
+<script>/* storage blocked or full (private mode, a locked-down webview): the game keeps going with a store in memory, which means no save, no error */
+(function () { var ok = false; try { var k = '__t'; localStorage.setItem(k, '1'); localStorage.removeItem(k); ok = true; } catch (e) {}
+  if (ok) { try { var real = Storage.prototype.setItem; Storage.prototype.setItem = function (a, b) { try { return real.call(this, a, b); } catch (e) { if (!window.__storeWarned) { window.__storeWarned = 1; console.warn('storage is full or blocked: not saving', e && e.name); } } }; } catch (e) {} return; }
+  var m = {}; try { Object.defineProperty(window, 'localStorage', {configurable: true, value: {getItem: function (k) { return k in m ? m[k] : null; }, setItem: function (k, v) { m[k] = String(v); }, removeItem: function (k) { delete m[k]; }, clear: function () { m = {}; }, key: function (i) { return Object.keys(m)[i] || null; }, get length() { return Object.keys(m).length; }}}); } catch (e) {} })();</script>
 <script src="../audio/mute.js" data-game="smashed" data-own="swarmbreak-muted=1"></script><script src="../arcade/again.js"></script><script src="../audio/hidden.js"></script>
 <script type="importmap">
 {"imports":{
@@ -1135,7 +1139,8 @@ function windStep(f, t, d, dx, dz, dt) {
   if (f.at === 'rest') { if ((f.atT -= dt) <= 0) f.at = undefined; else { const sp = f.role === 'circle' ? 3.6 : 2.6; f.x -= dx / d * sp * dt; f.z -= dz / d * sp * dt; f.x = Math.max(-AX, Math.min(AX, f.x)); f.z = Math.max(-AZ, Math.min(AZ, f.z)); } return true; }   // recovering: steps back from the player
   if (d < 2.4 && d > f.r + .2) {
     let n = 0; for (const o of foes) if (o.at === 'wind' && o.tgt === t) n++;
-    if (n < 2 && (t.windT || 0) <= 0 && sideFree(f, t, dx, dz, d) && inPicture(f.x, f.z)) { t.windT = Math.max(.1, .9 - .03 * foes.length); f.at = 'wind'; f.atT = .5; f.windDec = batchFx('disc', f.x, f.z, 1.45, 0, 0, .5, 0xff3b3b); if (f.kind === 'drone') f.windCol = batchFx('col', f.x, f.z, 1.45, 0, 0, .5, 0xff8a7a); return true; }   // 1.5x as wide, a bright rim, the fill grows to the moment of the hit; a drone hovers, so a light column joins it to its disc
+    if (n < 2 && (t.windT || 0) <= 0 && sideFree(f, t, dx, dz, d) && inPicture(f.x, f.z)) { t.windT = Math.max(.1, .9 - .03 * foes.length); f.at = 'wind'; f.atT = .5; f.windDec = batchFx('disc', f.x, f.z, 1.45, 0, 0, .5, 0xff3b3b); if (f.kind === 'drone') f.windCol = batchFx('col', f.x, f.z, 1.45, 0, 0, .5, 0xff8a7a); return true; }
+   // 1.5x as wide, a bright rim, the fill grows to the moment of the hit; a drone hovers, so a light column joins it to its disc
   }
   return false;
 }
