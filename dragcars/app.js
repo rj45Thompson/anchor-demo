@@ -479,15 +479,23 @@ function skinLoad(m) {   // fetched and parsed once; started early for the strip
   return skinCache.get(m.glb);
 }
 async function skinModel(m, carJson) {
+  // 12-29 (B150): the model is cloned once per car and used again by the next race (carPool, below). three keeps a render object for every mesh it ever drew, held by the long-lived camera
+  // and light chain, until the mesh's own material is disposed; a clone's material is the cached model's, shared, so a new clone every race was kept for good (and the shadow pass keeps its own the same way)
+  const pk = 'body:' + m.glb, parked = !(m.wheels && m.wheels.length) ? poolTake(pk) : null;
+  let wrap, turn, holder;
+  if (parked) { wrap = parked; holder = wrap.children[0]; turn = holder.children[0]; holder.scale.setScalar(1); turn.position.set(0, 0, 0); wrap.rotation.set(0, 0, 0); wrap.userData = { poolKey: pk }; wrap.updateMatrixWorld(true); }   // (the last race's pitch and roll are in its matrix until it is updated: the fit below measures the car as it stands)
+  else {
   const g = (await skinLoad(m)).clone(true);
   g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-  const turn = new THREE.Group(); turn.add(g); turn.rotation.y = Math.PI / 2;      // +Z (front) -> +X
-  const holder = new THREE.Group(); holder.add(turn); holder.updateMatrixWorld(true);
+  turn = new THREE.Group(); turn.add(g); turn.rotation.y = Math.PI / 2;      // +Z (front) -> +X
+  holder = new THREE.Group(); holder.add(turn); wrap = new THREE.Group(); wrap.add(holder); if (!(m.wheels && m.wheels.length)) wrap.userData.poolKey = pk;
+  }
+  holder.updateMatrixWorld(true);
   const b0 = new THREE.Box3().setFromObject(holder), want = carJson.bounds_cm.value.box_extent[0] * 2 / 100, s = want / (b0.max.x - b0.min.x);
   holder.scale.setScalar(s); holder.updateMatrixWorld(true);
   const b = new THREE.Box3().setFromObject(holder), c = b.getCenter(new THREE.Vector3());
   turn.position.set(-c.x / s, -b.min.y / s, -c.z / s);
-  const wrap = new THREE.Group(); wrap.add(holder); return wrap;
+  return wrap;
 }
 // body pitch (squat on the throttle, dive on the brake), roll in a turn, and a fine shake with speed: stands in for wheels that cannot spin
 function skinFeel(s, v, dt, tnow) {
@@ -1112,7 +1120,23 @@ let dragBusy = false, dragNext = null, dragAdded = [];   // dragAdded: every car
 // takes a race's object out of the scene. Its geometry is given back once the next race is in the scene (freeDropped), and only what nothing left in the scene still draws:
 // graphics memory grew by about 14 geometries with every RACE AGAIN (the old cars' buffers stayed allocated), but disposing at once broke the picture (a geometry the strip or the new car shares)
 let dragDropped = [];
-function dropFromScene(g) { g.removeFromParent(); g.traverse((o) => { if (o.geometry) dragDropped.push(o.geometry); if (o.userData && o.userData.fxOwn && o.material) o.material.dispose(); }); }
+// 12-29 (B150): what three keeps for a mesh is let go when the mesh's own material is disposed, so a race's own materials are disposed here; the pieces that are made again by every race but look the same
+// (a car's model, its upgrade marks) are not thrown away: they wait in carPool (keyed by userData.poolKey) and the next race takes them. The shadow pass's own record of a mesh is only ever let go with the
+// shared shadow material, so a mesh that casts shadows must be reused, not remade
+const carPool = new Map();
+const poolTake = (k) => { const a = carPool.get(k); return a && a.length ? a.pop() : null; };
+function poolPark(c) { const k = c.userData.poolKey; c.removeFromParent(); if (!carPool.has(k)) carPool.set(k, []); const a = carPool.get(k); if (!a.includes(c)) a.push(c); }
+function dropFromScene(g) {
+  g.removeFromParent();
+  for (const c of g.children.slice()) if (c.userData && c.userData.poolKey) poolPark(c);
+  g.traverse((o) => { if (o.geometry) dragDropped.push(o.geometry); if (o.material) for (const mt of [].concat(o.material)) mt.dispose(); });
+}
+// the upgrade marks of a car (dragrace/upgrade_marks.js): one made for each car and set of upgrades, put on the car again by the next race
+function marksOn(key, upg, group, B, wi) {
+  const k = 'marks:' + key + ':' + JSON.stringify(upg), M = poolTake(k);
+  if (M) { group.add(M); return M; }
+  const n = addUpgradeMarks(THREE, group, B, upg, wi); if (n) n.userData.poolKey = k; return n;
+}
 function freeDropped() { const live = new Set(); trackView.scene.traverse((o) => { if (o.geometry) live.add(o.geometry); }); for (const g of new Set(dragDropped)) if (!live.has(g)) g.dispose(); dragDropped = []; }
 async function startDrag(entry, o = {}) {
   if (dragBusy) { dragNext = [entry, o]; return; }
@@ -1203,7 +1227,7 @@ async function startDragRun(entry, o = {}) {
   if (!NTK('nomarks')) addTyreShadows(THREE, car.group, carJson.bounds_cm.value, wi);   // 12-24 a dark patch under each tyre, day and night
   car.wi = wi;
   if (garaged && !NTK('nomarks')) {   // 12-24: what the upgrades look like on the car (dragrace/upgrade_marks.js)
-    car.marks = addUpgradeMarks(THREE, car.group, carJson.bounds_cm.value, o.test ? (o.upg || Garage.emptyUpg()) : GAR.upgOf(entry.name), wi);
+    car.marks = marksOn(entry.name, o.test ? (o.upg || Garage.emptyUpg()) : GAR.upgOf(entry.name), car.group, carJson.bounds_cm.value, wi);
   }
   { const cl = trackView.scene.userData.carLight; if (cl && cl.children.length >= 3) { cl.children.forEach((l, i) => { l.userData.base = l.userData.base ?? l.intensity; l.intensity = l.userData.base * (entry.name === 'tripo_hotrod' ? [1, 0.45, 0.2][i] : 1); }); } }   // 12-24 the Hot Rod's paint read white-pink from behind, red from the side, mustard in the race: the magenta flank light and the warm one behind it are turned down on it
   if (NIGHT_ON) nightCar(THREE, car.group, carJson.bounds_cm.value, entry.name);   // the car in the dark: gunmetal paint, lit tail lights
@@ -1638,8 +1662,8 @@ const coveredBy = () => ['dset', 'dgarage', 'dftue'].some((id) => { const e = $(
 // 12-24 (lobby): right after buying an upgrade the camera goes to the new part for 2 s: the car's marks are made again with the new level, and the garage panel steps aside (garage_ui.js)
 function garageBought(key, up) {
   const r = race; if (!r || r.kind !== 'drag' || r.armed || r.over || !r.car || r.entry.name !== key || !r.car.wi || !r.carJson) return false;
-  if (r.car.marks) r.car.group.remove(r.car.marks);
-  r.car.marks = addUpgradeMarks(THREE, r.car.group, r.carJson.bounds_cm.value, GAR.upgOf(key), r.car.wi);
+  if (r.car.marks) { if (r.car.marks.userData.poolKey) poolPark(r.car.marks); else r.car.group.remove(r.car.marks); }
+  r.car.marks = marksOn(key, GAR.upgOf(key), r.car.group, r.carJson.bounds_cm.value, r.car.wi);
   const a = r.car.marks && r.car.marks.userData.anchor && r.car.marks.userData.anchor[up]; if (!a) return false;
   r.partCam = { t: 0, dur: 1.2, up, a }; return true;
 }
@@ -2476,6 +2500,7 @@ async function applyGhostPick() {
     r.ghost = await fetchJson('ghosts/' + g.file); r.ghostLabel = g.label; body = await ghostBody(g.car);
   }
   const mat = new THREE.MeshBasicNodeMaterial({ color: new THREE.Color(PAL.soft), transparent: true, opacity: 0.26, depthWrite: false });
+  body.traverse((o) => { if (o.userData && o.userData.poolKey) delete o.userData.poolKey; });   // a clone of the car's group is not the pooled car
   body.traverse((o) => { if (o.isMesh) { o.material = mat; o.castShadow = false; o.receiveShadow = false; } });
   const holder = new THREE.Group(); holder.add(body);
   holder.matrixAutoUpdate = false; holder.visible = false; trackView.scene.add(holder);

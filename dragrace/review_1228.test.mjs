@@ -68,5 +68,23 @@ check('1: every car group a load adds is remembered and taken out at the next lo
 // ---- wheel blur discs and the spark cloud (skinWheelFx) were added to the scene root for every race and never taken out (found by the browser check: +4 meshes +1 Points per RACE AGAIN)
 { const fx = between('function skinWheelFx', 'const sp = Math.abs(v.forwardSpeedCmS)');
   check('fx: the four discs and the point cloud go into dragAdded, which the next load takes out', /root\.add\(m\); dragAdded\.push\(m\)/.test(fx) && /root\.add\(fx\.pts\); dragAdded\.push\(fx\.pts\)/.test(fx));
-  check('fx: what dragAdded holds is detached; its geometry is disposed after the next race is in the scene, only if nothing in the scene still draws it', /function dropFromScene\(g\) \{ g\.removeFromParent\(\);/.test(app) && /function freeDropped\(\) \{ const live = new Set\(\); trackView\.scene\.traverse[^\n]*if \(!live\.has\(g\)\) g\.dispose\(\)/.test(app) && /mode = 'drag'; freeDropped\(\);/.test(app)); }
+  check('fx: what dragAdded holds is detached; its geometry is disposed after the next race is in the scene, only if nothing in the scene still draws it', /function dropFromScene\(g\) \{\s+g\.removeFromParent\(\);/.test(app) && /function freeDropped\(\) \{ const live = new Set\(\); trackView\.scene\.traverse[^\n]*if \(!live\.has\(g\)\) g\.dispose\(\)/.test(app) && /mode = 'drag'; freeDropped\(\);/.test(app)); }
+// ---- B150 (12-29): the heap grew 2.7 MB a minute over restarts: a race's meshes were kept by three's renderer (a render object each, held through the long-lived camera until the mesh's own material is disposed;
+// the shadow pass's own record never lets go) so what looks the same race after race is reused, and what is a race's own gives its materials back
+{ const k = between('async function skinModel', '// body pitch');
+  check('B150: the car model is taken from the pool when one is parked, cloned only when none is', /poolTake\(pk\)/.test(k) && (k.match(/\.clone\(true\)/g) || []).length === 1);
+  check('B150: a reused model is put back to rest (scale, position, rotation, userData) and its matrices updated before the fit measures it', /holder\.scale\.setScalar\(1\); turn\.position\.set\(0, 0, 0\); wrap\.rotation\.set\(0, 0, 0\); wrap\.userData = \{ poolKey: pk \}; wrap\.updateMatrixWorld\(true\);/.test(k));
+  const d = between('const carPool = new Map()', 'async function startDrag(');
+  check('B150: dropFromScene parks what is pooled (userData.poolKey) and disposes every other material of the group', /for \(const c of g\.children\.slice\(\)\) if \(c\.userData && c\.userData\.poolKey\) poolPark\(c\);/.test(d) && /if \(o\.material\) for \(const mt of \[\]\.concat\(o\.material\)\) mt\.dispose\(\);/.test(d));
+  check('B150: the geometry of a parked piece is never queued for disposal (it is shared with the next race)', d.indexOf('poolPark(c)') < d.indexOf('dragDropped.push(o.geometry)'));
+  check('B150: the upgrade marks come from marksOn (pooled by car and upgrade set) at the race load and at a purchase', /marksOn\(entry\.name,/.test(app) && /marksOn\(key, GAR\.upgOf\(key\)/.test(app) && (app.match(/addUpgradeMarks\(THREE/g) || []).length === 1);
+  check('B150: a ghost clone of the car group does not carry the pool key', /delete o\.userData\.poolKey/.test(app));
+  // run the pool for real: a piece parked by a drop comes back from poolTake once, and the drop disposes the others
+  const f = new Function('THREE', 'addUpgradeMarks', 'let dragDropped = [];\n' + d.slice(0, d.indexOf('// the upgrade marks of a car')) + 'return { poolTake, dropFromScene, carPool, dragDropped: () => dragDropped };');
+  const mk = (name, extra = {}) => { const o = { name, userData: {}, children: [], parent: null, removeFromParent() { if (this.parent) this.parent.children.splice(this.parent.children.indexOf(this), 1); this.parent = null; }, add(c) { c.parent = this; this.children.push(c); },
+    traverse(fn) { fn(this); for (const c of this.children.slice()) c.traverse(fn); }, ...extra }; return o; };
+  let disposed = 0; const T = f({}, () => null), body = mk('body'), shadow = mk('shadow', { material: { dispose() { disposed++; } }, geometry: {} }), g = mk('car');
+  body.userData.poolKey = 'body:x'; body.material = { dispose() { disposed += 100; } }; body.geometry = { id: 'shared' }; g.add(body); g.add(shadow);
+  T.dropFromScene(g);
+  check('B150: dropping a car parks its pooled body (not disposed), disposes the shadow\'s material, queues only the shadow\'s geometry', disposed === 1 && g.children.length === 1 && T.poolTake('body:x') === body && T.poolTake('body:x') === null && T.dragDropped().length === 1 && T.dragDropped()[0] !== body.geometry); }
 process.exit(bad ? 1 : 0);
