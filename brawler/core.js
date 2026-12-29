@@ -555,15 +555,15 @@ export function damage(g, f, amount, dir, kb, down, from) {
     if (k.team) {
       const n = Math.round((k.coins[0] + Math.floor(rand(g) * (k.coins[1] - k.coins[0] + 1))) * (AREAS[g.area].coinMul || 1));   // Spin Street pays 4x: about one buy ($30) before the Docks
       const parts = Math.min(n, 8);
-      for (let i = 0; i < parts; i++) g.coins.push({id: g.nextId++, x: f.x, z: f.z, y: 0.4, vx: (dir || 1) * (1.5 + rand(g) * 3), vz: (rand(g) - 0.5) * 0.8, vy: 2.2 + rand(g) * 1.4, value: Math.floor(n / parts) + (i < n % parts ? 1 : 0), t: 0});
+      for (let i = 0; i < parts; i++) g.coins.push({id: g.nextId++, x: f.x, z: f.z, y: 1, vx: (rand(g) - 0.5) * 6, vz: (rand(g) - 0.5) * 3, vy: 4 + rand(g) * 3, value: Math.floor(n / parts) + (i < n % parts ? 1 : 0), t: 0});
       g.events.push({type: 'quip', text: pick(g, f.kind, 'ko', () => rand(g)) || 'Ugh.', x: f.x, z: f.z, id: f.id, kind: f.kind});
       if (g.area === 'spin' && !k.boss && g.spawned >= tot(g, AREAS.spin) && !g.fighters.some((o) => o !== f && o.team === 1 && o.state !== 'ko')) {   // whoever clears Spin Street has at least $30 for the first buy: the last foe drops what is missing as ONE big coin bag (nothing for richer players)
         const have = g.money + g.coins.reduce((a, c) => a + (c.value || 0), 0), missing = SPIN_PURSE - have;
-        if (missing > 0) g.coins.push({id: g.nextId++, x: f.x, z: f.z, y: 0.5, vx: (dir || 1) * 2, vz: 0.2, vy: 3, value: missing, bag: true, t: 0});
+        if (missing > 0) g.coins.push({id: g.nextId++, x: f.x, z: f.z, y: 1, vx: (rand(g) - 0.5) * 2, vz: 0.4, vy: 5, value: missing, bag: true, t: 0});
       }
       if (!k.boss) {
         g.progress[g.area] = (g.progress[g.area] || 0) + 1;
-        if (++g.downs % 3 === 0) g.coins.push({id: g.nextId++, x: f.x, z: f.z, y: 0.6, vx: (dir || 1) * 2.2, vz: 0.2, vy: 3.4, value: 0, heal: 30, t: 0});
+        if (++g.downs % 3 === 0) g.coins.push({id: g.nextId++, x: f.x, z: f.z, y: 1.2, vx: 0, vz: 0.6, vy: 5, value: 0, heal: 30, t: 0});
       }
       if (from) from.kills++;
       if (k.boss && !g.beaten.includes(f.kind)) {
