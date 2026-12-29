@@ -336,9 +336,11 @@ export function areaOpen(g, id) { return !(AREAS[id].locked || []).some((b) => !
 
 // a street counts as cleared when its last foe is down; until then a save keeps the purse the street began with and the street's start (reloading never farms its coins, never drops the player among foes)
 export const streetCleared = (g) => { const A = AREAS[g.area]; if (!A || !(A.gang || []).length) return true; return g.spawned >= (g.short ? Math.min(3, A.total) : A.total) && !g.fighters.some((f) => f.team === 1 && f.state !== 'ko') && !(A.boss && !g.beaten.includes(A.boss)); };
+// a boss street keeps its beaten foes beaten (enterArea starts at the saved progress), so what they paid cannot be earned twice: those quarters are saved. Other streets start over, so they keep the purse the street began with
+export const bossStreetOpen = (g) => { const A = AREAS[g.area]; return !!A?.boss && !g.beaten.includes(A.boss); };
 export function saveData(g) {
   const cl = streetCleared(g);
-  return {v: 1, area: g.area, x: cl ? Math.round((g.players[0]?.x ?? 3) * 10) / 10 : null, money: cl ? g.money : Math.min(g.money, g.entryMoney ?? g.money), score: g.score, beaten: [...g.beaten], progress: {...g.progress}, players: g.players.map((p) => ({kind: p.kind, look: p.look, stats: {...p.stats}, moves: [...p.moves], special: p.special, gear: [...(p.gear || [])]}))};
+  return {v: 1, area: g.area, x: cl ? Math.round((g.players[0]?.x ?? 3) * 10) / 10 : null, money: cl || bossStreetOpen(g) ? g.money : Math.min(g.money, g.entryMoney ?? g.money), score: g.score, beaten: [...g.beaten], progress: {...g.progress}, players: g.players.map((p) => ({kind: p.kind, look: p.look, stats: {...p.stats}, moves: [...p.moves], special: p.special, gear: [...(p.gear || [])]}))};
 }
 const fin = (n, d = 0) => Number.isFinite(n) ? n : d;
 // can this be played at all? (v1, at least one player of a known hero kind)
