@@ -27,17 +27,21 @@ export async function createLiteStage(canvas, { bpm, forceWebGL = false }) {
   const bandSprites = { info: null, sheets: {}, planes: {} };
   try {
     bandSprites.info = await (await fetch(new URL("../art/band-sprites.json", import.meta.url))).json();
-    for (const o of ["wide", "tall"]) bandSprites.sheets[o] = new THREE.TextureLoader().load(new URL(`../art/band-${o}.webp`, import.meta.url).href);
-    for (const o of ["wide", "tall"]) for (const part of Object.keys(bandSprites.info[o])) {
-      const mat = new THREE.MeshBasicMaterial({ map: bandSprites.sheets[o].clone(), transparent: true, alphaTest: 0.25, side: THREE.DoubleSide, depthWrite: true });
-      mat.map.needsUpdate = true; mat.map.colorSpace = THREE.SRGBColorSpace;
-      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat); mesh.visible = false; mesh.frustumCulled = false; scene.add(mesh); (bandSprites.planes[o] ||= {})[part] = mesh;
-    }
+    // each sheet's planes are made only once its picture is there: a copy of a texture that has no picture yet stops the WebGPU build's draw ("null ... complete") and with it the road and the gems
+    for (const o of ["wide", "tall"]) new THREE.TextureLoader().loadAsync(new URL(`../art/band-${o}.webp`, import.meta.url).href).then((sheet) => {
+      bandSprites.sheets[o] = sheet;
+      for (const part of Object.keys(bandSprites.info[o])) {
+        const map = sheet.clone(); map.colorSpace = THREE.SRGBColorSpace; map.needsUpdate = true;
+        const mat = new THREE.MeshBasicMaterial({ map, transparent: true, alphaTest: 0.25, side: THREE.DoubleSide, depthWrite: true });
+        const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat); mesh.visible = false; mesh.frustumCulled = false; scene.add(mesh); (bandSprites.planes[o] ||= {})[part] = mesh;
+      }
+    }).catch((e) => console.error("band picture:", o, e));
   } catch (e) { console.error("band pictures:", e); bandSprites.info = null; }
   const camR = new THREE.Vector3(), camU = new THREE.Vector3(), camF = new THREE.Vector3(), wp = new THREE.Vector3();
   const placeBand = (now, aspect) => {
     if (!bandSprites.info) return;
     const orient = aspect >= 1 ? "wide" : "tall", info = bandSprites.info[orient], planes = bandSprites.planes[orient];
+    if (!planes) return;
     for (const o of ["wide", "tall"]) for (const m of Object.values(bandSprites.planes[o] || {})) m.visible = o === orient;
     camera.updateMatrixWorld(true); camera.getWorldDirection(camF); camR.setFromMatrixColumn(camera.matrixWorld, 0); camU.setFromMatrixColumn(camera.matrixWorld, 1);
     const beats = now / (60 / bpm);
