@@ -979,8 +979,9 @@ async function buildDragStrip(scene) {
   // the finish gantry and the distance boards
   const post = (x, z, h) => { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, h, 10), mat(0x9aa0a6, 0.4)); p.position.set(x, h / 2, z); p.castShadow = true; p.userData.late = x > 150; g.add(p); };
   post(Q, -W / 2 - 1, 7); post(Q, W / 2 + 1, 7);
-  const bar = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.6, W + 2.4), [mat(0x222, 0.5), mat(0x222, 0.5), mat(0x222, 0.5), mat(0x222, 0.5),
-    new THREE.MeshBasicNodeMaterial({ map: dragBoard('FINISH · 1/4 MILE', 1024, 96, '#0a0a0a', PAL.accent) }), new THREE.MeshBasicNodeMaterial({ map: dragBoard(ONLY.on ? 'DRAG STRIP' : 'CAR LOT', 1024, 96, '#0a0a0a', '#fefefe') })]);
+  // 12-28: the lettering was on the box's two END faces (+z, -z: 0.5 x 1.6 m, never seen); the long faces (+x seen from beyond the line, -x seen by the driver) were plain dark. FINISH on both long faces now
+  const finTex = dragBoard('FINISH · 1/4 MILE', 1024, 96, '#0a0a0a', PAL.accent);
+  const bar = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.6, W + 2.4), [new THREE.MeshBasicNodeMaterial({ map: finTex }), new THREE.MeshBasicNodeMaterial({ map: finTex }), mat(0x222, 0.5), mat(0x222, 0.5), mat(0x222, 0.5), mat(0x222, 0.5)]);
   bar.position.set(Q, 6.6, 0); bar.userData.late = true; g.add(bar);
   for (const [x, label] of [[Drag.MARKS.sixty, '60 FT'], [Drag.MARKS.eighth, '1/8 MILE'], [Q - 0.5, '1/4 MILE']]) {
     post(x, W / 2 + 2.2, 2.6);

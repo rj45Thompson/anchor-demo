@@ -61,4 +61,8 @@ check('1: every car group a load adds is remembered and taken out at the next lo
   check('4: the post chain is made once and used with that camera', (app.match(/makePost\(renderer/g) || []).length === 1 && /race\.post = dragPost \|\| \(dragPost = makePost\(renderer, trackView\.scene, dragCam,/.test(app));
   check('4: every race resets what a race may have left on the shared camera (fov, aspect, the garage view offset)', /dragCam\.fov = 60; dragCam\.aspect = innerWidth \/ innerHeight; dragCam\.clearViewOffset\(\); dragCam\.updateProjectionMatrix\(\);/.test(app));
   check('4: the post chain is made from the strip scene, which the visit keeps (so a kept chain draws the same scene)', /makePost\(renderer, trackView\.scene, dragCam/.test(app) && (app.match(/trackView = /g) || []).length >= 1); }
+// ---- sign: the finish board's lettering was on its two end faces, which nobody sees
+{ const i = app.indexOf("dragBoard('FINISH"), seg = app.slice(i - 200, i + 900);
+  check('sign: FINISH is painted on the board\'s two LONG faces (material slots 0 and 1: +x and -x), not on the +z/-z ends', /\[new THREE\.MeshBasicNodeMaterial\(\{ map: finTex \}\), new THREE\.MeshBasicNodeMaterial\(\{ map: finTex \}\), mat\(0x222, 0\.5\), mat\(0x222, 0\.5\), mat\(0x222, 0\.5\), mat\(0x222, 0\.5\)\]/.test(seg)
+    && /BoxGeometry\(0\.5, 1\.6, W \+ 2\.4\)/.test(seg)); }
 process.exit(bad ? 1 : 0);
