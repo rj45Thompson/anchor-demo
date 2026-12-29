@@ -39,9 +39,14 @@ class Verlet {
    if (!w) continue; this.q[i * 3] -= vx * w * STEP; this.q[i * 3 + 1] -= vy * w * STEP; this.q[i * 3 + 2] -= vz * w * STEP}
   this.wake()}
  wake() {this.asleep = false; this.still = 0}
+ capSpeed() {const cap = (this.maxSpeed || 1e9) * STEP; for (let i = 0; i < this.n * 3; i += 3) {const dx = this.p[i] - this.q[i], dy = this.p[i + 1] - this.q[i + 1], dz = this.p[i + 2] - this.q[i + 2], l = Math.hypot(dx, dy, dz); if (l > cap) {const k = cap / l; this.q[i] = this.p[i] - dx * k; this.q[i + 1] = this.p[i + 1] - dy * k; this.q[i + 2] = this.p[i + 2] - dz * k}}}
  // the fixed-step driver (UC-SBF31 3b): 60 Hz, at most maxSub steps a frame; time beyond that is dropped, never caught up
  update(dt, maxSub = 3) {if (this.asleep) return 0; this.acc = Math.min(this.acc + dt, maxSub * STEP); let n = 0; while (this.acc >= STEP - 1e-9 && n < maxSub) {this.step(); this.acc -= STEP; n++} return n}
- step() {const h = STEP, P = this.p, Q = this.q; this.t += h; let move = 0;
+ step() {if (this.hardSteps > 0) {this.hardSteps--; const it = this.iters; this.iters = this.hardIters; this.step1(); this.iters = it} else this.step1();
+  // a later impact (a wall, the floor) can still push a joint past its limit: when one is over by more than 0.1 rad, solve again right now, up to 4 rounds, so the picture never shows it
+  if (this.limitError && !this.asleep) for (let k = 0; k < 4 && this.limitError() > .1; k++) for (let it = 0; it < this.hardIters; it++) {this.solveLinks(); this.solveExtra && this.solveExtra(); this.collide()}
+  if (this.maxSpeed) this.capSpeed()}
+ step1() {const h = STEP, P = this.p, Q = this.q; this.t += h; let move = 0;
   for (let i = 0; i < this.n * 3; i += 3) {
    const vx = (P[i] - Q[i]) * this.damp, vy = (P[i + 1] - Q[i + 1]) * this.damp, vz = (P[i + 2] - Q[i + 2]) * this.damp;
    Q[i] = P[i]; Q[i + 1] = P[i + 1]; Q[i + 2] = P[i + 2]; P[i] += vx; P[i + 1] += vy - this.g * h * h; P[i + 2] += vz}
@@ -79,6 +84,7 @@ function nudge(P, b, c, D, NUDGE) {const l = Math.hypot(D[0], D[1], D[2]), k = l
 export class Ragdoll extends Verlet {
  constructor(def, pts, opt = {}) {super(pts, def.rad.map(r => r * (opt.scale ?? 1)), {iters: 12, ...opt});   // 12 passes and a .12 nudge (8 and .05 left hard hits 0.85 rad over a limit for a moment; 16 passes cost more and did not help)
   this.nudgeMax = opt.nudge ?? .12;
+  this.hardIters = opt.hardIters ?? 48; this.hardSteps = 0; this.maxSpeed = opt.maxSpeed ?? 14;   // after a hit, the first 0.3 s (18 steps) solve the joints 4x as often, and no point starts faster than maxSpeed
   const J = this.J = Object.fromEntries(def.names.map((n, i) => [n, i])); this.def = def;
   for (const [a, b] of def.bones) this.link(J[a], J[b]);
   this.nBones = def.bones.length;

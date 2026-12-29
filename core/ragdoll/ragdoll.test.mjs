@@ -18,7 +18,7 @@ for (const [pi, pose] of POSES.entries()) for (const [hi, h] of hits.entries()) 
   let n = 0; while (!r.asleep && n++ < 3000) r.step();
   const tag = `pose ${pi} hit ${hi}`;
   const rest = r.limitError(), e1 = r.energy();
-  ok(lim < .9 && rest < .02 && len < .06 && sink > -.03 && out < 1e-6 && e1 < e0 && rise < 260 && r.asleep, `${tag}: worst limit in flight ${lim.toFixed(2)} rad (at rest ${rest.toFixed(3)}), energy ${e0.toFixed(0)} -> ${e1.toFixed(0)}, bones ${len.toFixed(3)}, deepest ${sink.toFixed(3)}, past the wall ${out.toExponential(1)}, energy rise ${rise.toFixed(2)}, asleep ${r.asleep}`);
+  ok(lim < .15 && rest < .02 && len < .06 && sink > -.03 && out < 1e-6 && e1 < e0 && rise < 260 && r.asleep, `${tag}: worst limit in flight ${lim.toFixed(2)} rad (at rest ${rest.toFixed(3)}), energy ${e0.toFixed(0)} -> ${e1.toFixed(0)}, bones ${len.toFixed(3)}, deepest ${sink.toFixed(3)}, past the wall ${out.toExponential(1)}, energy rise ${rise.toFixed(2)}, asleep ${r.asleep}`);
 }
 // 2. the same start gives the same fall (no randomness anywhere)
 { const run = () => { const r = new Ragdoll(HUMAN, posePoints(STAND, 0, 0, -.45, 1), {box: BOX}); r.impulse(9, 8, .4, .3, 1.9, -.45, .5); for (let i = 0; i < 400; i++) r.step(); return Array.from(r.p).join(','); };
