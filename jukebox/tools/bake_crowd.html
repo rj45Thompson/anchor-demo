@@ -11,7 +11,24 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 const CW = 128, CH = 170, COLS = 8, ROWS = 6, NAMES = ["dez", "wren", "nana", "drums", "bass", "prof"], SAMPLES = 24;
-const TINTS = [0xff9a8a, 0x9fe0d8, 0xffe08a, 0x9fb8e8, 0xf4f0e8, 0xff9a8a];   // the second colouring: red, teal, yellow, denim, white, red (a gentle multiply)
+// The second colouring changes only the CLOTHES: skin (peach, light), hair and shoes/dark trousers (dark) stay as the model's artist made them. The model has one 256 px
+// texture each; a pixel is skin if it is peach (hue 8-38, not very saturated, bright), dark if its value is low, a "white" cloth if it has almost no colour, else coloured cloth.
+// Coloured cloth has its hue turned by HUES[b] degrees; white/grey cloth is multiplied by the colour TINTS[b].
+const TINTS = [0xff9a8a, 0x9fe0d8, 0xffe08a, 0x9fb8e8, 0xf4c46a, 0xa8d49a], HUES = [170, 150, 200, 25, 140, 120];
+function recolour(img, tintHex, hueDeg) {
+  const c = document.createElement("canvas"); c.width = img.width; c.height = img.height; const g = c.getContext("2d"); g.drawImage(img, 0, 0);
+  const id = g.getImageData(0, 0, c.width, c.height), d = id.data, tr = (tintHex >> 16) / 255, tg = ((tintHex >> 8) & 255) / 255, tb = (tintHex & 255) / 255;
+  for (let i = 0; i < d.length; i += 4) {
+    const r = d[i] / 255, gg = d[i + 1] / 255, b = d[i + 2] / 255, mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), v = mx, sat = mx ? (mx - mn) / mx : 0;
+    let h = 0; if (mx !== mn) { const dl = mx - mn; h = mx === r ? ((gg - b) / dl + 6) % 6 : mx === gg ? (b - r) / dl + 2 : (r - gg) / dl + 4; h *= 60; }
+    if (v < 0.36) continue;                                                   // hair, shoes, dark trousers
+    if (h >= 8 && h <= 38 && sat >= 0.18 && sat <= 0.62 && v >= 0.55) continue;   // skin
+    if (sat < 0.2) { d[i] = Math.round(255 * Math.min(1, r * (0.45 + 0.55 * tr))); d[i + 1] = Math.round(255 * Math.min(1, gg * (0.45 + 0.55 * tg))); d[i + 2] = Math.round(255 * Math.min(1, b * (0.45 + 0.55 * tb))); continue; }
+    const nh = (h + hueDeg) % 360, f = nh / 60, k = Math.floor(f) % 6, ff = f - Math.floor(f), p = v * (1 - sat), q = v * (1 - sat * ff), t = v * (1 - sat * (1 - ff));
+    const o = [[v, t, p], [q, v, p], [p, v, t], [p, q, v], [t, p, v], [v, p, q]][k]; d[i] = Math.round(o[0] * 255); d[i + 1] = Math.round(o[1] * 255); d[i + 2] = Math.round(o[2] * 255);
+  }
+  g.putImageData(id, 0, 0); return c;
+}
 window.bake = async function (opt = {}) {
   const ROT = opt.rot === undefined ? Math.PI : opt.rot, DIST = opt.dist || 3.15;
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), base = "../../arcade/play3d/models/folk/", load = (n) => loader.loadAsync(base + n + ".glb");
@@ -20,8 +37,8 @@ window.bake = async function (opt = {}) {
   r.setSize(CW, CH, false); r.setPixelRatio(1); r.setClearColor(0x000000, 0); r.outputColorSpace = T.SRGBColorSpace;
   const rig = [];
   for (let v = 0; v < 2; v++) for (let b = 0; b < 6; b++) {
-    const g = bodies[b], m = clone(g.scene), tint = v ? new T.Color(TINTS[b]) : null;
-    m.traverse((n) => { if (n.isMesh) { n.material = n.material.clone(); if (tint) n.material.color.multiply(tint); n.material.side = T.DoubleSide; } });
+    const g = bodies[b], m = clone(g.scene);
+    m.traverse((n) => { if (n.isMesh) { n.material = n.material.clone(); if (v && n.material.map) { const tx = new T.CanvasTexture(recolour(n.material.map.image, TINTS[b], HUES[b])); tx.flipY = n.material.map.flipY; tx.colorSpace = n.material.map.colorSpace; tx.channel = n.material.map.channel; n.material.map = tx; } n.material.side = T.DoubleSide; } });
     m.rotation.y = b === 5 ? ROT + Math.PI : ROT; m.updateMatrixWorld(true);
     const box = new T.Box3().setFromObject(m), h = box.max.y - box.min.y; m.position.y -= box.min.y; m.updateMatrixWorld(true);
     const hips = m.getObjectByName("mixamorigHips"), up = hips.position.clone(), mx = new T.AnimationMixer(m), src = moves.animations.find((a) => a.name === "cheer2").clone();
@@ -54,9 +71,12 @@ window.bake = async function (opt = {}) {
     sx.clearRect(0, 0, sheet.width, sheet.height); worst = 0; hands = [];
     rig.forEach((rg) => { const sc = mkScene(rg, G), row = [];
       for (let k = 0; k < 4; k++) { const s = rg.slots[k]; rg.mx.setTime(s.t); rg.m.updateMatrixWorld(true); r.clear(); r.render(sc, rg.cam);
-        const idx = rg.person * 4 + k; sx.drawImage(r.domElement, (idx % COLS) * CW, Math.floor(idx / COLS) * CH);
+        const idx = rg.person * 4 + k;
         tx.clearRect(0, 0, CW, CH); tx.drawImage(r.domElement, 0, 0); const d = tx.getImageData(0, 0, CW, CH).data; let n = 0, bright = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 128) { n++; if ((0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) > 204) bright++; } worst = Math.max(worst, bright / Math.max(1, n));
-        row.push(s.up ? [+s.hx.toFixed(3), +s.hy.toFixed(3)] : null); }
+        // the feet stand on the bottom edge of the picture (they floated up to 12 % of the height above it): shift the person down by the empty rows below the lowest foot, hands with them
+        let low = CH - 1; while (low > 0) { let any = false; for (let x = 0; x < CW; x++) if (d[(low * CW + x) * 4 + 3] > 100) { any = true; break; } if (any) break; low--; }
+        const gap = CH - 1 - low; sx.drawImage(r.domElement, (idx % COLS) * CW, Math.floor(idx / COLS) * CH + gap);
+        row.push(s.up ? [+s.hx.toFixed(3), +Math.min(0.99, s.hy + gap / CH).toFixed(3)] : null); }
       hands.push(row); sc.remove(rg.m); });
     if (worst > 0.03) G *= 0.88;
   } while (worst > 0.03 && ++tries < 14);

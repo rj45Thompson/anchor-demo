@@ -37,12 +37,20 @@ export async function createLiteStage(canvas, { bpm, forceWebGL = false }) {
       }
     }).catch((e) => console.error("band picture:", o, e));
   } catch (e) { console.error("band pictures:", e); bandSprites.info = null; }
+  // a soft contact shadow under each member's feet, so nobody floats over the ramp (a flat dark spot on the deck, at the member's place)
+  const shadowTex = (() => { const c = Object.assign(document.createElement("canvas"), { width: 64, height: 64 }), g = c.getContext("2d"), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, "rgba(0,0,0,0.75)"); gr.addColorStop(0.55, "rgba(0,0,0,0.4)"); gr.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  const shadows = {};
+  for (const part of ["guitar", "bass", "keys", "drums"]) {
+    const sh = new THREE.Mesh(new THREE.PlaneGeometry(part === "drums" ? 4.2 : 1.7, part === "drums" ? 3 : 1.2), new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false }));
+    sh.rotation.x = -Math.PI / 2; sh.renderOrder = 1; sh.visible = false; sh.frustumCulled = false; scene.add(sh); shadows[part] = sh;
+  }
   const camR = new THREE.Vector3(), camU = new THREE.Vector3(), camF = new THREE.Vector3(), wp = new THREE.Vector3();
   const placeBand = (now, aspect) => {
     if (!bandSprites.info) return;
     const orient = aspect >= 1 ? "wide" : "tall", info = bandSprites.info[orient], planes = bandSprites.planes[orient];
     if (!planes) return;
     for (const o of ["wide", "tall"]) for (const m of Object.values(bandSprites.planes[o] || {})) m.visible = o === orient;
+    for (const [part, sh] of Object.entries(shadows)) { const d = info[part]; sh.visible = !!d; if (d) sh.position.set(d.world[0], d.world[1] + 0.02, d.world[2]); }
     camera.updateMatrixWorld(true); camera.getWorldDirection(camF); camR.setFromMatrixColumn(camera.matrixWorld, 0); camU.setFromMatrixColumn(camera.matrixWorld, 1);
     const beats = now / (60 / bpm);
     for (const [part, m] of Object.entries(planes)) {

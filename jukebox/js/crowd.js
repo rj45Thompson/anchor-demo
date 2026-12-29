@@ -4,12 +4,12 @@
 // Phone lights are small points held in the raised hand of every sixth person.
 import * as THREE from "three/webgpu";
 import { createArt } from "../../core/art/loader.js";
-import { attribute, uniform, uv, texture, vec2, vec3, float, floor, mod, fract, sin, cos, positionLocal } from "three/tsl";
+import { attribute, uniform, uv, texture, vec2, vec3, vec4, float, floor, mod, fract, sin, cos, clamp, positionLocal } from "three/tsl";
 
 const rand = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 const PERSONS = 12, MOMENTS = 4, COLS = 8, ROWS = 6, CELL_W = 128, CELL_H = 170;
 // where a raised hand is in each picture (share of the cell, from the top left), null = the hand is down: [person][moment], printed by tools/bake_crowd.html
-const HANDS = [[[0.525,0.088],null,[0.674,0.081],null],[null,[0.509,0.114],null,[0.644,0.099]],[[0.623,0.138],null,[0.499,0.151],null],[null,[0.6,0.139],null,[0.482,0.155]],[[0.508,0.131],null,[0.622,0.114],null],[null,[0.738,0.259],null,[0.709,0.252]],[[0.674,0.081],null,[0.525,0.088],null],[null,[0.644,0.099],null,[0.509,0.114]],[[0.499,0.151],null,[0.623,0.138],null],[null,[0.482,0.155],null,[0.6,0.139]],[[0.622,0.114],null,[0.508,0.131],null],[null,[0.709,0.252],null,[0.738,0.259]]];
+const HANDS = [[[0.525,0.141],null,[0.674,0.169],null],[null,[0.509,0.185],null,[0.644,0.205]],[[0.623,0.208],null,[0.499,0.186],null],[null,[0.6,0.233],null,[0.482,0.214]],[[0.508,0.219],null,[0.622,0.238],null],[null,[0.738,0.318],null,[0.709,0.346]],[[0.674,0.169],null,[0.525,0.141],null],[null,[0.644,0.205],null,[0.509,0.185]],[[0.499,0.186],null,[0.623,0.208],null],[null,[0.482,0.214],null,[0.6,0.233]],[[0.622,0.238],null,[0.508,0.219],null],[null,[0.709,0.346],null,[0.738,0.318]]];
 
 function lightTexture() {
   const c = Object.assign(document.createElement("canvas"), { width: 32, height: 32 }), g = c.getContext("2d");
@@ -18,6 +18,8 @@ function lightTexture() {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
+// [x, half width, z of the player, z of the farthest person kept out]: nobody stands in the strip behind the keys (-9.4, -8.6) and the drums (5.1, -10)
+const CLEAR = [[-9.4, 4.2, -8.6, -34], [5.1, 5.2, -10, -34]];
 export function buildCrowd(deck, height) {
   const people = [];
   let i = 0;
@@ -26,7 +28,8 @@ export function buildCrowd(deck, height) {
       i++;
       const px = x + (rand(i) - 0.5) * 0.9, pz = z + (rand(i + 50) - 0.5) * 0.9, ax = Math.abs(px);
       if (ax < 3.5) continue;                                        // the fretboard's corridor
-      if (pz > deck.back - 3.0 && ax < deck.outer + 0.9) continue;   // the decks, and the strip behind their amps: nobody stands before an amp or hangs over the stage edge (upright, the front row showed there)
+      if (pz > deck.back - 7.0 && ax < deck.outer + 2.6) continue;   // the decks, and the strip behind their amps: nobody stands before an amp or hangs over the stage edge (upright, the front row showed there)
+      if (CLEAR.some((c) => Math.abs(px - c[0]) < c[1] && pz < c[2] && pz > c[3])) continue;   // the lines behind the keyboard player and the drummer stay free, so they do not vanish in the crowd
       if (rand(i + 70) < 0.18) continue;                             // gaps, so the rows do not read as rows
       people.push({ x: px, z: pz, scale: 0.92 + rand(i + 900) * 0.16, phase: rand(i + 1700), sway: 0.5 + rand(i + 2100), person: Math.floor(rand(i + 2500) * PERSONS), flip: rand(i + 3100) < 0.5 ? -1 : 1, light: people.length % 6 === 5 });
     }
@@ -50,7 +53,9 @@ export function buildCrowd(deck, height) {
   const frameUv = uv().mul(vec2(1 / COLS, 1 / ROWS)).add(vec2(col.div(COLS), float(1).sub(row.add(1).div(ROWS))));
   const material = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide, alphaTest: 0.4 });
   material.positionNode = vec3(iPos.x.add(rx.mul(sc)), uFloor.add(jump).add(ry.mul(sc)), iPos.y);
-  material.colorNode = texture(sheet, frameUv);
+  // the band is the brightest thing: the people are a little dimmer than their picture and fade darker the farther back they stand (z -6 .. -42)
+  const dim = float(0.86).sub(clamp(iPos.y.negate().sub(6).div(36), 0, 1).mul(0.4));
+  material.colorNode = texture(sheet, frameUv).mul(vec4(dim, dim, dim, 1));
   const crowd = new THREE.Mesh(geometry, material); crowd.frustumCulled = false;
   // drawn only once the sheet's picture has loaded (a texture with no image must never reach the renderer); setCrowd() still switches it on and off
   let want = true; Object.defineProperty(crowd, "visible", { get: () => want && slot.loaded, set: (v) => { want = v; } });
