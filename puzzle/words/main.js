@@ -102,7 +102,7 @@ function cancelGesture(keepPtr) { if (path.length) ghost = { pts: path.map(i => 
 cv.addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('blur', () => cancelGesture()); document.addEventListener('visibilitychange', () => { if (document.hidden) cancelGesture(); });
 addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 150));
-addEventListener('keydown', (e) => { if (e.code === 'KeyM' && G) e.stopImmediatePropagation(); }, true);   // M is a letter here, not the sound key
+addEventListener('keydown', (e) => { if (e.code === 'KeyM' && G) { e.stopImmediatePropagation(); if (!paused && !over) typed += 'm'; } }, true);   // M is a letter here, not the sound key (and this listener stops the typing one, so it adds the letter itself)
 addEventListener('keydown', (e) => { if (!G || paused) return; if (over) { if (e.code === 'Enter' && !$('over').hidden && mode !== 'guest') start(); return; } if (/^Key[A-Z]$/.test(e.code)) typed += e.code[3].toLowerCase(); else if (e.code === 'Backspace') typed = typed.slice(0, -1); else if (e.code === 'Enter') { if (typed) act(typed); typed = ''; } else if (e.code === 'Space') { e.preventDefault(); shuffle(); } else if (e.code === 'Tab') { e.preventDefault(); hintDo(); } });
 
 // ---------- drawing ----------
