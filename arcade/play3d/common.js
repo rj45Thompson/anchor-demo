@@ -3,6 +3,7 @@ import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {DEFAULT as PAD_DEFAULT, codesOf, diff} from './padkeys.js';
 export {T};
 export const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 const bar = document.querySelector('#loadbar'); let wanted = 0, got = 0;
@@ -85,3 +86,13 @@ export function flickHint(text) {
 export const best = (id, v) => { const k = 'arcade.best.' + id; let b = 0; try { b = +localStorage.getItem(k) || 0; if (v > b) { b = v; localStorage.setItem(k, String(v)); } } catch (_) {} return b; };
 export function ready() { document.querySelector('#loading')?.remove(); document.body.classList.add('ready'); }
 export function loop(fn) { let last = performance.now(); const f = (now) => { requestAnimationFrame(f); const dt = Math.min(0.05, (now - last) / 1000); last = now; fn(dt, now / 1000); }; requestAnimationFrame(f); }
+
+// a gamepad plays every machine through the keys it already knows (padkeys.js): A = Space + Enter, stick / d-pad = arrows, Y = KeyC. A machine with its own keys passes a map: padKeys({buttons: {4: ['KeyQ'], ...}, stick: false})
+let padMap = PAD_DEFAULT, padHeld = new Set(), padOn = false;
+export function padKeys(map = PAD_DEFAULT) {
+  padMap = map; if (padOn) return; padOn = true;
+  const fire = (type, code) => dispatchEvent(new KeyboardEvent(type, {code, key: code, bubbles: true, cancelable: true}));
+  const tick = () => { requestAnimationFrame(tick); const pads = navigator.getGamepads ? [...navigator.getGamepads()] : [], now = document.hidden ? new Set() : codesOf(pads, padMap), d = diff(padHeld, now); padHeld = now; for (const c of d.up) fire('keyup', c); for (const c of d.down) fire('keydown', c); };
+  requestAnimationFrame(tick);
+}
+padKeys();

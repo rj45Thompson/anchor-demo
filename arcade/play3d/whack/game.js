@@ -1,8 +1,9 @@
 // Whack a mole. Up to four times a round a golden mole comes up: 50 points, and it is gone sooner. START, then tap the moles as they pop up out of the Tripo cabinet's six holes. They come faster as the clock runs down.
-import {T, model, stage, button, beep, jingle, say, best, ready, loop, loader, clip} from '../common.js'; import {intro} from '../../../gameui/intro.js'; import {roundEnd} from '../../../gameui/roundend.js';
+import {T, model, stage, button, beep, jingle, say, best, ready, loop, loader, clip, padKeys} from '../common.js'; import {intro} from '../../../gameui/intro.js'; import {roundEnd} from '../../../gameui/roundend.js';
 import {inHall} from '../arcadehall.js';
 const {r, scene, cam} = stage({fov: 40}); r.localClippingEnabled = true;
 const H = 1.6;
+padKeys({stick: false, buttons: {4: ['KeyQ'], 3: ['KeyW'], 5: ['KeyE'], 2: ['KeyA'], 0: ['KeyS'], 1: ['KeyD']}});   // a gamepad's six buttons are the six holes (LB Y RB / X A B), like Q W E / A S D
 const [cab, mole] = await Promise.all([model('whack-cabinet', H, {h: true}), model('mole', 0.36, {h: true})]);
 scene.add(cab); cab.updateMatrixWorld(true);
 cab.traverse((n) => { if (n.isMesh) { n.receiveShadow = true; n.material.side = T.DoubleSide; } });
