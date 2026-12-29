@@ -15,6 +15,7 @@ const real = globalThis.fetch;
 globalThis.Request = class { constructor(u) { this.url = u; } };
 globalThis.fetch = async (r) => { const u = String(r.url || r); return u.startsWith('blob:') ? real(u) : new Response(fs.readFileSync(u.startsWith('file:') ? fileURLToPath(u) : AD + 'severance/' + u)); };
 
+let dice = 7; Math.random = () => ((dice = (dice * 16807) % 2147483647) / 2147483647);   // the same run every time
 export const THREE = await import('three');
 export const M = await import(S + 'js/monsters.js');
 export const { Game, FLOORS, KINDS } = await import(S + 'js/core.js');

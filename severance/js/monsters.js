@@ -290,7 +290,7 @@ function measureReach(v) {
     for (let i = 0; i <= 10; i++) {
       tr.t = c.duration * (a + (b - a) * i / 10); v.actor.update(1e-4); v.root.updateMatrixWorld(true);
       for (const k of HOLD) { const bn = v.b[k]; if (!bn) continue; bn.getWorldPosition(p); addReach(out[grp], p.x - v.root.position.x, p.z - v.root.position.z); }
-      for (const t of v.tips) { v.tipAt(t, p); addReach(out[grp], p.x - v.root.position.x, p.z - v.root.position.z); }
+      if (grp === 'sleep') for (const t of v.tips) { v.tipAt(t, p); addReach(out[grp], p.x - v.root.position.x, p.z - v.root.position.z); }
     }
   };
   run('sleep', 'getup_front', SLEEP.rest, SLEEP.look);
@@ -309,6 +309,8 @@ function depthAt(world, sec, x, z, yaw, r) {
 }
 
 // seconds a creature stays out of sight after its cue (the door slams, the claws scrape): then it comes up out of the fog
+// the places in front of you, [metres ahead, metres to the right]: core.js hands them out, so no two big ones stand in each other. -1: all taken, it waits behind
+const STAND = { 0: [1.08, 0], 1: [1.6, -0.95], 2: [1.6, 0.95], '-1': [2.9, 0] };
 const HIDE = { face: 0.45, 'door-l': 0.45, 'door-r': 0.45, 'side-l': 0.35, 'side-r': 0.35, ceiling: 0.06, low: 0.4, vent: 0.4, wall: 0.35, behind: 0.6, any: 0.3, dark: 0.1, sleep: 0.1 };
 export class MonsterView {
   constructor(scene, mon, frame, fx) {
@@ -529,12 +531,14 @@ export class MonsterView {
       this.turn = Math.min(Math.PI, this.turn + dt * 2.2);
       this.pos.copy(this.spawnAt).addScaledVector(fwd, Math.max(0, mon.t - 0.9) * 2.6);
     } else {
-      const goal = pos.clone().addScaledVector(fwd, 1.08).addScaledVector(right, mon.lane * 0.28);
+      const to = STAND[mon.slot ?? 0], G = (this.stand ||= [...to]), gk = 1 - Math.exp(-dt * 4);
+      G[0] += (to[0] - G[0]) * gk; G[1] += (to[1] - G[1]) * gk;   // one that waited walks up to the place that came free
+      const goal = pos.clone().addScaledVector(fwd, G[0]).addScaledVector(right, G[1]);
       // one that was asleep, or flat on the floor, has to get up before it can come at you
       const u = mon.from === 'sleep' || mon.from === 'low' ? Math.max(0, (mon.u - 0.42) / 0.58) : mon.u, e = u * u * (1.6 - 0.6 * u);
       if (mon.from === 'dark' && this.frame.room > 2.5) {
-        const d = Math.min(10, this.frame.room) * (1 - e) + 1.08 * e;
-        this.pos.copy(this.frame.at(d).pos).addScaledVector(right, mon.lane * 0.6 * (1 - e) + mon.lane * 0.28 * e);
+        const d = Math.min(10, this.frame.room) * (1 - e) + G[0] * e;
+        this.pos.copy(this.frame.at(d).pos).addScaledVector(right, mon.lane * 0.6 * (1 - e) + G[1] * e);
       } else if (mon.from === 'sleep' || mon.from === 'face') {
         this.startAt ||= this.root.position.clone();
         this.pos.lerpVectors(this.startAt, goal, e);
@@ -543,6 +547,10 @@ export class MonsterView {
         const k = 1 - Math.pow(1 - mon.t / 0.38, 3);
         const out = this.spawnAt.clone().lerp(goal, 0.34); out.y = 0;
         this.pos.lerpVectors(this.spawnAt, out, k);
+      }
+      if (mon.slot > 0 && !['dark', 'face', 'sleep'].includes(mon.from)) {   // one with a place at the side gets over to that side first, clear of whoever stands in the middle
+        const side = (v) => (v.x - pos.x) * right.x + (v.z - pos.z) * right.z, k = Math.max(e, THREE.MathUtils.smoothstep(mon.t - (mon.from === 'ceiling' ? 0.85 : 0), 0, 0.9));
+        this.pos.addScaledVector(right, side(this.spawnAt) * (1 - k) + G[1] * k - side(this.pos));
       }
       if (mon.from === 'ceiling' && !this.entered) {   // the legs hang down out of the ceiling (the body is above it), then it drops; from the very first frame, not on the floor
         const e = this.entT || 0, drop = Math.max(0, Math.min(1, (e - 0.6) / 0.22));
