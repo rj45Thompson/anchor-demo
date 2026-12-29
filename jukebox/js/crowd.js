@@ -52,6 +52,8 @@ export function buildCrowd(deck, height) {
   material.positionNode = vec3(iPos.x.add(rx.mul(sc)), uFloor.add(jump).add(ry.mul(sc)), iPos.y);
   material.colorNode = texture(sheet, frameUv);
   const crowd = new THREE.Mesh(geometry, material); crowd.frustumCulled = false;
+  // drawn only once the sheet's picture has loaded (a texture with no image must never reach the renderer); setCrowd() still switches it on and off
+  let want = true; Object.defineProperty(crowd, "visible", { get: () => want && !!(sheet.image && sheet.image.width), set: (v) => { want = v; } });
   const meshes = [crowd];
   const lit = people.filter((p) => p.light);
   const lights = new THREE.InstancedMesh(new THREE.PlaneGeometry(height * 0.05, height * 0.05), new THREE.MeshBasicMaterial({ map: lightTexture(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }), Math.max(1, lit.length));
