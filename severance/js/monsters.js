@@ -242,6 +242,38 @@ function clearOfLens(p, q, camera, min) {
 }
 const HOLD = ['head', 'headTop', 'neck', 'chest', 'hips', 'lArm', 'lFore', 'lHand', 'rArm', 'rFore', 'rHand', 'lUp', 'lLeg', 'lFoot', 'rUp', 'rLeg', 'rFoot'];
 
+// The ends of the claws and the toes: a hand or foot bone ends at the wrist or the ankle, and the skin goes on for another 0.25-0.42 m.
+// Read off the model's own skin once per body: the point farthest from the wrist or ankle, and two more spread as far from those as possible.
+// Each is kept in the space of the bone that carries it, so it moves with the fingers.
+const TIPS = new Map();
+function measureTips(v) {
+  const key = v.def.model;
+  if (TIPS.has(key)) return TIPS.get(key);
+  const out = [], q = V();
+  for (const part of ['lHand', 'rHand', 'lFoot', 'rFoot']) {
+    const joint = v.b[part], pts = [];
+    if (!joint) continue;
+    const own = new Set(); joint.traverse((o) => { if (o.isBone) own.add(o); });
+    for (const mesh of v.meshes) {
+      const { position: P, skinIndex: si, skinWeight: sw } = mesh.geometry.attributes, bones = mesh.skeleton.bones, inv = mesh.skeleton.boneInverses, at = bones.indexOf(joint);
+      if (!si || at < 0) continue;
+      const from = V().setFromMatrixPosition(inv[at].clone().invert());
+      for (let i = 0; i < P.count; i++) {
+        let sum = 0, top = -1, tw = 0;
+        for (let j = 0; j < 4; j++) { const b = si.getComponent(i, j), w = sw.getComponent(i, j); if (own.has(bones[b])) { sum += w; if (w > tw) { tw = w; top = b; } } }
+        if (sum > 0.5) { q.fromBufferAttribute(P, i).applyMatrix4(mesh.bindMatrix); pts.push({ d: q.distanceTo(from), x: q.x, y: q.y, z: q.z, bone: bones[top].name, inv: inv[top] }); }
+      }
+    }
+    for (let n = 0; n < 3 && pts.length; n++) {
+      const t = pts.reduce((a, b) => (b.d > a.d ? b : a));
+      out.push({ part, bone: t.bone, local: V().set(t.x, t.y, t.z).applyMatrix4(t.inv) });
+      for (const o of pts) o.d = Math.min(o.d, Math.hypot(o.x - t.x, o.y - t.y, o.z - t.z));
+    }
+  }
+  TIPS.set(key, out);
+  return out;
+}
+
 // How far every clip of a body reaches from its root, per direction (8 sectors, metres): measured once per body from the real poses.
 // Placement only accepts a spot and a turn where all of that is clear of the walls (RJ 12-25: feet in the stone).
 const REACH = new Map();
@@ -258,6 +290,7 @@ function measureReach(v) {
     for (let i = 0; i <= 10; i++) {
       tr.t = c.duration * (a + (b - a) * i / 10); v.actor.update(1e-4); v.root.updateMatrixWorld(true);
       for (const k of HOLD) { const bn = v.b[k]; if (!bn) continue; bn.getWorldPosition(p); addReach(out[grp], p.x - v.root.position.x, p.z - v.root.position.z); }
+      for (const t of v.tips) { v.tipAt(t, p); addReach(out[grp], p.x - v.root.position.x, p.z - v.root.position.z); }
     }
   };
   run('sleep', 'getup_front', SLEEP.rest, SLEEP.look);
@@ -305,6 +338,8 @@ export class MonsterView {
     const byName = {};
     this.body.traverse((o) => { if (o.isBone) byName[norm(o.name)] ??= o; });
     for (const [k, names] of Object.entries(BONES)) this.b[k] = names.map((n) => byName[n]).find(Boolean) || null;
+
+    this.tips = measureTips(this).map((t) => ({ part: t.part, bone: byName[norm(t.bone)], local: t.local }));
 
     if (this.def.armoured) this.materials.forEach((m) => { m.roughness = 0.25; m.metalness = 0.45; m.map = null; m.emissiveMap = null; m.transmission = 0; m.envMapIntensity = 0; m.vertexColors = false; m.color.set(0x15171b); m.userData.armour = true; m.needsUpdate = true; });   // dark, wet, heavy plates: not glass
     this.root.updateMatrixWorld(true);
@@ -396,6 +431,9 @@ export class MonsterView {
     return v;
   }
 
+  // where a claw or toe end is right now (the bones' matrices must be fresh)
+  tipAt(t, out) { return out.copy(t.local).applyMatrix4(t.bone.matrixWorld); }
+
   // after the take has posed it: move the whole body so no part is in a wall, then so no part is in the lens
   liftFloor() {
     const p = V(); let low = 1e9;
@@ -409,11 +447,12 @@ export class MonsterView {
     // where nobody can see a change, do not pay for it: a sleeper at rest is settled once; far ones are checked every third frame (staggered); behind the lens, not at all
     this.fc = (this.fc || 0) + 1;
     const cx = camera.position.x - this.root.position.x, cz = camera.position.z - this.root.position.z, far = Math.hypot(cx, cz);
-    if (mon && mon.state === 'asleep' && !this.lookK && this.fc > 25 && !this.def.armoured) { this.liftFloor(); return; }   // walls and lens are settled; a twitch or the breathing can still dip a hand or foot into the floor
-    if (far > 8 && (this.fc + this.id) % 3) return;
+    if (mon && mon.state === 'asleep' && !this.lookK && this.fc > 25 && !this.def.armoured && this.kept) { this.root.position.x += this.kept.x; this.root.position.z += this.kept.z; this.liftFloor(); return; }   // walls and lens are settled; a twitch or the breathing can still dip a hand or foot into the floor
+    if (far > 8 && this.kept && (this.fc + this.id) % 3) { this.root.position.x += this.kept.x; this.root.position.z += this.kept.z; return; }   // the last push still holds, or it would jump in and out of the wall
     const fwdx = -camera.matrixWorld.elements[8], fwdz = -camera.matrixWorld.elements[10];
     if (far > 2 && (-cx * fwdx - cz * fwdz) < -0.2 * far) return;   // behind the camera
     world.push(this.root.position.x, this.root.position.z, 2.4 * this.size, nudge);
+    const x9 = this.root.position.x, z9 = this.root.position.z;
     const nearWall = !!(nudge.x || nudge.z);   // clear of every wall: the bone passes can be skipped
     for (let pass = 0; nearWall && pass < 6; pass++) {
       this.root.updateMatrixWorld(true);
@@ -423,6 +462,12 @@ export class MonsterView {
         if (!b || this.cutBones.includes(b)) continue;
         b.getWorldPosition(p);
         world.push(p.x, p.z, 0.14 * this.size, nudge);
+        if (nudge.x < x0) x0 = nudge.x; if (nudge.x > x1) x1 = nudge.x;
+        if (nudge.z < z0) z0 = nudge.z; if (nudge.z > z1) z1 = nudge.z;
+      }
+      for (const t of this.tips) {   // the claws and the toes: the skin itself, so hardly any margin
+        this.tipAt(t, p);
+        world.push(p.x, p.z, 0.03 * this.size, nudge);
         if (nudge.x < x0) x0 = nudge.x; if (nudge.x > x1) x1 = nudge.x;
         if (nudge.z < z0) z0 = nudge.z; if (nudge.z > z1) z1 = nudge.z;
       }
@@ -447,6 +492,7 @@ export class MonsterView {
       if (p.y < low) low = p.y;
     }
     if (back > 0) { this.root.position.x += ax * back; this.root.position.z += az * back; this.root.updateMatrixWorld(true); }
+    this.kept = { x: this.root.position.x - x9, z: this.root.position.z - z9 };
     // the floor: no joint below it (a lying sleeper's legs, a small one that sinks while it comes out); the heights were read in the lens loop
     if (back > 0) low += 0;   // (a push back along the floor does not change heights)
     if (low < 0.03) this.root.position.y += 0.03 - low;
@@ -616,7 +662,7 @@ export class MonsterView {
       // asleep it lies where it dropped. as its head turns it pushes itself up onto its arms, and sinks back after
       const look = enc ? (enc.look === 'looking' ? 1 : enc.look === 'turning' ? enc.t / 0.95 : 0) : 0;
       this.lookK = (this.lookK || 0) + (look - (this.lookK || 0)) * Math.min(1, dt * (look ? 3.2 : 1.4));
-      const tr = this.play('getup_front', 0);
+      const tr = this.play('getup_front', 0, { fade: 0 });   // lying from the first frame: it never sinks down out of a walk
       tr.t = lie.duration * SLEEP.rest + (SLEEP.look - SLEEP.rest) * lie.duration * this.lookK * this.lookK * (3 - 2 * this.lookK);
       if ((this.twitch = (this.twitch ?? 1.5) - dt) <= 0) {
         this.twitch = 1.6 + Math.random() * 2.6;
