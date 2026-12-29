@@ -4,6 +4,7 @@ import {shake as camShake, damp} from '../camkit/camkit.js';
 import {LOOKS, STUFFING, BLOW_HEIGHT, blowSize, knock, voxelsFor, objectVoxels, exposed} from './voxel.js';
 import {Debris} from './debris.js';
 import {Cloth} from './cloth.js';
+import {CoreFall} from './corefall.js';
 import {Ragdoll, LIMB_STICKS} from './ragdoll.js';
 import {loadClips, clipUrl, Actor, makeSkeleton, createImpact, bendBone} from '../anim/anim.js';
 import {Machine} from '../anim/state.js';
@@ -188,6 +189,7 @@ const STRIKES = {hook: 'hook_left', body: 'body_cross', front: 'kick_front', jab
   swing: 'overhand', toss: 'overhand', hurl: 'overhand', spin: 'hook_right', cling: 'cross', slam: 'overhand', charge: 'advance'};
 // seconds each strike capture stands still before the body moves (cliplead.py)
 const LEAD = {jab: 0.2, cross: 0.067, hook_left: 0.15, hook_right: 0.067, uppercut_right: 0.067, uppercut_left: 0.117, body_cross: 0.133, kick_front: 0.083, kick_roundhouse: 0.067, kick_left: 0.083, kick_head: 0.033, kick_push: 0.033, overhand: 0.067};
+const CORE_FALL = new URLSearchParams(location.search).get('ragdoll') === 'core';   // ?ragdoll=core: knocked-down fighters fall by core/ragdoll (default off: the anim/ Actor's own fall)
 const FOE_GRAPH = (() => { const g = JSON.parse(JSON.stringify(GRAPH)); if (g.states.loco) g.states.loco.strideScale = +(new URLSearchParams(location.search).get('fstride') || 1.0); return g; })();   // the foes' cycle at the capture's own stride (the heroes' 0.8 is a fudge their foot lock absorbs)
 // hip-to-ankle length in metres of each body standing (leglen.py): the root scale does not predict the stride (the rat has the heroes' scale and 6 % shorter legs, the enforcer 9 % more scale but 5 % longer legs)
 const LEG_LEN = {mags: 0.855, dez: 0.855, pigeon: 0.803, baker: 0.901, karate: 0.86, presser: 0.898};
@@ -1185,6 +1187,7 @@ export class View {
       p.root.scale.setScalar(p.scale * size);
       animate(p, f, g.hitstop > 0 ? 0 : dt * (g.zone ? (f.player >= 0 ? 0.7 : 0.25) : 1));   // THE ZONE: the world at a quarter speed, Suds at 0.7
       p.root.rotation.y = this.yawFor(g, f, p, dt); if (f.player >= 0) syncGear(p, f);
+      if (CORE_FALL) { if ((f.state === 'down' || f.state === 'ko') && p.actor.state === 'ragdoll') { p.root.updateMatrixWorld(true); (p.fall ||= new CoreFall(T, p.root, {x: f.vx || 0, y: Math.max(1.5, f.vy || 0), z: f.vz || 0}, {g: 18})).update(g.hitstop > 0 ? 0 : dt); } else p.fall = null; }
       if (p.gearObjs?.some((o) => o.userData.keepUp)) { p.root.updateMatrixWorld(true); for (const o of p.gearObjs) if (o.userData.keepUp) { o.parent.getWorldQuaternion(_kq); _kq.invert(); o.quaternion.copy(_kq); o.rotateZ(f.face > 0 ? -0.18 : 0.18); } }
       p.shadow.position.y = (0.02 - f.y) / (size * p.scale);
       p.shadow.scale.setScalar(1 / p.scale / (1 + f.y * 0.35));
