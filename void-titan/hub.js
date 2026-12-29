@@ -254,10 +254,10 @@ export function createHub({view, show, app, sfx, usable, actions, chips = () => 
     $('#hsWhy').textContent = net === 'connecting' ? 'CONNECTING, ONE MOMENT…' : mode === 'off' ? 'NOT AVAILABLE HERE' : 'NO CONNECTION RIGHT NOW. TRY AGAIN IN A MOMENT.';
     if (net === 'offline') dial();
   }, true);
-  function dial() {
+  function dial(retry = false) {
     if (mode === 'off') { setNet('off', 'offline mode'); return; }
     setNet('connecting');
-    lobby.goOnline().then(() => setNet('online'), (e) => { if (!lobby.open) return; setNet('offline', e.message); });
+    lobby.goOnline().then(() => setNet('online'), (e) => { if (!lobby.open) return; setNet('offline', e.message); if (retry) lobby.note('Could not reconnect. The town is offline; press an online button to try again.'); });
   }
 
   /* ---------------- UC-HUB 1: the title press, entering and leaving ---------------- */
@@ -320,7 +320,7 @@ export function createHub({view, show, app, sfx, usable, actions, chips = () => 
   }
 
   // lobby.js calls these (createLobby {hub})
-  const hooks = {layout: hubLayout(), onEsc: openPause, onAct: act, onFrame, pick, onShow, over: (id) => OVER.has(id), onLost: (w) => { setNet('offline', w); }};
+  const hooks = {layout: hubLayout(), onEsc: openPause, onAct: act, onFrame, pick, onShow, over: (id) => OVER.has(id), onLost: (w) => { setNet('offline', w); if (lobby.open && mode !== 'off') { lobby.note('Connection lost, reconnecting...'); setTimeout(() => { if (lobby.open && net !== 'online' && net !== 'connecting') dial(true); }, 2000); } }};   // review 1228: a dropped town link was silent and final; one automatic try, dial() says so itself if it fails
   // a station that opens a panel inside the hub card (the Pit's hall) calls this when the panel closes: the walk-out plays
   function leftStation() { onShow('#lobby'); }
   // UC-SBF32 4/6: a sheet's button opens a panel inside the hub card (the coin games, the trainer): the hub card comes back WITHOUT the walk-out,
