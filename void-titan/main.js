@@ -143,7 +143,8 @@ const hub=createHub({view,show,app,sfx,usable,actions:{
 function fillBoard(){const ids=BOSSES.map(b=>b.id);$('#chList').innerHTML=boardRows(localStorage,ids).map(r=>`<div><em>${r.done} OF ${r.of}</em><b>${esc(r.name)}</b> &middot; ${r.gold} GOLD<small>${esc(r.text)}. Once per boss.</small></div>`).join('')}
 function heroMirror(){pickHero('CHANGE HERO',c=>{save.data.picks.lobbyHero=c;save.save('lobby hero');lobby.setHero(c);show('#lobby')},lobby.me?lobby.me.heroCh:null)}
 const lobby=createLobby({view,net,sfx,status,hub:hub.hooks,
- onMatch(room,ch){hub.suspend();app.role='menu';wait('MATCH FOUND: JOINING THE FIGHT…');app.mode='match';startGuest(room,ch,true)},
+ onMatch(room,ch){shop.close();hub.suspend();   // review 1228: a match found while in the Armory left #shop over boss select and an empty town card after BACK
+  app.role='menu';wait('MATCH FOUND: JOINING THE FIGHT…');app.mode='match';startGuest(room,ch,true)},
  onExit(why){hub.toTitle();status(why||'')},
  onHero(){heroMirror()}});
 hub.bind(lobby);
