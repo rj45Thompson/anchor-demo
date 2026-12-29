@@ -2,7 +2,7 @@
 // downloads): paved street and plaza, lanterns with their light on the ground, strings of bulbs and flags, banners, street furniture, and
 // the town, hills, moon and sky beyond. High gets sharper paving with relief, more houses, more props, moving banners and fireflies; Low
 // gets the same town with less of each. Coordinates are the lobby's own (lobby.js root): +z towards the camera, shop fronts at LAND_Z.
-import {STATIONS, LAND_Z, GAP} from './hubstations.js';
+import {STATIONS, LAND_Z, GAP, POST_Z, POSTS_X} from './hubstations.js';
 
 const EDGE_Z = -19.5, CURB_Z = -3.4, NEAR_Z = 13;   // the far edge of the terrace, the kerb between pavement and road, the near edge
 const HALF_X = 66;
@@ -301,8 +301,8 @@ export function buildTown(T, root, {high, aniso}) {
 
   /* lanterns: a post between every two shop doors */
   const halos = [], warm = [], shade = [], posts = [], bulbs = [], wire = [], banners = [];
-  const POST_Z = -4.1, LAMP_Y = 3.55;
-  for (let i = -7; i <= 6; i++) posts.push((i + 0.5) * GAP);
+  const LAMP_Y = 3.55;
+  for (const px of POSTS_X) posts.push(px);
   const cyl = (r0, r1, h, n = 8) => new T.CylinderGeometry(r0, r1, h, n);
   for (const x of posts) {
     iron.add(cyl(0.2, 0.3, 0.34), '#2c2733', x, 0.17, POST_Z);
@@ -405,7 +405,7 @@ export function buildTown(T, root, {high, aniso}) {
   const landX = STATIONS.map((s) => s.land.x);
   for (let i = 0; i + 1 < landX.length; i++) {
     const x = (landX[i] + landX[i + 1]) / 2, wide = [STATIONS[i].id, STATIONS[i + 1].id].some((id) => id === 'armory' || id === 'gate' || id === 'training');
-    if (wide) { barrel(x - 0.1, -6, 0.9); if (high) sack(x + 0.3, -5.8); }
+    if (wide) { barrel(x - 0.1, -6.4, 0.9); if (high) sack(x + 0.3, -6.2); }
     else if (i % 3 === 0) { barrel(x - 0.3, -6.6); barrel(x + 0.35, -6.3, 0.85); crate(x, 0, -7.3, 0.7, 0.3); if (high) crate(x + 0.05, 0.7, -7.3, 0.45, 0.8); }
     else if (i % 3 === 1) { planter(x, -6.2); if (high) tree(x, -10.4, 1.05); }
     else { crate(x - 0.25, 0, -6.5, 0.66, -0.4); sack(x + 0.4, -6.2); sack(x + 0.25, -6.75); }

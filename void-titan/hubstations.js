@@ -105,3 +105,11 @@ export function buildStations(T, root, {plats = true} = {}) {
   }
   return {groups, picks, tick};
 }
+
+// review 1228 finding 3: the lamp posts stand on the walk line, so a hero (radius HERO_R) is pushed out of them instead of walking through (the posts stay where the art has them)
+export const POST_Z = -4.1, POST_R = 0.32, HERO_R = 0.3;
+export const POSTS_X = Array.from({length: 14}, (_, k) => (k - 7 + 0.5) * GAP);   // a post between every two doors
+export function outOfPosts(x, z) {
+  for (const px of POSTS_X) { const dx = x - px, dz = z - POST_Z, d = Math.hypot(dx, dz), need = POST_R + HERO_R; if (d < need) { if (d < 1e-6) return {x, z: z + need}; x = px + dx / d * need; z = POST_Z + dz / d * need; } }
+  return {x, z};
+}

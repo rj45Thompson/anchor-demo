@@ -10,7 +10,8 @@ import {byId as STATION} from './hubstations.js';
 import {HUB_R, SHARD_CAP, STREET} from './server/lobby.js';
 import {makeCrowd} from './crowd.js';
 import {STATIONS as SHOPS} from './hubstations.js';
-import {giveWay} from './hubspace.js';   // aaa-hub-npcs-clip 1-3
+import {giveWay} from './hubspace.js';
+import {outOfPosts} from './hubstations.js';   // aaa-hub-npcs-clip 1-3
 import {save, fastestStore} from './save.js';   // the player's name and the fastest-kill board live in the save
 import {fastestToday, modOfDay} from './records.js';
 import {buildTown, createMood} from './town3d.js';   // lobby-town
@@ -313,7 +314,7 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status, hu
       let vx = (held.r ? 1 : 0) - (held.l ? 1 : 0) + stickV.x + padV.x, vz = (held.d ? 1 : 0) - (held.u ? 1 : 0) + stickV.z + padV.z;
       if (!vx && !vz && target) { vx = target.x - a.x; vz = target.z - a.z; if (Math.hypot(vx, vz) < 0.25) { target = null; vx = vz = 0; } }
       const L = Math.hypot(vx, vz), push = stickV.x || stickV.z || padV.x || padV.z ? Math.min(1, L) : 1; a.m = L > 0 ? 1 : 0;   // lobby-run-anim: only the stick is analog
-      if (L) { const sp = walkSpeed(push), to = {x: a.x + vx / L * sp * dt, z: a.z + vz / L * sp * dt}, p = to; a.tf = Math.atan2(p.x - a.x || vx, p.z - a.z || vz); a.x = p.x; a.z = p.z; a.x = Math.max(-STREET.x, Math.min(STREET.x, a.x)); a.z = Math.max(STREET.z0, Math.min(STREET.z1, a.z)); }
+      if (L) { const sp = walkSpeed(push), to = {x: a.x + vx / L * sp * dt, z: a.z + vz / L * sp * dt}, p = to; a.tf = Math.atan2(p.x - a.x || vx, p.z - a.z || vz); a.x = p.x; a.z = p.z; a.x = Math.max(-STREET.x, Math.min(STREET.x, a.x)); a.z = Math.max(STREET.z0, Math.min(STREET.z1, a.z)); if (hub) { const o = outOfPosts(a.x, a.z); a.x = o.x; a.z = o.z; } }   // review 1228: not through a lamp post
       a.tx = a.x; a.tz = a.z;
       // review 1228 (RJ: can't walk up to the gate): walking to the gate never starts a search; the sheet's FIND MATCH button (and Q) does
       sendT -= dt; const k = [a.x.toFixed(2), a.z.toFixed(2), a.tf.toFixed(2), a.m].join();

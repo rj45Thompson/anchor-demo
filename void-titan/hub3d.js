@@ -33,7 +33,7 @@ export const DIO = {
 export const BACK_Z = -7.5;   // the second row of houses, this far behind the shop fronts
 
 // the armory's size in the hub and the keeper's place in it; shop3d.js P.keeper is measured on an 11 m wide armory, so it is scaled by W / 11
-export const P = {w: 7.4, keeper: {x: 0.1, y: 0.73, z: 0.1, h: 4.6}, shopW: 11};
+export const P = {w: 6.2, keeper: {x: 0.1, y: 0.73, z: 0.1, h: 4.6}, shopW: 11};
 
 export function createHub3d({view, groups, onReady = () => {}}) {
   const V = view.showcase, T = V.THREE;
