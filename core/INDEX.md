@@ -92,6 +92,7 @@
 | `core/loading/loading.js` | ONE call puts a loading screen in a game: | Loading, LoadingModel, fetchAll, filmAllowed, filmEnv, tipAt | 72 | - | 2: party, volley |
 | `core/loading/model.js` | the numbers behind every loading bar (no DOM, so node can test it). | LoadingModel, fetchAll(), filmAllowed(), filmEnv(w = (typeof window !== 'undefined' ? window : null), tipAt(lines, ms) | 64 | 1 | 1: (core) |
 | `core/punch/punch.js` | a hit that FEELS like a hit, in one call: freeze, shake, squash, number, sparks, vibration. Plain ES module, no imports, no game words. | clamp01, weights(power), createPunch() | 81 | 2 | 1: (core) |
+| `core/save/save.js` | A save that cannot stop a game or lose a player's progress: get/set never throw, a version with step-by-step upgrades, one bad entry never takes the rest with it, old keys are read and never deleted. | createStore(o = {}) | 60 | 1 | 1: puzzle |
 | `core/skeleton/capsules.js` | capsules and a skull sphere made from a humanoid skeleton, once, for everyone who needs a body shape: | PARTS, SETS, skeletonCapsules(root, {set = 'full', parts = null, radiusScale = 1} = {}) | 95 | 1 | 1: (core) |
 
 ## gameui/
