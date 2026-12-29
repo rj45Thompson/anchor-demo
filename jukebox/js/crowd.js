@@ -3,6 +3,7 @@
 // +-8 % in size; every person steps through the 4 moments on the beat with an offset of their own, and the higher the hype, the more they jump.
 // Phone lights are small points held in the raised hand of every sixth person.
 import * as THREE from "three/webgpu";
+import { createArt } from "../../core/art/loader.js";
 import { attribute, uniform, uv, texture, vec2, vec3, float, floor, mod, fract, sin, cos, positionLocal } from "three/tsl";
 
 const rand = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
@@ -30,8 +31,7 @@ export function buildCrowd(deck, height) {
       people.push({ x: px, z: pz, scale: 0.92 + rand(i + 900) * 0.16, phase: rand(i + 1700), sway: 0.5 + rand(i + 2100), person: Math.floor(rand(i + 2500) * PERSONS), flip: rand(i + 3100) < 0.5 ? -1 : 1, light: people.length % 6 === 5 });
     }
   }
-  const sheet = new THREE.TextureLoader().load(new URL("../art/crowd-sheet.webp", import.meta.url).href);
-  sheet.colorSpace = THREE.SRGBColorSpace;
+  const art = createArt({ THREE }), slot = art.texture(new URL("../art/crowd-sheet.webp", import.meta.url).href, { colorSpace: THREE.SRGBColorSpace }), sheet = slot.texture;   // core/art: a stand-in until the picture is there, one retry
   const pw = height * 1.25 * CELL_W / CELL_H, ph = height * 1.25;
   // ONE draw for all the people: what is fixed per person (place, size, which person, start, mirror, sway) is an instance attribute; the beat, the hype and the floor are three
   // uniforms; the jump, the lean and which of the 4 pictures to show are worked out in the shader. Nothing is rewritten per person per frame.
@@ -53,7 +53,7 @@ export function buildCrowd(deck, height) {
   material.colorNode = texture(sheet, frameUv);
   const crowd = new THREE.Mesh(geometry, material); crowd.frustumCulled = false;
   // drawn only once the sheet's picture has loaded (a texture with no image must never reach the renderer); setCrowd() still switches it on and off
-  let want = true; Object.defineProperty(crowd, "visible", { get: () => want && !!(sheet.image && sheet.image.width), set: (v) => { want = v; } });
+  let want = true; Object.defineProperty(crowd, "visible", { get: () => want && slot.loaded, set: (v) => { want = v; } });
   const meshes = [crowd];
   const lit = people.filter((p) => p.light);
   const lights = new THREE.InstancedMesh(new THREE.PlaneGeometry(height * 0.05, height * 0.05), new THREE.MeshBasicMaterial({ map: lightTexture(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }), Math.max(1, lit.length));
@@ -61,7 +61,7 @@ export function buildCrowd(deck, height) {
   meshes.push(lights);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), at = new THREE.Vector3(), s = new THREE.Vector3();
   return {
-    people, meshes,
+    people, meshes, dispose: () => art.dispose(),
     update(now, bpm, hype, floor) {
       const beats = now / (60 / bpm);
       uBeats.value = beats; uHype.value = hype; uFloor.value = floor;
