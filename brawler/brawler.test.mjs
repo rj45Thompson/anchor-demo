@@ -149,6 +149,15 @@ const hold = (f) => { f.frozen = true; };
   for (let i = 0; i < 60 * 40 && !hurt; i++) { C.step(g, DT, [{}]); hurt = p.hp < 120; }
   check(hurt, 'a pigeon walks up and lands a hit on someone standing still'); }
 
+// the foe's health bar and the warning mark (a review: the bar sat full for half a Ledger fight; the "!" went out before the blow)
+{ const g = C.newGame({area: 'ledger', x: 20}); const f = C.spawnForTest(g, 'karate', 25, 2);
+  check(f.max > C.maxHp(f) && C.hpFrac(f) === 1, 'a Ledger Row foe spawns with 1.8x hp and its bar starts at exactly full (' + C.hpFrac(f) + ', the old maxHp-only fraction was ' + (f.hp / C.maxHp(f)).toFixed(2) + ')');
+  f.hp = Math.round(f.max * 0.7); check(Math.abs(C.hpFrac(f) - 0.7) < 0.01, 'at 70% hp the bar says 70% (the old one still said full)');
+  f.state = 'attack'; f.move = 'jab'; const w = C.moveFor(f).a;
+  f.t = C.MOVES.jab.a + 0.1; check(w > C.MOVES.jab.a + 0.1 && C.warnLive(f), 'the mark is still up after the base wind-up, while the foe\'s real (longer) wind-up runs (' + w.toFixed(2) + ' s)');
+  f.t = w + 0.1; check(!C.warnLive(f), 'and goes out once the blow can land');
+  f.move = 'breaker'; check(C.warnHard(f), 'the guard breaker, which cannot be blocked, wears the red mark'); f.move = 'jab'; check(!C.warnHard(f), 'a jab wears the white one'); }
+
 // losing, after the ending (a review found the next knock-out froze the game for good)
 { const {g, p, e} = setup(); hold(e);
   g.won = true; g.money = 90; p.hp = 1; C.damage(g, p, 50, -1, 3, false, e); run(g, 4);
