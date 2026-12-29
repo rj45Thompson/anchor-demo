@@ -18,4 +18,8 @@ const between = (a, b) => { const i = app.indexOf(a), j = app.indexOf(b, i); if 
   const t2 = make(); const q = t2.startDrag({ name: 'b' }, {}); t2.gates[0].no(new Error('rival file'));
   await q; check('1: a load that fails frees the loader and says so (' + t2.log.join(' ') + ')', !t2.state().dragBusy && t2.log.includes('fail:rival file')); }
 check('1: every car group a load adds is remembered and taken out at the next load', /trackView\.scene\.add\(car\.group\); dragAdded\.push\(car\.group\)/.test(app) && /trackView\.scene\.add\(body\.group\); dragAdded\.push\(body\.group\)/.test(app) && /for \(const g of dragAdded\) trackView\.scene\.remove\(g\); dragAdded = \[\]/.test(app));
+// ---- 5: Back or Esc within 1.2 s of a buy: START, GAS and SHIFT stay hidden (body.partcam is only taken off by partCamTick, which a new race never runs)
+{ const run = between('async function startDragRun', 'const garaged ='), after = app.slice(app.indexOf('async function startDragRun')), at = after.indexOf("document.body.classList.remove('partcam')"), show = after.indexOf("mode = 'show'");
+  check("5: startDragRun takes body.partcam off before the new race is shown", at > 0 && show > at && show - at < 400);
+  check('5: partCamTick is the only other place that sets or clears it, and it needs r.partCam', (app.match(/classList\.(toggle|remove|add)\('partcam'/g) || []).length === 2 && /function partCamTick\(r, cam, dt\) \{\n  const p = r\.partCam/.test(app)); }
 process.exit(bad ? 1 : 0);

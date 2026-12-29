@@ -1183,6 +1183,7 @@ async function startDragRun(entry, o = {}) {
   window.HOC.track = trackView;
   if (race && race.car) { trackView.scene.remove(race.car.group); if (race.ghostCar) trackView.scene.remove(race.ghostCar); if (race.opp) trackView.scene.remove(race.opp.car.group); }
   for (const g of dragAdded) trackView.scene.remove(g); dragAdded = [];   // a load that failed after it added its car leaves nothing behind
+  document.body.classList.remove('partcam');   // 12-28 (review 5): the garage closed within 1.2 s of a buy: only partCamTick took the class off, and a new race has no partCam: START, GAS and SHIFT stayed hidden
   mode = 'show';
   setDragScene(true);
   clearSkids(trackView.skids);
