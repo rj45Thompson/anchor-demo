@@ -20,6 +20,18 @@ function lightTexture() {
 
 // [x, half width, z of the player, z of the farthest person kept out]: nobody stands in the strip behind the keys (-9.4, -8.6) and the drums (5.1, -10)
 const CLEAR = [[-9.4, 4.2, -8.6, -34], [5.1, 5.2, -10, -34]];
+// Who stands here: never the same person as one within 2.6 m (no twins side by side), never two white-haired people (2, 5) within 5 m, and never person 11 (the white-haired
+// professor in a tinted coat: his hair took the tint too).
+const WHITE_HAIR = new Set([2, 5]);
+function pickPerson(people, x, z, i) {
+  let pick = Math.floor(rand(i + 2500) * PERSONS);
+  for (let t = 0; t < PERSONS; t++, pick = (pick + 1) % PERSONS) {
+    if (pick === 11) continue;
+    const clash = people.some((o) => { const dx = o.x - x, dz = o.z - z, d2 = dx * dx + dz * dz; return (o.person === pick && d2 < 2.6 * 2.6) || (WHITE_HAIR.has(o.person) && WHITE_HAIR.has(pick) && d2 < 25); });
+    if (!clash) return pick;
+  }
+  return pick;
+}
 export function buildCrowd(deck, height) {
   const people = [];
   let i = 0;
@@ -28,10 +40,10 @@ export function buildCrowd(deck, height) {
       i++;
       const px = x + (rand(i) - 0.5) * 0.9, pz = z + (rand(i + 50) - 0.5) * 0.9, ax = Math.abs(px);
       if (ax < 3.5) continue;                                        // the fretboard's corridor
-      if (pz > deck.back - 7.0 && ax < deck.outer + 2.6) continue;   // the decks, and the strip behind their amps: nobody stands before an amp or hangs over the stage edge (upright, the front row showed there)
+      if (pz > deck.back - 14.5 && ax < deck.outer + 2.6) continue;   // the decks, and the strip behind their amps: nobody stands before an amp or hangs over the stage edge (upright, the front row showed there)
       if (CLEAR.some((c) => Math.abs(px - c[0]) < c[1] && pz < c[2] && pz > c[3])) continue;   // the lines behind the keyboard player and the drummer stay free, so they do not vanish in the crowd
       if (rand(i + 70) < 0.18) continue;                             // gaps, so the rows do not read as rows
-      people.push({ x: px, z: pz, scale: 0.92 + rand(i + 900) * 0.16, phase: rand(i + 1700), sway: 0.5 + rand(i + 2100), person: Math.floor(rand(i + 2500) * PERSONS), flip: rand(i + 3100) < 0.5 ? -1 : 1, light: people.length % 6 === 5 });
+      people.push({ x: px, z: pz, scale: 0.92 + rand(i + 900) * 0.16, phase: rand(i + 1700), sway: 0.5 + rand(i + 2100), person: pickPerson(people, px, pz, i), flip: rand(i + 3100) < 0.5 ? -1 : 1, light: people.length % 6 === 5 });
     }
   }
   const art = createArt({ THREE }), slot = art.texture(new URL("../art/crowd-sheet.webp", import.meta.url).href, { colorSpace: THREE.SRGBColorSpace }), sheet = slot.texture;   // core/art: a stand-in until the picture is there, one retry

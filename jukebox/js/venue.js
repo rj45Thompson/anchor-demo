@@ -17,7 +17,7 @@ export const PROPS = {
   fans: ["models/venue_fan1.glb", "models/venue_fan2.glb", "models/venue_fan3.glb"],
 };
 // x, y, z, turn about y
-const AMPS = [[7.4, 0, -13.2, -0.35], [9.2, 0, -12.4, -0.55], [-7.4, 0, -13.2, 0.35], [-9.2, 0, -12.4, 0.55], [3.9, 0, -14.3, -0.1], [-3.9, 0, -14.3, 0.1]];
+export const AMPS = [[7.4, 0, -13.2, -0.35], [9.2, 0, -12.4, -0.55], [-7.4, 0, -13.2, 0.35], [-9.2, 0, -12.4, 0.55], [3.9, 0, -14.3, -0.1], [-3.9, 0, -14.3, 0.1]];
 export const KIT = { at: [4.9, 0.8, -10], face: -0.4, scale: 1.75 };
 export const CROWD = { count: 96, height: 2.0 };
 

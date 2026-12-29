@@ -7,7 +7,7 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { createTrack } from "./track3d.js";
 import { startRenderer } from "./renderer.js";
 import { buildCrowd } from "./crowd.js";
-import { DECK, CROWD } from "./venue.js";
+import { DECK, CROWD, AMPS } from "./venue.js";
 
 export async function createLiteStage(canvas, { bpm, forceWebGL = false }) {
   const renderer = await startRenderer(canvas, forceWebGL);
@@ -22,6 +22,10 @@ export async function createLiteStage(canvas, { bpm, forceWebGL = false }) {
   scene.add(track.group);
   // the people of the full stage (crowd.js), drawn over the stage picture at the same places, in motion, so level 4 and the full stage look alike
   const fans = buildCrowd(DECK, CROWD.height); scene.add(...fans.meshes);
+  // The stage picture has its amps painted in, with no depth: a person drawn over it stood in front of an amp. Each amp gets an invisible box (depth only, no colour) that
+  // reaches down to the crowd's floor, so the people behind an amp are hidden up to its top edge, as at a real show: heads, arms and chests above it.
+  const hide = new THREE.MeshBasicMaterial({ colorWrite: false });
+  for (const [x, , z, turn] of AMPS) { const b = new THREE.Mesh(new THREE.BoxGeometry(1.9, 3.0, 1.1), hide); b.position.set(x, 0.4, z); b.rotation.y = turn; b.renderOrder = -1; b.frustumCulled = false; scene.add(b); }
   // the band (guitar, bass, keys, drums): flat pictures of the real members' recorded playing, baked from the full stage with the game's own camera (tools/bakeband), drawn as
   // camera-facing planes at the places the full stage puts them, stepping through 12 frames with the beat
   const bandSprites = { info: null, sheets: {}, planes: {} };
