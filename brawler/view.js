@@ -26,6 +26,10 @@ function toon(color) {
   return mats.get(color);
 }
 const geos = new Map();
+function disposeGroup(grp) {   // the textures re-upload by themselves if a shared one is needed again (setArea pre-uploads the new street's pictures)
+  const shared = new Set(geos.values()), seen = new Set();
+  grp.traverse((o) => { if (o.geometry && !shared.has(o.geometry)) o.geometry.dispose(); for (const m of [].concat(o.material || [])) { if (!m || seen.has(m)) continue; seen.add(m); for (const k of ['map', 'alphaMap', 'emissiveMap', 'normalMap', 'roughnessMap', 'aoMap']) if (m[k]) m[k].dispose(); m.dispose(); } });
+}
 function geo(key, make) { if (!geos.has(key)) geos.set(key, make()); return geos.get(key); }
 const ball = () => geo('ball', () => new T.SphereGeometry(1, 20, 14));
 const box = () => geo('box', () => new T.BoxGeometry(1, 1, 1));
@@ -1047,7 +1051,7 @@ export class View {
       .catch((e) => console.error('Suds & Thunder: the hit effects did not load', e));
   }
   setArea(id) {
-    if (this.area) this.scene.remove(this.area.group);
+    if (this.area) { this.scene.remove(this.area.group); disposeGroup(this.area.group); }   // the street we leave frees its pictures and buffers (they leaked: every street change kept the old one in video memory)
     this.area = buildArea(id); this.areaId = id; this.scene.add(this.area.group);
     if (id === 'oddshop') this.area.group.traverse((o) => { if (o.isMesh && Math.abs(o.position.z + 0.45) < 0.01) o.visible = false; });   // the painted alley wall goes: the shop is a ROOM of its own
     if (id === 'oddshop') buildShopInterior(this.area.group, AREAS[id], GOODS, () => buildPuppet(new URLSearchParams(location.search).get('mickkind') || 'karate', this.cast, this.clips));
