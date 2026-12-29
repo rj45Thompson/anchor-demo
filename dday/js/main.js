@@ -235,7 +235,7 @@ const restart = makeRestart({S, battle: () => battle, call});
 document.addEventListener('visibilitychange', () => {
   const c = sound.ctx;
   if (document.hidden) { letGo(); if (S.mode === 'play') pause(); c?.suspend?.(); voice.hold(true); }
-  else if (S.mode !== 'pause') { c?.resume?.(); voice.hold(false); }
+  else if (S.mode !== 'pause') { if (c) sound.wake(); voice.hold(false); }
 });
 const panic = makePanic(sound);
 const chatter = makeChatter(sound, TARGET_AT, voice);
@@ -246,7 +246,8 @@ real = () => mission.on;
 const traitor = makeTraitor({S, sound, retry: () => { if (mission.on) { S.mode = 'results'; mission.again(); } else { S.mode = 'results'; start(); } }});
 const manTheGuns = () => { if (S.mode === 'brief' || S.mode === 'traitor' || (S.mode === 'results' && mission.on)) return; if (S.mode === 'title') reel.play(); else again(); };
 // whatever is held is let go: a touch or a key that ends while we are not looking never sends its release, and a lost aiming finger kept every new one from aiming
-function letGo() { S.firing = false; S.zoom = false; finger = null; held.clear(); }
+const onFire = new Set(), onZoom = new Set();   // the fingers on the two buttons: lifting one of two is not letting go
+function letGo() { onFire.clear(); onZoom.clear(); S.firing = false; S.zoom = false; finger = null; held.clear(); }
 function pause() {
   if (S.mode !== 'play') return;
   S.mode = 'pause'; letGo();
@@ -296,7 +297,7 @@ muteLabel();
 const volLabel = () => { $('#volume').textContent = 'Volume: ' + sound.volume; };
 $('#volume').onclick = (e) => { sound.nextVolume(); volLabel(); e.currentTarget.blur(); };
 volLabel();
-const firstGesture = () => { sound.wake(); if (S.mode === 'title' || S.mode === 'results') sound.mood('music'); };
+const firstGesture = () => { sound.wake(); if (S.mode === 'title' || (S.mode === 'results' && !mission.on)) sound.mood('music'); };   // no march over "They did not come home"
 addEventListener('pointerdown', firstGesture);
 addEventListener('keydown', (e) => {
   firstGesture();
@@ -347,8 +348,8 @@ addEventListener('contextmenu', (e) => e.preventDefault());
 addEventListener('keydown', (e) => { if (e.code === 'KeyZ' && !e.repeat && S.mode === 'play' && !jam.active) S.zoom = true; });
 addEventListener('keyup', (e) => { if (e.code === 'KeyZ') S.zoom = false; });
 const tZoom = $('#tZoom'), scopeRet = $('#scope .ret'), scopeLead = $('#scope .lead');
-tZoom.addEventListener('pointerdown', (e) => { e.preventDefault(); tZoom.setPointerCapture(e.pointerId); if (S.mode === 'play' && !jam.active) S.zoom = true; });
-for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) tZoom.addEventListener(t, () => { S.zoom = false; });
+tZoom.addEventListener('pointerdown', (e) => { e.preventDefault(); tZoom.setPointerCapture(e.pointerId); onZoom.add(e.pointerId); if (S.mode === 'play' && !jam.active) S.zoom = true; });
+for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) tZoom.addEventListener(t, (e) => { onZoom.delete(e.pointerId); if (!onZoom.size) S.zoom = false; });
 // the scratches on the old glass, drawn once
 { const c = document.querySelector('#scope canvas'); c.width = 1280; c.height = 720; const g = c.getContext('2d'); let r = 7; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
   g.lineCap = 'round'; for (let i = 0; i < 26; i++) { const x = rnd() * 1280, y = rnd() * 720, a = rnd() * 6.28, l = 20 + rnd() * 110; g.strokeStyle = `rgba(255,240,210,${0.05 + rnd() * 0.08})`; g.lineWidth = 0.6 + rnd() * 0.9; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a) * l / 2 + rnd() * 6, y + Math.sin(a) * l / 2, x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); } }
@@ -397,8 +398,8 @@ canvas.addEventListener('pointermove', (e) => {
 });
 for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(t, (e) => { if (finger && e.pointerId === finger.id) finger = null; });
 const tFire = $('#tFire');
-tFire.addEventListener('pointerdown', (e) => { tFire.setPointerCapture(e.pointerId); tFire.classList.add('down'); if (S.mode === 'play') S.firing = S.moving <= 0; });
-for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) tFire.addEventListener(t, () => { S.firing = false; tFire.classList.remove('down'); });
+tFire.addEventListener('pointerdown', (e) => { tFire.setPointerCapture(e.pointerId); onFire.add(e.pointerId); tFire.classList.add('down'); if (S.mode === 'play') S.firing = S.moving <= 0; });
+for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) tFire.addEventListener(t, (e) => { onFire.delete(e.pointerId); if (!onFire.size) { S.firing = false; tFire.classList.remove('down'); } });
 $('#tPause').onclick = () => pause();
 const held = new Set();
 addEventListener('keydown', (e) => {
@@ -547,7 +548,7 @@ function heard() { if (!battle.guard) return battle; if (!ears || Object.getProt
 function guardEvents(ev) {
   const g = battle.guard;
   if (g.stage === 'drop' && g.t > 0.75 && !g.faced) {   // in the white the turret is turned for him to the ship in trouble, on the gun that reaches
-    g.faced = true; const at = lookAt(battle); if (at && coop.on) coop.face(at); if (at && !coop.on) { if (S.station !== at.gun) setStation(at.gun); S.firing = false; const a = clampAim(STATIONS[at.gun], at.az, at.el); S.want[at.gun] = {...a}; S.aim[at.gun] = {...a}; }
+    g.faced = true; const at = lookAt(battle); if (at && coop.on) coop.face(at); if (at && !coop.on) { if (S.station !== at.gun) setStation(at.gun); const a = clampAim(STATIONS[at.gun], at.az, at.el); S.want[at.gun] = {...a}; S.aim[at.gun] = {...a}; }
   }
   if (g.stage === 'end' && g.lookBack && !S.firing) S.want[S.station] = {...g.lookBack};   // she is safe: the turret turns back to her to see her wobble her wings
   if (g.stage === 'climb') g.lookBack = null;
@@ -564,7 +565,9 @@ function guardEvents(ev) {
 
 const cine = makeCine({S, scene, camera, scenePass, post, world, own, friends, fighters, combat, rounds, sound, fx, guncam, coop, setStation, pause, lock, storm, battle: () => battle});
 function step(dt) {
-  if (cine.frame(dt)) return;
+  const film = cine.on, gone = cine.frame(dt);
+  if (film) padBtn = [...([...(navigator.getGamepads?.() || [])].find(Boolean)?.buttons || [])].map((b) => b.pressed);   // the press that ended a film is not a second press for the game
+  if (gone) return;
   S.t += dt;
   const t = S.t, padFire = gamepad(dt);
   if (battle.guard) { if (battle.guard.stage !== 'drop') battle.guard.film = !coop.on; battle.sky = guardSky(battle); }

@@ -332,7 +332,7 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
         fire.add(p, v.set(0, 0.5, 26), 0.32, 1.6, 3.6, 1);
       }
     },
-    clear() { bombs.visible = chutes.visible = false; for (const q of trails.splice(0)) q.h.stop(true); falling = []; shots.length = 0; jumpers = []; for (const im of [bombs, chutes]) { for (let i = 0; i < 1024; i++) im.setMatrixAt(i, HIDDEN); im.instanceMatrix.needsUpdate = true; } },
+    clear() { for (const s of [smoke, fire, hot, cloud, bank, wisps]) s.clear(); bombs.visible = chutes.visible = false; for (const q of trails.splice(0)) q.h.stop(true); falling = []; shots.length = 0; jumpers = []; for (const im of [bombs, chutes]) { for (let i = 0; i < 1024; i++) im.setMatrixAt(i, HIDDEN); im.instanceMatrix.needsUpdate = true; } },
     // the models no first minute needs, each giving back the mesh it filled, to be warmed up
     late: () => [[loadChute, chutes], [loadBomb, bombs]].map(async ([load, im]) => { const m = await load(); im.geometry = m.geo; im.material = m.material; scene.add(im); return im; }),
     chute(at) { if (chutes.parent && jumpers.length < 48) jumpers.push({x: at[0], y: at[1], z: at[2], t: 0, ph: Math.random() * 7}); },
