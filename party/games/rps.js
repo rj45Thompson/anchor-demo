@@ -11,6 +11,7 @@ export default { kidStall: 0, models: ['rps-rock', 'rps-paper', 'rps-scissors'],
         if (c.rt > 2.2 || c.pick.every((p) => p >= 0)) { c.phase = 'show'; c.rt = 0; for (let i = 0; i < 4; i++) { const p = c.pick[i]; c.res[i] = p < 0 ? -1 : p === c.tbl ? 0 : beats(p, c.tbl) ? 2 : -1; c.score[i] = Math.max(0, c.score[i] + c.res[i]); c.ev.push([c.res[i] > 0 ? 'pop' : c.res[i] < 0 ? 'bad' : 'good', i]); } } }
       else if (c.rt > 1.1) { c.phase = 'pick'; c.rt = 0; c.pick = [-1, -1, -1, -1]; c.last = c.tbl; c.n++; roll(); }
       if (c.t >= 30 && c.phase === 'pick') c.done = true; };   // a reveal that has begun is always shown to its end
+    c.limit = () => (c.phase === 'pick' ? [Math.max(0, 2.2 - c.rt), 2.2] : null);   /* the pick window: the time bar shows it */
     c.bot = (i, t, r2) => { if (c.phase !== 'pick' || c.pick[i] >= 0 || c.rt < .5 + (c.sk ? c.sk[i] : i) * .2 || Math.floor(t * 30) % 2) return { x: 0, y: 0 }; const want = (c.last + 1) % 3 === 0 ? 0 : 0; let d = r2() < (c.kidCpu && c.kidCpu[i] ? KIDCOUNTER : .5 + (3 - (c.sk ? c.sk[i] : i)) * .08) ? [1, 2, 0][c.last] : Math.floor(r2() * 3); return [{ x: -1 }, { x: 1 }, { y: -1 }][d]; };   // level 0 = best player = counters the table's last pick most often (this was inverted: the weakest level played the best strategy)
     return c; },
   build(S, core, COL) { const v = this._b(S, core, COL); this._d(S, v, COL); return v; },
