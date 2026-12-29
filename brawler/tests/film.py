@@ -15,7 +15,7 @@ def take(kind, tag, name, secs=3.2):
         cdp.on('Page.screencastFrame', lambda e: (frames.append((e['metadata']['timestamp'], base64.b64decode(e['data']))), cdp.send('Page.screencastFrameAck', {'sessionId': e['sessionId']})))
         cdp.send('Page.startScreencast', {'format': 'jpeg', 'quality': 92, 'maxWidth': 1080, 'maxHeight': 1350, 'everyNthFrame': 1})
         page.wait_for_timeout(500); page.evaluate("(t) => __suds.press(t)", tag); page.wait_for_timeout(int(secs * 1000)); cdp.send('Page.stopScreencast')
-        hits = page.evaluate("() => window.__hits"); b.close()
+        hits = page.evaluate("() => window.__hits"); print('foe at end:', page.evaluate("() => { const f = window.__ff, g = __suds.g; return [f.state, Math.round(f.x * 10) / 10, f.hp, g.fighters.length, g.players[0].x, g.players[0].state, __suds.view.puppets.has(f.id)]; }"), flush=True); b.close()
     d = os.path.join(OUT, name); os.makedirs(d, exist_ok=True); lst = ''
     for i, (t, data) in enumerate(frames):
         open(f'{d}/f{i:04d}.jpg', 'wb').write(data); lst += f"file 'f{i:04d}.jpg'\nduration {(frames[i + 1][0] - t) if i + 1 < len(frames) else 0.016:.4f}\n"
