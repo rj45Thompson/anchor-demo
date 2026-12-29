@@ -180,6 +180,19 @@ export function createMatch({ seats, seed = 1, matchIndex, rules = RULES } = {})
       pad.u += du; pad.v += dv; const [nx, ny] = toWorld(s, pad.u, pad.v, T);
       pad.vx = (nx - pad.x) / DT; pad.vy = (ny - pad.y) / DT; pad.x = nx; pad.y = ny;
     }
+    /* paddles of living seats never overlap: split the overlap, clamp each back into its own zone (nobody leaves its goal wall); leftovers go to whichever paddle can still move */
+    for (let it = 0; it < 4; it++) { let any = false;
+      for (let a = 0; a < 4; a++) for (let b = a + 1; b < 4; b++) {
+        if (S.off[a] || S.off[b] || !alive[a] || !alive[b]) continue;
+        const A = pads[a], B = pads[b]; let dx = B.x - A.x, dy = B.y - A.y, d = Math.hypot(dx, dy) || 1e-6; const ov = A.r + B.r + 0.05 - d; if (ov <= 0) continue;
+        any = true; dx /= d; dy /= d;
+        const ha = inputs && inputs[a] ? 1 : 0, hb = inputs && inputs[b] ? 1 : 0, wa = ha === hb ? 0.5 : ha ? 0 : 1; /* a hand-held paddle is never shoved by a bot */
+        for (const [P, sg] of [[A, -wa], [B, 1 - wa]]) {
+          const [u, v] = toLocal(P.s, P.x + dx * ov * sg, P.y + dy * ov * sg, T);
+          P.u = Math.min(T - P.r - R.bumper * 0.6, Math.max(P.r + R.bumper * 0.6, u)); P.v = Math.min(R.zone, Math.max(P.r, v));
+          const [wx, wy] = toWorld(P.s, P.u, P.v, T); P.x = wx; P.y = wy; }
+      }
+      if (!any) break; }
     S.puTimer -= DT;
     if (R.puOn && S.puTimer <= 0 && S.items.length === 0) {
       const a = rng() * 6.283, d = Math.sqrt(rng()) * R.puRange;

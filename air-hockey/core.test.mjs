@@ -54,7 +54,7 @@ assert.ok(ghostTouches > 0, 'ghosts do bump the puck');
 { const M = createMatch({ seats, seed: 5 }); const t = touchTarget(0, 0.1, 0.5); for (let i = 0; i < 120; i++) step(M, [t, null, null, null], DT);
   assert.ok(Math.abs(M.pads[0].x - t.x) < 1 && Math.abs(M.pads[0].y - t.y) < 1); const k = stickTarget(M, 1, 1, 0, DT); assert.ok(isFinite(k.x)); }
 // still-hand magnet: a camera seat whose hand never moves must not beat novice bots by magnet alone (producer rule)
-{ const N = 120, run = mag => { let win = 0; for (let i = 0; i < N; i++) {
+{ const N = 400, run = mag => { let win = 0; for (let i = 0; i < N; i++) {
     const M = createMatch({ seats: [{ skill: 0, lat: 0, cam: false, assist: false, magnet: mag }, S(0), S(0), S(0)], seed: i + 1, matchIndex: i });
     const [x, y] = toWorld(0, 50, 12); const inp = [{ x, y }, null, null, null]; while (!isOver(M)) step(M, inp, DT); if (result(M).winner === 0) win++; } return win / N; };
   const base = run(false), mag = run(true);
