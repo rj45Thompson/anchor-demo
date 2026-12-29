@@ -445,11 +445,22 @@ export class MonsterView {
   tipAt(t, out) { return out.copy(t.local).applyMatrix4(t.bone.matrixWorld); }
 
   // after the take has posed it: move the whole body so no part is in a wall, then so no part is in the lens
-  liftFloor() {
+  liftFloor(mon) {
     const p = V(); let low = 1e9;
     this.root.updateMatrixWorld(true);
     for (const k of HOLD) { const b = this.b[k]; if (!b || this.cutBones.includes(b)) continue; b.getWorldPosition(p); if (p.y < low) low = p.y; }
-    if (low < 0.03) this.root.position.y += 0.03 - low;
+    this.standUp(low, mon);
+  }
+
+  // up out of the floor: no joint below it, and the feet stand on their soles (they reach 0.1-0.2 m below the ankle, so the toes were always
+  // buried). The height of the soles is followed softly, or the body would hop at every step.
+  // Not for one that lies asleep, and not for the one that stands face to face with you: its feet are out of the picture and its face belongs under the words
+  standUp(low, mon) {
+    const p = V(); let sole = 1e9;
+    for (const t of this.tips) if (t.part.endsWith('Foot')) sole = Math.min(sole, this.tipAt(t, p).y);
+    const want = mon && ['asleep', 'staring', 'opening'].includes(mon.state) ? 0 : Math.max(0, Math.min(0.3, 0.02 - sole));
+    this.lift = this.lift === undefined ? want : this.lift + (want - this.lift) * (1 - Math.exp(-(this.dt || 0) * (mon?.from === 'face' ? 3 : 10)));
+    this.root.position.y += Math.max(this.lift, 0.03 - low, 0);
   }
 
   keepClear(camera, mon) {
@@ -457,10 +468,10 @@ export class MonsterView {
     // where nobody can see a change, do not pay for it: a sleeper at rest is settled once; far ones are checked every third frame (staggered); behind the lens, not at all
     this.fc = (this.fc || 0) + 1;
     const cx = camera.position.x - this.root.position.x, cz = camera.position.z - this.root.position.z, far = Math.hypot(cx, cz);
-    if (mon && mon.state === 'asleep' && !this.lookK && this.fc > 25 && !this.def.armoured && this.kept) { this.root.position.x += this.kept.x; this.root.position.z += this.kept.z; this.liftFloor(); return; }   // walls and lens are settled; a twitch or the breathing can still dip a hand or foot into the floor
-    if (far > 8 && this.kept && (this.fc + this.id) % 3) { this.root.position.x += this.kept.x; this.root.position.z += this.kept.z; return; }   // the last push still holds, or it would jump in and out of the wall
+    if (mon && mon.state === 'asleep' && !this.lookK && this.fc > 25 && !this.def.armoured && this.kept) { this.root.position.x += this.kept.x; this.root.position.z += this.kept.z; this.liftFloor(mon); return; }   // walls and lens are settled; a twitch or the breathing can still dip a hand or foot into the floor
+    if (far > 8 && this.kept && (this.fc + this.id) % 3) { this.root.position.x += this.kept.x; this.root.position.z += this.kept.z; this.root.position.y += this.lift || 0; return; }   // the last push still holds, or it would jump in and out of the wall
     const fwdx = -camera.matrixWorld.elements[8], fwdz = -camera.matrixWorld.elements[10];
-    if (far > 2 && (-cx * fwdx - cz * fwdz) < -0.2 * far) return;   // behind the camera
+    if (far > 2 && (-cx * fwdx - cz * fwdz) < -0.2 * far) { this.root.position.y += this.lift || 0; return; }   // behind the camera
     world.push(this.root.position.x, this.root.position.z, 2.4 * this.size, nudge);
     const x9 = this.root.position.x, z9 = this.root.position.z;
     const nearWall = !!(nudge.x || nudge.z);   // clear of every wall: the bone passes can be skipped
@@ -504,8 +515,7 @@ export class MonsterView {
     if (back > 0) { this.root.position.x += ax * back; this.root.position.z += az * back; this.root.updateMatrixWorld(true); }
     this.kept = { x: this.root.position.x - x9, z: this.root.position.z - z9 };
     // the floor: no joint below it (a lying sleeper's legs, a small one that sinks while it comes out); the heights were read in the lens loop
-    if (back > 0) low += 0;   // (a push back along the floor does not change heights)
-    if (low < 0.03) this.root.position.y += 0.03 - low;
+    this.standUp(low, mon);
   }
 
   // the same for one that has gone to physics: every point of it
@@ -670,6 +680,7 @@ export class MonsterView {
     if ((this.held || mon.lit) && this.track) this.track.speed = 0.04;
     this.actor.update(dt);
     this.pose(mon, camera, enc);
+    this.dt = dt;
     this.keepClear(camera, mon);
     for (const bone of this.cutBones) bone.scale.setScalar(0.001);
   }
