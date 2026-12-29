@@ -619,6 +619,7 @@ export class Hud {
     const ry0 = top - rh * 0.45, ry1 = top + (rows.length - 1) * rh + rh * 0.45;
     if (crosses(ry0, ry1, cx - half, cx + half)) { const g = gapAt(ry0, ry1); cx = (g[0] + g[1]) / 2; half = Math.min(half, (g[1] - g[0]) / 2); }
     const lab = half - 30;                                       // where a label starts and a value ends, from the centre
+    if (this.optsOpen) this.woodPanel(cx - half - 8, top - rh * 0.75, half * 2 + 16, list.length * rh + rh * 0.55, rh * 0.45, { alpha: 0.92 });   // the open option rows stand on a wooden panel, not as thin text on the scenery
     for (let k = 0, yy = top; k < list.length; k++) {
       const i = list[k], big = i === MenuModel.RowStart && !this.optsOpen, hh = big ? rh * 1.9 : rh;
       if (big) yy += hh * 0.5 - rh * 0.5;

@@ -878,7 +878,7 @@ class Game {
     // panel (PhonePad's own box, [data-phonepad]; its host script offers a corner (place) and a parent, no size) and the how-to
     // card, as measured last frame (the canvas fills the window, so these CSS px are the HUD's)
     const menuCover = !this.sw.attract && this.menu.screen === Screen.Setup && !this.menu.settingsOpen
-      ? ['[data-phonepad]', '#ui .howto'].map((q) => document.querySelector(q)).filter(Boolean).map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0)
+      ? ['[data-phonepad]', '#ui .howto', '#arcMute'].map((q) => document.querySelector(q)).filter(Boolean).map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0)
       : [];
     this.renderer.frame({ match: this.model, controllers: [this.controller], hud: this.controller.hud, menu: this.menu, events, alpha, camera, menuCover, warmPlaying: warming }, dt);
     // UC-S2: the music for what is on screen (crossfaded on a change), the ambience ducked in battle
