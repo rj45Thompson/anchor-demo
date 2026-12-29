@@ -552,6 +552,7 @@ export class MonsterView {
         const side = (v) => (v.x - pos.x) * right.x + (v.z - pos.z) * right.z, k = Math.max(e, THREE.MathUtils.smoothstep(mon.t - (mon.from === 'ceiling' ? 0.85 : 0), 0, 0.9));
         this.pos.addScaledVector(right, side(this.spawnAt) * (1 - k) + G[1] * k - side(this.pos));
       }
+      if (mon.from === 'ceiling') this.pos.y = 0;   // down is down: the place it starts at is up there, and the walk would take it back up
       if (mon.from === 'ceiling' && !this.entered) {   // the legs hang down out of the ceiling (the body is above it), then it drops; from the very first frame, not on the floor
         const e = this.entT || 0, drop = Math.max(0, Math.min(1, (e - 0.6) / 0.22));
         this.pos.copy(this.spawnAt); this.pos.y = (2.75 - 0.8) * (1 - drop * drop);
