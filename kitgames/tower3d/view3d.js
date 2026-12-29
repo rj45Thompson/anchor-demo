@@ -13,7 +13,12 @@ function makeHud() {
   document.head.appendChild(st); document.body.appendChild(d); return { el: d, score: d.querySelector('#h-score'), cap: d.querySelector('#h-cap'), hats: d.querySelector('#h-hats'), pop: d.querySelector('#h-pop'), tall: d.querySelector('#h-tall'), warn: d.querySelector('#h-warn'), here: d.querySelector('#h-here') };
 }
 const HAT = (on) => `<svg viewBox="0 0 34 24"><path d="M3 20a14 14 0 0 1 28 0z" fill="${on ? '#f2c230' : '#3a3a3a'}" stroke="#14100c" stroke-width="3"/><rect x="1" y="19" width="32" height="4" fill="${on ? '#d9a420' : '#2a2a2a'}" stroke="#14100c" stroke-width="2"/></svg>`;
-export function mount(cv, ctx) { S = createStage(cv, ctx.w, ctx.h); hud = makeHud(); window.__stage = S; S.fallen = () => bodies; }
+// The menu first, over the loading picture; the harbour is built right after the menu has been drawn (it takes a slow phone seconds, and nobody should wait for that without a button).
+export function mount(cv, ctx) {
+  hud = makeHud(); hud.el.style.display = 'none'; document.body.classList.add('building');
+  const build = () => { S = createStage(cv, ctx.w, ctx.h); S.fallen = () => bodies; window.__stage = S; requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.remove('building'))); };
+  requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(build, 0)));
+}
 export const resize = (ctx) => S?.fit(ctx.w, ctx.h);
 export function event(ev, s, ctx) {
   if (!S) return; const n = s.xs.length, top = 0.7 + n * CH;

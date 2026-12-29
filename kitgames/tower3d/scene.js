@@ -39,9 +39,10 @@ function buildCrateVox(kind) {
   if (kind === 'ice') for (let k = 0; k < 4; k++) v.set(3 + k, VY - 1 - (k % 2), 0 + 0, P.e);
   return v;
 }
+const crateMat = {};   // one for the solid crates, one for ice: twenty crates are twenty draws, but not twenty changes of material
 export function makeCrate(kind) {
   const g = new T.Group(); const geo = (crateVox[kind] ||= buildCrateVox(kind).geometry(T, { size: CV, jitter: 0.045, seed: kind.length * 3 }));
-  const m = new T.Mesh(geo, voxelMaterial(T, kind === 'ice' ? { transparent: true, opacity: 0.82 } : {})); m.castShadow = true; m.receiveShadow = true; g.add(m); m.position.y = -CH / 2; g.userData.kind = kind; return g;
+  const m = new T.Mesh(geo, crateMat[kind === 'ice'] ||= voxelMaterial(T, kind === 'ice' ? { transparent: true, opacity: 0.82 } : {})); m.castShadow = true; m.receiveShadow = true; g.add(m); m.position.y = -CH / 2; g.userData.kind = kind; return g;
 }
 export async function buildScene({ w = 390, h = 844, canvas, crateCount = 12 } = {}) {
   const renderer = new T.WebGLRenderer({ antialias: true, canvas, preserveDrawingBuffer: true }); renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1)); renderer.setSize(w, h, false);
