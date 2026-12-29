@@ -117,8 +117,8 @@ export const wearStage = (kind, hp) => { const max = OBJECT_KINDS[kind]?.hp || 1
 
 // RJ's rule: no unavoidable hits. A foe's blow takes at least FOE_WIND s to land (a person answers in about 0.3 s and a guard takes a moment to come up); the hit window and the whole move shift by the same amount. Players' moves are untouched.
 const SPIN_PURSE = 30;   // the cheapest gear
-export const JK_WIND = 0.35;   // a foe's jump kick: a crouch on the ground this long, then take-off; its hit window opens at 0.45 s (FOE_WIND.default - 0.10 base = this)
-export const FOE_WIND = {default: 0.45, slam: 0.65};
+export const JK_WIND = 0.45;   // a foe's jump kick: a crouch on the ground this long, then take-off; its hit window opens at 0.55 s (FOE_WIND.jumpkick - 0.10 base = this). Lobby 12-28: a clearer warning, not less damage
+export const FOE_WIND = {default: 0.45, slam: 0.65, jumpkick: 0.55};
 const foeMoves = {}, shifted = {};
 // the move of THIS fighter: a foe that starts a blow behind the player's back gets BEHIND_WIND s more wind-up (and a cue), so a hit from behind is never a surprise
 export const BEHIND_WIND = 0.15;
