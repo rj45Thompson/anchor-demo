@@ -51,4 +51,9 @@ check('1: every car group a load adds is remembered and taken out at the next lo
   const sd = app.slice(app.indexOf('async function startDragRun')), at = sd.indexOf('silence(audio); hushed = true;'), show = sd.indexOf("mode = 'show'");
   check('6: a new race load silences the last note at once (before mode is show)', at > 0 && at < show);
   check('6: silence is imported from audio.js', /import \{[^}]*\bsilence\b[^}]*\} from '\.\/audio\.js'/.test(app)); }
+// ---- 8: from the second race on the loading number said 100% from start to end
+{ const html = fs.readFileSync(new URL('../dragcars/index.html', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+  check("8: LP.done() marks the page (html.lpdone) ...", /done: function \(\) \{[^}]*finished = true; render\(\); document\.documentElement\.classList\.add\('lpdone'\); \}/.test(html));
+  check('8: ... and the number and the bar are hidden from then on', /html\.lpdone #lpct,html\.lpdone #bar\{visibility:hidden\}/.test(html));
+  check('8: LP.set returns at once once finished (the reason the number stays at 100)', /function set\(k, f\) \{ if \(finished\) return;/.test(html)); }
 process.exit(bad ? 1 : 0);
