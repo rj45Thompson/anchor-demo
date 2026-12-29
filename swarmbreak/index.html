@@ -1722,6 +1722,7 @@ function applySnap(n) {
 // &clear=1 clears that room at once so its vote opens right away. Boss rooms: ?mode=rush&room=1 (Champion), ?mode=rush&room=3 (Tank), ?room=5 (Sweeps Week boss); heavy foes: ?room=4.
 const QS = new URLSearchParams(location.search), TEST_ROOM = QS.get('room') ? Math.max(1, +QS.get('room') || 1) : 0; let testClearArmed = QS.get('clear') === '1';
 const SHORT = QS.get('short') === '1', NOSAVE = SHORT || !!TEST_ROOM, SHORT_T = 25; let shortT = 0, shortStarted = false;
+let hudCache = null;
 function update(dt, pads) {
   voteTick(dt);
   if (twist === 'fast') { twistFast = true; for (const p of players) if (p.dev !== null && p.fast < .5) p.fast = .5; }
@@ -1867,7 +1868,8 @@ function hud(dt) {
   const slim = innerHeight <= 450 || matchMedia('(pointer:coarse)').matches;   // phones: no empty join boxes
   $('#hud').classList.toggle('solo', slim && players.filter((p) => p.dev !== null).length <= 1);
   const introHud = $('#hud').classList.contains('intro');   // boss announced: no weapon text on the plates, all four the same size
-  $('#hud').innerHTML = state !== 'play' ? '' : players.filter((p) => p.dev !== null || (!slim && (!touchSeen || pads.some((x) => x)))).map((p) => `<div style="border-color:#${COLS[p.i].toString(16).padStart(6, '0')}">${p.dev === null ? `P${p.i + 1}<br>push a stick to join` : `P${p.i + 1}${p.dev === 'bot' ? ' BOT' : ''}  $${p.cash.toLocaleString('en-US')}${p.pc && !introHud ? ' · ' + p.pc + ' prizes' : ''}<br>${p.lives > 0 ? `<img class="ic" alt="lives" src="../swarmbreak/ui/life.svg">×${p.lives}` + (D.hits > 1 ? ' ' + Array.from({length: D.hits}, (_, i) => `<img class="ic hp${i < (p.hits || 0) ? ' on' : ''}" alt="" src="../swarmbreak/ui/heart-${i < (p.hits || 0) ? 'on' : 'off'}.svg">`).join('') : '') + (!introHud && p.gun ? ' · ' + p.gun : '') + (!introHud && p.x2 > 0 ? ' · x2' : '') + (!introHud && p.rapid > 0 ? ' · RAPID' : '') : 'OUT · REVIVE ME'}`}</div>`).join('');
+  const hudH = state !== 'play' ? '' : players.filter((p) => p.dev !== null || (!slim && (!touchSeen || pads.some((x) => x)))).map((p) => `<div style="border-color:#${COLS[p.i].toString(16).padStart(6, '0')}">${p.dev === null ? `P${p.i + 1}<br>push a stick to join` : `P${p.i + 1}${p.dev === 'bot' ? ' BOT' : ''}  $${p.cash.toLocaleString('en-US')}${p.pc && !introHud ? ' · ' + p.pc + ' prizes' : ''}<br>${p.lives > 0 ? `<img class="ic" alt="lives" src="../swarmbreak/ui/life.svg">×${p.lives}` + (D.hits > 1 ? ' ' + Array.from({length: D.hits}, (_, i) => `<img class="ic hp${i < (p.hits || 0) ? ' on' : ''}" alt="" src="../swarmbreak/ui/heart-${i < (p.hits || 0) ? 'on' : 'off'}.svg">`).join('') : '') + (!introHud && p.gun ? ' · ' + p.gun : '') + (!introHud && p.x2 > 0 ? ' · x2' : '') + (!introHud && p.rapid > 0 ? ' · RAPID' : '') : 'OUT · REVIVE ME'}`}</div>`).join('');
+  if (hudH !== hudCache) { hudCache = hudH; $('#hud').innerHTML = hudH; }   // the plates were rebuilt from a string 60 times a second (garbage, layout and image lookups every frame): now only when their text changes
   const b = foes.find((f) => f.boss);
   $('#bossHp').hidden = !b || state !== 'play'; if (b) $('#bossHp').firstElementChild.style.width = Math.max(0, b.hp / b.max * 100) + '%';
   { const hb = $('#hud').getBoundingClientRect(), pb = $('#pauseBtn'); $('#hud').style.left = (pb.hidden ? 8 : 62) + 'px'; $('#say').style.top = Math.round(Math.max(hb.bottom, $('#room').getBoundingClientRect().bottom) + 8) + 'px'; }   // P1 plate top left (after the pause button on a phone), the room plate top right; popups go under both
