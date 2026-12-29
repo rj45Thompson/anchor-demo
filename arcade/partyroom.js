@@ -1,7 +1,7 @@
 // The Party Room's decor (12-23): an open-air beach at late afternoon, the festival of the party games (the look of the Party menu: party/dressbeach.js
 // gives the long stands with the cheering crowd, the ad boards, bunting, palms and parasols; this file adds the clear sky, the cube sea, the plank deck
 // with its rope posts, the plank arch and the four sprouts). Loaded only when this room is open (hall.js imports it on demand), about 1.3 MB.
-import {PLACED, MACHINES} from './places.js';
+import {PLACED, MACHINES, CAMERA} from './places.js';
 import {mergeStatic} from './merge.js';
 import {dressBeach} from '../party/dressbeach.js';
 
@@ -59,13 +59,14 @@ export async function dressParty({T, V, live, floor, high, HALL: H, place, loadO
   const cv = document.createElement('canvas'); cv.width = 1536; cv.height = 256; const g = cv.getContext('2d');
   g.fillStyle = '#d9b27a'; g.fillRect(0, 0, 1536, 256); for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#cfa56c' : '#e0bb86'; g.fillRect(0, i * 32, 1536, 29); }
   g.fillStyle = '#e8d9b0'; for (const x of [40, 1496]) g.fillRect(x - 16, 0, 32, 256);
-  g.fillStyle = '#3a2410'; g.font = '900 190px "Space Grotesk", system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('PARTY ROOM', 768, 136, 1300);
+  g.fillStyle = '#3a2410'; g.font = '900 190px "Space Grotesk", system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; if (CAMERA) { g.font = '900 150px "Space Grotesk", system-ui, sans-serif'; g.fillText('CAMERA ROOM', 768, 92, 1300); g.font = '800 70px "Space Grotesk", system-ui, sans-serif'; g.fillText('Stand up, prop your phone, move', 768, 202, 1400); } else g.fillText('PARTY ROOM', 768, 136, 1300);
   const bt = new T.CanvasTexture(cv); bt.colorSpace = T.SRGBColorSpace;
-  const plain = wood(0xd9b27a), beam = new T.Mesh(new T.BoxGeometry(12.8, 1.4, 0.3), plain); beam.position.set(0, 5.95, -7.2); live.add(beam);
+  const BY = CAMERA ? 5.15 : 5.95;   // the Camera Room's board hangs lower: sideways the top bar covers the top of the picture
+  const plain = wood(0xd9b27a), beam = new T.Mesh(new T.BoxGeometry(12.8, 1.4, 0.3), plain); beam.position.set(0, BY, -7.2); live.add(beam);
   // the letters: on the arch upright; sideways the header would cover them, so they are painted on the deck in front of the hero instead
-  const archText = new T.Mesh(new T.PlaneGeometry(12.8, 1.4), new T.MeshLambertMaterial({map: bt})); archText.position.set(0, 5.95, -7.04); live.add(archText);
+  const archText = new T.Mesh(new T.PlaneGeometry(12.8, 1.4), new T.MeshLambertMaterial({map: bt})); archText.position.set(0, BY, -7.04); live.add(archText);
   const dc = document.createElement('canvas'); dc.width = 2048; dc.height = 384; const dg = dc.getContext('2d');
-  dg.fillStyle = '#3a2410'; dg.font = '900 330px "Space Grotesk", system-ui, sans-serif'; dg.textAlign = 'center'; dg.textBaseline = 'middle'; dg.fillText('PARTY ROOM', 1024, 200, 1950);
+  dg.fillStyle = '#3a2410'; dg.font = '900 330px "Space Grotesk", system-ui, sans-serif'; dg.textAlign = 'center'; dg.textBaseline = 'middle'; if (CAMERA) { dg.font = '900 250px "Space Grotesk", system-ui, sans-serif'; dg.fillText('CAMERA ROOM', 1024, 120, 1950); dg.font = '800 112px "Space Grotesk", system-ui, sans-serif'; dg.fillText('Stand up, prop your phone, move', 1024, 290, 1950); } else dg.fillText('PARTY ROOM', 1024, 200, 1950);
   const dt = new T.CanvasTexture(dc); dt.colorSpace = T.SRGBColorSpace; const deckText = new T.Mesh(new T.PlaneGeometry(10.5, 1.97), new T.MeshBasicMaterial({map: dt, transparent: true, depthWrite: false}));
   deckText.rotation.x = -Math.PI / 2; deckText.position.set(0, 0.225, 0.4); deckText.renderOrder = 3; live.add(deckText);
   // a warm lamp beside each cabinet: a post, a bulb and a soft glow
@@ -79,7 +80,7 @@ st.add(p, b); }
   const sp = [];
   // the sprouts are rigged, but four skeletons cost a phone too much: each is baked to its rest pose as plain meshes and cheers by hopping and swaying
   const hops = [];
-  SPROUTS.forEach((n, i) => loadOnce(new URL('../party/shared/models/lo/' + n + '.glb', import.meta.url).href).then((got) => {
+  (CAMERA ? [] : SPROUTS).forEach((n, i) => loadOnce(new URL('../party/shared/models/lo/' + n + '.glb', import.meta.url).href).then((got) => {
     got.scene.updateMatrixWorld(true); const o = new T.Group();
     got.scene.traverse((m) => { if (!m.isMesh) return; const q = new T.Mesh(m.geometry, m.material); q.applyMatrix4(m.matrixWorld); o.add(q); });
     const b = new T.Box3().setFromObject(o), sz = b.getSize(new T.Vector3()), at = table && i < 2, k = (at ? 1.35 : 1.7) / (sz.y || 1), w = new T.Group(), sd = i < 2 ? -1 : 1;
@@ -90,7 +91,7 @@ st.add(p, b); }
   }).catch((e) => console.error('sprout', n, e)));
   let last = 0;
   let fr = 0;   // phone speed: the sea moves every third frame and the crowd every second, the room costs no more than the hall
-  return (t) => { const dt = Math.min(0.1, t - last); last = t; fr++; const land = innerWidth > innerHeight; archText.visible = !land; deckText.visible = land; if (fr % 3 === 0) ticks.forEach((f) => f(t, dt * 3));
+  return (t) => { const dt = Math.min(0.1, t - last); last = t; fr++; const land = innerWidth > innerHeight; archText.visible = CAMERA || !land; deckText.visible = !CAMERA && land; if (fr % 3 === 0) ticks.forEach((f) => f(t, dt * 3));
     if (fr % 3 === 0) { wd.forEach((q, i) => { const o = tmp; o.position.set(q.x, -0.75 + Math.sin(t * 1.5 + q.k + q.z * 0.3) * 0.2, q.z); o.scale.set(cell, 1.4, cell); o.updateMatrix(); water.setMatrixAt(i, o.matrix); }); water.instanceMatrix.needsUpdate = true; }
     hops.forEach((w) => { const ph = t * 3.2 + w.userData.k * 1.7; w.position.y = w.userData.y + Math.abs(Math.sin(ph)) * 0.22; w.rotation.z = Math.sin(ph) * 0.1; });
   };

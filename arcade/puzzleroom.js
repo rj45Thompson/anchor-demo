@@ -8,9 +8,17 @@ import {CABINETS} from './room.js';
 export const PUZZLE_IDS = ['popstack', 'gembrawl', 'wordwheel'];
 export const PUZZLE_ROOM = CABINETS.filter((c) => PUZZLE_IDS.includes(c.id));
 // the Camera room (12-22): the hall was full at 11 + 11 machines, so the four camera games stand in a room of their own, same shell as this one
-export const CAMERA_IDS = ['whomp', 'grabnight'];   // Ring Roll and Rim Riot moved to the Party Room (12-23)
-export const CAMERA_ROOM = CABINETS.filter((c) => CAMERA_IDS.includes(c.id));
-export const CAMERA_BOARD = ['CAMERA ROOM', 'Your hands are the controller', 'Walk up to a cabinet', 'Posters: the games'];
+// THE CAMERA ROOM (12-29): a beach like Saltwater Slam's (party/dressbeach.js + partyroom.js), every game that really opens the camera in play stands here.
+// ADD A GAME = ONE LINE: put its cabinet id (a cabinet of room.js) in CAMERA_IDS below. It takes the first free place of the arc and one COMING SOON crate goes away.
+// (The first id is the big one in the middle; air hockey is a table, keep it first after it. Six places are free now: CAMERA_SLOTS minus the games on the arc.)
+// Left out on purpose: Guitar (a page of its own, not an arcade cabinet), Juke Box Legend (microphone only), Doom Mods (no camera), Boss Ripper and the rest (touch and keys).
+export const CAMERA_IDS = ['whomp', 'airhockey', 'grabnight', 'rimriot', 'ringroll', 'severance'];
+export const CAMERA_DARK = ['severance'];        // Don't Move (horror) has a dark corner of its own, away from the children's games; it also stays in the hall
+export const CAMERA_ALSO_HALL = ['severance'];   // these cabinets stand in the hall as well; Rim Riot, Ring Roll and Air Hockey also stand in the Party Room
+export const CAMERA_SLOTS = 10;                  // free places on the arc, besides the dark corner (places.js ARC)
+export const CAMERA_ROOM = CAMERA_IDS.map((id) => CABINETS.find((c) => c.id === id)).filter(Boolean);
+export const CAMERA_SOON = Math.max(0, CAMERA_SLOTS - CAMERA_ROOM.filter((c) => c.id !== CAMERA_IDS[0] && !CAMERA_DARK.includes(c.id)).length);   // the COMING SOON crates
+export const CAMERA_BOARD = ['CAMERA ROOM', 'Stand up, prop your phone, move', 'Walk up to a cabinet', 'Your hands are the controller'];
 export const CAMERA_POSTERS = [
   {file: 'whomp', x: -4.0, y: 4.8, z: -6.55, yaw: 0, w: 2.8}, {file: 'grabnight', x: 4.0, y: 4.8, z: -6.55, yaw: 0, w: 2.8},
 ];

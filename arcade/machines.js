@@ -28,7 +28,7 @@ export function createMachines(T, root, {V, hall, high}) {
   let turn = 0;
   for (const s of PLACED) {
     if (s.table) continue;
-    const boss = ROOM !== 'puzzle' && s.cab.id === BOSS_ID, kind = boss ? 'boss' : ROOM === 'puzzle' && CAMERA ? (s.cab.id === 'grabnight' ? 'claw' : 'whack') : turn++ % 2 ? 'retro' : 'neon', F = FIT[kind], h = s.h, front = ROOM !== 'puzzle' && s.cab.id === FEATURED_ID, up = front ? 0.24 : 0;
+    const boss = ROOM !== 'puzzle' && s.cab.id === BOSS_ID, kind = boss ? 'boss' : ROOM === 'puzzle' && CAMERA && (s.cab.id === 'grabnight' || s.cab.id === 'whomp') ? (s.cab.id === 'grabnight' ? 'claw' : 'whack') : turn++ % 2 ? 'retro' : 'neon', F = FIT[kind], h = s.h, front = ROOM !== 'puzzle' && s.cab.id === FEATURED_ID, up = front ? 0.24 : 0;
     const g = new T.Group(); g.position.set(s.x, up, s.z); g.rotation.y = s.yaw; root.add(g);
     const face = ([w, hh, y, z, lean, x], map, pad) => {
       const back = new T.Mesh(new T.PlaneGeometry(w * h + pad, hh * h + pad), dark); back.position.set(x * h, y * h, z * h); back.rotation.x = lean; g.add(back);
@@ -47,7 +47,7 @@ export function createMachines(T, root, {V, hall, high}) {
       c.fillStyle = hex(s.cab.color); c.font = '900 30px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('INSERT COIN', 128, (H - 192) / 4, 236); c.fillText('1 UP', 128, H - (H - 192) / 4, 236);
     };
     let draw2 = draw, camPic = null;
-    if (ROOM === 'puzzle' && CAMERA && !s.cab.broken) {   // the Camera room's machines show the game in action (arcade/ui/cam-<id>.webp: a frame of the game), not its title page
+    if (ROOM === 'puzzle' && CAMERA && (kind === 'claw' || kind === 'whack') && !s.cab.broken) {   // the Camera room's machines show the game in action (arcade/ui/cam-<id>.webp: a frame of the game), not its title page
       const im = camPic = new Image(); im.src = new URL('./ui/cam-' + s.cab.id + '.webp', import.meta.url).href;
       draw2 = (c) => { c.fillStyle = '#07040f'; c.fillRect(0, 0, 256, H); if (im.complete && im.naturalWidth) { const k = Math.max(256 / im.naturalWidth, H / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k; c.drawImage(im, (256 - w) / 2, (H - h) / 2, w, h); } };
     }

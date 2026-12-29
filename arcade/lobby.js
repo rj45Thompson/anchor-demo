@@ -10,7 +10,7 @@ import {save, fastestStore} from '../void-titan/save.js';   // the player's name
 import {fastestToday} from '../void-titan/records.js';
 import {DETAIL} from '../void-titan/detail.js';
 import {makeCrowd} from './crowd.js';
-import {walkRound, START, FEATURED_ID, PLACED, MACHINES, WALK, ROOM, HALL, DOORS, CAMERA, PARTY} from './places.js';
+import {walkRound, START, FEATURED_ID, PLACED, MACHINES, WALK, ROOM, HALL, DOORS, CAMERA, PARTY, BEACHY} from './places.js';
 import {BOARD} from './school.js';
 import {QUAKE_BOARD} from './quakeroom.js';
 import {PUZZLE_BOARD, CAMERA_BOARD, PARTY_BOARD} from './puzzleroom.js';   // where the machines stand and where players may walk
@@ -108,7 +108,7 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
       if (!avs.has(a.id) || a.heroCh !== want) { h.dispose && h.dispose(); return; }
       if (a.hero) { a.holder.remove(a.hero.group); a.hero.dispose && a.hero.dispose(); }
       a.hero = h; a.holder.add(h.group);
-      if (PARTY) h.group.traverse((n) => { const m = n.isMesh && n.material; if (m && !Array.isArray(m) && m.emissive && m.map) { m.emissiveMap = m.map; m.emissive.set(0x504840); m.emissiveIntensity = 0.7; m.needsUpdate = true; } });   // the Party Room (12-23): a soft light of its own so the characters stay bright
+      if (BEACHY) h.group.traverse((n) => { const m = n.isMesh && n.material; if (m && !Array.isArray(m) && m.emissive && m.map) { m.emissiveMap = m.map; m.emissive.set(0x504840); m.emissiveIntensity = 0.7; m.needsUpdate = true; } });   // the Party Room (12-23): a soft light of its own so the characters stay bright
       if (a.greet) { a.greet = false; if (h.emote) h.emote(); a.waveT = 1.6; }   // arcade-profile: a newly picked avatar waves hello
     }).catch((e) => console.error('lobby hero ' + (charOf(c) || ROSTER[c] || {n: c}).n, e));
   }
@@ -119,7 +119,7 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
   function strollers(dt) {
     // phone-speed: LOW walks one stroller (each is a skinned, animated hero)
     // 12-23: no stroller stops at the featured cabinet or its neighbours (x within 4), nor stands within 1.8 m of you: the start view is yours
-  if (!crowd) crowd = makeCrowd({n: PARTY ? 0 : DETAIL === 'low' ? 1 : 2, doors: (PLACED.some((x) => Math.abs(x.front.x) > 4) ? PLACED.filter((x) => Math.abs(x.front.x) > 4) : PLACED).map((x) => ({x: x.front.x, z: x.front.z + 1.2})), street: {x: WALK.x, z0: WALK.z0, z1: 4.5}, way: walkRound, heroes: ROSTER.map((r, i) => r.stick || i === ch ? -1 : i).filter((i) => i >= 0)});
+  if (!crowd) crowd = makeCrowd({n: BEACHY ? 0 : DETAIL === 'low' ? 1 : 2, doors: (PLACED.some((x) => Math.abs(x.front.x) > 4) ? PLACED.filter((x) => Math.abs(x.front.x) > 4) : PLACED).map((x) => ({x: x.front.x, z: x.front.z + 1.2})), street: {x: WALK.x, z0: WALK.z0, z1: 4.5}, way: walkRound, heroes: ROSTER.map((r, i) => r.stick || i === ch ? -1 : i).filter((i) => i >= 0)});
     crowd.step(dt);
     for (const b of crowd.list) {
       let o = b.o;
@@ -372,8 +372,7 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
     let C = {y: 8.3 + 3.3 * up - 1.4 * short, z: 15 - 3.8 * up - 2.2 * short, ly: 2.35 - 1.3 * up, lz: -2 - 1.6 * up};
     cam.fov = 42 + 20 * up;
     let ex = fx, ez = dz, lookX = null;
-    if (PARTY) { C = {y: 8.6 + 1.0 * up - 0.5 * short, z: 13.0 + 1.6 * up - 0.3 * short, ly: 1.2, lz: -2.4}; ex = px * 0.25; ez = 0; cam.fov = 50 + 12 * up; }   // the Party Room (12-23): the whole half circle in view, the player small in front of it
-    if (CAMERA) { C.z += 4.5 * up; C.y += 1.2 * up; cam.fov -= 3 * up; }   // the Camera room: both machines whole in an upright picture
+    if (BEACHY) { C = {y: 8.6 + 1.0 * up - 0.5 * short, z: 13.0 + 1.6 * up - 0.3 * short, ly: 1.2, lz: -2.4}; ex = px * 0.25; ez = 0; cam.fov = 50 + 12 * up; if (CAMERA) { C.y -= 1.2 * up; C.z -= 1.2 * up; C.ly -= 0.8 * up; cam.fov -= 2 * up; } }   // the Camera Room: upright, lower and closer, so the sky is not a fifth of the picture   // the Party Room (12-23): the whole half circle in view, the player small in front of it
     if (ROOM === 'hall') {
       // the hall's camera (RJ 12-17 "more zoomed in and theatrical"): low, over the player's shoulder. Walking up to a machine eases it in to frame
       // that machine's screen; pressing play pushes on into the screen (pushIn). It stays on the floor's side of the machines and inside the walls.
@@ -395,7 +394,7 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
       C = {y: e[1], z: Math.min(HALL.front - 1, e[2]), ly: l[1], lz: l[2]}; ex = inWall(e[0]); ez = 0; lookX = l[0];
     }
 
-    if (board) board.mesh.visible = up < 0.5 && !PARTY && !CAMERA;   // an upright screen would cut the score board in half
+    if (board) board.mesh.visible = up < 0.5 && !BEACHY;   // an upright screen would cut the score board in half
     eye.set(ORG[0] + mix(ex, focus.x), mix(C.y, 4.2), ORG[2] + mix(C.z + ez, focus.z + 6.5)); look.set(ORG[0] + mix(lookX === null ? ex : lookX, focus.x), mix(C.ly, 1.9), ORG[2] + mix(C.lz + ez, focus.z - 2));
     shot.k += (shot.to - shot.k) * Math.min(1, dt * 5); if (Math.abs(shot.to - shot.k) < 0.002) shot.k = shot.to;
     if (shot.k > 0 && a) {   // arcade-profile: the eye in front of the hero's face, looking back at it

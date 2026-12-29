@@ -17,7 +17,7 @@ import {createGameOverlay} from './overlay.js';
 import {createCoins} from './coins.js';
 import {createHoops} from './hoopsgame.js';
 import {makeLeave} from './play3d/padkeys.js';
-import {CAMERA, PARTY, PLACED, MACHINES, BOSS_ID, FEATURED_ID, START, ROOM, DOOR, DOORS, SPOTS, BOARD} from './places.js';
+import {CAMERA, PARTY, BEACHY, PLACED, MACHINES, BOSS_ID, FEATURED_ID, START, ROOM, DOOR, DOORS, SPOTS, BOARD} from './places.js';
 import {guestName} from './guest.js';
 import {INTRO} from './school.js';
 import {createProfile, AVATARS, CUTE} from './profile.js';
@@ -45,7 +45,7 @@ const away = q.has('room') ? GAME + '?room=' + encodeURIComponent(q.get('room'))
 if (window.__arcShell) { /* this document only holds the frame the arcade runs in (fit.js) */ } else if (away) location.replace(carry(away)); else start();
 
 function start() {
-  if (PARTY) document.body.classList.add('partyroom');
+  if (BEACHY) document.body.classList.add('partyroom');
   let view;
   // a player whose browser cannot draw 3D is told so, never left on LOADING; the games themselves are still one tap away
   try { view = createView($('#view'), {stage: false}); } catch (e) {
@@ -358,9 +358,9 @@ function start() {
   addEventListener('visibilitychange', () => { if (document.hidden) amb.frame(null); });   // no frames while hidden, so the loop is let go here
 
   /* ---------------- in ---------------- */
-  const sub = {bossripper: ['★ BOSS RIPPER', 'UP TO 5 PLAYERS'], blueprint: ['★ BLUEPRINT', 'THE GAME BESIDE ITS OWN CODE'], quake: ['★ QUAKE', 'THE 1996 SHOOTER'], school: ['MAD SCIENTIST LAB ▶', 'FOR WORLD DOMINATION'], arcade: ['◀ ARCADE', 'BACK TO THE HALL'], quakeroom: ['QUAKE ROOM ▶', 'ONE GREAT CABINET'], puzzleroom: ['PUZZLE ROOM ▶', 'CUTE BRAIN GAMES'], cameraroom: ['CAMERA ROOM ▶', 'YOUR HANDS ARE THE CONTROLLER'], partyroom: ['PARTY ROOM ▶', 'THE BEACH FESTIVAL'], partygames: ['★ PARTY GAMES', 'MINIGAMES FOR UP TO 4'], airhockey: ['★ AIR HOCKEY', 'UP TO 4'], volley: ['★ SALTWATER SLAM', 'BEACH VOLLEYBALL'], wobbletower: ['★ WOBBLE TOWER', 'STACK IT, DO NOT TIP IT'], hurdle: ['★ HURDLE', 'PARTY MINIGAME'], coinrain: ['★ COIN RAIN', 'PARTY MINIGAME'], segaroom: ['DREAMCAST ROOM ▶', 'PRIVATE'], ringroll: ['★ RING ROLL', 'CAMERA SKEE-BALL'], whomp: ['★ WHOMP HOLLOW', 'WHACK WITH YOUR HANDS'], grabnight: ['★ GRAB NIGHT', 'CLAW MACHINE NIGHT'], rimriot: ['★ RIM RIOT', 'CAMERA BASKETBALL'], popstack: ['★ POP STACK', 'SWAP BLOCKS, CHAIN THEM'], gembrawl: ['★ GEM BRAWL', 'DROP GEMS, CAST SPELLS'], wordwheel: ['★ WORD WHEEL', 'SWIPE LETTERS, BEAT RIVALS']};
+  const sub = {bossripper: ['★ BOSS RIPPER', 'UP TO 5 PLAYERS'], blueprint: ['★ BLUEPRINT', 'THE GAME BESIDE ITS OWN CODE'], quake: ['★ QUAKE', 'THE 1996 SHOOTER'], school: ['MAD SCIENTIST LAB ▶', 'FOR WORLD DOMINATION'], arcade: ['◀ ARCADE', 'BACK TO THE HALL'], quakeroom: ['QUAKE ROOM ▶', 'ONE GREAT CABINET'], puzzleroom: ['PUZZLE ROOM ▶', 'CUTE BRAIN GAMES'], cameraroom: ['CAMERA ROOM ▶', 'STAND UP, PROP YOUR PHONE, MOVE'], partyroom: ['PARTY ROOM ▶', 'THE BEACH FESTIVAL'], partygames: ['★ PARTY GAMES', 'MINIGAMES FOR UP TO 4'], airhockey: ['★ AIR HOCKEY', 'UP TO 4'], volley: ['★ SALTWATER SLAM', 'BEACH VOLLEYBALL'], wobbletower: ['★ WOBBLE TOWER', 'STACK IT, DO NOT TIP IT'], hurdle: ['★ HURDLE', 'PARTY MINIGAME'], coinrain: ['★ COIN RAIN', 'PARTY MINIGAME'], segaroom: ['DREAMCAST ROOM ▶', 'PRIVATE'], ringroll: ['★ RING ROLL', 'CAMERA SKEE-BALL'], whomp: ['★ WHOMP HOLLOW', 'WHACK WITH YOUR HANDS'], grabnight: ['★ GRAB NIGHT', 'CLAW MACHINE NIGHT'], rimriot: ['★ RIM RIOT', 'CAMERA BASKETBALL'], popstack: ['★ POP STACK', 'SWAP BLOCKS, CHAIN THEM'], gembrawl: ['★ GEM BRAWL', 'DROP GEMS, CAST SPELLS'], wordwheel: ['★ WORD WHEEL', 'SWIPE LETTERS, BEAT RIVALS']};
   for (const s of MACHINES) if (!s.table) sub[s.cab.id] = [s.cab.title, s.cab.sub];
-  labels = [...(front && front !== boss ? [front] : []), boss, ...(ROOM === 'puzzle' ? PLACED.filter((p) => p !== boss) : []), ...DOORS, ...MACHINES].filter((s) => !s.table).map((s) => { const el = document.createElement('div'); el.className = 'hlabel boss'; el.textContent = sub[s.cab.id][0]; el.dataset.cab = s.cab.id; el.dataset.sub = sub[s.cab.id][1]; el.onclick = () => goCabinet(s); $('#hubLabels').appendChild(el); const stg = ROOM === 'puzzle' && CAMERA && !s.cab.door; if (stg) el.classList.add('stage'); return stg ? {s, el, y: 0.05, dz: 3.2} : {s, el, y: PARTY && s === boss ? s.h * 0.8 : s.h + (s.cab.door ? 0.7 : 0.12)}; });
+  labels = [...(front && front !== boss ? [front] : []), boss, ...(ROOM === 'puzzle' ? PLACED.filter((p) => p !== boss) : []), ...DOORS, ...MACHINES].filter((s) => !s.table).map((s) => { const el = document.createElement('div'); el.className = 'hlabel boss'; const sb = sub[s.cab.id] || [s.cab.title, s.cab.about || '']; el.textContent = sb[0]; el.dataset.cab = s.cab.id; el.dataset.sub = sb[1]; el.onclick = () => goCabinet(s); $('#hubLabels').appendChild(el); const stg = false; if (stg) el.classList.add('stage'); return stg ? {s, el, y: 0.05, dz: 3.2} : {s, el, y: BEACHY && s === boss ? s.h * (CAMERA ? 0.55 : 0.8) : s.h + (s.cab.door ? 0.7 : 0.12)}; });
   // a phone's cabinets carry their names as plates: painted on the machine they are a few pixels tall there
   if (coarse && ROOM === 'hall') for (const s of PLACED) if (s !== boss && s !== front) { const el = document.createElement('div'); el.className = 'hlabel name'; el.textContent = s.cab.title; el.dataset.cab = s.cab.id; el.onclick = () => goCabinet(s); $('#hubLabels').appendChild(el); labels.push({s, el, name: true, y: s.h + 0.08}); }
   panels = [...document.querySelectorAll('#lobby .lp, #hubAct, #lStick, #hubGames, #grTab')];

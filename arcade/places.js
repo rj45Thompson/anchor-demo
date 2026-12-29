@@ -6,12 +6,13 @@
 import {CABINETS} from '../arcade/room.js';
 import {SCHOOL} from '../arcade/school.js';
 import {QUAKE_ROOM} from '../arcade/quakeroom.js';
-import {PUZZLE_ROOM, CAMERA_ROOM, PARTY_ROOM} from '../arcade/puzzleroom.js';
+import {PUZZLE_ROOM, CAMERA_ROOM, PARTY_ROOM, CAMERA_DARK, CAMERA_ALSO_HALL, CAMERA_SOON} from '../arcade/puzzleroom.js';
 import {MACHINES3D} from '../arcade/play3d/list.js';
 
 // which room this page is: the hall, or the school (its page says so before this loads). The same code builds both.
 export const CAMERA = globalThis.ARCADE_ROOM === 'camera';   // the Camera room is the Puzzle room's shell with its own list (arcade/puzzleroom.js)
-export const PARTY = globalThis.ARCADE_ROOM === 'party';   // the Party Room (12-23) is the same shell with its own list and decor
+export const PARTY = globalThis.ARCADE_ROOM === 'party';
+export const BEACHY = PARTY || CAMERA;   // the beach rooms (Party Room, Camera Room): one shell, the sand and sea of Saltwater Slam   // the Party Room (12-23) is the same shell with its own list and decor
 export const ROOM = globalThis.ARCADE_ROOM === 'school' ? 'school' : globalThis.ARCADE_ROOM === 'quake' ? 'quake' : globalThis.ARCADE_ROOM === 'puzzle' || CAMERA || PARTY ? 'puzzle' : 'hall';
 export const SMALL = ROOM !== 'hall';   // the school and the Quake room are small rooms with one big machine at the back (RJ 12-21: the Quake room)
 export const BOSS_ID = ROOM === 'school' ? 'blueprint' : ROOM === 'quake' ? 'quake' : ROOM === 'puzzle' ? (PARTY ? PARTY_ROOM : CAMERA ? CAMERA_ROOM : PUZZLE_ROOM)[0].id : 'bossripper', CAB_H = 3.15, BOSS_H = 4.5, REACH = 1.2;   // heights in metres
@@ -48,13 +49,13 @@ export function zoned(list) {
   return {nb, wall, spots, walk: {x: +(wall - 1.5).toFixed(2), zf: 0, slope: 0, z0: -4.7, z1: 6.5}};
 }
 // the Quake cabinet stands in its own room now, not in the hall's CLASSICS (RJ 12-21)
-const HALL_LIST = CABINETS.filter((c) => c.id === FEATURED_ID || c.id !== 'quake' && !PUZZLE_ROOM.includes(c) && !CAMERA_ROOM.includes(c) && !PARTY_ROOM.includes(c));   // the puzzle cabinets stand in the Puzzle room (RJ 12-21)
+const HALL_LIST = CABINETS.filter((c) => c.id === FEATURED_ID || c.id !== 'quake' && !PUZZLE_ROOM.includes(c) && (!CAMERA_ROOM.includes(c) || CAMERA_ALSO_HALL.includes(c.id)) && !PARTY_ROOM.includes(c));   // the puzzle cabinets stand in the Puzzle room (RJ 12-21)
 const ZONED = SMALL ? null : zoned(HALL_LIST);
 // the walk area; z1 = server/lobby.js STREET.z1. The school's is narrow at the back, opening towards the door (x widens past z = zf)
-export const WALK = ZONED ? ZONED.walk : PARTY ? {x: 4.2, zf: 0, slope: 1.2, z0: -4.3, z1: 8.6} : {x: 4.3, zf: -1.5, slope: 0.28, z0: -3.15, z1: 6.5};
+export const WALK = ZONED ? ZONED.walk : BEACHY ? {x: 4.2, zf: 0, slope: 1.2, z0: -4.3, z1: 8.6} : {x: 4.3, zf: -1.5, slope: 0.28, z0: -3.15, z1: 6.5};
 export const halfAt = (z) => WALK.x + Math.max(0, z - WALK.zf) * WALK.slope;
-export const START = PARTY ? {x: 0, z: -3.2, f: Math.PI} : ZONED ? {x: 1.05, z: -4.35, f: Math.PI} : {x: 0, z: 2.6, f: Math.PI};     // in the hall right before the featured cabinet, in reach of it and a metre off its middle and close to it (12-23: upright, the figure no longer covers the cabinet); in a small room inside the door
-export const HALL = PARTY ? {x: 60, back: -10, front: 14} : ZONED ? {x: +(ZONED.wall + 1.5).toFixed(2), back: -8.2, front: 22} : {x: 10.6, back: -6.6, front: 15};   // the walls
+export const START = BEACHY ? {x: 0, z: -3.2, f: Math.PI} : ZONED ? {x: 1.05, z: -4.35, f: Math.PI} : {x: 0, z: 2.6, f: Math.PI};     // in the hall right before the featured cabinet, in reach of it and a metre off its middle and close to it (12-23: upright, the figure no longer covers the cabinet); in a small room inside the door
+export const HALL = BEACHY ? {x: 60, back: -10, front: 14} : ZONED ? {x: +(ZONED.wall + 1.5).toFixed(2), back: -8.2, front: 22} : {x: 10.6, back: -6.6, front: 15};   // the walls
 const BACK = [[2.25, -4.5, 0], [3.95, -4.25, 0.16]], WING_X = 5.15, WING_Z = -2.3, WING_STEP = 2.1, WING_FLARE = 0.27, WING_YAW = 0.64;
 
 const wingSlots = Math.max(0, Math.floor((6.5 - 0.8 - WING_Z) / WING_STEP) + 1);   // wing places whose front is still on the walk area
@@ -66,7 +67,11 @@ const CORNER = [{x: -8.05, z: 7.1, yaw: 1.45}];
 export const TABLE = {w: 1.9, l: 3.1, th: 1.25, h: 2.75};
 const tableAt = (cab, x, z, yaw, off = 0) => { const d = TABLE.l / 2 + (off ? 0.2 : 0.65); return {cab, table: true, x, z, yaw, h: TABLE.h, r: TABLE.w / 2, front: {x: +(x + Math.sin(yaw) * d + Math.cos(yaw) * off).toFixed(2), z: +(z + Math.cos(yaw) * d - Math.sin(yaw) * off).toFixed(2)}}; };
 
-const PUZZLE_GAP = 4.6, CAM_H = 3.0;   // CAM_H: the Camera room's machines, a person and a head
+const PUZZLE_GAP = 4.6;
+// the beach rooms' half circle: angles of the places from the middle outwards (left, right, left ...), radius, centre; the Camera Room's dark corner (Don't Move) stands apart, front right
+const ARC = {A: [-32, 30, -60, 52, -82, 74, -104, 96, -122, 118, -140], R: 5.8, C: {x: 0, z: -1.0}, dark: 7};   // the Camera Room's dark corner is place 7 (right side); the games and then the crates take the others in order
+const FREE = ARC.A.map((_, i) => i).filter((i) => !(CAMERA && i === ARC.dark));
+export const arcSpot = (i, R = ARC.R) => { const a = ARC.A[i] * Math.PI / 180; return {x: +(R * Math.sin(a)).toFixed(2), z: +(ARC.C.z - R * Math.cos(a)).toFixed(2), yaw: +(-a).toFixed(3)}; };
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 export function streetCabinets(list = ROOM === 'school' ? SCHOOL : ROOM === 'quake' ? QUAKE_ROOM : ROOM === 'puzzle' ? (PARTY ? PARTY_ROOM : CAMERA ? CAMERA_ROOM : PUZZLE_ROOM) : HALL_LIST, bossId = FEATURED_ID) {
   const boss = list.find((c) => c.id === bossId);
@@ -97,12 +102,10 @@ export function streetCabinets(list = ROOM === 'school' ? SCHOOL : ROOM === 'qua
     const d = DEPTH * h / 2 + 0.75, k = (p.x > 0 ? -1 : 1) * (WIDTH * h / 2 + 0.1);
     return {cab, ...p, h, front: {x: +(p.x + Math.sin(p.yaw) * d + Math.cos(p.yaw) * k).toFixed(2), z: +Math.max(WALK.z0, p.z + Math.cos(p.yaw) * d - Math.sin(p.yaw) * k).toFixed(2)}};
   };
-  if (PARTY) {   // the Party Room (12-23): a half circle on a wooden deck, every machine turned to the player, Party Games 1.5x in the middle
-    const side = list.filter((c) => c !== boss), A = [-32, 30, -60, 52, -82, 74, -104, 96], R = 5.8, C = {x: 0, z: -1.0};   // the table is wider than a cabinet: its side has more room
-    return [{...at(boss, {x: 0, z: -6.2, yaw: 0}, BOSS_H), also: {x: 0, z: -4.2}}, ...side.map((c, i) => { const a = A[i] * Math.PI / 180; if (c.id === 'airhockey') return tableAt(c, +(5.4 * Math.sin(a)).toFixed(2), +(C.z - 5.4 * Math.cos(a)).toFixed(2), +(-a).toFixed(3)); const s = at(c, {x: +(R * Math.sin(a)).toFixed(2), z: +(C.z - R * Math.cos(a)).toFixed(2), yaw: +(-a).toFixed(3)}, CAB_H); if (i === 1) s.front.x = 1.95; return s; })];   // the second one's front lay 17 cm from Party Games' own
+  if (BEACHY) {   // the Party Room (12-23) and the Camera Room (12-29): a half circle on a wooden deck, every machine turned to the player, the big one in the middle
+    const side = list.filter((c) => c !== boss && !(CAMERA && CAMERA_DARK.includes(c.id))), A = ARC.A, R = ARC.R, C = ARC.C, ix = (i) => (CAMERA ? FREE[i] : i);   // the table is wider than a cabinet: its side has more room
+    return [{...at(boss, {x: 0, z: -6.2, yaw: 0}, BOSS_H), also: {x: 0, z: -4.2}}, ...side.map((c, i) => { const a = A[ix(i)] * Math.PI / 180; if (c.id === 'airhockey') return tableAt(c, +(5.4 * Math.sin(a)).toFixed(2), +(C.z - 5.4 * Math.cos(a)).toFixed(2), +(-a).toFixed(3)); const s = at(c, {x: +(R * Math.sin(a)).toFixed(2), z: +(C.z - R * Math.cos(a)).toFixed(2), yaw: +(-a).toFixed(3)}, CAB_H); if (i === 1) s.front.x = 1.95; return s; }), ...list.filter((c) => CAMERA && CAMERA_DARK.includes(c.id)).map((c) => at(c, arcSpot(ARC.dark), CAB_H))];   // the second one's front lay 17 cm from Party Games' own
   }
-  // the Camera room (12-29): two stages, one machine on each, a big one you walk up to; the claw machine on the right, the mole machine on the left
-  if (ROOM === 'puzzle' && CAMERA) return list.map((c) => { const L = c.id === 'whomp' ? -1 : 1; return at(c, {x: L * 3.3, z: -1.0, yaw: -L * 0.22}, CAM_H); });
   // the Puzzle room: every cabinet the same size in one row along the back wall, space between them (no big middle machine)
   if (ROOM === 'puzzle') return list.map((c, i) => at(c, {x: +((i - (list.length - 1) / 2) * PUZZLE_GAP).toFixed(2), z: -4.5, yaw: 0}, CAB_H));
   // out of order: off the row, against the right wall by the door
@@ -125,13 +128,12 @@ export const DOOR = (() => {
     : ROOM === 'quake' ? {...BACK_TO_HALL, href: '../arcade/?at=quakeroom', color: 0xe8801f}
     : ROOM === 'puzzle' ? {...BACK_TO_HALL, href: PARTY ? '../arcade/?at=partyroom' : CAMERA ? '../arcade/?at=cameraroom' : '../arcade/?at=puzzleroom', color: PARTY ? 0xffc93d : 0xff6fa5}
     : {id: 'school', title: 'MAD SCIENTIST LAB FOR WORLD DOMINATION', sub: 'HOW LLMS WRITE CODE', href: '../school/', color: 0x59a7ff};
-  if (ROOM === 'puzzle' && CAMERA) return mkDoor(to, -10.2, 4.7, Math.PI / 2, 1);   // the Camera room's way back stands in the left wall (12-29), not free in the room
-  return mkDoor(to, ZONED ? -5.2 : PARTY ? -11 : -3.0, ZONED ? 5.5 : PARTY ? 7.6 : 5.4, 0.3, 1);   // the Party Room's gate stands off to the side, behind the start
+  return mkDoor(to, ZONED ? -5.2 : BEACHY ? -11 : -3.0, ZONED ? 5.5 : BEACHY ? 7.6 : 5.4, 0.3, 1);   // the Party Room's gate stands off to the side, behind the start
 })();
 // the hall's second door, the Quake room's, at the front right
 export const QUAKE_DOOR = ROOM === 'hall' ? mkDoor({id: 'quakeroom', title: 'QUAKE ROOM', sub: 'STONE, TORCHES, ONE GREAT CABINET', href: '../quake/', color: 0xe8801f}, 5.2, 5.5, -0.3, -1) : null;
 // the camera games' room (12-22), at the front left of the school's door
-export const CAMERA_DOOR = ROOM === 'hall' ? mkDoor({id: 'cameraroom', title: 'CAMERA ROOM', sub: 'YOUR HANDS ARE THE CONTROLLER', href: '../camera/', color: 0xa855f7}, -10.4, 5.5, 0.3, 1) : null;
+export const CAMERA_DOOR = ROOM === 'hall' ? mkDoor({id: 'cameraroom', title: 'CAMERA ROOM', sub: 'STAND UP, PROP YOUR PHONE, MOVE', href: '../camera/', color: 0xa855f7}, -10.4, 5.5, 0.3, 1) : null;
 // the third, the Puzzle room's, at the front middle
 export const PUZZLE_DOOR = ROOM === 'hall' ? mkDoor({id: 'puzzleroom', title: 'PUZZLE ROOM', sub: 'BRIGHT, CUTE BRAIN GAMES', href: '../puzzle/', color: 0xff6fa5}, 0, 5.5, 0, 1) : null;
 // the fifth, the Party Room's (12-23), at the front far right
@@ -173,3 +175,6 @@ export function cabinetAt(x, z) {
     if (d <= bd) { best = s; bd = d; } }
   return best;
 }
+
+// the COMING SOON crates of the Camera Room: the free places of the arc, after the games that stand there (puzzleroom.js CAMERA_IDS)
+export const SOON = CAMERA ? FREE.slice(FREE.length - CAMERA_SOON).map((i) => arcSpot(i, ARC.R + 1.7)) : [];   // the crates stand further out than the games: the games are the heroes

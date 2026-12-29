@@ -1,46 +1,39 @@
-// The Camera room (12-29): a small TV studio of the 80s arcade. Two round stages with a big machine each (machines.js builds the machines: the mole machine
-// of Whomp Hollow and the claw machine of Grab Night), light stands on both sides, a lit truss over them, a big bulb frame in the middle of the back wall that
-// shows the games' pictures, a sofa and palms in one corner.
-// Only models the repo owns (decor/, party/shared/models/lo, dragrace/models); the floor discs and the light pools are drawn here.
+// The Camera Room (12-29): the beach of Saltwater Slam (partyroom.js draws the sand, the sea, the plank deck and the stands) with the games that really open the camera
+// in play on its half circle. THIS FILE adds what only this room has: a closed crate with a wooden COMING SOON plate on every free place of the arc, and the dark corner
+// where Don't Move stands (horror does not stand beside the children's games): a pool of dark on the sand, a red lamp and a night umbrella.
+// ADD A GAME = ONE LINE, in puzzleroom.js: put its cabinet id in CAMERA_IDS. It takes the first free place and one crate goes away (CAMERA_SOON counts them).
+// Only models the repo owns (brawler/models/props, arcade/decor); the plates, the dark pool and the glow are flat pictures drawn here.
 const M = (p) => new URL('../' + p, import.meta.url).href;
-export async function dressCamera({T, V, live, high, HALL, place, loadOnce, stand, PLACED}) {
-  const glowT = new T.CanvasTexture((() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 4, 64, 64, 62); r.addColorStop(0, '#fff'); r.addColorStop(0.55, '#fff8'); r.addColorStop(1, '#fff0'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); return c; })());
-  const pool = (w, c, x, z, o = 0.5) => { const m = new T.Mesh(new T.PlaneGeometry(w, w), new T.MeshBasicMaterial({map: glowT, color: c, transparent: true, opacity: o, blending: T.AdditiveBlending, depthWrite: false, fog: false})); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.03, z); m.renderOrder = 2; live.add(m); return m; };
-  const tl = new T.TextureLoader(), ticks = [], jobs = [];
-  const stages = PLACED.filter((s) => s.cab && (s.cab.id === 'whomp' || s.cab.id === 'grabnight'));
-  const hue = {whomp: 0xff9a2e, grabnight: 0xff4fa8};
-  // the stages: the champion dais, flattened to a round plate, the machine on its back half
-  jobs.push(loadOnce(M('arcade/decor/champion-dais.glb')).then((got) => { for (const s of stages) {
-    const d = got.scene.clone(true), b = new T.Box3().setFromObject(d), k = 4.0 / (b.max.x - b.min.x), g = new T.Group();
-    d.scale.set(k, k * 0.32, k); d.position.set(-(b.max.x + b.min.x) / 2 * k, -b.min.y * k * 0.32, -(b.max.z + b.min.z) / 2 * k); d.traverse((n) => { if (n.isMesh) { n.castShadow = high; n.receiveShadow = high; } });
-    g.add(d); g.position.set(s.x + Math.sin(s.yaw) * 1.2, 0, s.z + Math.cos(s.yaw) * 1.2); g.rotation.y = s.yaw; live.add(g);
-    pool(6.4, hue[s.cab.id], g.position.x, g.position.z + 0.1, 0.42);
+export async function dressCamera({T, live, loadOnce, stand, PLACED, SOON}) {
+  const jobs = [];
+  // the COMING SOON plate: planks, dark letters, our own look (no name of a game that does not exist yet)
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 170; const g = cv.getContext('2d');
+  g.fillStyle = '#d9b27a'; g.fillRect(0, 0, 512, 170); for (let i = 0; i < 5; i++) { g.fillStyle = i % 2 ? '#cfa56c' : '#e0bb86'; g.fillRect(0, i * 34, 512, 31); }
+  g.strokeStyle = '#6a4524'; g.lineWidth = 10; g.strokeRect(5, 5, 502, 160); g.fillStyle = '#3a2410'; g.font = '900 82px "Space Grotesk", system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('COMING SOON', 256, 90, 470);
+  const plate = new T.CanvasTexture(cv); plate.colorSpace = T.SRGBColorSpace; plate.anisotropy = 4;
+  const plateM = new T.MeshLambertMaterial({map: plate}), plateG = new T.PlaneGeometry(1.05, 0.35);
+  jobs.push(loadOnce(M('brawler/models/props/crate.glb')).then((got) => { for (const s of SOON) {
+    const o = stand(got.scene, 1.0, s.x, s.z, 0); live.add(o);   // small, and turned to the player (the camera looks down the room): the plate is on its front
+    const p = new T.Mesh(plateG, plateM); p.position.set(s.x, 0.62, s.z + 0.62); p.rotation.x = -0.35; live.add(p);
   } }));
-  // light stands OUTSIDE each stage (the middle ones stood before the big screen), turned to it
-  jobs.push(loadOnce(M('dragrace/models/track-light-pole.glb')).then((got) => { for (const s of stages) for (const k of [s.x < 0 ? -1 : 1]) {
-    const px = s.x + k * 3.0 + Math.sin(s.yaw) * 0.8, pz = s.z + 0.6, o = stand(got.scene, 3.4, px, pz, s.yaw + Math.PI + k * 0.5); live.add(o);
-    pool(2.6, hue[s.cab.id], px - k * 1.0, pz + 0.4, 0.22);
-  } }));
-  // the truss over both stages
-  jobs.push(loadOnce(M('arcade/decor/ceiling-truss-lights.glb')).then((got) => { const t = got.scene.clone(true), b = new T.Box3().setFromObject(t), k = 11 / (b.max.x - b.min.x);
-    t.scale.setScalar(k); t.position.set(-(b.max.x + b.min.x) / 2 * k, 6.0 - (b.max.y + b.min.y) / 2 * k, -4.9 - (b.max.z + b.min.z) / 2 * k); live.add(t); }));
-  // the bulb frame in the middle of the back wall: it shows the pictures of the room's games, one after the other
-  const pics = ['whomp', 'grabnight'].map((n) => { const t = tl.load(M('arcade/ui/cam-' + n + '.webp')); t.colorSpace = T.SRGBColorSpace; return t; });
-  jobs.push(loadOnce(M('party/shared/models/lo/w-scoreboard-frame.glb')).then((got) => {
-    const o = stand(got.scene, 2.9, 0, HALL.back + 0.35, -Math.PI / 2); o.position.y = 1.0; live.add(o);
-    const w = 2.35, h = w * 0.75, mats = pics.map((t) => new T.MeshBasicMaterial({map: t, transparent: true, opacity: 0, fog: false, toneMapped: false}));
-    mats.forEach((m, i) => { const p = new T.Mesh(new T.PlaneGeometry(w, h), m); p.position.set(0, 1.0 + 2.9 * 0.5, HALL.back + 0.62 + i * 0.002); live.add(p); });
-    ticks.push((t) => { const u = (t % 10) / 10, k = u < 0.4 ? 0 : u < 0.5 ? (u - 0.4) * 10 : u < 0.9 ? 1 : 1 - (u - 0.9) * 10; mats[0].opacity = 1; mats[1].opacity = k; });   // 4 s one picture, 1 s fade, 4 s the other, 1 s back
-    pool(7.5, 0xff8ad0, 0, HALL.back + 2.2, 0.28);
-  }));
-  // the corner: sofa, pillow, palms
-  place('lounge-couch-set', 1.15, 8.2, 0, -3.4, -0.7);
-  place('../party/shared/models/lo/pillow', 0.55, 8.35, 0.5, -3.5, -1.0);
-  place('../party/shared/models/lo/w-palm-tree', 3.2, 9.3, 0, -5.4, 0.4);
-  place('../party/shared/models/lo/w-palm-tree', 2.6, 7.6, 0, -5.8, -0.3);
-  // the neon on the walls
-  place('neon-wall-piece', 1.7, -HALL.x + 0.35, 3.1, -1.5, Math.PI / 2);
-  place('neon-wall-piece', 1.7, HALL.x - 0.35, 3.1, -1.5, -Math.PI / 2);
+  // Don't Move's dark corner: a hut behind the cabinet, a pool of night on the sand round them, and a red lamp
+  const dm = PLACED.find((s) => s.cab && s.cab.id === 'severance');
+  if (dm) {
+    const night = document.createElement('canvas'); night.width = night.height = 256; const n = night.getContext('2d'), r = n.createRadialGradient(128, 128, 20, 128, 128, 126);
+    r.addColorStop(0, 'rgba(2,1,8,.92)'); r.addColorStop(0.62, 'rgba(2,1,8,.84)'); r.addColorStop(1, 'rgba(4,2,12,0)'); n.fillStyle = r; n.fillRect(0, 0, 256, 256);
+    const dark = new T.Mesh(new T.PlaneGeometry(13, 13), new T.MeshBasicMaterial({map: new T.CanvasTexture(night), transparent: true, depthWrite: false, fog: false}));
+    dark.rotation.x = -Math.PI / 2; dark.position.set(dm.x, 0.24, dm.z + 0.6); dark.renderOrder = 4; live.add(dark);
+    const red = document.createElement('canvas'); red.width = red.height = 128; const q = red.getContext('2d'), rg = q.createRadialGradient(64, 64, 2, 64, 64, 62);
+    rg.addColorStop(0, 'rgba(255,40,30,.8)'); rg.addColorStop(1, 'rgba(255,40,30,0)'); q.fillStyle = rg; q.fillRect(0, 0, 128, 128);
+    const lamp = new T.Mesh(new T.PlaneGeometry(5.6, 5.6), new T.MeshBasicMaterial({map: new T.CanvasTexture(red), transparent: true, blending: T.AdditiveBlending, depthWrite: false, fog: false}));
+    lamp.rotation.x = -Math.PI / 2; lamp.position.set(dm.x, 0.26, dm.z + 1.4); lamp.renderOrder = 5; live.add(lamp);
+    jobs.push(loadOnce(M('volley/models/parasol.glb')).then((got) => { const o = stand(got.scene, 3.0, dm.x + 1.7, dm.z - 0.4, dm.yaw); o.traverse((m) => { if (m.isMesh && m.material && m.material.color) { m.material = m.material.clone(); m.material.color.multiplyScalar(0.3); } }); live.add(o); }));   // a night umbrella over the corner
+  }
+  if (dm) {   // its name on a dark plate over the cabinet, readable from the way in
+    const nc = document.createElement('canvas'); nc.width = 512; nc.height = 170; const w = nc.getContext('2d'); w.fillStyle = '#16080c'; w.fillRect(0, 0, 512, 170); w.strokeStyle = '#8a1a1e'; w.lineWidth = 10; w.strokeRect(5, 5, 502, 160);
+    w.fillStyle = '#ff3b30'; w.font = '900 86px "Space Grotesk", system-ui, sans-serif'; w.textAlign = 'center'; w.textBaseline = 'middle'; w.fillText("DON'T MOVE", 256, 90, 470);
+    const np = new T.Mesh(new T.PlaneGeometry(2.4, 0.8), new T.MeshBasicMaterial({map: new T.CanvasTexture(nc), fog: false})); np.position.set(dm.x, 4.0, dm.z + 0.2); np.rotation.x = -0.25; live.add(np);
+  }
   await Promise.all(jobs.map((j) => j.catch((e) => console.error('camera room piece:', e))));
-  return (t) => { for (const f of ticks) f(t); };
+  return null;
 }
