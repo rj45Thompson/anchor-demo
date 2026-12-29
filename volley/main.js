@@ -227,7 +227,7 @@ function readCup() {
   } catch { return null; }
 }
 let cup = readCup();
-function saveCup(c) { cup = c; if (c) localStorage.setItem('slam.cup', JSON.stringify(c)); else localStorage.removeItem('slam.cup'); }
+function saveCup(c) { cup = c; try { if (c) localStorage.setItem('slam.cup', JSON.stringify(c)); else localStorage.removeItem('slam.cup'); } catch { /* storage blocked or full: the cup still plays from memory (a throw here stopped the menu and the frame loop) */ } }
 const ladder = (team) => [...[0, 1, 2, 3, 4].filter((i) => i !== team), 5];
 // before a cup match: who you are about to play, and where. Any press moves on.
 const VENUE_NAMES = ['THE BEACH', 'CITY ROOFTOP', 'SUNSET PIER', 'NIGHT BOARDWALK'];
