@@ -310,7 +310,8 @@ function depthAt(world, sec, x, z, yaw, r) {
 
 // the figure that crosses far ahead, t seconds in: there is wall on both sides, so the light dies, it is there, it crosses, the light dies
 // again and it is gone. x: metres to the right of the middle. dark: the light goes out now (a moment, the last of it a flicker)
-export const CROSS = { speed: 1.2, dark: 0.7 };
+// bright: how much more light the picture takes in while it is there, so it can be made out on a phone in a lit room
+export const CROSS = { speed: 1.2, dark: 0.7, bright: 1.4 };
 export function crossing(t) {
   const x = -0.95 + Math.max(0, t - 0.35) * CROSS.speed, end = 0.35 + 1.55 / CROSS.speed;   // at x = 0.6 the light goes
   return { x, seen: t > 0.25, dark: t < 0.05 ? 1 : t >= end ? 2 : 0, gone: t > end + 0.25 };

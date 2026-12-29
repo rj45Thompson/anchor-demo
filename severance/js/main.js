@@ -134,7 +134,8 @@ try {
   throw e;
 }
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.15;
+const EXPOSURE = 1.15;
+renderer.toneMappingExposure = EXPOSURE;
 renderer.shadowMap.enabled = MAX;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
@@ -974,11 +975,13 @@ function tick(real, now) {
       eyes.mat.opacity = blink ? 0 : Math.min(1, eyes.t * 2.5, (eyes.life - eyes.t) * 5);
       if (eyes.t > eyes.life) eyes.group.visible = false;
     }
+    renderer.toneMappingExposure = EXPOSURE;
     if (figure) {
       figure.t += dt;
       const f = figure.frame.at(Math.min(5.5, figure.frame.room)), at = crossing(figure.t), x = at.x;
       if (at.dark > figure.dark) { figure.dark = at.dark; world.blackout = Math.max(world.blackout, CROSS.dark); }
       figure.view.root.visible = at.seen;
+      if (at.seen) { const lit = Math.min(1, world.flashLevel * 2); renderer.toneMappingExposure *= 1 + CROSS.bright * lit; rimBoost.value = Math.max(rimBoost.value, 1 + 0.6 * lit); }   // with the light, so the dark before and after stays black; a dip of the torch does not take it away
       figure.view.root.position.copy(f.pos).addScaledVector(f.right, x);
       figure.view.root.rotation.y = Math.atan2(f.right.x, f.right.z);
       figure.view.actor.update(dt);
