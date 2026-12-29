@@ -51,14 +51,15 @@ export const FAIR_MARGIN = FAIR.margin0, FAIR_CAP = FAIR.cap;
 export const marginFor = (wins, bought = false) => Math.max(FAIR.floor, FAIR.margin0 - FAIR.step * Math.max(0, wins | 0)) + (bought ? FAIR.buy : 0);   // a race with a new part in it gets FAIR.buy more: the money is felt
 export function fairRival(rival, rivalSlip, last, wins, gainS = 0) {
   if (!rival || !rivalSlip) return rival;
-  const base = rival.reaction, own = rivalSlip.reaction_s + rivalSlip.quarter_s;
+  // 12-28 (review 3): RACE AGAIN hands the rival of the last race back in; its reaction is already what this function made of it. `own` is its start before any of that, kept on the object, so "never sharper than its own start by more than FAIR.sharpen" is measured from the same place every race
+  const base = rival.own !== undefined ? rival.own : rival.reaction, own = rivalSlip.reaction_s + rivalSlip.quarter_s;
   let want = base;
   if (last && Number.isFinite(last.at)) {
     const expect = last.at - Math.max(0, Number.isFinite(gainS) ? gainS : 0), need = expect + marginFor(wins, gainS > 0) - own;
     want = Math.min(base + FAIR.cap, Math.max(base - FAIR.sharpen, need));
   }
   const total = own + want, before = last && last.rt && Number.isFinite(last.rt[rival.key]) ? last.rt[rival.key] : null;
-  return { ...rival, reaction: want, tuned: before !== null && !!last.lw && total < before - FAIR.tunedS, expect: last && Number.isFinite(last.at) ? last.at - Math.max(0, Number.isFinite(gainS) ? gainS : 0) : undefined };
+  return { ...rival, own: base, reaction: want, tuned: before !== null && !!last.lw && total < before - FAIR.tunedS, expect: last && Number.isFinite(last.at) ? last.at - Math.max(0, Number.isFinite(gainS) ? gainS : 0) : undefined };
 }
 // a line for a moment ('stage', 'ahead', 'passed', 'win', 'lose', 'red', 'stall'), both cars named
 export function rivalLine(rival, moment, playerKey, rnd = Math.random) {
