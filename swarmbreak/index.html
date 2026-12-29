@@ -54,7 +54,7 @@ button{font:800 18px Chakra Petch,sans-serif;padding:12px 30px;border-radius:999
 #cover #cpu button{min-width:44px;min-height:44px}
 #cover #go{font-size:22px!important;padding:8px 34px!important}
 @media (max-height:520px){#cover button{font-size:12px!important;padding:1px 10px!important;min-height:34px;border-width:6px!important;letter-spacing:.06em}#cover #go{font-size:16px!important;padding:2px 24px!important}#cover #modes,#cover #diffs{gap:4px!important}#cover p{margin:2px 0!important}#cover p[style]{margin:4px 0!important}}
-@media (max-height:520px) and (pointer:coarse){#cover{padding:4px 14px}#cover h1{font-size:26px}#cover .intro{display:none}#cover button,#cover #cpu button{min-height:40px!important}#cover #modes,#cover #diffs,#cover #cpu{margin-top:3px!important}#cover p{margin:2px 0}#cover #vaultline{margin:0 0 2px!important}#cover a{display:inline-flex;align-items:center;min-height:40px;padding:0 14px!important}}   /* sideways phone: everything on screen without scrolling, buttons at least 40 px high (after the plate rules above, which set 34) */
+@media (max-height:520px) and (pointer:coarse){#cover{padding:4px 14px}#cover h1{padding:0 64px}#cover h1{font-size:26px}#cover .intro{display:none}#cover button,#cover #cpu button{min-height:40px!important}#cover #modes,#cover #diffs,#cover #cpu{margin-top:3px!important}#cover p{margin:2px 0}#cover #vaultline{margin:0 0 2px!important}#cover a{display:inline-flex;align-items:center;min-height:40px;padding:0 14px!important}}   /* sideways phone: everything on screen without scrolling, buttons at least 40 px high (after the plate rules above, which set 34) */
 
 @media (pointer:coarse){#hud{gap:4px}#hud div{min-width:0;font-size:11px;padding:3px 7px}}
 @media (pointer:fine) and (min-width:1000px){#hud{flex-wrap:nowrap}}
@@ -1983,7 +1983,7 @@ function frameStep(dt, draw = true) {   // one frame of the game: the render loo
 V.setHook((dt) => frameStep(dt, true));
 let last = performance.now();
 (function loop(now) { view.titleSpin(Math.min(.1, (now - last) / 1000)); last = now; requestAnimationFrame(loop); })(last);
-jumbo(TITLE, 'live tonight');
+if (innerHeight < 520) jumbo('', ''); else jumbo(TITLE, 'live tonight');   // a short sideways screen: the menu's own title covers the top of the board, so the board text ('live tonight') was cut off behind it
 
 (async () => {
   bodies.visible = heads.visible = false;
