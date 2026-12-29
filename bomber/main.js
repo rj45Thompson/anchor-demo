@@ -246,7 +246,9 @@ const texL = new THREE.TextureLoader();
 const SHEET = { explosion: { f: 'vfx-explosion', c: 4, r: 2 }, flame: { f: 'vfx-flame', c: 3, r: 2 }, fuse: { f: 'vfx-fuse', c: 4, r: 1 } };
 for (const k in SHEET) { const t = texL.load(`art/${SHEET[k].f}.webp`); t.colorSpace = THREE.SRGBColorSpace; SHEET[k].tex = t; }
 function frameSprite(k, size, y = 0) {
-  const sh = SHEET[k], map = sh.tex.clone(); map.needsUpdate = true; map.repeat.set(1 / sh.c, 1 / sh.r); map.colorSpace = THREE.SRGBColorSpace;
+  const sh = SHEET[k];
+  if (!sh.tex.image) { const none = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, opacity: 0, depthWrite: false })); none.userData.set = () => {}; none.position.y = y; return none; }   // the sheet has not arrived yet (slow net, first bomb): no effect this time, never a clone of an empty picture
+  const map = sh.tex.clone(); map.needsUpdate = true; map.repeat.set(1 / sh.c, 1 / sh.r); map.colorSpace = THREE.SRGBColorSpace;
   const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 1 })); spr.scale.set(size, size, 1); spr.position.y = y; spr.renderOrder = 8;
   spr.userData.set = (i) => { i = Math.max(0, Math.min(sh.c * sh.r - 1, Math.floor(i))); map.offset.set((i % sh.c) / sh.c, 1 - (Math.floor(i / sh.c) + 1) / sh.r); };
   spr.userData.set(0); return spr;
