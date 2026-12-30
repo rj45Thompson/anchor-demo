@@ -12,7 +12,11 @@ const hasSecret = () => { try { return JSON.parse(localStorage.getItem('anchor-a
 
 export const CUTE = CHARS.map((r, i) => (r.group === 'CUTE' ? CHAR0 + i : -1)).filter((i) => i >= 0);
 const HEROES = ROSTER.map((r, i) => (r.stick ? -1 : i)).filter((i) => i >= 0);
-const GROUPS = [...['CUTE', 'KIDS', 'SILLY'].map((g) => [g, CHARS.map((r, i) => (r.group === g ? CHAR0 + i : -1)).filter((i) => i >= 0)]), ['HEROES', HEROES]].filter(([, l]) => l.length);
+// Picker order: cute first (new visitors get CUTE, guest.js), then KIDS, the grown-up groups TOUGH (the Suds crew) and SHOW (the Smashed TV people), SILLY, HEROES.
+// RJ 12-29: cute is the default "with a few for boys and men". Left out of the card (still walk the hall if sent): Coach, a bare midriff and not a heroic look at the bar.
+export const LEFT_OUT = ['coach'];
+const inGroup = (g) => CHARS.map((r, i) => (r.group === g && !LEFT_OUT.includes(r.id) ? CHAR0 + i : -1)).filter((i) => i >= 0);
+const GROUPS = [['CUTE', inGroup('CUTE')], ['KIDS', inGroup('KIDS')], ['TOUGH', inGroup('SUDS CREW')], ['SHOW', inGroup('SHOW PEOPLE')], ['SILLY', inGroup('SILLY')], ['HEROES', HEROES]].filter(([, l]) => l.length);
 export const AVATARS = GROUPS.flatMap(([, l]) => l);   // the Meshy heroes, not the drawn stick figures
 const rowOf = (ch) => charOf(ch) || ROSTER[ch];
 export const avatarImg = (ch) => isChar(ch) ? charImg(ch) : new URL('./avatars/' + ROSTER[ch].n.toLowerCase() + '.webp', import.meta.url).href;
