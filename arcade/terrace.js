@@ -3,14 +3,16 @@
 // parasols, lamp posts and gulls of volley/models. Nothing here is a code-made prop: the ground is one grid mesh (flat sand, the dune, the pool cut into it),
 // the water is planes, the slide is party/shared/models/slide.glb. Loaded after the hall is up (hall.js), about 1.3 MB, drawn in ~25 calls.
 import {TERRACE, POOL, SLIDE_M, slideAt, groundY, RIDE_SPOT} from './terrace-map.js';
-import {mergeStatic} from './merge.js';
+import {mergeStaticAsync} from './merge.js';
+import {makeSlice} from './slice.js';
 import {dressBeach} from '../party/dressbeach.js';
 
 const VOL = (p) => new URL('../volley/' + p, import.meta.url).href;
 const sm = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
 
 export async function dressTerrace({T, V, group, loadOnce, stand, high, canvas}) {
-  const scene = V.scene, tl = new T.TextureLoader(), live = new T.Group(); live.name = 'terrace'; group.add(live);
+  const scene = V.scene, tl = new T.TextureLoader(), live = new T.Group(); live.name = 'terrace'; live.visible = false; group.add(live);   // built in pieces of a few ms (slice): shown only when whole, so no half beach is ever seen
+  const slice = makeSlice();
   const tex = (p, rep) => new Promise((ok) => tl.load(VOL(p), (t) => { t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = high ? 8 : 2; if (rep) t.repeat.set(...rep); ok(t); }, undefined, () => ok(null)));
   const [sand, sea, sea2] = await Promise.all([tex('art/sand.webp'), tex('art/sea.webp'), tex('art/sea.webp')]);
   const ticks = [], paint = (w, h, draw, rep) => { const t = new T.CanvasTexture(canvas(w, h, draw)); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = high ? 8 : 2; if (rep) t.repeat.set(...rep); return t; };
@@ -36,6 +38,7 @@ export async function dressTerrace({T, V, group, loadOnce, stand, high, canvas})
   const gg = new T.BufferGeometry(); gg.setAttribute('position', new T.BufferAttribute(pos, 3)); gg.setAttribute('uv', new T.BufferAttribute(uv, 2)); gg.setIndex(idx); gg.computeVertexNormals();
   const ground = new T.Mesh(gg, lam({map: sand, color: 0xfff2d2, glow: 0.62})); ground.receiveShadow = high; ground.name = 'terrace-ground'; live.add(ground);
 
+  await slice();
   /* the pool: tiled walls and floor, a turquoise water plane with moving light on it, a tile rim and a wooden deck round it */
   const tile = paint(256, 256, (c, w, h) => { c.fillStyle = '#e9f6fb'; c.fillRect(0, 0, w, h); for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { c.fillStyle = (x + y) % 2 ? '#bfe3f0' : '#d9f0f7'; c.fillRect(x * 32 + 2, y * 32 + 2, 28, 28); } }, [1, 1]);
   const ringTile = paint(256, 64, (c, w, h) => { c.fillStyle = '#f4fbfd'; c.fillRect(0, 0, w, h); c.fillStyle = '#35b7d6'; for (let x = 0; x < 8; x++) c.fillRect(x * 32 + 2, 26, 28, 12); c.strokeStyle = '#9fd3e3'; c.lineWidth = 3; for (let x = 0; x <= 8; x++) { c.beginPath(); c.moveTo(x * 32, 0); c.lineTo(x * 32, h); c.stroke(); } });
@@ -83,6 +86,7 @@ export async function dressTerrace({T, V, group, loadOnce, stand, high, canvas})
   // float rings in the pool: torus rings are allowed (flat on the water), two coloured, one white
   const rings = [[0xf2523d, 53.5, 7.5], [0xffffff, 61.2, 9.2], [0xffc93d, 56.2, 9.6]].map(([col, x, z], i) => { const r = new T.Mesh(new T.TorusGeometry(0.62, 0.2, 10, 24), new T.MeshLambertMaterial({color: col, emissive: col, emissiveIntensity: 0.25, fog: false})); r.rotation.x = Math.PI / 2; r.position.set(x, -0.12, z); r.userData = {x, z, k: i}; live.add(r); return r; });
 
+  await slice();
   /* the sea behind the stands: bobbing cubes, the first row white foam (as the party menu) */
   const cell = 2.2, cols = 64, rows = 10, seaMesh = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), new T.MeshLambertMaterial({map: sea, fog: false, emissive: 0x2a6f80, emissiveIntensity: 0.35}), cols * rows), wd = [], cc = new T.Color(), pal = [0x37bfd2, 0x2aa9c6, 0x46cad8, 0x1f9cbd, 0x3ab4cf, 0x5fd2de];
   seaMesh.frustumCulled = false; let kk = 7;
@@ -94,6 +98,7 @@ export async function dressTerrace({T, V, group, loadOnce, stand, high, canvas})
   // flat far sea under and behind the east cubes: without it a black gap showed past the last cube
   const farSea = new T.Mesh(new T.PlaneGeometry(160, 260), new T.MeshBasicMaterial({color: 0x2fa0b8, fog: false, toneMapped: false})); farSea.rotation.x = -Math.PI / 2; farSea.position.set(TERRACE.x1 + 81, -1.7, 20); live.add(farSea);
 
+  await slice();
   /* models: the stands and the cheering crowd of the party menu, palms, parasols, lamp posts, gulls */
   const load = (u) => loadOnce(u);
   const meshOf = (src) => { if (!src) return null; let m = null; src.scene.updateMatrixWorld(true); src.scene.traverse((o) => { if (o.isMesh && !m) m = o; }); if (!m) return null; const geo = m.geometry.clone(); geo.applyMatrix4(m.matrixWorld); geo.computeBoundingBox(); const b = geo.boundingBox; geo.translate(-(b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2); const h = b.max.y - b.min.y; return {geo, material: m.material, h}; };
@@ -104,13 +109,15 @@ export async function dressTerrace({T, V, group, loadOnce, stand, high, canvas})
     list.forEach(([x, z, hh, ry, y0 = 0, tilt = 0], i) => { o.position.set(x, y0 + groundY(x, z), z); o.rotation.set(0, ry, tilt); o.scale.setScalar(hh / m.h); o.updateMatrix(); im.setMatrixAt(i, o.matrix); }); im.frustumCulled = false; im.name = name; live.add(im); lods.push({im, n: list.length, low: name === 'palms' ? 1 : 0}); };
   inst(palm, [[42.5, -6.4, 7.2, 0.4], [59.6, 2.4, 4.0, 2.3], [80.5, 14, 7.4, 1.0]], 'palms');
   inst(par, [[47.5, -4.6, 2.9, 0.3], [67.5, -4.6, 2.9, 2.1], [79.8, 12.5, 2.9, 2.2]], 'parasols');
+  await slice();
   // the stands behind the pool with their crowd (the party menu's block, its own floor, sea and sign taken out as the Party Room does)
   try {
-    const beach = await dressBeach({T, live: (fn) => ticks.push(fn), add: (o) => { o.position.set(57.5, 0.9, -7.2); live.add(o); }, load: (u) => loadOnce(u), light: false});
+    const beach = await dressBeach({T, slice, live: (fn) => ticks.push(fn), add: (o) => { o.position.set(57.5, 0.9, -7.2); live.add(o); }, load: (u) => loadOnce(u), light: false});
     for (const o of [...beach.group.children]) { const gm = o.geometry, pr = gm && gm.parameters;
       if ((gm && gm.type === 'PlaneGeometry' && pr && (pr.width === 22 || pr.width === 3.2)) || (o.isInstancedMesh && gm.type === 'BoxGeometry' && o.count === 42) || (Math.abs(o.position.x) < 0.1 && Math.abs(o.position.z + 4.25) < 0.1) || (Math.abs(o.position.x - 6.5) < 0.1 && Math.abs(o.position.z - 3.45) < 0.1)) beach.group.remove(o); }
     standGroup = beach.group; beach.cheer(1e6); beach.group.traverse((o) => { if (o.isInstancedMesh && (o.geometry.getAttribute('aHue') || (o.geometry.type === 'BufferGeometry' && o.count > 20))) { crowdMeshes.push({im: o, full: o.count}); o.count = Math.floor(o.count * (high ? 0.3 : 0.2)); lods.push({im: o, n: o.count, low: Math.floor(o.count * 0.1)}); } });
   } catch (e) { console.error('terrace: the stands did not load', e); }
+  await slice();
   let gateTop = 5.4;
   const meshOf0 = (src) => { let m = null; src.scene.updateMatrixWorld(true); src.scene.traverse((o) => { if (o.isMesh && !m) m = o; }); if (m) { const g = m.geometry.clone(); for (const k of ['position', 'normal']) { const at = g.attributes[k]; if (!at) continue; const f = new Float32Array(at.count * 3); for (let i = 0; i < at.count; i++) { f[i * 3] = at.getX(i); f[i * 3 + 1] = at.getY(i); f[i * 3 + 2] = at.getZ(i); } g.setAttribute(k, new T.BufferAttribute(f, 3)); } m.geometry = g.applyMatrix4(m.matrixWorld); } return m; };   // (a quantized model's Int16 positions are read out as floats first)
   const lampAt = (x, z, h, ry) => { if (!lampG) return null; const o = stand(lampG.scene, h, x, z, ry); live.add(o); return o; };
@@ -134,6 +141,7 @@ export async function dressTerrace({T, V, group, loadOnce, stand, high, canvas})
       gateTop = TOPY;
     }
   } catch (e) { console.error('terrace: the gate did not build', e); }
+  await slice();
   const board = (text, sub, w, h, x, y, z, ry = 0) => { const cv = canvas(1024, Math.round(1024 * h / w), (c, cw, ch) => { c.fillStyle = '#d9b27a'; c.fillRect(0, 0, cw, ch); for (let i = 0; i < 6; i++) { c.fillStyle = i % 2 ? '#cfa56c' : '#e0bb86'; c.fillRect(0, i * ch / 6, cw, ch / 6 - 3); }
       c.strokeStyle = '#6a4524'; c.lineWidth = 14; c.strokeRect(7, 7, cw - 14, ch - 14); c.fillStyle = '#3a2410'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `900 ${sub ? ch * 0.5 : ch * 0.62}px "Space Grotesk", system-ui, sans-serif`; c.fillText(text, cw / 2, sub ? ch * 0.38 : ch / 2, cw - 70);
       if (sub) { c.font = `800 ${ch * 0.2}px "Space Grotesk", system-ui, sans-serif`; c.fillText(sub, cw / 2, ch * 0.78, cw - 70); } });
@@ -146,30 +154,34 @@ export async function dressTerrace({T, V, group, loadOnce, stand, high, canvas})
   const towelT = (a, b) => paint(64, 128, (c, w, h) => { c.fillStyle = a; c.fillRect(0, 0, w, h); c.fillStyle = b; for (let i = 1; i < 6; i++) c.fillRect(0, i * 21 - 4, w, 8); });
   [[50.6, 15.3, '#e8503a', '#fff6e0', 0.3], [55.4, 16.8, '#2f9bff', '#fff6e0', -0.2], [60.2, 15.6, '#ffd23a', '#e8503a', 0.1], [64.8, 17.3, '#ff9ad0', '#fff6e0', -0.1], [53.0, 18.8, '#3ddc84', '#fff6e0', 0.4]].forEach(([x, z, a, b2, r]) => { const t = new T.Mesh(new T.PlaneGeometry(1.0, 2.0), new T.MeshLambertMaterial({map: towelT(a, b2), fog: false, emissive: 0xffffff, emissiveIntensity: 0.3})); t.material.emissiveMap = t.material.map; t.rotation.set(-Math.PI / 2, 0, r); t.position.set(x, 0.07, z); t.renderOrder = 6; t.material.polygonOffset = true; t.material.polygonOffsetFactor = -6; t.material.polygonOffsetUnits = -6; live.add(t); });
 
+  await slice();
   /* gulls over the sand: the volley gull, slow circles */
-  mergeStatic(T, live, [live]);
+  await mergeStaticAsync(T, live, [live], slice); await slice();
   const gulls = [];
   if (gullG) for (let i = 0; i < 3; i++) { const o = stand(gullG.scene, 0.9, 0, 0, 0); o.userData = {cx: 52 + i * 17, cz: 4 + i * 3, r: 7 + i * 3, y: 8 + i * 1.3, k: i * 2.1}; live.add(o); gulls.push(o); }
   // the stands and the full cheering crowd as ONE flat picture (RJ 12-29: the thin crowd lost the party): rendered once from the real crowd, then the real thing is hidden
-  const bake = () => { try {
+  const bake = async () => { try {
     const r = V.composer && V.composer.renderer; if (!standGroup || !r || !crowdMeshes.length) return;
+    // the shaders of the picture's own scene (its own lights) are linked first by the driver in parallel, from a copy that shares the materials: the render below then finds them ready (it stalled the page for ~1 s at x4)
+    { const pre = new T.Scene(); pre.add(new T.HemisphereLight(0xffffff, 0xd8c8a0, 2.6), new T.DirectionalLight(0xffffff, 1.6), standGroup.clone()); if (r.compileAsync) await r.compileAsync(pre, V.camera); }
     for (const c of crowdMeshes) c.im.count = c.full; for (const l of lods) if (l.im.userData.crowd !== 0) { /* counts come back in setMix */ }
     ticks.forEach((f) => f(2, 0.03)); live.updateWorldMatrix(true, true);
     const tmp = new T.Scene(), par = standGroup.parent, hemi = new T.HemisphereLight(0xffffff, 0xd8c8a0, 2.6), dl = new T.DirectionalLight(0xffffff, 1.6); dl.position.set(20, 40, 60); tmp.add(hemi, dl);
-    const wm = standGroup.matrixWorld.clone(); tmp.add(standGroup); standGroup.matrix.copy(wm); standGroup.matrixAutoUpdate = false; standGroup.updateMatrixWorld(true);
-    const box = new T.Box3().setFromObject(standGroup), ctr = box.getCenter(new T.Vector3()), dir = new T.Vector3(0, Math.sin(0.5), Math.cos(0.5)), cam = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 400);
+    const wm = standGroup.matrixWorld.clone(); const sg = standGroup.clone(); tmp.add(sg); sg.matrix.copy(wm); sg.matrixAutoUpdate = false; sg.updateMatrixWorld(true);   // a copy that shares geometry and materials: the real stands stay in the hall until the picture is whole
+    const box = new T.Box3().setFromObject(sg), ctr = box.getCenter(new T.Vector3()), dir = new T.Vector3(0, Math.sin(0.5), Math.cos(0.5)), cam = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 400);
     cam.position.copy(ctr).addScaledVector(dir, 120); cam.lookAt(ctr); cam.updateMatrixWorld(true);
     const inv = cam.matrixWorldInverse, lo = new T.Vector3(1e9, 1e9, 1e9), hi = new T.Vector3(-1e9, -1e9, -1e9), q = new T.Vector3();
     for (let i = 0; i < 8; i++) { q.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).applyMatrix4(inv); lo.min(q); hi.max(q); }
     const w = hi.x - lo.x, h = hi.y - lo.y; cam.left = lo.x; cam.right = hi.x; cam.top = hi.y; cam.bottom = lo.y; cam.updateProjectionMatrix();
     const W = 2048, H = Math.max(64, Math.round(W * h / w)), rt = new T.WebGLRenderTarget(W, H, {samples: 4});
-    const oc = new T.Color(), oa = r.getClearAlpha(), ort = r.getRenderTarget(); r.getClearColor(oc); r.setClearColor(0x000000, 0); r.setRenderTarget(rt); r.clear(); r.render(tmp, cam); r.setRenderTarget(ort); r.setClearColor(oc, oa);
-    tmp.remove(standGroup); standGroup.matrixAutoUpdate = true; par.add(standGroup); standGroup.visible = false;
+    const oc = new T.Color(), oa = r.getClearAlpha(), ort = r.getRenderTarget(); r.getClearColor(oc); r.setClearColor(0x000000, 0); for (let ty = 0; ty < 2; ty++) for (let tx = 0; tx < 2; tx++) { await slice(); r.setRenderTarget(rt); rt.scissorTest = true; rt.scissor.set(tx * W / 2, ty * H / 2, W / 2, H / 2); rt.viewport.set(0, 0, W, H); r.clear(); r.render(tmp, cam); }   // four tiles, a frame between: one 2048 picture in one go held the page for ~1 s at x4
+    rt.scissorTest = false; r.setRenderTarget(ort); r.setClearColor(oc, oa);
+    standGroup.visible = false;
     const quad = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({map: rt.texture, transparent: true, alphaTest: 0.04, fog: false, toneMapped: false}));
     const mid = new T.Vector3((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, (lo.z + hi.z) / 2).applyMatrix4(cam.matrixWorld); quad.position.copy(live.worldToLocal(mid.clone())); quad.quaternion.copy(cam.quaternion); live.add(quad); crowdQuad = quad;
     for (const c of crowdMeshes) c.im.count = 0;
   } catch (e) { console.error('terrace: the crowd picture did not bake', e); } };
-  let crowdQuad = null; setTimeout(bake, 1800);
+  let crowdQuad = null; setTimeout(bake, 1800); live.visible = true;   // whole now (hall.hideTerrace hides it again where the beach is not seen)
   const mixables = [[domeM, 1], [sunM, 1], [cloudM && cloudM, 0.9]].filter((q) => q[0]);
   let last = 0, fr = 0, south = false, lastK = 1;
   return {

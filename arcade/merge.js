@@ -5,7 +5,7 @@
 // No import of three here (node tests load the hall's modules): T is the THREE namespace.
 //   mergeStatic(T, into, from[]) -> number of meshes removed. Takes every visible plain Mesh under the groups in `from` (not a loaded model:
 //   call it before those are added), except one marked userData.keep (it is animated), and adds the baked meshes to `into`.
-export function mergeStatic(T, into, from) {
+function* mergeSteps(T, into, from) {   // yields between the pieces: mergeStatic runs it through at once, mergeStaticAsync gives a frame back between them
   into.updateWorldMatrix(true, false); for (const top of from) top.updateWorldMatrix(true, true);   // parents too: a group just built has none yet
   const inv = new T.Matrix4().copy(into.matrixWorld).invert(), buckets = new Map();
   for (const top of from) top.traverse((o) => {
@@ -33,7 +33,7 @@ export function mergeStatic(T, into, from) {
         uv.push(U ? U.getX(i) : 0, U ? U.getY(i) : 0);
         if (basic) { col.push(c.r, c.g, c.b); if (alpha) col.push(a); }
       }
-      g.dispose(); o.parent.remove(o); gone++;
+      g.dispose(); o.parent.remove(o); gone++; yield;
     }
     const geo = new T.BufferGeometry();
     geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new T.Float32BufferAttribute(nrm, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
@@ -41,7 +41,9 @@ export function mergeStatic(T, into, from) {
     if (basic) { geo.setAttribute('color', new T.Float32BufferAttribute(col, alpha ? 4 : 3)); mat = first.clone(); mat.color.set(0xffffff); mat.opacity = 1; mat.vertexColors = true; }
     geo.computeBoundingSphere();
     const mesh = new T.Mesh(geo, mat); mesh.renderOrder = list[0].renderOrder; mesh.name = 'merged'; mesh.matrixAutoUpdate = false; into.add(mesh);
-    gone--;
+    gone--; yield;
   }
   return gone;
 }
+export function mergeStatic(T, into, from) { const it = mergeSteps(T, into, from); for (let r = it.next(); ; r = it.next()) if (r.done) return r.value; }
+export async function mergeStaticAsync(T, into, from, slice) { const it = mergeSteps(T, into, from); for (let r = it.next(); ; r = it.next()) { if (r.done) return r.value; await slice(); } }

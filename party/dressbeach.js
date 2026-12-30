@@ -4,10 +4,10 @@
 // A room of 22 m x 14 m: x -11..11, z -7..7, the back wall at z -7, the open side at z +7. Everything is added with add(); live(fn) gets fn(t, dt) every frame
 // (crowd jumps, sea bobs). Returns { group, cheer(seconds), size }. Models and textures load only when this is called (volley/art + volley/models, about 0.95 MB).
 // Cost: about 150k triangles, 14 draw calls (crowd, sea and bunting are instanced), no shadow maps, no lights of its own except one hemisphere light if light !== false.
-import { makeFans, settle } from '../kit/fans.js';
+import { makeFans, settle, settleAsync } from '../kit/fans.js';
 const U = (p) => new URL('../volley/' + p, import.meta.url).href;
 
-export async function dressBeach({ T, live, add, load, light = true, mood = 'day' }) {
+export async function dressBeach({ T, live, add, load, light = true, mood = 'day', slice = null }) {   // slice: awaited between the heavy pieces (arcade terrace); the other rooms build in one go as before
   const rnd = (() => { let s = 21; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
   const tl = new T.TextureLoader(), tex = (p) => new Promise((ok) => tl.load(U(p), (t) => { t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; ok(t); }, undefined, () => ok(null)));
   const names = ['bleachers', 'palm-tree', 'parasol'];
@@ -35,7 +35,7 @@ export async function dressBeach({ T, live, add, load, light = true, mood = 'day
     stands.updateMatrixWorld(true);
     const list = [];
     for (let row = 0; row < 3; row++) for (let j = 0; j < 26; j++) { if (rnd() > [0.75, 0.45, 0.8][row]) continue; const q = { x: -9 + j * 0.7 + (row % 2) * 0.35 + (rnd() - 0.5) * 0.2, row, y: 0, z: -6.15 + [0.76, 0.32, -0.13][row], s: 1.36, ry: (rnd() - 0.5) * 0.3, sit: rnd() < 0.6 }; list.push(q); }
-    fans = makeFans(T, settle(T, stands, list), { haze: [0xf0c89a, 0.1] }); grp.add(fans.mesh);
+    fans = makeFans(T, slice ? await settleAsync(T, stands, list, slice) : settle(T, stands, list), { haze: [0xf0c89a, 0.1] }); grp.add(fans.mesh); if (slice) await slice();
   }
   // ad boards in front of the stands (the painted sponsor sheet)
   if (sheet) for (let i = 0; i < 4; i++) { const t = sheet.clone(); t.repeat.set(1, 1 / 6); t.offset.set(0, (5 - i) / 6); t.needsUpdate = true; const b = new T.Mesh(new T.PlaneGeometry(4.2, 0.95), new T.MeshBasicMaterial({ map: t })); b.position.set(-6.5 + i * 4.3, 0.5, -4.6); grp.add(b); }

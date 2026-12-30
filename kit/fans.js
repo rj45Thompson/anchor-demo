@@ -98,6 +98,12 @@ export function settle(T, stands, spots) {
   for (const r in top) { top[r].sort((a, b) => a - b); top[r] = top[r][Math.floor(top[r].length * 0.6)]; }
   return spots.filter((q) => { q.y = q.hit; return Math.abs(q.hit - top[q.row]) < 0.14; });
 }
+export async function settleAsync(T, stands, spots, slice) {   // the same, with a yield (slice, arcade/slice.js) between the rays: one piece of the beach load never blocks a frame
+  stands.updateMatrixWorld(true); const ray = new T.Raycaster(), down = new T.Vector3(0, -1, 0), v = new T.Vector3(), inv = new T.Matrix4(), par = stands.parent; if (par) { par.updateMatrixWorld(true); inv.copy(par.matrixWorld).invert(); }
+  const top = {}; for (const q of spots) { await slice(); v.set(q.x, 9, q.z); if (par) v.applyMatrix4(par.matrixWorld); ray.set(v, down); const h = ray.intersectObject(stands, true)[0]; q.hit = h ? (par ? h.point.applyMatrix4(inv).y : h.point.y) : -99; (top[q.row] ||= []).push(q.hit); }
+  for (const r in top) { top[r].sort((a, b) => a - b); top[r] = top[r][Math.floor(top[r].length * 0.6)]; }
+  return spots.filter((q) => { q.y = q.hit; return Math.abs(q.hit - top[q.row]) < 0.14; });
+}
 
 const S = 12.9898; const hash = (n) => { const v = Math.sin(n * S) * 43758.5453; return v - Math.floor(v); };
 export function makeFans(T, spots, { shadow = false, palette = PALETTE, haze = null, lift = 0.1, seed = 3, kids = 0.2, extra = null, twinR = 0 } = {}) {
