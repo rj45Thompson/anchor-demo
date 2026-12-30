@@ -423,7 +423,7 @@ export function createView(canvas,{stage=true}={}){   // stage:false (the arcade
  const models={},loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);let curId=null,curGlow=1;
   // rj-tripo-1: a still prop from props/, scaled to height h and standing on its own base; a load failure is an error in the console
   /* rj-tripo-7-stage: far scenery is drawn unlit and without fog, its own texture times the stage tint */ const scenery=(m,tint)=>m.traverse(o=>{if(o.isMesh)o.material=new THREE.MeshBasicMaterial({map:o.material.map,color:tint,fog:false})});
-  const propLoad=(name,h,done)=>loader.load('props/'+name+'.glb',gl=>{const m=gl.scene,box=new THREE.Box3().setFromObject(m),p=new THREE.Group();m.position.y-=box.min.y;p.add(m);p.scale.setScalar(h/(box.max.y-box.min.y));done(p,m);markDirty()},undefined,e=>console.error('prop '+name+' failed to load',e));
+  const propLoad=(name,h,done)=>!stage?0:loader.load('props/'+name+'.glb',gl=>{const m=gl.scene,box=new THREE.Box3().setFromObject(m),p=new THREE.Group();m.position.y-=box.min.y;p.add(m);p.scale.setScalar(h/(box.max.y-box.min.y));done(p,m);markDirty()},undefined,e=>console.error('prop '+name+' failed to load',e));
   // rj-tripo-2-ledges: the rock under each stage ledge is props/floating-ledge.glb, tinted by the stage's cap colour. The walking cap and
   // sim.js PLATS stay as they were; each ledge owns its material so it still goes see-through with anyone under it.
   propLoad('floating-ledge',1,(p,m)=>{const b=new THREE.Box3().setFromObject(m),n=b.getSize(new THREE.Vector3());
@@ -534,7 +534,7 @@ export function createView(canvas,{stage=true}={}){   // stage:false (the arcade
     h = length, y = where the butt sits under the grip, ry = the turn that puts the scythe's blade in the screen plane. One load per kind. */
  const WPN_GLB={scythe:{h:1.75,y:-.25,ry:0},staff:{h:1.9,y:-.5,ry:0}},wpnSrc=new Map();
  const wpnModel=kind=>{if(!wpnSrc.has(kind))wpnSrc.set(kind,loader.loadAsync('props/'+kind+'.glb').then(gl=>{const d=WPN_GLB[kind],m=gl.scene,box=new THREE.Box3().setFromObject(m),p=new THREE.Group();m.position.y-=box.min.y;p.add(m);p.scale.setScalar(d.h/(box.max.y-box.min.y));p.position.y=d.y;p.rotation.y=d.ry;m.traverse(n=>{if(n.isMesh)n.castShadow=true});return p}));return wpnSrc.get(kind)};
- for(const k in WPN_GLB)wpnModel(k);
+ if(stage)for(const k in WPN_GLB)wpnModel(k);   // the hall's heroes ask for their weapon when they are made (line below)
  function weapon(kind,mat){const g=new THREE.Group(),M=(geo,pos,rot)=>{const m=new THREE.Mesh(geo,mat);if(pos)m.position.set(...pos);if(rot)m.rotation.set(...rot);g.add(m);return m};
   // built along +Y from the hand
   if(WPN_GLB[kind]){wpnModel(kind).then(p=>{g.add(p.clone());markDirty()});return g}
@@ -1108,7 +1108,7 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
  function voidHead(){const g=new THREE.Group();cloneHead.then(p=>{g.add(p.clone());markDirty()});return g}
 function pooled(kind,make){const P=pools[kind]||(pools[kind]={list:[],n:0});if(P.n<P.list.length)return P.list[P.n++];const m=make();scene.add(m);P.list.push(m);P.n++;return m}
  const shardMat=new THREE.MeshStandardMaterial({color:0x6d28d9,emissive:0x7c3aed,emissiveIntensity:3,metalness:.3,roughness:.2});
- const summonFalls=createSummonFalls({scene,loader,ready:summonReady,floor:ragFloor,box:[-ARENA-1,ARENA+1,-3.8,3],puff,coarse,dirty:markDirty,
+ const summonFalls=createSummonFalls({scene,loader:stage?loader:{load(){}},ready:summonReady,floor:ragFloor,box:[-ARENA-1,ARENA+1,-3.8,3],puff,coarse,dirty:markDirty,
   tint:mt=>{mt.color.lerp(new THREE.Color('#f43f5e'),.6);mt.emissive.set('#f43f5e');mt.emissiveMap=null;mt.emissiveIntensity=.28;mt.transparent=true;mt.opacity=.84}});globalThis.__sbfFalls=summonFalls;
  function drawProjs(S,dt,client){const summonsNow=[];
   for(const k in pools)pools[k].n=0;
@@ -1240,7 +1240,7 @@ function pooled(kind,make){const P=pools[kind]||(pools[kind]={list:[],n:0});if(P
  const atm=createAtmos({renderer,scene,camera,composer,grade,sky,coarse,reduce,STAGES,mists,key,hemi,rimL,rimR,fill,heroLight,voidGlow,voidClip,ROSTER});
  // intro-disc-vs-hud: the pixel height the intro's top lane takes (boss bar, then the name card under it, cinema.js placeCard), so the disc hangs under it
  const introLane=()=>{const bar=document.getElementById('bossbar'),card=document.querySelector('#cinema .cinCard');let y=bar?bar.getBoundingClientRect().bottom:0;if(card&&card.textContent){y+=6+card.offsetHeight;if(document.getElementById('cinema').classList.contains('showName'))y=Math.max(y,card.getBoundingClientRect().bottom)}return y};   // intro-disc-name-overlap-vharaxis-800: the card can sit lower than the bar (index.html pins it at top:106px on short screens), so the lane ends at the card's real bottom
- const proj=createProjector({scene,camera,lane:introLane,deck,W,D_FRONT,D_BACK,coarse,reduce,loader,prewarm:()=>markDirty()});globalThis.__sbfProjector=proj;
+ const proj=createProjector({scene,camera,lane:introLane,deck,W,D_FRONT,D_BACK,coarse,reduce,loader:stage?loader:{load(){}},prewarm:()=>markDirty()});globalThis.__sbfProjector=proj;
  // the title flight's hero crew (cinema.js beat 'crew'): showcase heroes made once when the flight asks, prewarmed, dropped when it ends
  let crew=null;
  function loadCrew(ids){return Promise.all(ids.map(ch=>showcaseHero(ch))).then(list=>{crew=list.map((h,k)=>{const holder=new THREE.Group();holder.add(h.group);holder.visible=false;scene.add(holder);return {ch:ids[k],h,holder}});
