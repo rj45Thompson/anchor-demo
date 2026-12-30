@@ -28,7 +28,6 @@ import {createGreeter} from './greeter.js';
 import {CABINETS} from './room.js';
 import {MACHINES3D} from './play3d/list.js';
 import {watch as watchVersion} from './version.js';
-import {lightLoader} from './lighten.js';
 
 const $ = (s) => document.querySelector(s);
 const coarse = matchMedia('(pointer:coarse)').matches; if (!coarse) document.body.classList.add('desk');
@@ -56,8 +55,7 @@ function start() {
     throw e;
   }
   // B64: the cover stays until the machines have their bodies, or signs and black screens float in an empty hall; never longer than 4 s after the hall itself is there
-  let bodies = null; const uncover = () => { if (coarse) lightLoader(view.showcase.loader);   /* phones: rooms loaded from here on keep half the picture memory (lighten.js); not before, it cost half a second of the start */
-    const l = $('#load'); if (l) { l.style.transition = 'opacity .25s'; l.style.opacity = 0; l.style.pointerEvents = 'none'; setTimeout(() => l.remove(), 260); } };
+  let bodies = null; const uncover = () => { const l = $('#load'); if (l) { l.style.transition = 'opacity .25s'; l.style.opacity = 0; l.style.pointerEvents = 'none'; setTimeout(() => l.remove(), 260); } };
   view.loaded.then(() => Promise.race([Promise.resolve(bodies).catch(() => {}), new Promise((ok) => setTimeout(ok, 4000))])).then(uncover).catch((e) => { $('#load').textContent = 'The arcade failed to load: ' + e.message; });
   const amb = createAmbience({sfx}); let walked = 0;   // the hall's recorded bed, and a footstep every 1.15 m walked
   const usable = (i) => !ROSTER[i].lock || save.data.unlocks.heroes;
