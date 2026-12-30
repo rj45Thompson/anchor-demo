@@ -8,6 +8,7 @@ import {CoreFall} from './corefall.js';
 import {drawFacing, snapFacing, turnThrough} from '../core/facing/draw.js';
 import {measuredYaw, FacingGuard} from '../core/facing/face.js';
 import {Ragdoll, LIMB_STICKS} from './ragdoll.js';
+import {hitPlan, hitPose, flinchPlan} from './hitreact.js';
 import {loadClips, clipUrl, Actor, makeSkeleton, createImpact, bendBone} from '../anim/anim.js';
 import {Machine} from '../anim/state.js';
 const GRAPH = await (await fetch(new URL('../anim/graphs/fighter.json', import.meta.url))).json();
@@ -212,6 +213,7 @@ const PART_HIT = {head: 'head', torso: 'body', hips: 'gut', upperR: 'shoulder_r'
 // the clip that goes with what the rules say the fighter is doing
 // how fast each travelling clip carries the body (m/s, measured from the capture, anim/clips)
 // the jump capture (CMU 16_01) in seconds: push-off, touch-down and the end of the recovery; flight in the rules is 2 * 9.6 / 26 s
+const REDUCED = (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches) || /[?&]nohit=1/.test(location.search);   // ?nohit=1: the old look, for before/after stills
 const clamp01 = (x) => Math.max(0, Math.min(1, x));
 // The jump, by hand on top of the mocap (RJ 12-22: "one stiff upright pose, as if on a lift"): crouch, push-off with the arms driving up and the back foot last,
 // knees tucked at the top, legs reaching down with the arms out to balance, then a deep landing. Angles (radians) were read off the rig with tests/posecalib.py:
@@ -256,6 +258,13 @@ const GANG = {pigeon: {jacket: [0.85, 0.18, 0.14], rim: [0.02, 0.03, 0.05]}, bak
 const NEW_COLOUR = {baker: true}, FOE_GAIN = 1.45;   // the lobby master accepted the butcher's new look only; rat, suit and enforcer are back to the old values until their pictures are approved   // the foes' cloth is darker than Suds' (spread 0.4 of hers): a gain on their colour, measured with foewash.py
 const GANG_GLOW = 12;   // the gang colour is added only in the fresnel edge (uGlow * rim term), never as body emissive: as emissive it was a flat 0.03-0.07 on every pixel (the washed grey foe)
 const CLIP_SPEED = {walk: 1.109, run: 3.225, advance: 0.694, retreat: 0.844};
+// the hit reaction laid over whatever the body is doing (hitreact.js): a walking foe keeps walking, a hero mid-blow keeps swinging
+function withHit(base, p, dt) {
+  if (!p.hr) return base;
+  p.hr.t += dt; const pose = hitPose(p.hr.plan, p.hr.t);
+  if (!pose) { p.hr = null; return base; }
+  return (P) => { if (base) base(P); for (const [n, x, y, z] of pose.bones) bendBone(P, n, x, y, z, 1); P[1] -= pose.drop; };
+}
 function animate(p, f, dt) {
   const a = p.actor, s = f.state;
   // the GUARD BREAKER: an orange glow builds on the foe through the wind-up (its own pose, and a colour you can see from across the street)
@@ -263,7 +272,7 @@ function animate(p, f, dt) {
     if (on && !p.warn) { p.warn = new T.Sprite(new T.SpriteMaterial({map: puff(), color: 0xff7a1a, transparent: true, depthWrite: false, blending: T.AdditiveBlending, depthTest: false})); p.warn.renderOrder = 6; const hb = p.actor.bones.LeftHand; if (hb) { hb.add(p.warn); p.warn.position.set(0, 0.08, 0.02); } else { p.root.add(p.warn); p.warn.position.set(0, 1.15, 0.2); } }   // in the fist that throws it (the uppercut clip's left hand), not at the hips
     if (p.warn) { p.warn.visible = on; if (on) { const k = Math.min(1, f.t / moveFor(f).a); p.warn.scale.setScalar((0.35 + 0.75 * k) / p.root.scale.x); p.warn.material.opacity = 0.35 + 0.6 * k * (0.7 + 0.3 * Math.sin(f.t * 28)); } } }
   const fresh = s !== p.was || (s === 'attack' && f.t < p.stateT);
-  p.stateT = f.t; a.footLock = false; a.poseMod = jumpMod(f, p);
+  p.stateT = f.t; a.footLock = false; a.poseMod = withHit(jumpMod(f, p), p, dt);
   if (s === 'down' || s === 'ko') {
     if (a.state !== 'ragdoll') a.knockout({part: 'body', dir: {x: Math.sign(f.vx) || -f.face, y: 0.35, z: 0}, power: s === 'ko' ? 1 : 0.8});
   } else if (s === 'getup') {
@@ -1160,6 +1169,11 @@ export class View {
       if (e.type === 'hit') {
         const power = Math.min(1, e.amount / 16), dir = {x: e.dir || 1, y: 0, z: 0}, p = this.puppets.get(e.id);
         this.feel.hit(power, dir);
+        const vf = g.fighters.find((o) => o.id === e.id);
+        if (p && vf && p.actor.state !== 'ragdoll' && !e.heavy) { p.hrN = (p.hrN || 0) + 1; p.hr = {t: 0, plan: hitPlan({zone: e.zone, move: e.move, amount: e.amount, fromFront: vf.face === -(e.dir || 1), big: !!KINDS[vf.kind]?.boss || (KINDS[vf.kind]?.size || 1) >= 1.3, reduced: REDUCED, alt: p.hrN % 2 ? 1 : -1})}; if (!p.hr.plan) p.hr = null; }
+        if ((e.heavy || e.counter) && p) for (const o of g.fighters) {   // a body goes flying: the ones standing close behind flinch
+          const q = this.puppets.get(o.id); if (!q || o.id === e.id || o.state === 'ko' || o.state === 'down' || Math.abs(o.x - e.x) > 2.2 || Math.abs(o.z - e.z) > 1.4 || q.actor.state === 'ragdoll') continue;
+          const pl = flinchPlan({side: o.x < e.x ? 1 : -1, big: !!KINDS[o.kind]?.boss || (KINDS[o.kind]?.size || 1) >= 1.3, reduced: REDUCED}); if (pl) q.hr = {t: 0, plan: pl}; }
         if (p && p.actor.state !== 'ragdoll') p.actor.hit({part: e.move === 'jab' || e.move === 'cross' ? 'jaw' : PART_HIT[e.zone] || 'body', dir, power: 0.8 + 0.2 * power});
       }
       if (e.type === 'hit' && this.fx && !g.zone) {
