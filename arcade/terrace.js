@@ -91,6 +91,8 @@ export async function dressTerrace({T, V, group, loadOnce, stand, high, canvas})
   const eastMesh = new T.InstancedMesh(seaMesh.geometry, seaMesh.material, 6 * 24), ed = []; eastMesh.frustumCulled = false;
   for (let j = 0; j < 6; j++) for (let i = 0; i < 24; i++) { kk = kk * 16807 % 2147483647; ed.push({x: TERRACE.x1 + 1.2 + j * cell, z: Z0 + 1 + i * cell, k: kk / 2147483647 * 6, h: Z0 + 1 + i * cell > 22}); eastMesh.setColorAt(j * 24 + i, cc.set(j === 0 ? 0xf2fffb : j === 1 ? 0xb8f0ee : pal[(i * 5 + j) % 6])); }
   live.add(eastMesh);
+  // flat far sea under and behind the east cubes: without it a black gap showed past the last cube
+  const farSea = new T.Mesh(new T.PlaneGeometry(160, 260), new T.MeshBasicMaterial({color: 0x2fa0b8, fog: false, toneMapped: false})); farSea.rotation.x = -Math.PI / 2; farSea.position.set(TERRACE.x1 + 81, -1.7, 20); live.add(farSea);
 
   /* models: the stands and the cheering crowd of the party menu, palms, parasols, lamp posts, gulls */
   const load = (u) => loadOnce(u);
