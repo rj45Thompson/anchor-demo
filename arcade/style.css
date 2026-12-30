@@ -282,6 +282,7 @@ body:not(.desk).hall #grTab span{font-size:7px;letter-spacing:.02em}
 /* an upright phone's folded party card stands over the stick, not over the cabinet, and unfolds upward */
 @media (max-width:560px){body:not(.desk).hall .card.lobby .lparty{top:auto;bottom:calc(env(safe-area-inset-bottom) + 178px);width:auto}body:not(.desk).hall .card.lobby .lparty.open{width:200px;z-index:8}}
 body.pf #lobby>#hubGames,body.pf #greeter,body.pf #signpost{display:none!important}   /* the card: nothing hangs over the hero's head (the signpost covered a tall one's whole head on a wide screen) */
+@media (orientation:landscape){body.pf #arcMute{left:max(12px,env(safe-area-inset-left))!important;right:auto!important;top:auto!important;bottom:12px!important}}   /* the card: the sound button sat on RANDOM on a wide screen */
 #arcMenu #amFull small{color:#cbbfa6;font:600 13px var(--body)}#arcMenu.games #amFull{display:none}
 
 /* PARTY on a touch screen (12-23): closed it is one 44 px button with a two-person picture; tapping PARTY opens the card (lobby.js also opens it
