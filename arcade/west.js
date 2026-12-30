@@ -1,5 +1,5 @@
 // the DARK ALLEY and the GARAGE (lobby redo phase 3, RJ 12-30), drawn the way south.js draws the Camera Deck and the Puzzle Garden: flat floors, walls and decals only; the models are ours
-// (arcade/decor/west: the sports car of dragcars and the spitfire of dday, shrunk with the repo's gltf-transform recipe; chars/new show-host and show-hostess). The machines are machines.js.
+// (arcade/decor/west: the spitfire of dday, shrunk with the repo's gltf-transform recipe; chars/new show-host and show-hostess). The machines are machines.js.
 // Loaded when the walk goes west or south of the hall (hall.js loadWest), hidden again when far away. Everything is drawn to the edge of every view: ground and walls, no void.
 import {ALLEY, GARAGE, WEST_MACHINES} from './west-map.js';
 import {PLACED} from './places.js';
@@ -105,7 +105,7 @@ export async function dressWest({T, V, group, loadOnce, stand, high, canvas}) {
   const discT = paint(512, 512, (c) => { c.clearRect(0, 0, 512, 512); c.fillStyle = '#20242c'; c.beginPath(); c.arc(256, 256, 250, 0, 7); c.fill(); c.fillStyle = '#343a46'; c.beginPath(); c.arc(256, 256, 226, 0, 7); c.fill(); c.strokeStyle = '#f4c82a'; c.lineWidth = 8; c.setLineDash([26, 18]); c.beginPath(); c.arc(256, 256, 238, 0, 7); c.stroke(); c.setLineDash([]); c.strokeStyle = '#4a5160'; c.lineWidth = 3; for (let i = 0; i < 12; i++) { c.beginPath(); c.moveTo(256, 256); c.lineTo(256 + Math.cos(i * Math.PI / 6) * 226, 256 + Math.sin(i * Math.PI / 6) * 226); c.stroke(); } });
   const disc = flat(G.star.r * 2, G.star.r * 2, 0, 0.0, 0, lam({map: discT, glow: 0.65, transparent: true, ...off(5)}), 4); live.remove(disc);
   const table = new T.Group(); table.position.set(G.star.x, 0.07, G.star.z); live.add(table); disc.position.set(0, 0, 0); table.add(disc);
-  jobs.push(loadOnce(M('arcade/decor/west/car.glb')).then((got) => { const o = stand(got.scene, 1.55, 0, 0.5, 0.35); table.add(o); }));
+  jobs.push(loadOnce(M('dragrace/models/car-hotrod-turq.glb')).then((got) => { const o = stand(got.scene, 2.2, 0, 0.5, 0.35); table.add(o); }));
   jobs.push(loadOnce(M('arcade/decor/west/plane.glb')).then((got) => { const o = stand(got.scene, 1.7, 0, -0.4, -0.5); o.position.y = 3.3; o.rotation.z = 0.12; o.traverse((n) => { if (n.isMesh && n.material && n.material.map) { n.material = n.material.clone(); n.material.emissiveMap = n.material.map; n.material.emissive = new T.Color(0xffffff); n.material.emissiveIntensity = 0.55; } }); table.add(o); }));
   // the plane hangs on two cables from the roof; workshop lamps, drums, tyres and a chequered flag strip
   { const cab = new T.MeshBasicMaterial({color: 0x15171d, fog: false}); for (const dx of [-1.3, 1.3]) wall(0.05, 4.2, G.star.x + dx, 5.1, G.star.z - 0.6, cab); }
