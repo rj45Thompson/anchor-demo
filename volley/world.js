@@ -100,12 +100,29 @@ export function teamMaterial(src, team) {
   return m;
 }
 
+// The arcade hero (arcade/chars): only the look changes. Loaded on demand, shown for the seat that asks for it, same bones, same poses.
+const heroModels = {};
+export async function loadHero(file) {
+  if (heroModels[file]) return heroModels[file];
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  const base = new URL('../arcade/chars/', import.meta.url).href;
+  const [g, mv] = await Promise.all([loader.loadAsync(base + file + '.glb'), loader.loadAsync(base + 'moves.glb')]);
+  const run = mv.animations.find((a) => a.name === 'run').clone(); run.name = 'Running';
+  return (heroModels[file] = {scene: g.scene, animations: g.animations.length ? g.animations : [], run});
+}
+const KID_BOX = 2.3 * 0.86;   // a cute hero stands a little under a kid (a kid's box is 1.9 before the 2.3/1.9 fit); the head is the big part
+const KID_H = 1.18;   // head to foot of the volley kids in the world (measured 1.14 to 1.24)
+const KID_ARM = 0.50;   // shoulder to hand of the volley kids, measured: 0.46 to 0.54 in the world, mean 0.50
 function buildRig(p, team) {
-  const src = models[ROSTER[team.id][p.i & 1]];
+  const hid = p.hero || (window.__slamHeroes || {})[p.i], hero = hid && heroModels[hid];   // the test page may set window.__slamHeroes = {seat: file}
+  const src = hero || models[ROSTER[team.id][p.i & 1]];
   const body = cloneSkinned(src.scene);
   body.traverse((o) => {
     if (!o.isMesh) return;
-    o.material = teamMaterial(o.material, team);
+    if (hero) {
+      const m = new T.MeshStandardMaterial({map: o.material.map, color: o.material.color, roughness: 0.82, metalness: 0, emissive: 0xffffff, emissiveMap: o.material.map, emissiveIntensity: 0.16});
+      o.material = m;
+    } else o.material = teamMaterial(o.material, team);
     o.castShadow = true; o.frustumCulled = false;
   });
   const root = new T.Group(), tilt = new T.Group(), fitG = new T.Group();
@@ -121,7 +138,17 @@ function buildRig(p, team) {
   for (const n of ['Hips', 'LeftArm', 'RightArm', 'LeftForeArm', 'RightForeArm', 'LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg'])
     if (!bones[B(n)]) throw new Error('model bone ' + n);
   const mixer = new T.AnimationMixer(body);
-  mixer.clipAction(src.animations.find((a) => a.name === 'Running')).play();
+  mixer.clipAction(hero ? hero.run : src.animations.find((a) => a.name === 'Running')).play();
+  if (hero) {   // fit the hero to the kids: body height sets the size, then the arms are stretched along their length so the hands reach where a kid's do
+    body.updateWorldMatrix(true, true);
+    const w = (n) => bones[B(n)].getWorldPosition(new T.Vector3());
+    const arm0 = (w('LeftArm').distanceTo(w('LeftHand')) + w('RightArm').distanceTo(w('RightHand'))) / 2, h0 = w('Head').y - w('LeftFoot').y;
+    const box = new T.Box3().setFromObject(body, true), hb = box.max.y - box.min.y, k = Math.min(2.6, Math.max(0.8, KID_BOX / hb)), s = Math.min(1.9, Math.max(1, KID_ARM / (arm0 * k)));
+    fitG.scale.setScalar(2.3 / 1.9 * k);
+    for (const side of ['Left', 'Right']) { bones[B(side + 'Arm')].scale.set(1, s, 1); bones[B(side + 'ForeArm')].scale.set(1, s, 1); bones[B(side + 'Hand')].scale.set(1, 1 / s / s, 1); }
+    window.__heroFit = {arm0, hb, k, s, armNow: arm0 * k * s, hNow: hb * k};
+  }
+  { body.updateWorldMatrix(true, true); const w = (n) => bones[B(n)].getWorldPosition(new T.Vector3()); (window.__arms = window.__arms || []).push({hero: hid || null, arm: w('LeftArm').distanceTo(w('LeftHand')), h: w('Head').y - w('LeftFoot').y}); }
   const tag = new T.Mesh(new T.ConeGeometry(0.22, 0.38, 4), new T.MeshBasicMaterial({color: 0xffcc33}));
   tag.rotation.x = Math.PI; root.add(tag);
   const shadow = new T.Mesh(new T.CircleGeometry(0.6, 20), new T.MeshBasicMaterial({color: 0x5a3810, transparent: true, opacity: 0.25, depthWrite: false}));
@@ -209,7 +236,7 @@ function poseRig(r, p, m, t, dt) {
   const k = 1 - Math.exp(-snap * dt);
   r.tz += (tiltX - r.tz) * k; r.lift += (lift - r.lift) * k;
   r.root.position.set(p.x, p.y, p.z);
-  r.root.rotation.y = r.yaw;
+  r.root.rotation.y = r.yaw; window.__rigs = rigs;
   if (m.phase === 'over') {   // the winners come up to the camera to dance, one each side of the result board
     const side = p.i & 1 ? 1 : -1;
     const win = p.team === m.winner;
