@@ -2,7 +2,7 @@
 // would mix its raw street positions with the new pages' mapped ones. The server is not touched: the page itself asks the static file arcade/version.json
 // (same origin, never cached) when it opens, every 5 minutes and when the tab comes back, and reloads itself when the build there is not its own.
 // Pages open from before this file existed cannot do this; they leave when their tab is reloaded.
-export const BUILD = '2026-12-30-west-1';
+export const BUILD = '2026-12-30-way-1';
 export const stale = (local, remote) => typeof remote === 'string' && remote.length > 0 && remote !== local;
 export async function check(fetchFn, url, local = BUILD) {
   try { const r = await fetchFn(url + (url.includes('?') ? '&' : '?') + 't=' + Date.now(), {cache: 'no-store'}); if (!r.ok) return false; const j = await r.json(); return stale(local, j && j.build); } catch (_) { return false; }   // offline or no file: keep playing

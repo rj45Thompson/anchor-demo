@@ -1,0 +1,45 @@
+// way-finding (lobby redo phase 4, RJ 12-30: "right now I can't find them"): a hanging neon SIGNPOST over the START picture and a row of AREA PICTURES at the top of FIND A GAME.
+// Both are images painted here (a bitmap plate with the area names drawn on it, hit zones laid over it): no CSS pill buttons (games-polish/UI_STANDARD.md). A tap walks the visitor to that area's first machine.
+// Pure data first (AREA_SIGNS), so node can check that every area is on the board and every one leads to a machine (arcade/tests/wayfinding.mjs).
+export const AREA_SIGNS = [   // id: the floor.js area; to: the machine you land at; dir: where it lies from the start (the arrow); lines: the name on the plate; col: its colour. LAB, STAGE and RETRO join when they ship
+  {id: 'beach',  to: 'volley',     dir: 'e',  lines: ['BEACH'],            col: '#ffc24a'},
+  {id: 'alley',  to: 'swarmbreak', dir: 'w',  lines: ['DARK', 'ALLEY'],    col: '#ff5a7a'},
+  {id: 'garage', to: 'dragrace',   dir: 's',  lines: ['GARAGE'],           col: '#f4c82a'},
+  {id: 'puzzle', to: 'gembrawl',   dir: 'se', lines: ['PUZZLE', 'GARDEN'], col: '#ff8fc0'},
+  {id: 'camera', to: 'grabnight',  dir: 'se', lines: ['CAMERA', 'DECK'],   col: '#b88cff'},
+];
+const ANG = {e: 0, se: Math.PI / 4, s: Math.PI / 2, sw: 3 * Math.PI / 4, w: Math.PI};
+const font = (n) => `900 ${n}px "Space Grotesk", system-ui, sans-serif`;
+function arrow(c, x, y, r, dir, col) {   // a flat arrow drawn as a shape (never an emoji or a text glyph)
+  c.save(); c.translate(x, y); c.rotate(ANG[dir]); c.fillStyle = col; c.beginPath(); c.moveTo(r, 0); c.lineTo(r * 0.1, -r * 0.75); c.lineTo(r * 0.1, -r * 0.3); c.lineTo(-r * 0.85, -r * 0.3); c.lineTo(-r * 0.85, r * 0.3); c.lineTo(r * 0.1, r * 0.3); c.lineTo(r * 0.1, r * 0.75); c.closePath(); c.fill(); c.restore();
+}
+// the signpost: two chains, a dark board with a neon frame, eight plates in two rows
+export function paintSignpost(canvas, W = 880, H = 300) {
+  canvas.width = W; canvas.height = H; const c = canvas.getContext('2d'); c.clearRect(0, 0, W, H);
+  c.strokeStyle = '#8a93a8'; c.lineWidth = 7; c.setLineDash([14, 8]); for (const x of [W * 0.2, W * 0.8]) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, 46); c.stroke(); } c.setLineDash([]);
+  const y0 = 44, bh = H - y0 - 6; c.fillStyle = '#0c0818'; c.fillRect(6, y0, W - 12, bh); c.strokeStyle = '#ff2fb3'; c.lineWidth = 6; c.shadowColor = '#ff2fb3'; c.shadowBlur = 22; c.strokeRect(10, y0 + 4, W - 20, bh - 8); c.shadowBlur = 0;
+  c.strokeStyle = '#22e4ff'; c.lineWidth = 2.5; c.strokeRect(20, y0 + 14, W - 40, bh - 28);
+  const COLS = 3, cw = (W - 56) / COLS, ch = (bh - 44) / 2, cells = [];
+  AREA_SIGNS.forEach((a, i) => { const row = Math.floor(i / COLS), inRow = Math.min(COLS, AREA_SIGNS.length - row * COLS), col = i % COLS, x = 28 + (col + (COLS - inRow) / 2) * cw, y = y0 + 22 + row * ch;
+    c.fillStyle = '#1b1230'; c.fillRect(x + 4, y + 4, cw - 8, ch - 8); c.strokeStyle = a.col; c.lineWidth = 3.5; c.shadowColor = a.col; c.shadowBlur = 10; c.strokeRect(x + 4, y + 4, cw - 8, ch - 8); c.shadowBlur = 0;
+    const left = a.dir === 'w' || a.dir === 'sw', ar = ch * 0.3, ax = left ? x + 14 + ar : x + cw - 14 - ar; arrow(c, ax, y + ch / 2, ar, a.dir, a.col);
+    c.fillStyle = '#fff6e0'; c.textAlign = 'center'; c.textBaseline = 'middle'; const tx = left ? x + cw / 2 + ar * 0.9 : x + cw / 2 - ar * 0.9, tw = cw - 36 - ar * 1.8;
+    const n = a.lines.length, fs = n > 1 ? ch * 0.3 : ch * 0.38; c.font = font(fs); a.lines.forEach((t, k) => c.fillText(t, tx, y + ch / 2 + (k - (n - 1) / 2) * fs * 1.02, tw));
+    cells.push({id: a.id, to: a.to, x: x / W, y: y / H, w: cw / W, h: ch / H}); });
+  return cells;
+}
+// mount: the signpost over the start picture (visible while the walker stands at the start) and the tile row in the FIND A GAME menu. go(machineId) walks there.
+export function mountWayfinding({doc = document, menuList, go, near}) {
+  const css = doc.createElement('style'); css.textContent = `#signpost{position:fixed;left:50%;transform:translateX(-50%);top:104px;width:min(72vw,280px);aspect-ratio:880/300;z-index:6;pointer-events:none}#signpost img,#signpost canvas{width:100%;height:100%;display:block}#signpost[hidden]{display:none}@media (orientation:landscape){#signpost{top:2px;left:calc(50% - 90px);width:320px}}
+#signpost button{position:absolute;pointer-events:auto;background:transparent;border:0;padding:0;margin:0;cursor:pointer}#signpost button:active{background:#fff3;}
+#areaTiles{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 10px}#areaTiles button{position:relative;padding:0;border:0;background:none;cursor:pointer;display:block}#areaTiles img{width:100%;height:auto;display:block}#areaTiles span{position:absolute;left:0;right:0;bottom:0;padding:3px 2px;background:#0c0818e6;border-top:2px solid #ff2fb3;color:#fff6e0;font:900 11px 'Space Grotesk',system-ui,sans-serif;letter-spacing:.06em;text-align:center}#areaTiles button:active img{filter:brightness(1.4)}`;
+  doc.head.appendChild(css);
+  const sp = doc.createElement('div'); sp.id = 'signpost'; sp.hidden = true; const cv = doc.createElement('canvas'); sp.appendChild(cv); doc.body.appendChild(sp);
+  const cells = paintSignpost(cv);
+  for (const c of cells) { const b = doc.createElement('button'); b.type = 'button'; b.dataset.area = c.id; b.setAttribute('aria-label', AREA_SIGNS.find((a) => a.id === c.id).lines.join(' ')); Object.assign(b.style, {left: c.x * 100 + '%', top: c.y * 100 + '%', width: c.w * 100 + '%', height: c.h * 100 + '%'}); b.onclick = () => go(c.to); sp.appendChild(b); }
+  const row = doc.createElement('div'); row.id = 'areaTiles';
+  for (const a of AREA_SIGNS) { const im = doc.createElement('img'); im.src = new URL('./ui/area-' + a.id + '.webp', import.meta.url).href; im.width = 320; im.height = 180; im.loading = 'lazy'; im.alt = a.lines.join(' '); const b = doc.createElement('button'); b.type = 'button'; b.dataset.area = a.id; const cap = doc.createElement('span'); cap.textContent = a.lines.join(' '); b.append(im, cap); b.onclick = () => go(a.to); row.appendChild(b); }
+  menuList.insertAdjacentElement('beforebegin', row);
+  setInterval(() => { sp.hidden = !near(); }, 250);
+  return {sp, row};
+}

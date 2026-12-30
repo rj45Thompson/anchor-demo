@@ -18,6 +18,7 @@ import {createCoins} from './coins.js';
 import {createHoops} from './hoopsgame.js';
 import {makeLeave} from './play3d/padkeys.js';
 import {wzone} from './west-map.js';
+import {mountWayfinding} from './wayfinding.js';
 import {CAMERA, PARTY, BEACHY, PLACED, MACHINES, BOSS_ID, FEATURED_ID, START, ROOM, DOOR, DOORS, SPOTS, BOARD} from './places.js';
 import {guestName} from './guest.js';
 import {INTRO, SCHOOL} from './school.js';
@@ -229,6 +230,9 @@ function start() {
     if (s.cab.broken && !$('#amBroken')) $('#amList').insertAdjacentHTML('afterend', '<h3 id="amBrokenHead">Needs a computer</h3><div id="amBroken"></div>');
     $(s.cab.broken ? '#amBroken' : '#amList').appendChild(el);
   }
+
+  // way-finding (phase 4): the signpost over the start picture, the area pictures at the top of FIND A GAME; a tap walks you to that area's first machine
+  if (ROOM === 'hall') mountWayfinding({menuList: $('#amList'), go: (id) => { const s = PLACED.find((q) => q.cab.id === id && !q.twin); if (s) { menu(false); auto = null; lobby.walkTo(s.front.x, s.front.z); } }, near: () => !!lobby.me && $('#arcMenu').hidden && Math.hypot(lobby.me.x - START.x, lobby.me.z - START.z) < 3.2});
 
   /* ---------------- Boss Ripper's sign, and name tags that do not cover things ---------------- */
   const tp = new view.showcase.THREE.Vector3();
