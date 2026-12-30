@@ -3,7 +3,7 @@
 export const BUDGET = 8;
 export function makeSlice(budget = BUDGET, now = () => performance.now(), later = (f) => setTimeout(f, 0)) {
   let t0 = now(), yields = 0;
-  const slice = () => { if (now() - t0 < budget) return undefined; yields++; return new Promise((ok) => later(() => { t0 = now(); ok(); })); };
+  const slice = () => { if (now() - t0 < (typeof budget === 'function' ? budget() : budget)) return undefined; yields++; return new Promise((ok) => later(() => { t0 = now(); ok(); })); };
   slice.reset = () => { t0 = now(); }; slice.count = () => yields;
   return slice;
 }

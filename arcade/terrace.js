@@ -10,9 +10,10 @@ import {dressBeach} from '../party/dressbeach.js';
 const VOL = (p) => new URL('../volley/' + p, import.meta.url).href;
 const sm = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
 
-export async function dressTerrace({T, V, group, loadOnce, stand, high, canvas}) {
+export async function dressTerrace({T, V, group, loadOnce, stand, high, canvas, hurry = () => false}) {
   const scene = V.scene, tl = new T.TextureLoader(), live = new T.Group(); live.name = 'terrace'; live.visible = false; group.add(live);   // built in pieces of a few ms (slice): shown only when whole, so no half beach is ever seen
-  const slice = makeSlice();
+  // a player on the way to the beach (hurry): bigger pieces, and it shows as it comes; else 8 ms at a time behind the scenes. At 8 ms a slow phone looked at a black hole for 17 s
+  let whole = false; const slice = makeSlice(() => { const h = hurry(); if (h && !whole) live.visible = true; return h ? 120 : 8; });
   const tex = (p, rep) => new Promise((ok) => tl.load(VOL(p), (t) => { t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = high ? 8 : 2; if (rep) t.repeat.set(...rep); ok(t); }, undefined, () => ok(null)));
   const [sand, sea, sea2] = await Promise.all([tex('art/sand.webp'), tex('art/sea.webp'), tex('art/sea.webp')]);
   const ticks = [], paint = (w, h, draw, rep) => { const t = new T.CanvasTexture(canvas(w, h, draw)); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = high ? 8 : 2; if (rep) t.repeat.set(...rep); return t; };
@@ -174,14 +175,14 @@ export async function dressTerrace({T, V, group, loadOnce, stand, high, canvas})
     for (let i = 0; i < 8; i++) { q.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).applyMatrix4(inv); lo.min(q); hi.max(q); }
     const w = hi.x - lo.x, h = hi.y - lo.y; cam.left = lo.x; cam.right = hi.x; cam.top = hi.y; cam.bottom = lo.y; cam.updateProjectionMatrix();
     const W = 2048, H = Math.max(64, Math.round(W * h / w)), rt = new T.WebGLRenderTarget(W, H, {samples: 4});
-    const oc = new T.Color(), oa = r.getClearAlpha(), ort = r.getRenderTarget(); r.getClearColor(oc); r.setClearColor(0x000000, 0); for (let ty = 0; ty < 2; ty++) for (let tx = 0; tx < 2; tx++) { await slice(); r.setRenderTarget(rt); rt.scissorTest = true; rt.scissor.set(tx * W / 2, ty * H / 2, W / 2, H / 2); rt.viewport.set(0, 0, W, H); r.clear(); r.render(tmp, cam); }   // four tiles, a frame between: one 2048 picture in one go held the page for ~1 s at x4
+    const oc = new T.Color(), oa = r.getClearAlpha(), ort = r.getRenderTarget(); r.getClearColor(oc); r.setClearColor(0x000000, 0); for (let ty = 0; ty < 2; ty++) for (let tx = 0; tx < 2; tx++) { await slice(); r.setClearColor(0x000000, 0); r.setRenderTarget(rt); rt.scissorTest = true; rt.scissor.set(tx * W / 2, ty * H / 2, W / 2, H / 2); rt.viewport.set(0, 0, W, H); r.clear(); r.render(tmp, cam); rt.scissorTest = false; r.setRenderTarget(ort); r.setClearColor(oc, oa); }   // four tiles, a frame between: one 2048 picture in one go held the page for ~1 s at x4
     rt.scissorTest = false; r.setRenderTarget(ort); r.setClearColor(oc, oa);
     standGroup.visible = false;
     const quad = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({map: rt.texture, transparent: true, alphaTest: 0.04, fog: false, toneMapped: false}));
     const mid = new T.Vector3((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, (lo.z + hi.z) / 2).applyMatrix4(cam.matrixWorld); quad.position.copy(live.worldToLocal(mid.clone())); quad.quaternion.copy(cam.quaternion); live.add(quad); crowdQuad = quad;
     for (const c of crowdMeshes) c.im.count = 0;
   } catch (e) { console.error('terrace: the crowd picture did not bake', e); } };
-  let crowdQuad = null; setTimeout(bake, 1800); live.visible = true;   // whole now (hall.hideTerrace hides it again where the beach is not seen)
+  let crowdQuad = null; setTimeout(bake, 1800); whole = true; live.visible = true;   // whole now (hall.hideTerrace hides it again where the beach is not seen)
   const mixables = [[domeM, 1], [sunM, 1], [cloudM && cloudM, 0.9]].filter((q) => q[0]);
   let last = 0, fr = 0, south = false, lastK = 1;
   return {
