@@ -261,8 +261,8 @@ const CLIP_SPEED = {walk: 1.109, run: 3.225, advance: 0.694, retreat: 0.844};
 // the hit reaction laid over whatever the body is doing (hitreact.js): a walking foe keeps walking, a hero mid-blow keeps swinging
 function withHit(base, p, dt) {
   if (!p.hr) return base;
-  p.hr.t += dt; const pose = hitPose(p.hr.plan, p.hr.t);
-  if (!pose) { p.hr = null; return base; }
+  p.hr.t += dt; p.noGuard = 0.5; const pose = hitPose(p.hr.plan, p.hr.t);
+  if (!pose) { p.hr = null; p.noGuard = 0; return base; }
   return (P) => { if (base) base(P); for (const [n, x, y, z] of pose.bones) bendBone(P, n, x, y, z, 1); P[1] -= pose.drop; };
 }
 function animate(p, f, dt) {
@@ -294,7 +294,7 @@ function animate(p, f, dt) {
     const mode = (s === 'walk' || (moving && (s === 'block' || s === 'attack'))) ? 'walk' : s === 'block' ? 'block' : s === 'jump' ? 'jump' : s === 'hurt' ? 'hurt' : 'idle';
     if (s === 'attack' && (fresh || !p.layer)) { const m = moveFor(f); p.layer = a.playLayer(STRIKES[f.move], {from: (LEAD[STRIKES[f.move]] || 0) * 0.85, hitIn: Math.max(0.05, m.a - f.t), fade: 0.05}); }
     else if (s === 'block' && moving && !p.guard) { p.guard = a.playLayer('block_high', {hold: true, fade: 0.1}); p.guardName = 'block_high'; }
-    else if (FOE_FISTS_UP && f.team === 1 && f.player < 0 && f.guardUp && !(f.boxing && sp < 1.9) && s === 'walk' && moving && !p.guard) { p.guard = a.playLayer('advance', {hold: true, fade: 0.3}); p.guardName = 'advance'; }   // foes run with their fists up (the recorded boxing guard rides on the arms): the run capture's arms hang at the belt
+    else if (FOE_FISTS_UP && f.team === 1 && f.player < 0 && f.guardUp && !p.noGuard && !(f.boxing && sp < 1.9) && s === 'walk' && moving && !p.guard) { p.guard = a.playLayer('advance', {hold: true, fade: 0.3}); p.guardName = 'advance'; }   // foes run with their fists up (the recorded boxing guard rides on the arms): the run capture's arms hang at the belt
     if (s !== 'attack' && p.layer) { p.layer = null; }
     { const keep = (s === 'block' && moving) || (FOE_FISTS_UP && f.team === 1 && f.player < 0 && f.guardUp && !(f.boxing && sp < 1.9) && (s === 'walk' || s === 'idle')); p.guardOff = keep ? 0 : (p.guardOff || 0) + dt;   // the raised arms are let go only after 0.5 s of not needing them (circling flips the state all the time)
       if (p.guard && p.guardOff > (s === 'idle' || s === 'walk' ? 0.5 : 0)) { a.stopLayer(p.guardName); p.guard = null; } }
@@ -1170,7 +1170,7 @@ export class View {
         const power = Math.min(1, e.amount / 16), dir = {x: e.dir || 1, y: 0, z: 0}, p = this.puppets.get(e.id);
         this.feel.hit(power, dir);
         const vf = g.fighters.find((o) => o.id === e.id);
-        if (p && vf && p.actor.state !== 'ragdoll' && !e.heavy) { p.hrN = (p.hrN || 0) + 1; p.hr = {t: 0, plan: hitPlan({zone: e.zone, move: e.move, amount: e.amount, fromFront: vf.face === -(e.dir || 1), big: !!KINDS[vf.kind]?.boss || (KINDS[vf.kind]?.size || 1) >= 1.3, reduced: REDUCED, alt: p.hrN % 2 ? 1 : -1})}; if (!p.hr.plan) p.hr = null; }
+        if (p && vf && p.actor.state !== 'ragdoll' && !e.heavy) { p.hrN = (p.hrN || 0) + 1; if (p.guard) { p.actor.stopLayer(p.guardName); p.guard = null; } p.hr = {t: 0, plan: hitPlan({zone: e.zone, move: e.move, amount: e.amount, fromFront: vf.face === -(e.dir || 1), solid: (KINDS[vf.kind]?.hp || 0) >= 54, big: !!KINDS[vf.kind]?.boss || (KINDS[vf.kind]?.size || 1) >= 1.3, reduced: REDUCED, alt: p.hrN % 2 ? 1 : -1})}; if (!p.hr.plan) p.hr = null; }
         if ((e.heavy || e.counter) && p) for (const o of g.fighters) {   // a body goes flying: the ones standing close behind flinch
           const q = this.puppets.get(o.id); if (!q || o.id === e.id || o.state === 'ko' || o.state === 'down' || Math.abs(o.x - e.x) > 2.2 || Math.abs(o.z - e.z) > 1.4 || q.actor.state === 'ragdoll') continue;
           const pl = flinchPlan({side: o.x < e.x ? 1 : -1, big: !!KINDS[o.kind]?.boss || (KINDS[o.kind]?.size || 1) >= 1.3, reduced: REDUCED}); if (pl) q.hr = {t: 0, plan: pl}; }

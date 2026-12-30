@@ -21,7 +21,7 @@ N = int(os.environ.get('HITN', 8)); STEP = 60; W, H = 300, 130
 rows = []
 with sync_playwright() as pw:
     b = pw.chromium.launch(channel='chrome', args=['--use-angle=d3d11', '--enable-gpu']); ctx = b.new_context(viewport={'width': 844, 'height': 390}, is_mobile=True, has_touch=True); page = ctx.new_page()
-    page.clock.install(); errs = []; page.on('pageerror', lambda e: errs.append(str(e)))
+    page.clock.install(time=0); page.clock.pause_at(100); errs = []; page.on('pageerror', lambda e: errs.append(str(e)))
     page.goto(BASE + '?autostart=story&intro=0&cloth=0' + os.environ.get('HITQ', ''))
     for _ in range(400):
         page.clock.run_for(100)
@@ -34,7 +34,9 @@ with sync_playwright() as pw:
             # zoom the picture on the foe: crop around the middle of the screen
             tiles = []
             for i in range(N):
-                tiles.append(Image.open(io.BytesIO(page.screenshot())).convert('RGB').crop((230, 90, 610, 340)).resize((W, int(W * 250 / 380))))
+                cx, cy = page.evaluate("() => { const f = window.__f, c = __suds.view.cam, v = new c.position.constructor(f.x, f.y + 1.1, f.z).project(c); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; }"); cx = max(190, min(844 - 190, cx)); cy = max(125, min(390 - 125, cy))   # the picture follows the foe
+                if os.environ.get('HITDBG'): print(i, page.evaluate("() => { const p = __suds.view.puppets.get(window.__f.id); return p && p.hr ? [p.hr.t.toFixed(3), p.hr.plan.group, p.hr.plan.arms, p.noGuard] : null; }"))
+                tiles.append(Image.open(io.BytesIO(page.screenshot())).convert('RGB').crop((int(cx - 190), int(cy - 125), int(cx + 190), int(cy + 125))).resize((W, int(W * 250 / 380))))
                 page.clock.run_for(STEP)
             row = Image.new('RGB', (W * 4, tiles[0].size[1] * 2 + 18), (20, 20, 20)); d = ImageDraw.Draw(row); d.text((4, 2), f'{move} on {kind}  (60 ms per picture)', fill=(255, 255, 255))
             for i, t in enumerate(tiles): row.paste(t, ((i % 4) * W, 16 + (i // 4) * t.size[1]))
