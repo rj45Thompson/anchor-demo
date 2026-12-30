@@ -497,6 +497,8 @@ function dropHeldObject(g, f) {
   }
 }
 
+// how fast the last blow throws a body sideways (m/s): a third less than before, never under 3, never over 4.2; the big ones less again
+export function koSpeed(f, kb) { const k = KINDS[f.kind] || {}; return Math.min(4.2, Math.max(3, kb * 0.6)) * (k.boss ? 0.6 : (k.hp || 0) >= 54 ? 0.85 : 1); }
 export function damage(g, f, amount, dir, kb, down, from) {
   if (g.zone && f.team === 0 && f.player >= 0) return false;   // THE ZONE: nothing can stop him
   if (f.state === 'ko' || f.inv > 0 || f.away) return false;
@@ -550,7 +552,7 @@ export function damage(g, f, amount, dir, kb, down, from) {
   if (counter) g.hitstop = Math.max(g.hitstop, 0.085);   // a counter hit freezes a beat longer: felt more than read
   if (f.hp <= 0) {
     f.hp = 0; dropHeldObject(g, f);
-    set(f, 'ko'); f.vx = dir * Math.max(kb, 4.5); f.vy = 6; f.by = null;
+    set(f, 'ko'); f.koHop = false; f.vx = dir * koSpeed(f, kb); f.vy = 6; f.by = null;   // the last blow: the body is thrown a body-length or two, not out of the picture (heavier kinds fly less)
     const k = KINDS[f.kind];
     if (k.team) {
       const n = Math.round((k.coins[0] + Math.floor(rand(g) * (k.coins[1] - k.coins[0] + 1))) * (AREAS[g.area].coinMul || 1));   // Spin Street pays 4x: about one buy ($30) before the Docks
@@ -965,7 +967,7 @@ function fighterStep(g, f, dt) {
       break;
     }
     case 'getup': if (f.t > 0.5) { set(f, 'idle'); f.inv = f.stats ? 1 : 0.35; } break;
-    case 'ko': if (f.y <= 0 && f.t > 0.25) { f.vx *= Math.exp(-7 * dt); f.thrownBy = null; } break;   // a foe killed by a throw stops bowling over his friends once he lies on the ground
+    case 'ko': if (f.y <= 0 && f.t > 0.25) { f.vx *= Math.exp(-9 * dt); f.thrownBy = null; } break;   // a foe killed by a throw stops bowling over his friends once he lies on the ground
     case 'held': {
       const h = g.fighters.find((o) => o.id === f.by);
       if (!h || h.held !== f.id) { set(f, 'idle'); f.by = null; break; }
@@ -991,7 +993,7 @@ function fighterStep(g, f, dt) {
       f.vy -= (air ? (f.vy > 0 ? JUMP.up : JUMP.down) : GRAV * (g.zone && f.team === 1 ? 0.18 : 1)) * dt; f.y += f.vy * dt;   // in the zone they hang
       if (f.y <= 0) {
         f.y = 0;
-        if ((f.state === 'down' || f.state === 'ko') && f.vy < -7) { f.vy = -f.vy * 0.28; g.events.push({type: 'thud', x: f.x, z: f.z}); }
+        if ((f.state === 'down' && f.vy < -7) || (f.state === 'ko' && f.vy < -4 && !f.koHop)) { if (f.state === 'ko') { f.koHop = true; f.vx *= 0.8; }   /* a knocked-out body bounces once */  f.vy = -f.vy * (f.state === 'ko' ? 0.4 : 0.28); g.events.push({type: 'thud', x: f.x, z: f.z}); }
         else { f.vy = 0; if (f.state === 'jump') { set(f, 'idle'); f.landT = JUMP.land; separate(g, f); g.events.push({type: 'land', x: f.x, z: f.z}); } }
       }
     }

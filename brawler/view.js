@@ -1191,7 +1191,7 @@ export class View {
       if (e.type === 'break') { if (props?.[e.kind]) this.fx?.play('dust', {position: new T.Vector3(e.x, 0.3, e.z), scale: 1.2}); else if (e.kind !== 'arm' && e.kind !== 'leg') this.burst(e.kind, e.x, e.z); this.spark(e.x, 0.8, e.z, true, 0xc98a3e); this.shake = Math.max(this.shake, 0.16); }
       if (e.type === 'slam') { this.spark(e.x, 0.4, e.z, true, 0xffffff); this.shake = 0.42; }
       if (e.type === 'land') { this.fx?.play('dust', {position: new T.Vector3(e.x, 0.2, e.z), scale: 0.45}); this.shake = Math.max(this.shake, 0.05); }   // knees take it: a puff and a small thud
-      if (e.type === 'thud') this.shake = Math.max(this.shake, 0.12);
+      if (e.type === 'thud') { this.shake = Math.max(this.shake, 0.12); this.fx?.play('dust', {position: new T.Vector3(e.x, 0.3, e.z), scale: 0.8}); }   // dust where the body lands
     }
   }
   draw(g, dt, time) {
