@@ -14,12 +14,15 @@ const res = await p.evaluate(async (budget) => {
   const r = new T.WebGLRenderer({ canvas: document.getElementById('c'), antialias: false, alpha: true }), live = new T.Group(), ticks = [];
   // the same stands as terrace.js built them: the party's block without its own floor, sea and sign
   const beach = await dressBeach({ T, live: (fn) => ticks.push(fn), add: (o) => { o.position.set(57.5, 0.9, -7.2); live.add(o); }, load: loadOnce, light: false });
-  for (const o of [...beach.group.children]) { const gm = o.geometry, pr = gm && gm.parameters;
-    if ((gm && gm.type === 'PlaneGeometry' && pr && (pr.width === 22 || pr.width === 3.2)) || (o.isInstancedMesh && gm.type === 'BoxGeometry' && o.count === 42) || (Math.abs(o.position.x) < 0.1 && Math.abs(o.position.z + 4.25) < 0.1) || (Math.abs(o.position.x - 6.5) < 0.1 && Math.abs(o.position.z - 3.45) < 0.1)) beach.group.remove(o); }
+  // only the stands, their boards, the people and the flags: a palm or parasol in the picture hung in the air on the terrace (12-30)
+  for (const o of [...beach.group.children]) { let bench = false; o.traverse((k) => { if (k.position && Math.abs(k.position.z + 6.15) < 0.01 && k.position.x > -9 && k.position.x < 9) bench = true; }); const pr = o.geometry && o.geometry.parameters || {};
+    const people = o.isInstancedMesh && (o.geometry.getAttribute('aHue') || (o.geometry.type === 'BufferGeometry' && o.count > 20)), board = o.geometry && o.geometry.type === 'PlaneGeometry' && pr.width === 4.2, flags = o.isInstancedMesh && !people && o.position.lengthSq() === 0 && !(o.geometry.type === 'BoxGeometry' && o.count === 42);
+    if (!(bench || people || board || flags)) beach.group.remove(o); }
   beach.cheer(1e6); ticks.forEach((f) => f(2, 0.03)); live.updateWorldMatrix(true, true);
-  // the picture exactly as terrace.js baked it: orthographic, from the south and 0.5 rad above, hemisphere + one sun, clear alpha 0, 2048 wide
+  // the picture exactly as terrace.js baked it: orthographic, from the south, nearly level, hemisphere + one sun, clear alpha 0, 2048 wide
   const tmp = new T.Scene(), dl = new T.DirectionalLight(0xffffff, 1.6); dl.position.set(20, 40, 60); tmp.add(new T.HemisphereLight(0xffffff, 0xd8c8a0, 2.6), dl); tmp.add(live); live.updateMatrixWorld(true);
-  const box = new T.Box3().setFromObject(beach.group), ctr = box.getCenter(new T.Vector3()), dir = new T.Vector3(0, Math.sin(0.5), Math.cos(0.5)), cam = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 400);
+  const ANG = 0.1;   // the height a player on the terrace looks from: from 0.5 rad above, the picture stood in the sky
+  const box = new T.Box3().setFromObject(beach.group), ctr = box.getCenter(new T.Vector3()), dir = new T.Vector3(0, Math.sin(ANG), Math.cos(ANG)), cam = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 400);
   cam.position.copy(ctr).addScaledVector(dir, 120); cam.lookAt(ctr); cam.updateMatrixWorld(true);
   const inv = cam.matrixWorldInverse, lo = new T.Vector3(1e9, 1e9, 1e9), hi = new T.Vector3(-1e9, -1e9, -1e9), q = new T.Vector3();
   for (let i = 0; i < 8; i++) { q.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).applyMatrix4(inv); lo.min(q); hi.max(q); }

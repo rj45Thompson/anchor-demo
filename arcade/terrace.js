@@ -111,7 +111,7 @@ export async function dressTerrace({T, V, group, loadOnce, stand, high, canvas, 
   inst(par, [[47.5, -4.6, 2.9, 0.3], [67.5, -4.6, 2.9, 2.1], [79.8, 12.5, 2.9, 2.2]], 'parasols');
   await slice();
   // the stands and the full cheering crowd are ONE flat picture, baked offline from the real stands and crowd of party/dressbeach.js (arcade/tests/bake-beach-crowd.mjs): no stands are built, merged or rendered here (RJ 12-30)
-  const CROWD_PIC = {w: 26.54018077695529, h: 14.080475966010574, pos: [57.839566072576915, 4.325053407391579, -8.377153296046131], quat: [-0.24740395925452288, 0, 0, 0.9689124217106447]};   // from bake-beach-crowd.mjs
+  const CROWD_PIC = {w: 20.5705, h: 5.1131, pos: [57.5947, 3.3254, -12.5331], quat: [-0.04998, 0, 0, 0.99875]};   // from bake-beach-crowd.mjs
   tl.load(new URL('./ui/beach-crowd.webp', import.meta.url).href, (t) => { t.colorSpace = T.SRGBColorSpace; t.anisotropy = high ? 8 : 2;
     const quad = new T.Mesh(new T.PlaneGeometry(CROWD_PIC.w, CROWD_PIC.h), new T.MeshBasicMaterial({map: t, transparent: true, alphaTest: 0.04, fog: false, toneMapped: false}));
     quad.position.set(...CROWD_PIC.pos); quad.quaternion.set(...CROWD_PIC.quat); live.add(quad); }, undefined, (e) => console.error('terrace: the stands picture did not load', e));
