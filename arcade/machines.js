@@ -18,7 +18,7 @@ export const FIT = {
   whack: {screen: [0.4, 0.3, 0.71, -0.12, 0, 0], name: [0.5, 0.07, 0.95, -0.17, 0, 0]},
 };
 const BODY = {claw: './play3d/models/claw-cabinet.glb', whack: './play3d/models/whack-cabinet.glb'};
-const LOD_M = 9, FAR_M = 26, NEAR = 7.5, CAM_PICS = ['whomp', 'grabnight', 'rimriot', 'ringroll', 'beachkeeper', 'coconuts', 'cairn', 'swarmbreak', 'severance', 'brawler', 'doom', 'doommods', 'bossripper', 'dragrace', 'dday', 'headhunt', 'gatefly', 'vecscope', 'priorgpt', 'engine', 'arena', 'fly', 'snipershot', 'jazz', 'minebot', 'jukebox', '2048', 'quake'];   // arcade/ui/cam-<id>.webp: a bright frame of the game itself, not its start page
+const LOD_M = 9, FAR_M = 26, NEAR = 7.5, CAM_PICS = ['whomp', 'grabnight', 'rimriot', 'ringroll', 'beachkeeper', 'coconuts', 'cairn', 'swarmbreak', 'severance', 'brawler', 'doom', 'doommods', 'bossripper', 'dragrace', 'dday', 'headhunt', 'gatefly', 'vecscope', 'priorgpt', 'engine', 'arena', 'fly', 'snipershot', 'jazz', 'minebot', 'jukebox', '2048', 'quake', 'gembrawl', 'blueprint', 'guitar'];   // arcade/ui/cam-<id>.webp: a bright frame of the game itself, not its start page
 const hex = (c) => '#' + c.toString(16).padStart(6, '0');
 
 export function createMachines(T, root, {V, hall, high}) {
