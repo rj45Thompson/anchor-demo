@@ -1401,13 +1401,16 @@ export class View {
     // Suds never goes under 20% or over 70%; only a foe too far away to fit may stand behind the buttons (the zoom-out above widens the view first)
     /* RJ 12-23: "Suds walks out of the picture". Phone, one player: the camera frames Suds first. Foes count only within 4 m (or when they are striking within 6 m); the middle between them sits in the
        free field (sideways 22-62% of the width, upright 25-75%); a little look-ahead in his walking direction. The hard limit is applied after the camera is placed (below), so he is never outside it. */
-    this.free = tall ? [0.25, 0.75] : [0.22, 0.62];
-    if (this.touch && !this.shot && !this.close && ps.length === 1) {
+    // upright, while a knocked-out body flies and lies: Suds may stand further to the edge, so the fall is seen (eased in and out)
+    const koNear = tall && this.touch && ps.length === 1 && g.fighters.some((o) => o.team !== ps[0].team && !o.away && o.state === 'ko' && o.t < 1.6 && Math.abs(o.x - ps[0].x) < 5); this.koEase = damp(this.koEase || 0, koNear ? 1 : 0, koNear ? 7 : 2.5, dt);
+    this.free = tall ? [0.25 - 0.14 * this.koEase, 0.75 + 0.14 * this.koEase] : [0.22, 0.62];
+    // a knock-out, a heavy hit and last words (rank 4 and under) are framed here too: the director's shot looked half way to the body without standing back, and on an upright phone the body fell outside the picture
+    if (this.touch && (!this.shot || this.shot.rank <= 4) && !this.close && ps.length === 1) {
       const p0 = ps[0]; let lo = p0.x, hi = p0.x, near = null, bd = 1e9;
       // B84/B85: the target is the middle of Suds and everyone who is acting within 6 m: attacking, hit, down, getting up, held (a body flying out of the picture stays in it), or heading in for a blow / within 2.6 m
-      for (const o of g.fighters) { if (o.team === p0.team || o.away) continue; const dd = Math.abs(o.x - p0.x); if (o.state !== 'ko' || o.t < 2.5) if (['attack', 'hurt', 'down', 'getup', 'held'].includes(o.state) ? dd < 6 : (dd < 2.6 || (o.goal && dd < 4))) { lo = Math.min(lo, o.x); hi = Math.max(hi, o.x); if (dd < bd) { bd = dd; near = o; } } }
+      for (const o of g.fighters) { if (o.team === p0.team || o.away) continue; const dd = Math.abs(o.x - p0.x); if (o.state !== 'ko' || o.t < 2.5) if (['attack', 'hurt', 'down', 'getup', 'held', 'ko'].includes(o.state) ? dd < 6 : (dd < 2.6 || (o.goal && dd < 4))) { lo = Math.min(lo, o.x); hi = Math.max(hi, o.x); if (dd < bd) { bd = dd; near = o; } } }
       const ahead = Math.max(-1, Math.min(1, (p0.vx || 0) * 0.22)), h0 = halfW / (this.tz || 1), freeM = (this.free[1] - this.free[0]) * 2 * h0, spanM = hi - lo + 1.4;
-      const needZ = Math.max(1, Math.min(1.35, spanM / freeM)); this.tz = damp(this.tz || 1, needZ, needZ > (this.tz || 1) ? 5 : 1.5, dt);
+      const needZ = Math.max(1, Math.min(koNear ? 1.45 : 1.35, spanM / freeM)); this.tz = damp(this.tz || 1, needZ, needZ > (this.tz || 1) ? 5 : 1.5, dt);
       let fx = (lo + hi) / 2; fx = p0.x + Math.max(-0.9 * halfW, Math.min(0.9 * halfW, fx - p0.x)) + (hi - lo < 0.01 ? ahead : 0);
       focus = fx + (0.5 - (this.free[0] + this.free[1]) / 2) * 2 * halfW;
     } else if (this.tz) this.tz = damp(this.tz, 1, 3, dt);
