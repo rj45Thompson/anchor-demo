@@ -1,4 +1,4 @@
-// the arcade character is a look only: shared reader, six games opt in, stage wears it only for seat 0 sprout-red when asked
+// the arcade character is a look only: shared reader, four games opt in, stage wears it only for seat 0 sprout-red when asked
 import fs from 'node:fs'; import assert from 'node:assert/strict';
 const st = fs.readFileSync(new URL('./stage.js', import.meta.url), 'utf8'), mn = fs.readFileSync(new URL('./main.js', import.meta.url), 'utf8'), vh = fs.readFileSync(new URL('../volley/hero.js', import.meta.url), 'utf8');
 assert.ok(fs.existsSync(new URL('../arcade/wear.js', import.meta.url)), 'shared reader');
@@ -7,4 +7,6 @@ assert.ok(!/function savedHeroNumber/.test(vh), 'volley has no copy');
 assert.ok(/this\.wearOn && name === 'sprout-red'/.test(st), 'only seat 0 sprout');
 assert.ok(/S\.wearOn = !!mod\.hero && isHuman\(0\)/.test(mn), 'only when seat 0 is a person');
 for (const g of ['sprint', 'hurdle', 'redlight', 'boulder']) assert.ok(/hero: 1,/.test(fs.readFileSync(new URL(`./games/${g}.js`, import.meta.url), 'utf8')), g);
+const vw = fs.readFileSync(new URL('../volley/world.js', import.meta.url), 'utf8');
+assert.ok(/transfer\(T, \{ clone: skClone \}, mv, g, k, wide\)/.test(st) && /transfer\(T, \{clone: cloneSkinned\}, mv, g, 'run', h\.wide\)/.test(vw), 'both lay the shared moves on the body with the arcade converter (played raw they walk off the marker)');
 console.log('hero_wear ok');

@@ -21,7 +21,7 @@ export const KID = {ARM: 0.50};   // shoulder to hand of the volley kids, measur
 export function heroOf(num) {
   const c = charOf(num);
   if (!c || !SUPPORTED.includes(c.id) || !FIT[c.id]) return null;
-  return {id: c.id, url: new URL(c.file + '.glb', new URL('../arcade/', import.meta.url)).href};
+  return {id: c.id, wide: c.wide || 0, url: new URL(c.file + '.glb', new URL('../arcade/', import.meta.url)).href};
 }
 // id (as in CHARS) -> {id, url} or null
 export const heroById = (id) => { const i = CHARS.findIndex((c) => c.id === id); return i < 0 ? null : heroOf(100 + i); };

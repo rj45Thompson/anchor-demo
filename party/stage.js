@@ -8,10 +8,10 @@ import { shake as camShake } from '../camkit/camkit.js';
 import { loadWorld } from './world.js';
 import { savedHeroNumber } from '../arcade/wear.js';
 import { heroOf } from '../volley/hero.js';
+import { transfer } from '../arcade/chars.js';
 globalThis.THREE = T; const QS = new URLSearchParams(location.search), OLD = QS.get('oldlook') === '1'; // the game modules build with THREE.Group
-/* the shared moves are authored for the sprout skeleton: the hips travel by the sprout's hip height, so they are scaled to this character's own (a 100x skeleton would fold up on the ground) */
-function heroClips(scene, clips) { let hips = null; scene.traverse((o) => { if (o.isBone && /Hips$/.test(o.name)) hips = o; }); const run = clips.find((a) => a.name === 'run'), tr = run && run.tracks.find((t) => /Hips\.position$/.test(t.name)); if (!hips || !tr) return clips; let sum = 0; for (let i = 1; i < tr.values.length; i += 3) sum += tr.values[i]; const k = hips.position.y / (sum / (tr.values.length / 3));
-  return clips.map((a) => { const c = a.clone(); c.tracks.forEach((t) => { if (/Hips\.position$/.test(t.name)) { const v = t.values.slice(); for (let i = 0; i < v.length; i++) v[i] *= k; t.values = v; } }); return c; }); }
+/* the shared moves are made for the sprout's bones: the arcade's own converter lays them on this body, on the spot (played as they are they walk away from the marker and turn the kids sideways) */
+const heroClips = (g, mv, wide) => ['idle', 'run', 'cheer'].map((k) => transfer(T, { clone: skClone }, mv, g, k, wide));
 export class Stage {
   constructor(canvas) {
     this.canvas = canvas; this.r = new T.WebGLRenderer({ canvas, antialias: true }); this.r.setPixelRatio(1);   // the first frame is drawn at pixel ratio 1; hiDpi() raises it once the menu is usable
@@ -25,7 +25,7 @@ export class Stage {
   }
   // models: preload(names) once per game, then model(name, height) returns a normalised clone (feet on y=0, +Z front) or null if it failed
   /* the arcade character the player walks with (look only, seat 0): loads on demand, waits at most 5 s, a failure leaves the sprout */
-  async loadHero() { if (this.hero !== undefined) return; const h = heroOf(savedHeroNumber()); if (!h) { this.hero = null; return; } this.hero = null; try { const lo = this.loader || (this.loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)); const [g, mv] = await Promise.race([Promise.all([lo.loadAsync(h.url), lo.loadAsync(new URL('../arcade/chars/moves.glb', import.meta.url).href)]), new Promise((_, no) => setTimeout(() => no(new Error('slow')), 5000))]); this.hero = { id: h.id, scene: g.scene, animations: heroClips(g.scene, mv.animations) }; } catch (e) { this.hero = undefined; console.warn('hero did not load, the sprout stays', e); } }
+  async loadHero() { if (this.hero !== undefined) return; const h = heroOf(savedHeroNumber()); if (!h) { this.hero = null; return; } this.hero = null; try { const lo = this.loader || (this.loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)); const [g, mv] = await Promise.race([Promise.all([lo.loadAsync(h.url), lo.loadAsync(new URL('../arcade/chars/moves.glb', import.meta.url).href)]), new Promise((_, no) => setTimeout(() => no(new Error('slow')), 5000))]); this.hero = { id: h.id, scene: g.scene, animations: heroClips(g, mv, h.wide) }; } catch (e) { this.hero = undefined; console.warn('hero did not load, the sprout stays', e); } }
   async preload(names, quick) { if (this.wearOn) await this.loadHero(); this.mod = this.mod || {}; this.loader = this.loader || new GLTFLoader().setMeshoptDecoder(MeshoptDecoder); this.W = this.W || loadWorld(this.loader).catch((e) => { console.warn('world', e); return null; });
     this.Wr = await this.W; if (this.Wr && !quick) await this.Wr.full(); await Promise.all(names.filter((n) => !(n in this.mod)).map((n) => new Promise((ok) => { const lo = !OLD && QS.get('hi') !== '1', hi = () => this.loader.load(`shared/models/${n}.glb`, (g) => { this.mod[n] = g; ok(); }, undefined, () => { this.mod[n] = null; ok(); }); if (lo) this.loader.load(`shared/models/lo/${n}.glb`, (g) => { this.mod[n] = g; ok(); }, undefined, hi); else hi(); }))); }
   model(name, h = 1) { let g = this.mod && this.mod[name]; if (!g) return null; const hero = this.wearOn && name === 'sprout-red' && this.hero && this.hero.id !== 'sprout-red' ? this.hero : null; if (hero) g = hero; const o = skClone(g.scene); if (hero) o.updateWorldMatrix(true, true); const b = new T.Box3().setFromObject(o, !!hero), sz = b.getSize(new T.Vector3()), k = h / (sz.y || 1);

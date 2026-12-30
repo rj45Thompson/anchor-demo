@@ -8,6 +8,7 @@ import {clone as cloneSkinned} from 'three/addons/utils/SkeletonUtils.js';
 import {loadFx} from '../vfx/lib/fx.js';
 import {L, D, NET, BALL_R, whenAt} from './core.js';
 import {FIT, KID} from './hero.js';
+import {transfer} from '../arcade/chars.js';
 import {useGull} from '../kit/gull.js';
 import {makeFans, settle} from '../kit/fans.js';
 
@@ -108,7 +109,7 @@ async function loadHero(h) {
   if (heroModels[h.id]) return heroModels[h.id];
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const [g, mv] = await Promise.all([loader.loadAsync(h.url), loader.loadAsync(new URL('../arcade/chars/moves.glb', import.meta.url).href)]);
-  const run = mv.animations.find((a) => a.name === 'run').clone(); run.name = 'Running';
+  const run = transfer(T, {clone: cloneSkinned}, mv, g, 'run', h.wide); run.name = 'Running';   // laid on this body by the arcade's converter: played as it is it turned the kids sideways
   return (heroModels[h.id] = {scene: g.scene, run});
 }
 // seat `seat` of match m wears hero h ({id, url} from hero.js). Safe to call every frame; a hero that fails to load is dropped and the kid stays.
