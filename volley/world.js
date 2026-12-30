@@ -109,7 +109,7 @@ async function loadHero(h) {
   if (heroModels[h.id]) return heroModels[h.id];
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const [g, mv] = await Promise.all([loader.loadAsync(h.url), loader.loadAsync(new URL('../arcade/chars/moves.glb', import.meta.url).href)]);
-  const run = transfer(T, {clone: cloneSkinned}, mv, g, 'run', h.wide); run.name = 'Running';   // laid on this body by the arcade's converter: played as it is it turned the kids sideways
+  const run = transfer(T, {clone: cloneSkinned}, g.animations.some((a) => a.name === 'run') ? g : mv, g, 'run', h.wide); run.name = 'Running';   // laid on this body by the arcade's converter: played as it is it turned the kids sideways
   return (heroModels[h.id] = {scene: g.scene, run});
 }
 // seat `seat` of match m wears hero h ({id, url} from hero.js). Safe to call every frame; a hero that fails to load is dropped and the kid stays.
@@ -168,10 +168,9 @@ function buildRig1(p, team, hid) {
     if (!bones[B(n)]) throw new Error('model bone ' + n);
   const mixer = new T.AnimationMixer(body);
   mixer.clipAction(hero ? hero.run : src.animations.find((a) => a.name === 'Running')).play();
-  let rg = null, hipK = 0;
+  let rg = null;
   if (hero) {
     heroFit(body, bones, root, fitG, hid);
-    const hy = hero.run.tracks.find((t) => t.name === B('Hips') + '.position'); if (hy) { let a = 0; for (let i = 1; i < hy.values.length; i += 3) a += hy.values[i]; hipK = rest.get(bones[B('Hips')]).p.y / (a / (hy.values.length / 3)); }
     // the kids wear their team's colours; a hero keeps its own, so the team shows as a ring on the sand
     const ring = new T.Mesh(new T.RingGeometry(0.66, 0.86, 28), new T.MeshBasicMaterial({color: team.top, transparent: true, opacity: 0.9, depthWrite: false}));
     ring.rotation.x = -Math.PI / 2; ring.position.y = 0.06; root.add(ring); rg = ring;
@@ -181,7 +180,7 @@ function buildRig1(p, team, hid) {
   const shadow = new T.Mesh(new T.CircleGeometry(0.6, 20), new T.MeshBasicMaterial({color: 0x5a3810, transparent: true, opacity: 0.25, depthWrite: false}));
   shadow.rotation.x = -Math.PI / 2;
   scene.add(root, shadow);
-  return {hero: hid, hipK, ring: rg, root, tilt, body, bones, rest, shown, mixer, tag, shadow, yaw: null, tz: 0, lift: 0};
+  return {hero: hid, ring: rg, root, tilt, body, bones, rest, shown, mixer, tag, shadow, yaw: null, tz: 0, lift: 0};
 }
 
 // turn a bone so that it points along (x, y, z) in the kid's own frame: x to their left, y up, z forward
@@ -276,7 +275,6 @@ function poseRig(r, p, m, t, dt) {
     r.mixer.update(dt * (0.7 + sp * 0.12));
     const h = r.bones[B('Hips')], h0 = r.rest.get(h).p;   // the clip must not carry them off their spot
     h.position.x = h0.x; h.position.z = h0.z;
-    if (r.hipK) h.position.y *= r.hipK;   // the shared run clip was made for another body height
   } else {
     r.root.updateWorldMatrix(true, true);
     arm(r, 'Left', aL[0], aL[1]); arm(r, 'Right', aR[0], aR[1]);

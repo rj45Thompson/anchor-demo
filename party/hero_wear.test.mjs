@@ -8,6 +8,6 @@ assert.ok(/this\.wearOn && name === 'sprout-red'/.test(st), 'only seat 0 sprout'
 assert.ok(/S\.wearOn = !!mod\.hero && isHuman\(0\)/.test(mn), 'only when seat 0 is a person');
 for (const g of ['sprint', 'hurdle', 'redlight', 'boulder']) assert.ok(/hero: 1,/.test(fs.readFileSync(new URL(`./games/${g}.js`, import.meta.url), 'utf8')), g);
 const vw = fs.readFileSync(new URL('../volley/world.js', import.meta.url), 'utf8');
-assert.ok(/transfer\(T, \{ clone: skClone \}, mv, g, k, wide\)/.test(st) && /transfer\(T, \{clone: cloneSkinned\}, mv, g, 'run', h\.wide\)/.test(vw), 'both lay the shared moves on the body with the arcade converter (played raw they walk off the marker)');
+for (const [f, run] of [[st, 'k'], [vw, "'run'"]]) { assert.ok(/transfer\(T, \{ ?clone: \w+ ?\}, g\.animations\.some\(\(a\) => a\.name === [k'run]+\) \? g : mv, g, /.test(f), 'the shared moves go through the arcade converter, a body with its own move keeps it (the sprout run lifts long legs off the ground): ' + run); }
 assert.ok(/this\.rings/.test(st) && /rg\.visible = Math\.abs\(w\.rotation\.x\)/.test(st), 'ring hidden while the body tumbles');
 console.log('hero_wear ok');

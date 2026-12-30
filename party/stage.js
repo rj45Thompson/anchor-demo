@@ -11,7 +11,7 @@ import { heroOf } from '../volley/hero.js';
 import { transfer } from '../arcade/chars.js';
 globalThis.THREE = T; const QS = new URLSearchParams(location.search), OLD = QS.get('oldlook') === '1'; // the game modules build with THREE.Group
 /* the shared moves are made for the sprout's bones: the arcade's own converter lays them on this body, on the spot (played as they are they walk away from the marker and turn the kids sideways) */
-const heroClips = (g, mv, wide) => ['idle', 'run', 'cheer'].map((k) => transfer(T, { clone: skClone }, mv, g, k, wide));
+const heroClips = (g, mv, wide) => ['idle', 'run', 'cheer'].map((k) => transfer(T, { clone: skClone }, g.animations.some((a) => a.name === k) ? g : mv, g, k, wide));
 export class Stage {
   constructor(canvas) {
     this.canvas = canvas; this.r = new T.WebGLRenderer({ canvas, antialias: true }); this.r.setPixelRatio(1);   // the first frame is drawn at pixel ratio 1; hiDpi() raises it once the menu is usable
