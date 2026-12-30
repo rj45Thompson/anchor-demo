@@ -6,7 +6,7 @@ export const REACT_MAX = 0.55;   // seconds: the longest a reaction is drawn, so
 // zone: the core's zoneFor name; move: the blow; fromFront: the victim faces the attacker; big: boss or a body of size 1.3+; reduced: prefers-reduced-motion
 export function hitPlan({zone, move, amount = 8, fromFront = true, big = false, solid = false, reduced = false, alt = 1}) {
   if (reduced) return null;
-  const group = move === 'jab' || move === 'cross' ? 'head' : GROUP[zone] || 'body';   // straight punches go to the face
+  const group = move === 'jab' || move === 'cross' ? 'head' : move === 'kick' ? 'gut' : GROUP[zone] || 'body';   // straight punches go to the face; the front kick lands on the chest and belly, whatever zone the rules mark for the stain
   const pow = Math.max(0.5, Math.min(1.3, amount / 11)) * (big ? 0.35 : solid ? 0.6 : 1);
   const fwd = fromFront ? 1 : -1;
   const tau = (big ? 0.1 : 0.13) + 0.06 * Math.min(1, pow);
@@ -25,9 +25,9 @@ export function hitPose(plan, t) {
   let drop = 0;
   switch (plan.group) {
     case 'head': b.push(['Head', -0.6 * f * e, 0.55 * s * e, 0], ['Neck', -0.3 * f * e, 0.25 * s * e, 0], ['Spine', -0.14 * f * e, 0, 0]); break;   // the head snaps away and round
-    case 'gut': b.push(['Spine', 0.8 * f * e, 0, 0], ['Spine1', 0.3 * f * e, 0, 0], ['Hips', 0.25 * f * e, 0, 0], ['Head', 0.35 * f * e, 0, 0], ['LeftUpLeg', -0.3 * e, 0, 0], ['RightUpLeg', -0.3 * e, 0, 0], ['LeftLeg', 0.5 * e, 0, 0], ['RightLeg', 0.5 * e, 0, 0]); drop = 0.1 * e; break;   // folds over the blow, knees give a little
+    case 'gut': b.push(['Spine', 0.5 * f * e, 0, 0], ['Spine1', 0.22 * f * e, 0, 0], ['Hips', 0.06 * f * e, 0, 0], ['Head', 0.2 * f * e, 0, 0], ['LeftUpLeg', -0.3 * e, 0, 0], ['RightUpLeg', -0.3 * e, 0, 0], ['LeftLeg', 0.5 * e, 0, 0], ['RightLeg', 0.5 * e, 0, 0]); drop = 0.1 * e; break;   // folds over the blow, knees give a little
     case 'shoulder': b.push(['Spine', 0, 0.3 * s * e, 0.25 * s * e], ['Spine1', 0, 0.2 * s * e, 0], ['Head', 0, -0.2 * s * e, 0]); break;
-    case 'leg': { const L = s > 0 ? 'Left' : 'Right'; b.push([L + 'UpLeg', -0.5 * e, 0, 0], [L + 'Leg', 0.95 * e, 0, 0], ['Hips', 0, 0, 0.12 * s * e], ['Spine', 0.15 * f * e, 0, 0]); drop = 0.1 * e; break; }   // the struck leg gives
+    case 'leg': { const L = s > 0 ? 'Left' : 'Right'; b.push([L + 'UpLeg', -0.22 * e, 0, 0], [L + 'Leg', 0.6 * e, 0, 0], ['Hips', 0, 0, 0.12 * s * e], ['Spine', 0.15 * f * e, 0, 0]); drop = 0.12 * e; break; }   // the struck leg gives: the knee bends under the body, it does not swing up like a knee strike
     case 'flinch': b.push(['Spine', -0.15 * e, 0, 0], ['Head', -0.1 * e, 0.4 * s * e, 0], ['LeftArm', -0.5 * e, 0, 0], ['RightArm', -0.5 * e, 0, 0]); break;   // the ones behind turn their face from a body that flies at them
     default: b.push(['Spine', 0.5 * f * e, 0, 0], ['Spine1', 0.25 * f * e, 0, 0], ['Head', 0.25 * f * e, 0, 0]); drop = 0.04 * e;   // body blow: folds forward
   }
