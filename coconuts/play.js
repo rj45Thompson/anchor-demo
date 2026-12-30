@@ -22,8 +22,9 @@ let R = new Round({ seed: 1 }), mode = 'card', last = 0, clock = 0, seed = +(q.g
 // ---------- fingers: a finger is one hand as long as it is down; lifting it is a rest ----------
 const down = new Map(), at = (e) => V.toField(e.clientX, e.clientY - (e.pointerType === 'mouse' ? 0 : 12)), onPause = (e) => Math.hypot(e.clientX - hud.pause.x, e.clientY - hud.pause.y) < hud.pause.r + 6;
 const letGo = (id) => { const f = down.get(id); if (f) { R.lift(0, f.k); down.delete(id); } };
-addEventListener('pointerdown', (e) => { if (e.target.closest?.('button') || !$('cs')?.hidden || mode !== 'play') return; if (onPause(e)) { stop(); return; } if (hub) return; const p = at(e), used = [...down.values()].map((f) => f.k), k = [p[0] < 0 ? 0 : 1, p[0] < 0 ? 1 : 0].find((h) => !used.includes(h)); if (k != null) down.set(e.pointerId, { k, p }); });
-addEventListener('pointermove', (e) => { const f = down.get(e.pointerId); if (f) f.p = at(e); }); for (const n of ['pointerup', 'pointercancel']) addEventListener(n, (e) => letGo(e.pointerId)); addEventListener('contextmenu', (e) => e.preventDefault());
+addEventListener('pointerdown', (e) => { if (e.target.closest?.('button') || !$('cs')?.hidden || mode !== 'play') return; if (onPause(e)) { stop(); return; } if (hub) return; const p = at(e), used = [...down.values()].map((f) => f.k), k = [p[0] < 0 ? 0 : 1, p[0] < 0 ? 1 : 0].find((h) => !used.includes(h)); if (k != null) down.set(e.pointerId, { k, p, p0: p, t: R.t }); });
+addEventListener('pointermove', (e) => { const f = down.get(e.pointerId); if (f) f.p = at(e); }); // a finger that only taps a thing knocks it, for a point, like a stroke that is too slow
+addEventListener('pointerup', (e) => { const f = down.get(e.pointerId); if (f && mode === 'play' && R.t - f.t < 0.3 && Math.hypot(f.p[0] - f.p0[0], f.p[1] - f.p0[1]) < 0.08) R.poke(0, V.toField(e.clientX, e.clientY)); }); for (const n of ['pointerup', 'pointercancel']) addEventListener(n, (e) => letGo(e.pointerId)); addEventListener('contextmenu', (e) => e.preventDefault());
 addEventListener('blur', () => { if (!hub) stop(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); }); addEventListener('keydown', (e) => { if (e.code === 'Escape' || e.code === 'KeyP') { if (mode === 'pause') resume(); else stop(); } });
 const drop = () => { for (const id of [...down.keys()]) letGo(id); };
 
@@ -60,7 +61,7 @@ function frame(now) {
     if (hub) { motion.read(hub, now); if (hub.frames !== shot) { shot = hub.frames; plane.raw(motion, 0, now).forEach((h, k) => (count.on ? R.at[0][k] = h : R.hand(0, k, h))); } }
     else for (const f of down.values()) count.on ? R.at[0][f.k] = f.p : R.hand(0, f.k, f.p);
     if (count.on) count.tick(dt); else { R.tall = V.por; events = R.update(dt); for (const B of R.blades[0]) if (B.s && B.s.len > 0.25 && !heard.has(B.s)) { heard.add(B.s); play(B.s.sharp ? 'swish' : 'dull'); } }
-    if (!taught && R.t > 7) taught = true; if (taught && hud.said !== R) { hud.said = R; hud.banner(null); }
+    if (!taught && R.t > 7 && long > 0) taught = true; if (taught && hud.said !== R) { hud.said = R; hud.banner(null); }
   }
   kick = Math.max(0, kick - dt * 5); const z = 1 + 0.025 * kick, cam = V.camera; if (cam.zoom !== z) { cam.zoom = z; cam.updateProjectionMatrix(); }
   const step = mode === 'pause' || halt ? 0 : dt; clock += V.hold > 0 ? 0 : step; if (mode === 'pause') V.hold = Math.max(V.hold, 0); place(V, R, events, step); events.forEach(tell); V.frame(clock, step);

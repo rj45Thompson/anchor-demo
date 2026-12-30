@@ -56,6 +56,10 @@ export class Round {
     for (const o of new Set([s, B.s])) if (o && o.len >= B.min) this.run(who, o, i);
   }
   /** A finger left the glass: its stroke is over, and the next one is fresh only after the rest time. */
+  poke(who, [x, y]) {   // a tap: the nearest thing under it is knocked away for a point, as often as a dull stroke does it
+    const off = (q) => { const p = this.place(q, this.t * 1000); return Math.hypot(p[0] - x, p[1] - y); }, q = this.things.filter((q) => q.who === who && !q.gone && this.live(q) && ['nut', 'crate', 'puff'].includes(q.type) && !(q.push && this.t - q.push.t <= AGAIN)).sort((a, b) => off(a) - off(b))[0];
+    if (!q || off(q) > R_CUT * 1.2) return; if (q.push) { q.x += q.push.d[0]; q.y += q.push.d[1]; } q.push = { t: this.t, d: [q.x < x ? -0.3 : 0.3, 0.45] }; this.add(who, 1); this.out.push({ type: 'push', who, q, p: 1 });
+  }
   lift(who, i) { const B = this.blades[who][i], t = this.t * 1000; const s = B.flush(); if (s) { if (s.len >= B.min) this.run(who, s, i); } else if (B.ready) B.left = t; B.lift(t); this.at[who][i] = null; }
   /** Does this piece of a stroke cut q. */
   meets(a, b, q) { if (!this.tall) return crosses(a, b, (t) => this.place(q, t), R_CUT); const f = ([x, y, t]) => [x, y * TALL.k, t]; return crosses(f(a), f(b), (t) => f(this.place(q, t)), TALL.cut); }
