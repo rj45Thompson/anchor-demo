@@ -22,10 +22,13 @@ let S = newMatch({ seed: 1 }), mode = 'card', acc = 0, freeze = 0, clock = 0, la
 class Fingers {
   constructor() { this.down = new Map(); this.hands = REST.map((h) => ({ ...h })); this.still = 0; }
   at(e) { return V.toPlane(e.clientX, e.clientY - (e.pointerType === 'mouse' ? 0 : 22)); }
-  press(e) { const p = this.at(e), taken = [...this.down.values()].map((f) => f.k); let k = Math.hypot(this.hands[0].x - p.x, this.hands[0].y - p.y) <= Math.hypot(this.hands[1].x - p.x, this.hands[1].y - p.y) ? 0 : 1; if (this.down.size === 0 && Math.abs(p.x) > 0.25) k = p.x < 0 ? 0 : 1; if (taken.includes(k)) k = 1 - k; if (taken.length < 2) this.down.set(e.pointerId, { k, p }); this.still = 0; }
+  press(e) { const p = this.at(e), taken = [...this.down.values()].map((f) => f.k); let k = Math.hypot(this.hands[0].x - p.x, this.hands[0].y - p.y) <= Math.hypot(this.hands[1].x - p.x, this.hands[1].y - p.y) ? 0 : 1; if (this.down.size === 0 && Math.abs(p.x) > 0.25) k = p.x < 0 ? 0 : 1; if (taken.includes(k)) k = 1 - k; if (taken.length < 2) this.down.set(e.pointerId, { k, p }); this.still = 0; const b = this.down.size === 1 && this.big(); if (b && Math.hypot(b.tx - p.x, b.ty - p.y) < 0.75) this.both = { x: p.x, y: p.y, k, t: 0.45 }; }
+  /** The heavy ball that comes next: one touch near its ring brings both hands there and leaves them for a moment, so a tap can catch it too (12-30: only a finger held still could, and nothing said so). */
+  big() { return S.lanes[0].balls.filter((b) => !b.touched && b.state !== 'done').sort((a, b) => arriveAt(a) - arriveAt(b)).find((b, i) => i === 0 && b.kind === 'heavy'); }
   move(e) { const f = this.down.get(e.pointerId); if (!f) return; const p = this.at(e); if (Math.hypot(p.x - f.p.x, p.y - f.p.y) > 0.03) this.still = Math.max(0, this.still - 0.15); f.p = p; }
   up(e) { this.down.delete(e.pointerId); this.still = 0; }
   read(dt) { const want = [null, null], F = hold > 0 ? [] : [...this.down.values()]; for (const f of F) want[f.k] = f.p; if (F.length === 1 && (this.still += dt) > 0.3 && S.lanes[0].balls.some((b) => b.kind === 'heavy' && !b.touched && b.state !== 'done')) { const o = 1 - F[0].k; want[o] = { x: F[0].p.x + (o ? 0.45 : -0.45), y: F[0].p.y }; }
+    if (this.both) { const B = this.both, f = F.find((q) => q.k === B.k), p = f ? f.p : B; B.x = p.x; B.y = p.y; if (F.length > 1 || hold > 0 || !this.big() || (!f && (B.t -= dt) <= 0)) this.both = null; else { want[B.k] = { x: B.x + (B.k ? 0.22 : -0.22), y: B.y }; want[1 - B.k] = { x: B.x + (B.k ? -0.22 : 0.22), y: B.y }; } }
     this.hands.forEach((h, k) => { const to = want[k] || REST[k], a = 1 - Math.exp(-dt * (want[k] ? 26 : hold > 0 ? 14 : 5)); h.x += (to.x - h.x) * a; h.y += (to.y - h.y) * a; }); return { hands: this.hands }; }
 }
 const fingers = new Fingers(), onPause = (e) => Math.hypot(e.clientX - hud.pause.x, e.clientY - hud.pause.y) < hud.pause.r + 6;
