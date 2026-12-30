@@ -3,7 +3,7 @@
 import {CHARS, charOf} from '../arcade/chars.js';
 
 // Heroes that carry the same mixamorig skeleton as the kids. Octopus, axolotl and miner (no skeleton) and every other character stay a kid.
-export const SUPPORTED = ['teddy', 'bunny', 'foxcat', 'frog', 'finn', 'ruby', 'max', 'daisy', 'sprout-red'];
+export const SUPPORTED = ['teddy', 'bunny', 'foxcat', 'frog', 'finn', 'ruby', 'max', 'daisy', 'sprout-red', 'sprout-yellow', 'sprout-green', 'sprout-blue', 'usagi', 'neko', 'kitsune', 'tanuki', 'runner-red', 'runner-blue', 'runner-green', 'runner-yellow'];
 // The numbers per hero (everything else is code that is the same for all):
 //   size  grows (or shrinks) the body that was fitted to the kid's height (top of ears or hat counts)
 //   reach the arm length wanted, as a multiple of a kid's 0.50 (big heads need longer arms to get the hand clearly over the head at a spike)
@@ -14,6 +14,9 @@ export const FIT = {
   teddy: {size: 1.41, reach: 1.4, arm: 1.9, lift: 0}, bunny: {size: 1.41, reach: 1.4, arm: 1.9, lift: 0}, foxcat: {size: 1.39, reach: 1.4, arm: 1.9, lift: 0}, frog: {size: 1.41, reach: 1.2, arm: 1.9, lift: 0},
   finn: {size: 1.25, reach: 1.1, arm: 1.9, lift: 0, kit: true}, ruby: {size: 1.25, reach: 1.15, arm: 1.9, lift: 0, kit: true}, max: {size: 1.25, reach: 1.15, arm: 1.9, lift: 0, kit: true}, daisy: {size: 1.25, reach: 1.15, arm: 1.9, lift: 0, kit: true},
   'sprout-red': {size: 1.34, reach: 1.3, arm: 1.9, lift: 0.1},
+  'sprout-yellow': {size: 1.34, reach: 1.3, arm: 1.9, lift: 0.1}, 'sprout-green': {size: 1.34, reach: 1.3, arm: 1.9, lift: 0.1}, 'sprout-blue': {size: 1.34, reach: 1.3, arm: 1.9, lift: 0.1},
+  usagi: {size: 1.41, reach: 1.4, arm: 1.9, lift: 0}, neko: {size: 1.41, reach: 1.4, arm: 1.9, lift: 0}, kitsune: {size: 1.41, reach: 1.4, arm: 1.9, lift: 0}, tanuki: {size: 1.41, reach: 1.4, arm: 1.9, lift: 0},
+  'runner-red': {size: 1.34, reach: 1.3, arm: 1.9, lift: 0}, 'runner-blue': {size: 1.34, reach: 1.3, arm: 1.9, lift: 0}, 'runner-green': {size: 1.34, reach: 1.3, arm: 1.9, lift: 0}, 'runner-yellow': {size: 1.34, reach: 1.3, arm: 1.9, lift: 0},
 };
 export const KID = {ARM: 0.50};   // shoulder to hand of the volley kids, measured 0.46 to 0.54
 
