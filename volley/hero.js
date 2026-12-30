@@ -9,9 +9,10 @@ export const SUPPORTED = ['teddy', 'bunny', 'foxcat', 'frog', 'finn', 'ruby', 'm
 //   reach the arm length wanted, as a multiple of a kid's 0.50 (big heads need longer arms to get the hand clearly over the head at a spike)
 //   arm   most the arms may be stretched along their length so the hands reach where a kid's do (a kid's shoulder to hand is about 0.50)
 //   lift  feet raised (world units) when the skin sinks into the sand
+//   kit   a kid in the green play clothes: wears the team's colours like the other kids (green is also the other side's colour)
 export const FIT = {
   teddy: {size: 1.41, reach: 1.4, arm: 1.9, lift: 0}, bunny: {size: 1.41, reach: 1.4, arm: 1.9, lift: 0}, foxcat: {size: 1.39, reach: 1.4, arm: 1.9, lift: 0}, frog: {size: 1.41, reach: 1.2, arm: 1.9, lift: 0},
-  finn: {size: 1.25, reach: 1.1, arm: 1.9, lift: 0}, ruby: {size: 1.25, reach: 1.15, arm: 1.9, lift: 0}, max: {size: 1.25, reach: 1.15, arm: 1.9, lift: 0}, daisy: {size: 1.25, reach: 1.15, arm: 1.9, lift: 0},
+  finn: {size: 1.25, reach: 1.1, arm: 1.9, lift: 0, kit: true}, ruby: {size: 1.25, reach: 1.15, arm: 1.9, lift: 0, kit: true}, max: {size: 1.25, reach: 1.15, arm: 1.9, lift: 0, kit: true}, daisy: {size: 1.25, reach: 1.15, arm: 1.9, lift: 0, kit: true},
   'sprout-red': {size: 1.34, reach: 1.3, arm: 1.9, lift: 0.1},
 };
 export const KID = {ARM: 0.50};   // shoulder to hand of the volley kids, measured 0.46 to 0.54
@@ -22,7 +23,7 @@ export function heroOf(num) {
   if (!c || !SUPPORTED.includes(c.id) || !FIT[c.id]) return null;
   return {id: c.id, url: new URL(c.file + '.glb', new URL('../arcade/', import.meta.url)).href};
 }
-// id (as in CHARS) -> {id, url} or null: the test hook window.__slamHeroes gives ids
+// id (as in CHARS) -> {id, url} or null
 export const heroById = (id) => { const i = CHARS.findIndex((c) => c.id === id); return i < 0 ? null : heroOf(100 + i); };
 
 // the arcade's own save (localStorage 'brp-save', see void-titan/save.js) read without importing it: reading never writes, never throws.

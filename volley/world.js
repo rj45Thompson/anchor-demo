@@ -149,7 +149,7 @@ function buildRig1(p, team, hid) {
   const body = cloneSkinned(src.scene);
   body.traverse((o) => {
     if (!o.isMesh) return;
-    if (hero) o.material = new T.MeshStandardMaterial({map: o.material.map, color: o.material.color, roughness: 0.82, metalness: 0, emissive: 0xffffff, emissiveMap: o.material.map, emissiveIntensity: 0.16});
+    if (hero && !FIT[hid].kit) o.material = new T.MeshStandardMaterial({map: o.material.map, color: o.material.color, roughness: 0.82, metalness: 0, emissive: 0xffffff, emissiveMap: o.material.map, emissiveIntensity: 0.16});
     else o.material = teamMaterial(o.material, team);
     o.castShadow = true; o.frustumCulled = false;
   });
