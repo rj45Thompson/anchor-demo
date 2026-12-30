@@ -13,7 +13,7 @@ export const MODEL = (name) => new URL('./models/' + (DETAIL === 'low' ? 'low/' 
 // the props: model, height, place, turn. Only arcade machines; they stand against the walls, outside where players walk
 export const PROPS = SMALL ? [] : [   // the school is a classroom, not a games floor: no claw machines
   // the side walls in front of the last machines (the two air hockey tables are played: places.js TABLES)
-  ...[-1, 1].flatMap((s) => [['pinball', 2.5, s * (HALL.x - 1.5), 11.6, s < 0 ? Math.PI : 0], ['pinball', 2.5, s * (HALL.x - 1.5), 14, s < 0 ? Math.PI : 0]]),
+  ...[-1, 1].flatMap((s) => [['pinball', 2.5, s * (HALL.x - 1.5), s < 0 ? 11.6 : 18.2, s < 0 ? Math.PI : 0], ['pinball', 2.5, s * (HALL.x - 1.5), s < 0 ? 14 : 20.6, s < 0 ? Math.PI : 0]]),   // (the east pair stands further south, out of the picture from the beach gate)
 ];
 
 // one download and one parse a file, with the game's own loader (meshopt); no import of three here: node tests load lobby.js, which loads this
@@ -51,6 +51,7 @@ export function buildHall(V, root, {high}) {
   const tex = (cv, repeat) => { const t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; t.anisotropy = aniso; if (repeat) { t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(...repeat); } return t; };
   const add = (geo, mat, x, y, z, ry = 0) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.y = ry; group.add(m); return m; };
   const W = HALL.x * 2, D = HALL.front - HALL.back, midZ = (HALL.front + HALL.back) / 2, TALL = 16;
+  const SIDES = ROOM === 'hall' ? [-1] : [-1, 1];   // the hall's east end is open: it runs on into the beach terrace (terrace.js)
 
   /* the floor: carpet that glows a little, as under black light */
   const flat = (c) => canvas(8, 8, (g) => { g.fillStyle = c; g.fillRect(0, 0, 8, 8); });   // one plain colour: the Quake room's stone
@@ -74,11 +75,11 @@ export function buildHall(V, root, {high}) {
   });
   add(new T.PlaneGeometry(W, TALL), wall(W), 0, TALL / 2, HALL.back - QB);
   add(new T.PlaneGeometry(D, TALL), wall(D), -HALL.x - QB, TALL / 2, midZ, Math.PI / 2);
-  add(new T.PlaneGeometry(D, TALL), wall(D), HALL.x + QB, TALL / 2, midZ, -Math.PI / 2);
+  if (ROOM !== 'hall') add(new T.PlaneGeometry(D, TALL), wall(D), HALL.x + QB, TALL / 2, midZ, -Math.PI / 2);
   const chrome = new T.MeshStandardMaterial({color: 0x8d86b8, roughness: 0.25, metalness: 0.9});
   for (const y of [0.08, 1.25]) {
     add(new T.BoxGeometry(W, y < 1 ? 0.16 : 0.07, 0.08), chrome, 0, y, HALL.back + 0.05);
-    for (const s of [-1, 1]) add(new T.BoxGeometry(0.08, y < 1 ? 0.16 : 0.07, D), chrome, s * (HALL.x - 0.05), y, midZ);
+    for (const s of SIDES) add(new T.BoxGeometry(0.08, y < 1 ? 0.16 : 0.07, D), chrome, s * (HALL.x - 0.05), y, midZ);
   }
 
   /* neon: a lit tube and the light it spills on the wall behind it */
@@ -88,11 +89,11 @@ export function buildHall(V, root, {high}) {
   const {PINK, CYAN, GOLD, VIO} = ROOM === 'puzzle' ? PUZZLE_NEON : ROOM === 'quake' ? QUAKE_NEON : ROOM === 'school' ? LAB_NEON : {PINK: '#ff2fb3', CYAN: '#22e4ff', GOLD: '#ffc53d', VIO: '#8b5cff'};
   for (const [y, c] of ROOM === 'quake' || ROOM === 'puzzle' ? [[1.42, VIO]] : [[1.42, VIO], [7.9, PINK], [8.25, CYAN]]) {
     add(new T.BoxGeometry(W, 0.06, 0.06), lit(c), 0, y, HALL.back + 0.12); spill(W * 1.1, 1.3, c, 0, y, HALL.back + 0.08, 0, 0.22);
-    for (const s of [-1, 1]) { add(new T.BoxGeometry(0.06, 0.06, D), lit(c), s * (HALL.x - 0.12), y, midZ); spill(D * 1.1, 1.3, c, s * (HALL.x - 0.08), y, midZ, -s * Math.PI / 2, 0.22); }
+    for (const s of SIDES) { add(new T.BoxGeometry(0.06, 0.06, D), lit(c), s * (HALL.x - 0.12), y, midZ); spill(D * 1.1, 1.3, c, s * (HALL.x - 0.08), y, midZ, -s * Math.PI / 2, 0.22); }
   }
   const backTubes = SMALL ? [3.3, 6.5, 9.7] : Array.from({length: Math.floor((HALL.x - 2.7) / 3.25)}, (_, i) => +(5.925 + i * 3.25).toFixed(3));   // in the hall: one between each pair of machines
   if (ROOM !== 'quake' && ROOM !== 'puzzle') for (const s of [-1, 1]) {
-    for (let i = 0; i < (ROOM === 'school' ? 7 : 10); i++) { const z = HALL.back + 2.2 + i * 3, c = i % 2 ? CYAN : PINK; add(new T.BoxGeometry(0.07, 5.4, 0.07), lit(c), s * (HALL.x - 0.1), 4.4, z); spill(1.7, 6.4, c, s * (HALL.x - 0.06), 4.4, z, -s * Math.PI / 2, 0.28); }
+    for (let i = 0; i < (SIDES.includes(s) ? ROOM === 'school' ? 7 : 10 : 0); i++) { const z = HALL.back + 2.2 + i * 3, c = i % 2 ? CYAN : PINK; add(new T.BoxGeometry(0.07, 5.4, 0.07), lit(c), s * (HALL.x - 0.1), 4.4, z); spill(1.7, 6.4, c, s * (HALL.x - 0.06), 4.4, z, -s * Math.PI / 2, 0.28); }
     for (const [n, x] of backTubes.entries()) { const c = n % 2 ? CYAN : VIO; add(new T.BoxGeometry(0.07, 4.6, 0.07), lit(c), s * x, 4, HALL.back + 0.1); spill(1.9, 5.6, c, s * x, 4, HALL.back + 0.06, 0, 0.3); }
   }
 
@@ -111,6 +112,7 @@ export function buildHall(V, root, {high}) {
     const hue = {featured: GOLD, party: PINK, classic: GOLD, new: CYAN, back: VIO}, names = {featured: 'FEATURED', ...ZONES}, groups = {};
     for (const s of PLACED) (groups[zoneOf(s.cab)] ||= []).push(s);
     for (const [z, all] of Object.entries(groups)) {
+      if (z === 'beach') continue;   // the terrace has its own signs (terrace.js)
       const onBack = all.filter((s) => Math.abs(s.yaw) < 1), side = all.filter((s) => Math.abs(s.yaw) >= 1);
       if (onBack.length) {
         const xs = onBack.map((s) => s.x), w = Math.min(7.6, Math.max(5.6, Math.max(...xs) - Math.min(...xs) + 2)), x = Math.min(HALL.x - w / 2 - 0.3, Math.max(w / 2 - HALL.x + 0.3, (Math.min(...xs) + Math.max(...xs)) / 2));
@@ -186,8 +188,12 @@ export function buildHall(V, root, {high}) {
     }).catch((e) => console.error('arcade hall: champion-dais.glb did not load', e));
     put('neon-wall-piece.glb', 2.7, 6.9, 6.0, HALL.back + 0.45, 0);
   }
+  // the beach terrace (RJ 12-29: the arcade floor bigger, one floor): loaded a moment after the hall is up, so the first visit is as quick as before
+  let terr = null, terrLoading = null;
+  const loadTerrace = () => terrLoading ||= import('./terrace.js').then((m) => m.dressTerrace({T, V, group, loadOnce: (u) => loadOnce(V, u), stand: (src, h, x, z, yaw) => stand(T, src, h, x, z, yaw, high), high, canvas})).then((r) => { terr = r; return r; }).catch((e) => { console.error('arcade hall: the terrace did not load', e); });
+  if (ROOM === 'hall' && !new URLSearchParams(location.search).has('noterrace')) setTimeout(loadTerrace, new URLSearchParams(location.search).has('at') ? 0 : 2500);
   if (live) group.add(live);   // after the merge: the arcs and bubbles move   // phone-speed: ~70 tubes, glows and rails become a handful of draws (merge.js)
-  return {group, sign, spill, lit, clear, tick(t) { if (labTick) labTick(t); beams.forEach((b, i) => { b.material.opacity = 0.13 + Math.sin(t * 0.9 + i * 2) * 0.05; }); }};
+  return {group, sign, spill, lit, clear, loadTerrace, setMix(k) { if (terr) terr.setMix(k); }, get terrace() { return terr; }, tick(t) { if (labTick) labTick(t); if (terr) terr.tick(t); beams.forEach((b, i) => { b.material.opacity = 0.13 + Math.sin(t * 0.9 + i * 2) * 0.05; }); }};
 }
 
 // the props load after the machines; the same model is one download and shared geometry. -> the group
@@ -214,7 +220,7 @@ export function createMood(V, ORG) {
   let saved = null;
   const snap = () => ({lamps: lamps.map((l) => ({color: l.color.clone(), ground: l.groundColor && l.groundColor.clone(), i: l.intensity, p: l.position.clone(), t: l.target && l.target.position.clone()})), fog: [scene.fog.color.clone(), scene.fog.near, scene.fog.far]});
   return {
-    wear() {
+    wear(mix = 0) {
       if (!saved) saved = snap();
       const lab = ROOM === 'school', cave = ROOM === 'quake', cute = ROOM === 'puzzle' && !BEACHY, beach = BEACHY;
       hemi.color.set(cute ? 0xffffff : lab ? 0xa8ffd0 : cave ? 0xd0ccc8 : 0x9d8cff); hemi.groundColor.set(cute ? 0xe6d0f0 : lab ? 0x10301c : cave ? 0x1c1a18 : 0x35123a); hemi.intensity = cute ? 0.75 : cave ? 1.3 : 1.0;
@@ -223,6 +229,12 @@ export function createMood(V, ORG) {
       fill.color.set(beach ? 0xffc890 : cute ? 0xffd9f0 : lab ? 0x8dff6a : cave ? 0xffb070 : 0xff6ad5); fill.intensity = 0.8;
       key.position.set(ORG[0] - 5, ORG[1] + 13, ORG[2] + 12); key.target.position.set(ORG[0], ORG[1], ORG[2] - 2); key.target.updateMatrixWorld();
       scene.fog.color.set(beach ? 0xf4d8b0 : cute ? 0xf2b6dc : lab ? 0x04100b : cave ? 0x0d0805 : 0x0b0718); scene.fog.near = beach ? 1e5 : cute ? 70 : lab || cave ? 30 : 44; scene.fog.far = beach ? 2e5 : cute ? 200 : lab || cave ? 90 : 120;
+      if (mix > 0 && ROOM === 'hall') {   // walking out onto the terrace: the hall's light eases into the sun's (the hall's own values were just set above)
+        const B = {hemi: [0xfff1d6, 0xf0c690, 1.15], key: [0xffd9a0, 1.3], fill: [0xffc890, 0.8], fog: 0xf4d8b0}, c = new scene.fog.color.constructor(), k = mix;
+        hemi.color.lerp(c.set(B.hemi[0]), k); hemi.groundColor.lerp(c.set(B.hemi[1]), k); hemi.intensity += (B.hemi[2] - hemi.intensity) * k;
+        key.color.lerp(c.set(B.key[0]), k); key.intensity += (B.key[1] - key.intensity) * k; fill.color.lerp(c.set(B.fill[0]), k); fill.intensity += (B.fill[1] - fill.intensity) * k;
+        scene.fog.color.lerp(c.set(B.fog), k);
+      }
     },
     off() {
       if (!saved) return;

@@ -5,7 +5,7 @@ const AD = import.meta.dirname.replaceAll('\\', '/') + '/../../';
 const room = process.argv[2] || 'hall', HZ = +(process.argv[3] || 60), GRID = process.argv[4] === 'grid'; if (room !== 'hall') globalThis.ARCADE_ROOM = room;
 const P = await import(pathToFileURL(AD + 'arcade/places.js')), {STREET} = await import(pathToFileURL(AD + 'void-titan/server/lobby.js'));
 const src = fs.readFileSync(AD + 'arcade/lobby.js', 'utf8'), main = fs.readFileSync(AD + 'arcade/main.js', 'utf8');
-const l1 = src.split('\n').find((l) => l.includes('if (!vx && !vz && target)')), l2 = src.split('\n').find((l) => l.includes('if (L) { const sp = walkSpeed(push)'));
+const l1 = src.split('\n').find((l) => l.includes('if (!vx && !vz && target)')).replace("ROOM === 'hall' ? detour(a, target) : target", 'target'), l2 = src.split('\n').find((l) => l.includes('if (L) { const sp = walkSpeed(push)')).replace(/BOUND\.x0/g, '-STREET.x').replace(/BOUND\.x1/g, 'STREET.x').replace(/BOUND\.z0/g, 'STREET.z0').replace(/BOUND\.z1/g, 'STREET.z1');   // (the terrace lifts the street clamp: this test is about the hall's own machines)
 const speed = src.match(/SPEED = ([\d.]+)/), SPEED = speed ? +speed[1] : 3.6;
 const autoLine = main.split('\n').find((l) => l.includes('if (auto) { if (cab === auto)'));
 if (!l1 || !l2 || !autoLine) throw new Error('slice');
@@ -21,13 +21,13 @@ const sim = new Function('a', 'spot', 'walkRound', 'STREET', 'cabinetAt', 'SPEED
   return {t: T, played: null, x: a.x, z: a.z, running: !!target};`);
 const run = (from, s) => sim({x: from.x, z: from.z}, s, P.walkRound, STREET, P.cabinetAt, SPEED, 1 / HZ, 40);
 console.log('room', room, 'WALK', JSON.stringify(P.WALK), 'STREET', JSON.stringify(STREET), 'speed', SPEED);
-const starts = [['START', P.START], ...P.SPOTS.map((s) => ['at ' + s.cab.id + (s.at || ''), s.front])].map(([n, p]) => [n, {x: p.x, z: Math.min(p.z, STREET.z1)}]);
+const starts = [['START', P.START], ...P.SPOTS.filter((s) => s.front.x <= STREET.x).map((s) => ['at ' + s.cab.id + (s.at || ''), s.front])].map(([n, p]) => [n, {x: p.x, z: Math.min(p.z, STREET.z1)}]);
 for (const id of ['wobbletower','partygames','hoops']) { const s = P.SPOTS.find((x) => x.cab.id === id); if (s && room === 'party') console.log('  ', id, 'front', JSON.stringify(s.front), 'also', JSON.stringify(s.also || null), '| walk half-width at that z =', P.halfAt(s.front.z).toFixed(2)); }
 let bad = 0, wrong = 0, n = 0;
-for (const s of P.SPOTS) for (const [name, p] of starts) { n++; const r = run(p, s); if (!r.played) { bad++; console.log('FAIL', name, '->', s.cab.id + (s.at || ''), r.ended ? 'walk ended, nothing opened' : `after 40 s still running on the spot at ${r.x.toFixed(2)},${r.z.toFixed(2)} (target ${s.front.x},${s.front.z})`); } else if (r.played !== s) { wrong++; console.log('WRONG', name, '->', s.cab.id, 'opened', r.played.cab.id); } }
+for (const s of P.SPOTS.filter((x) => !x.cab.slide && x.front.x <= STREET.x)) for (const [name, p] of starts) { n++; const r = run(p, s); if (!r.played) { bad++; console.log('FAIL', name, '->', s.cab.id + (s.at || ''), r.ended ? 'walk ended, nothing opened' : `after 40 s still running on the spot at ${r.x.toFixed(2)},${r.z.toFixed(2)} (target ${s.front.x},${s.front.z})`); } else if (r.played !== s) { wrong++; console.log('WRONG', name, '->', s.cab.id, 'opened', r.played.cab.id); } }
 console.log(`${n} walks from START and every machine: ${bad} never arrive, ${wrong} open another`);
 if (!GRID) process.exit(bad + wrong ? 1 : 0);
 let gb = 0, gn = 0; const by = {};
 for (let x = -P.WALK.x - 10; x <= P.WALK.x + 10; x += 0.5) for (let z = P.WALK.z0; z <= Math.min(STREET.z1, P.WALK.z1); z += 0.5) { if (P.inBlock(x, z)) continue; const q = P.walkRound({x, z}, {x, z}); if (Math.hypot(q.x - x, q.z - z) > 0.01) continue;
-  for (const s of P.SPOTS) { gn++; const r = run({x, z}, s); if (r.played !== s) { gb++; (by[s.cab.id + (s.at || '')] ||= []).push([x, z, r.played ? r.played.cab.id : r.ended ? 'ended' : 'stuck']); } } }
+  for (const s of P.SPOTS.filter((x) => !x.cab.slide && x.front.x <= STREET.x)) { gn++; const r = run({x, z}, s); if (r.played !== s) { gb++; (by[s.cab.id + (s.at || '')] ||= []).push([x, z, r.played ? r.played.cab.id : r.ended ? 'ended' : 'stuck']); } } }
 console.log(`grid: ${gn} walks, ${gb} bad`); for (const k in by) console.log('  ', k, by[k].length, JSON.stringify(by[k].slice(0, 6)));

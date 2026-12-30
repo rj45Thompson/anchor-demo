@@ -6,7 +6,7 @@
 //     keys and the stick keep working while it is open. A device marked known (?known=1) never gets the line.
 //   - A message goes to the lobby-inbox relay (lobby-inbox/), which cleans it and keeps it 30 days. The visitor's text is only ever put on
 //     screen with textContent, and nothing a visitor writes triggers anything.
-import {NAME, HELLO, FIRST_LINE, AUTOMATED, COMMENT_NOTE, THANKS, QUESTIONS, GAMES, pick, roomOf, ROOM_NAME, CAMERA_NOTE} from './greeter-logic.js';
+import {NAME, HELLO, FIRST_LINE, AUTOMATED, COMMENT_NOTE, THANKS, QUESTIONS, GAMES, pick, roomOf, ROOM_NAME, CAMERA_NOTE, AREA_NOTE} from './greeter-logic.js';
 
 export const INBOX_URL = 'https://lobby-inbox.tami-play.workers.dev/msg', CHAT_URL = 'https://lobby-inbox.tami-play.workers.dev/chat';
 const KEY = 'arcade.greeter', KNOWN = 'arcade.known', SENT = 'arcade.greeter.sent';
@@ -41,7 +41,7 @@ export async function helperOn({live, url = CHAT_URL, fetchFn = fetch} = {}) {
   try { const j = await (await fetchFn(url)).json(); return !!(j && j.ok && j.on === true); } catch (e) { return false; }
 }
 
-export function createGreeter({find, walk, title = (id) => id, games = [], coarse = false, note = () => {}, host = document.body, search = location.search, now = () => Date.now(), delay = 900, stay = 5000}) {
+export function createGreeter({find, walk, title = (id) => id, games = [], coarse = false, note = () => {}, host = document.body, search = location.search, now = () => Date.now(), delay = 900, stay = 3000}) {
   const q = new URLSearchParams(search);
   if (q.get('known') === '1') store.set(KNOWN, '1'); else if (q.get('known') === '0') { try { localStorage.removeItem(KNOWN); } catch (e) { /* nothing to clear */ } }
   const known = store.get(KNOWN) === '1';
@@ -83,7 +83,7 @@ export function createGreeter({find, walk, title = (id) => id, games = [], coars
     if (!picks.length) { show(p('I could not find a game to suggest. Open the GAMES list at the top to see them all.'), btn('BACK', () => ask(0))); return; }
     const first = picks[0], nodes = [p(first.note === 'crowd' ? 'Games like that here are for one player, so take turns. These fit best:' : first.note === 'mood' ? 'Nothing matches that exactly, so here are good ones to start with:' : 'Try one of these:', 'gnote')];
     for (const x of picks) {
-      nodes.push(el('div', {class: 'gpick'}, el('b', {}, title(x.id)), p(GAMES[x.id].line + (x.room !== 'hall' ? ' (It is in ' + ROOM_NAME[x.room] + '.)' : '')),
+      nodes.push(el('div', {class: 'gpick'}, el('b', {}, title(x.id)), p(GAMES[x.id].line + (x.room !== 'hall' ? ' (It is in ' + ROOM_NAME[x.room] + '.)' : AREA_NOTE(x.id))),
         btn(x.room === 'hall' ? 'TAKE ME THERE' : 'TAKE ME TO THE DOOR', () => go(x), 'go')));
     }
     if (picks.some((x) => x.room === 'cameraroom')) nodes.push(p(CAMERA_NOTE, 'gsmall'));

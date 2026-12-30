@@ -34,7 +34,24 @@ export const CHARS = [
   {id: 'blobbo', n: 'Blobbo', group: 'SILLY', col: '#ff9a3a', file: '../ogtd/assets/models/monsters/low/blobbo', move: 'hop'},
   {id: 'shellback', n: 'Shelly', group: 'SILLY', col: '#4a90ff', file: '../ogtd/assets/models/monsters/low/shellback', move: 'crawl', yaw: -Math.PI / 2},
   {id: 'zippit', n: 'Zippit', group: 'SILLY', col: '#ffb03a', file: '../ogtd/assets/models/monsters/low/zippit', move: 'hop'},
+  // cast-1 (arcade/chars/new/CAST1_ROWS.js, 12-29): appended at the end, saved numbers never move. runner-green and runner-red last.
+  {id: 'mags', n: 'Mags', group: 'SUDS CREW', col: '#c94a4a', file: './chars/new/mags', wide: 0.5},
+  {id: 'dez', n: 'Dez', group: 'SUDS CREW', col: '#c0722b', file: './chars/new/dez', wide: 0.5},
+  {id: 'wren', n: 'Wren', group: 'SUDS CREW', col: '#e0a030', file: './chars/new/wren', wide: 0.5},
+  {id: 'nana-bea', n: 'Nana Bea', group: 'SUDS CREW', col: '#8a7aa0', file: './chars/new/nana-bea', wide: 0.5},
+  {id: 'butcher', n: 'Butcher', group: 'SUDS CREW', col: '#9a8a70', file: './chars/new/butcher', wide: 0.5},
+  {id: 'coach', n: 'Coach', group: 'SUDS CREW', col: '#d0d0d0', file: './chars/new/coach', wide: 0.5},
+  {id: 'suit', n: 'Suit', group: 'SUDS CREW', col: '#556', file: './chars/new/suit', wide: 0.5},
+  {id: 'show-host', n: 'Host', group: 'SHOW PEOPLE', col: '#d4af37', file: './chars/new/show-host'},
+  {id: 'show-hostess', n: 'Hostess', group: 'SHOW PEOPLE', col: '#b0308a', file: './chars/new/show-hostess'},
+  {id: 'show-red', n: 'Contestant Red', group: 'SHOW PEOPLE', col: '#e03030', file: './chars/new/show-red'},
+  {id: 'show-blue', n: 'Contestant Blue', group: 'SHOW PEOPLE', col: '#3a6ae0', file: './chars/new/show-blue'},
+  {id: 'runner-blue', n: 'Blue Runner', group: 'CUTE', col: '#3a8ae8', file: '../party/shared/models/lo/runner-blue'},
+  {id: 'runner-yellow', n: 'Yellow Runner', group: 'CUTE', col: '#f0c83a', file: '../party/shared/models/lo/runner-yellow'},
+  {id: 'runner-green', n: 'Green Runner', group: 'CUTE', col: '#6ac83a', file: '../party/shared/models/lo/runner-green'},
+  {id: 'runner-red', n: 'Red Runner', group: 'CUTE', col: '#e84a3a', file: '../party/shared/models/lo/runner-red'},
 ];
+export const TOY_ORDER = ['usagi', 'neko', 'kitsune', 'tanuki', 'sprout-red', 'teddy', 'bunny', 'foxcat', 'frog', 'runner-red', 'runner-blue', 'runner-green', 'runner-yellow'];
 export const isChar = (c) => Number.isInteger(c) && c >= CHAR0 && c < CHAR0 + CHARS.length;
 export const charOf = (c) => isChar(c) ? CHARS[c - CHAR0] : null;
 export const charImg = (c) => new URL('./avatars/' + charOf(c).id + '.webp', import.meta.url).href;

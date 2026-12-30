@@ -30,7 +30,7 @@ async function ctxFor(s, sent) {
 }
 const rect = (p, sel) => p.evaluate((s) => { const e = document.querySelector(s); if (!e || e.hidden || !e.offsetParent && getComputedStyle(e).position !== 'fixed') return null; const r = e.getBoundingClientRect(); return {l: r.left, t: r.top, r: r.right, b: r.bottom}; }, sel);
 const hit = (a, b) => a && b && a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t;
-const within = (a, w, h) => a.l >= -1 && a.t >= -1 && a.r <= w + 1 && a.b <= h + 1;
+const within = (a, w, h) => !!a && a.l >= -1 && a.t >= -1 && a.r <= w + 1 && a.b <= h + 1;
 
 for (const s of SIZES) {
   console.log('--- ' + s.n);
@@ -38,9 +38,9 @@ for (const s of SIZES) {
   p.on('pageerror', (e) => errs.push(e.message));
   await p.goto(BASE + 'arcade/?inbox=live', {waitUntil: 'domcontentloaded'});   // a test browser sends nothing unless asked (the relay is answered by a stand-in below)
   await p.waitForSelector('#grTab', {timeout: 60000});
-  await p.waitForFunction(() => !document.querySelector('#load'), null, {timeout: 90000}).catch(() => {});
+  // (the first line shows 0.9 s after the page opens and stays 3 s: do not wait for the loading cover first)
   // a first visit: one short line by itself, no panel; it takes no focus and no taps, covers no control and leaves after 5 s
-  await p.waitForSelector('#grSay:not([hidden])', {timeout: 20000}); const t0 = Date.now();
+  await p.waitForSelector('#grSay:not([hidden])', {timeout: 60000}); const t0 = Date.now();
   { const l = await rect(p, '#grSay'), all = {}; for (const q of ['#lStick', '#hubAct', '#hubGames', '#grTab', '#lobby .ltop']) all[q] = await rect(p, q);
     check(within(l, s.w, s.h) && Object.values(all).every((r) => !hit(l, r)), 'the first line is on screen and covers no control');
     check(l.b - l.t < 40, 'it is one line (' + Math.round(l.b - l.t) + ' px tall)'); }

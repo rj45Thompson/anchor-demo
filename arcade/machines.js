@@ -59,7 +59,7 @@ export function createMachines(T, root, {V, hall, high}) {
     const pool = new T.Mesh(new T.PlaneGeometry(h * 0.85, h * 0.65), new T.MeshBasicMaterial({map: glow, color: s.cab.color, transparent: true, opacity: s.cab.broken ? 0.06 : front ? 0.6 : 0.5, blending: T.AdditiveBlending, depthWrite: false}));
     pool.rotation.x = -Math.PI / 2; pool.position.set(0, 0.02 - (front ? -0.015 : 0), h * 0.36); pool.renderOrder = 2; g.add(pool);
     const hit = new T.Mesh(new T.BoxGeometry(h * 0.5, h, h * 0.55), pickMat); hit.position.set(0, h / 2, 0); hit.userData.cab = s; hit.visible = false; g.add(hit); picks.push(hit);   // a ray still finds it; it is never drawn
-    screens.push({id: s.cab.id, front, dim: !!s.cab.broken, name: name.material.map.image.width > 0, pos: null, mesh: scr, draw: draw2, tex, x: s.x, kind, g, h});
+    screens.push({tint: s.tint, id: s.cab.id, front, dim: !!s.cab.broken, name: name.material.map.image.width > 0, pos: null, mesh: scr, draw: draw2, tex, x: s.x, kind, g, h});
   }
   // the working machines: their Tripo cabinets come in one by one after everything else, so they never hold the hall up
   const p3 = (n) => loadOnce(V, new URL('./play3d/models/' + n + '.glb', import.meta.url).href);
@@ -142,6 +142,8 @@ export function createMachines(T, root, {V, hall, high}) {
     const body = stand(T, src, m.h, 0, 0, 0, high);
     // the hall is dark: the paint gives off a little of itself, so the art reads from the door
     body.traverse((n) => { if (n.isMesh && n.material.map && !n.material.emissiveMap) { n.material.emissiveMap = n.material.map; n.material.emissive.set(0xffffff); n.material.emissiveIntensity = m.kind === 'boss' || m.front ? 0.34 : 0.16; n.material.needsUpdate = true; } });
+    // the beach cabinets: the original cabinet, only its DARK pixels (brightness < 0.25) turn coral / turquoise / cream. Art, screen (its own part) and lights stay (RJ 12-29 r2: the paint hid the screens)
+    if (m.tint !== undefined && !new URLSearchParams(location.search).has('nopaint')) recolorDark(T, body, m.tint);
     if (m.dim) body.traverse((n) => { if (n.isMesh) { n.material = n.material.clone(); n.material.color.multiplyScalar(0.28); if (n.material.emissive) n.material.emissiveIntensity = 0; } });
     m.g.add(body); models.push(m.id);
   }));
@@ -161,4 +163,23 @@ export function createMachines(T, root, {V, hall, high}) {
       for (const [i, s] of screens.entries()) { if (!high && i !== turn && me && Math.hypot(s.g.position.x - me.x, s.g.position.z - me.z) > NEAR) continue; s.draw(s.tex.userData.g, clock); s.tex.needsUpdate = true; }
     },
   };
+}
+
+// dark pixels of a cabinet's texture -> `tint` (keeps the shading a little); the soft edge (0.25 .. 0.33) leaves no halo. One recoloured copy a texture and colour.
+const recolored = new Map();
+export function recolorDark(T, body, tint) {
+  const col = new T.Color(tint), R = col.r * 255, G = col.g * 255, B = col.b * 255;
+  body.traverse((n) => {
+    if (!n.isMesh || !n.material || !n.material.map || !n.material.map.image) return;
+    const src = n.material.map, key = src.uuid + ':' + tint; let tex = recolored.get(key);
+    if (!tex) {
+      const im = src.image, w = im.width, h = im.height; if (!w || !h) return;
+      const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const c = cv.getContext('2d'); c.drawImage(im, 0, 0);
+      const d = c.getImageData(0, 0, w, h), a = d.data;
+      for (let i = 0; i < a.length; i += 4) { const b = (0.299 * a[i] + 0.587 * a[i + 1] + 0.114 * a[i + 2]) / 255, k = Math.max(0, Math.min(1, (0.33 - b) / 0.08)); if (k > 0) { const sh = 0.7 + 0.3 * Math.min(1, b / 0.25); a[i] += (R * sh - a[i]) * k; a[i + 1] += (G * sh - a[i + 1]) * k; a[i + 2] += (B * sh - a[i + 2]) * k; } }
+      c.putImageData(d, 0, 0);
+      tex = new T.CanvasTexture(cv); tex.flipY = src.flipY; tex.colorSpace = src.colorSpace; tex.wrapS = src.wrapS; tex.wrapT = src.wrapT; tex.anisotropy = src.anisotropy; tex.channel = src.channel; recolored.set(key, tex);
+    }
+    n.material = n.material.clone(); n.material.map = tex; if (n.material.emissiveMap) n.material.emissiveMap = tex;
+  });
 }

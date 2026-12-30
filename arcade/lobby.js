@@ -4,13 +4,15 @@
 // It draws inside the game's renderer and scene (void-titan/view.js) through view.showcase.setHook.
 //   keys: WASD / arrows walk (a phone has a thumb stick), E play or wave, F invite the nearest player, Y join an invite, Q search, Esc menu
 import {ROSTER, MAX_HEROES} from '../void-titan/sim.js';
-import {isChar, charOf, loadChar, packFace, unpackFace, FALLBACK} from './chars.js';
+import {CHARS, CHAR0, isChar, charOf, loadChar, packFace, unpackFace, FALLBACK} from './chars.js';
 import {SHARD_CAP, STREET} from '../void-titan/server/lobby.js';
 import {save, fastestStore} from '../void-titan/save.js';   // the player's name and the fastest-kill board live in the save
 import {fastestToday} from '../void-titan/records.js';
 import {DETAIL} from '../void-titan/detail.js';
 import {makeCrowd} from './crowd.js';
-import {walkRound, START, FEATURED_ID, PLACED, MACHINES, WALK, ROOM, HALL, DOORS, CAMERA, PARTY, BEACHY} from './places.js';
+import {walkRound, START, FEATURED_ID, PLACED, MACHINES, WALK, ROOM, HALL, DOORS, CAMERA, PARTY, BEACHY, standY} from './places.js';
+import {toServer, toWorld, WORLD} from './floor.js';
+import {RIDE, EXIT, TERRACE, detour} from './terrace-map.js';
 import {BOARD} from './school.js';
 import {QUAKE_BOARD} from './quakeroom.js';
 import {PUZZLE_BOARD, CAMERA_BOARD, PARTY_BOARD} from './puzzleroom.js';   // where the machines stand and where players may walk
@@ -23,6 +25,8 @@ export const walkSpeed = (push) => SPEED * Math.min(1, Math.max(0, push));
 export const camPull = (w, h) => 1 + 0.45 * Math.max(Math.min(1, (560 - h) / 160), Math.min(1, (900 - w) / 300), 0);
 
 const ORG = [0, 0, -170];
+// the hall is one big floor (floor.js): what goes to the live lobby server is squeezed into its street (|x| <= 36, z -5.4..6.5) and widened again on arrival
+const toS = ROOM === 'hall' ? toServer : (x, z) => ({x, z}), toW = ROOM === 'hall' ? toWorld : (x, z) => ({x, z}), BOUND = ROOM === 'hall' ? {x0: -STREET.x, x1: WORLD.x1 - 1.2, z0: TERRACE.z0, z1: TERRACE.z1} : {x0: -STREET.x, x1: STREET.x, z0: STREET.z0, z1: STREET.z1};
 const SPEED = 6.5, INVITE_NEAR = 3.5, SEND_DT = 0.1;
 export const P = {yawOff: 0, tagY: 2.55};   // tag 2.55 m: at 3.05 it floated a body's height over the head and read as Boss Ripper's label (lobby review 12-15)   // tuned from screenshots (window.__sbfLobby.P)
 
@@ -116,22 +120,29 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
 
   /* ---------------- the strollers (crowd.js): scenery, drawn like players, never counted, invited or chatting ---------------- */
   let crowd = null;
+  // the terrace's four walkers (cast-1: Mags, Dez and two animals): the same strollers, on the sand south of the pool. TCX shifts the terrace to the street's middle; the pool is never walked into (walkRound)
+  const TCX = 62; let tcrowd = null;
+  const mkTerraceCrowd = () => { if (ROOM !== 'hall') return null; const ix = (id) => CHARS.findIndex((c) => c.id === id); const ids = ['mags', 'dez', 'bunny', 'frog'].filter((id) => ix(id) >= 0); if (!ids.length) return null;
+    const c = makeCrowd({n: ids.length, doors: [...PLACED, ...MACHINES].filter((x) => x.front.x > 41).map((x) => ({x: x.front.x - TCX, z: 14.5})), street: {x: 19, z0: 13.4, z1: 21}, way: (f, t) => { const q = walkRound({x: f.x + TCX, z: f.z}, {x: t.x + TCX, z: t.z}); return {x: q.x - TCX, z: q.z}; }, heroes: ids.map((id) => CHAR0 + ix(id))});
+    c.list.forEach((b, i) => { b.name = ids[i].toUpperCase(); b.ch = CHAR0 + ix(ids[i]); b.x = -10 + i * 7; b.z = 16 + (i % 2) * 3; }); return c; };
   function strollers(dt) {
     // phone-speed: LOW walks one stroller (each is a skinned, animated hero)
     // 12-23: no stroller stops at the featured cabinet or its neighbours (x within 4), nor stands within 1.8 m of you: the start view is yours
+  if (!tcrowd) tcrowd = mkTerraceCrowd();
   if (!crowd) crowd = makeCrowd({n: BEACHY ? 0 : DETAIL === 'low' ? 1 : 2, doors: (PLACED.some((x) => Math.abs(x.front.x) > 4) ? PLACED.filter((x) => Math.abs(x.front.x) > 4) : PLACED).map((x) => ({x: x.front.x, z: x.front.z + 1.2})), street: {x: WALK.x, z0: WALK.z0, z1: 4.5}, way: walkRound, heroes: ROSTER.map((r, i) => r.stick || i === ch ? -1 : i).filter((i) => i >= 0)});
-    crowd.step(dt);
-    for (const b of crowd.list) {
+    crowd.step(dt); if (tcrowd) tcrowd.step(dt);
+    for (const [cr, ox] of [[crowd, 0], ...(tcrowd ? [[tcrowd, TCX]] : [])]) for (const b of cr.list) {
+      if (ox && me() && Math.abs(b.x + ox - me().x) > 34) { if (b.o) { b.o.holder.visible = false; b.o.tag.style.display = 'none'; } continue; }   // the terrace walkers are only drawn when you are on that side of the floor
       let o = b.o;
       if (!o) {
         const holder = new T.Group(); root.add(holder); const tag = document.createElement('div'); tag.className = 'ltag npc'; tag.textContent = b.name + ' '; const mk = document.createElement('small'); mk.textContent = 'BOT'; tag.appendChild(mk); $('#lTags').appendChild(tag);
         o = b.o = {holder, tag, hero: null, f: b.f};
-        V.showcaseHero(b.ch).then((h) => { o.hero = h; holder.add(h.group); }).catch((e) => console.error('lobby stroller', e));
+        (isChar(b.ch) ? loadChar(V, b.ch) : V.showcaseHero(b.ch)).then((h) => { o.hero = h; holder.add(h.group); }).catch((e) => console.error('lobby stroller', e));
       }
       let df = b.f - o.f; df = Math.atan2(Math.sin(df), Math.cos(df)); o.f += df * Math.min(1, dt * 10);
-      o.holder.position.set(b.x, 0, b.z); o.holder.visible = shot.k < 0.3 && !(me() && Math.hypot(b.x - me().x, b.z - me().z) < 1.8) && !(me() && between({x: b.x, z: b.z, half: 0, h: 2}, me(), {x: cam.position.x - ORG[0], y: cam.position.y - ORG[1], z: cam.position.z - ORG[2]}));   // arcade-profile: no walker steps into the portrait, nor between the camera and the player
+      o.holder.position.set(b.x + ox, 0, b.z); o.holder.visible = shot.k < 0.3 && !(me() && Math.hypot(b.x + ox - me().x, b.z - me().z) < 1.8) && !(me() && between({x: b.x + ox, z: b.z, half: 0, h: 2}, me(), {x: cam.position.x - ORG[0], y: cam.position.y - ORG[1], z: cam.position.z - ORG[2]}));   // arcade-profile: no walker steps into the portrait, nor between the camera and the player
       if (o.hero) { o.hero.group.rotation.y = o.f + P.yawOff; o.hero.update(dt, t, !!b.m); if (b.wave > 1.55 && o.hero.emote) o.hero.emote(); }
-      tp.set(b.x + ORG[0], P.tagY, b.z + ORG[2]).project(cam); const on = tp.z < 1 && Math.abs(tp.x) < 1.1 && Math.abs(tp.y) < 1.1 && o.holder.visible;
+      tp.set(b.x + ox + ORG[0], P.tagY + (b.gy || 0), b.z + ORG[2]).project(cam); const on = tp.z < 1 && Math.abs(tp.x) < 1.1 && Math.abs(tp.y) < 1.1 && o.holder.visible;
       o.tag.style.display = on ? '' : 'none'; if (on) o.tag.style.transform = `translate(${(tp.x + 1) / 2 * innerWidth}px,${(1 - tp.y) / 2 * innerHeight}px) translate(-50%,-100%)`;
     }
   }
@@ -163,7 +174,7 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
         const u = unpackFace(f0, c0), f = u.f, c = id === myId && isChar(ch) ? ch : u.ch;
         seen.add(id); const fresh = !avs.has(id), a = avatar(id); a.name = name; a.party = party; dress(a, c);
         if (id === myId && fresh && carry) { a.x = a.tx = carry.x; a.z = a.tz = carry.z; a.f = a.tf = carry.f; carry = null; continue; }
-        if (id !== myId || fresh) { a.tx = x; a.tz = z; a.tf = f; a.m = mv; if (fresh) { a.x = x; a.z = z; a.f = f; } }
+        if (id !== myId || fresh) { const w = toW(x, z); a.tx = w.x; a.tz = w.z; a.tf = f; a.m = mv; if (fresh) { a.x = w.x; a.z = w.z; a.f = f; } }
       }
       if (pendId != null) seen.add(LOCAL_ID);   // UC-HUB 1a: the local hero stays until its server twin shows
       for (const id of [...avs.keys()]) if (!seen.has(id)) drop(id);
@@ -195,7 +206,7 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
     dialing = net.enterLobby({name: nm, ch: wire(ch), party: ticket, join: readPcode() || undefined}, {onMsg, onBye: lost}, status).then((l) => {
       if (!open || tok !== dialTok) { l.close(); throw new Error('left the hub while dialling'); }
       dialing = null; link = l; pendId = l.id; $('#lShard').textContent = 'LOBBY ' + l.shard.slice(1);
-      if (a && avs.get(LOCAL_ID)) send({t: 'pos', x: +avs.get(LOCAL_ID).x.toFixed(2), z: +avs.get(LOCAL_ID).z.toFixed(2), f: +packFace(avs.get(LOCAL_ID).tf, ch).toFixed(2), m: 0});
+      if (a && avs.get(LOCAL_ID)) send({t: 'pos', x: +toS(avs.get(LOCAL_ID).x, avs.get(LOCAL_ID).z).x.toFixed(2), z: +toS(avs.get(LOCAL_ID).x, avs.get(LOCAL_ID).z).z.toFixed(2), f: +packFace(avs.get(LOCAL_ID).tf, ch).toFixed(2), m: 0});
       ui(); return l;
     }, (e) => { if (tok === dialTok) dialing = null; throw e; });
     return dialing;
@@ -330,12 +341,13 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
     const a = me();
     if (a) {   // walk this player's hero: keys, or towards the clicked spot
       let vx = (held.r ? 1 : 0) - (held.l ? 1 : 0) + stickV.x + padV.x, vz = (held.d ? 1 : 0) - (held.u ? 1 : 0) + stickV.z + padV.z;
-      if (!vx && !vz && target) { vx = target.x - a.x; vz = target.z - a.z; if (Math.hypot(vx, vz) < 0.25) { target = null; arrived = true; vx = vz = 0; } }
+      if (ride) { stepRide(a, dt); vx = vz = 0; target = null; }   // the water slide carries the hero: no walking meanwhile
+      if (!vx && !vz && target) { const aim = ROOM === 'hall' ? detour(a, target) : target; vx = aim.x - a.x; vz = aim.z - a.z; if (Math.hypot(vx, vz) < 0.25) { target = null; arrived = true; vx = vz = 0; } }
       const L = Math.hypot(vx, vz), push = stickV.x || stickV.z || padV.x || padV.z ? Math.min(1, L) : 1; a.m = L > 0 ? 1 : 0;   // lobby-run-anim: only the stick is analog
-      if (L) { const sp = walkSpeed(push), to = {x: a.x + vx / L * sp * dt, z: a.z + vz / L * sp * dt}, p = walkRound(a, to); a.tf = Math.atan2(p.x - a.x || vx, p.z - a.z || vz); a.x = p.x; a.z = p.z; a.x = Math.max(-STREET.x, Math.min(STREET.x, a.x)); a.z = Math.max(STREET.z0, Math.min(STREET.z1, a.z)); }
+      if (L) { const sp = walkSpeed(push), to = {x: a.x + vx / L * sp * dt, z: a.z + vz / L * sp * dt}, p = walkRound(a, to); a.tf = Math.atan2(p.x - a.x || vx, p.z - a.z || vz); a.x = p.x; a.z = p.z; a.x = Math.max(BOUND.x0, Math.min(BOUND.x1, a.x)); a.z = Math.max(BOUND.z0, Math.min(BOUND.z1, a.z)); }
       a.tx = a.x; a.tz = a.z;
       sendT -= dt; const k = [a.x.toFixed(2), a.z.toFixed(2), a.tf.toFixed(2), a.m, ch].join();
-      if (k !== lastKey && sendT <= 0) { send({t: 'pos', x: +a.x.toFixed(2), z: +a.z.toFixed(2), f: +packFace(a.tf, ch).toFixed(2), m: a.m}); lastKey = k; sendT = SEND_DT; }
+      if (k !== lastKey && sendT <= 0) { send({t: 'pos', x: +toS(a.x, a.z).x.toFixed(2), z: +toS(a.x, a.z).z.toFixed(2), f: +packFace(a.tf, ch).toFixed(2), m: a.m}); lastKey = k; sendT = SEND_DT; }
     }
     strollers(dt);
     hub.onFrame(dt, a, t);   // the machines, their labels and the prompt
@@ -343,10 +355,11 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
     for (const b of avs.values()) {
       if (b !== a) { const k = Math.min(1, dt * 10); b.x += (b.tx - b.x) * k; b.z += (b.tz - b.z) * k; }
       let df = b.tf - b.f; df = Math.atan2(Math.sin(df), Math.cos(df)); b.f += df * Math.min(1, dt * 12);
-      b.holder.position.set(b.x, 0, b.z); b.holder.visible = b !== a || push.k < 0.3; if (b.hero) { b.hero.group.rotation.y = b.f + P.yawOff; b.hero.update(dt, t, !!b.m && (b === a || Math.hypot(b.tx - b.x, b.tz - b.z) > 0.05 || b.m)); }
+      { const gy = b === a && ride ? b.gy : standY(b.x, b.z); b.gy = b.gy === undefined || (b === a && ride) ? gy : b.gy + (gy - b.gy) * Math.min(1, dt * 12); }
+      b.holder.position.set(b.x, b.gy, b.z); b.holder.visible = b !== a || push.k < 0.3; if (b.hero) { b.hero.group.rotation.y = b.f + P.yawOff; b.hero.update(dt, t, !!b.m && (b === a || Math.hypot(b.tx - b.x, b.tz - b.z) > 0.05 || b.m)); }
       const mine = pt && pt[2].includes(b.id); b.ring.visible = b === a || !!mine; b.ring.material.color.set(b === a ? 0xf0cd7a : 0x38bdf8);
       // name tag over the head
-      tp.set(b.x + ORG[0], P.tagY, b.z + ORG[2]).project(cam); const on = tp.z < 1 && Math.abs(tp.x) < 1.1 && Math.abs(tp.y) < 1.1;
+      tp.set(b.x + ORG[0], P.tagY + (b.gy || 0), b.z + ORG[2]).project(cam); const on = tp.z < 1 && Math.abs(tp.x) < 1.1 && Math.abs(tp.y) < 1.1;
       b.tag.style.display = on ? '' : 'none';
       if (on) {
         b.tag.style.transform = `translate(${(tp.x + 1) / 2 * innerWidth}px,${(1 - tp.y) / 2 * innerHeight}px) translate(-50%,-100%)`;
@@ -360,7 +373,9 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
     if (invite && t > invite.until) { invite = null; ui(); }
     if (noteT > 0) { noteT -= dt; if (noteT <= 0) $('#lNote').textContent = ''; }
     if (pt && pt[3] != null && Math.floor(t) !== Math.floor(t - dt)) { pt[3]++; ui(); }   // the search clock ticks between server states
-    mood.wear();
+    const bmix = ROOM === 'hall' && a ? (() => { const u = Math.max(0, Math.min(1, (a.x - 14) / 26)); return u * u * (3 - 2 * u); })() : 0;
+    for (const c of V.scene.children) if (c.isInstancedMesh) { if (!hiddenDeck.includes(c)) hiddenDeck.push(c); c.visible = false; c.count = 0; }   // the showcase's own deck of cabinets (void-titan/view.js) sits 170 m away at the origin: not seen here, but drawn (175k triangles)
+    mood.wear(bmix); hall.setMix(bmix); if (a && a.x > 6) hall.loadTerrace();
     if (shot.k > 0) { V.key.intensity *= 1 + 0.9 * shot.k; V.hemi.intensity *= 1 + 0.5 * shot.k; }   // arcade-profile: the hero lit from the front for its portrait
     // camera: behind and above this player's hero, easing after it
     // UC-HUB 3b/3c: during a walk-in (or out) the camera leans towards the machine by focus.k (0..1)
@@ -377,10 +392,11 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
       // the hall's camera (RJ 12-17 "more zoomed in and theatrical"): low, over the player's shoulder. Walking up to a machine eases it in to frame
       // that machine's screen; pressing play pushes on into the screen (pushIn). It stays on the floor's side of the machines and inside the walls.
       const sm = (v) => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); }, lp = (u, v, k) => u + (v - u) * k;
-      const az = a ? a.z : 2.6, inWall = (v) => Math.max(1.6 - HALL.x, Math.min(HALL.x - 1.6, v));
+      const az = a ? a.z : 2.6, inWall = (v) => Math.max(1.6 - HALL.x, Math.min(TERRACE.x1 - 6, v));   // the hall runs on into the terrace: the eye may follow to its far end
       let s = null, sd = 1e9; for (const q of [...PLACED, ...MACHINES]) { const d = Math.min(Math.hypot(px - q.front.x, az - q.front.z), q.also ? Math.hypot(px - q.also.x, az - q.also.z) : 1e9); if (d < sd) { sd = d; s = q; } }
       let e = [px * 0.97 + 0.75 * (1 - up), 3.75 + 2.3 * up - 0.25 * short, az + 6.1 + 2.6 * up - 0.5 * short], l = [px * 0.98, 1.85 - 0.45 * up, az - 3.6];
-      cam.fov = 42 + 17 * up;
+      const ay = a && a.gy > 0 ? a.gy : 0; e[1] += ay * 0.85 + (2.3 + 9 * up) * bmix; l[1] += ay * 0.85 - (1.1 + 2.4 * up) * bmix; e[2] += (10.5 + 6 * up) * bmix; l[2] -= (1.0 + 3.5 * up) * bmix;   // out on the terrace the eye stands higher and further back: the pool and the slide in one picture   // up the dune: the eye climbs with the hero
+      cam.fov = 42 + 17 * up + 10 * bmix;
       fitStep(a, dt, !!a && !CAMERA && ROOM === 'hall' && Math.hypot(a.x - START.x, a.z - START.z) < 0.6 && up > 0.5 && !focus.k && shot.k < 0.05 && !push.s);
       const w = s ? sm((3.4 - sd) / 2.6) * 0.88 : 0;
       if (w) { const fe = [s.x - (px - s.x) * 0.35, s.h * 0.92 + 0.75 * up, s.front.z + 3.5 + 2.7 * up], fl = [s.x + (px - s.x) * 0.12, s.h * (0.62 - 0.12 * up), s.z];
@@ -391,7 +407,7 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
         e = e.map((v, i) => lp(v, fe[i], w)); l = l.map((v, i) => lp(v, fl[i], w)); }
       push.k += ((push.s ? 1 : 0) - push.k) * Math.min(1, dt * 5.5);
       if (push.k > 0.002 && push.at) { const p = push.at, k = sm(push.k), pe = [p.x, p.h * 0.7, p.z + p.h * 0.5 + 0.55 + 1.3 * up], pl = [p.x, p.h * 0.645, p.z]; e = e.map((v, i) => lp(v, pe[i], k)); l = l.map((v, i) => lp(v, pl[i], k)); }
-      C = {y: e[1], z: Math.min(HALL.front - 1, e[2]), ly: l[1], lz: l[2]}; ex = inWall(e[0]); ez = 0; lookX = l[0];
+      C = {y: e[1], z: Math.min(HALL.front - 1 + 9 * up * bmix, e[2]), ly: l[1], lz: l[2]}; ex = inWall(e[0]); ez = 0; lookX = l[0];   // (out on the terrace the eye may stand 20 m further south: the pool, the slide and a row of machines in one picture) ex = inWall(e[0]); ez = 0; lookX = l[0];
     }
 
     if (board) board.mesh.visible = up < 0.5 && !BEACHY;   // an upright screen would cut the score board in half
@@ -408,8 +424,17 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
     V.bloom.strength += ((DETAIL === 'low' ? 0 : 0.3) - V.bloom.strength) * Math.min(1, dt * 4);   // phone-speed: LOW draws no bloom (12 full-screen passes)
     V.tickFx(dt); V.draw();
   }
-  function attach() { if (!open) return; root.visible = true; $('#lTags').hidden = false; farLights(true); if (DETAIL === 'low') { V.bloom.strength = 0; globalThis.__sbfWarm = globalThis.__sbfWarm || performance.now(); } if (V.hook !== frame) V.setHook(frame); }
-  function detach() { if (mood) mood.off(); root.visible = false; $('#lTags').hidden = true; farLights(false); if (V.hook === frame) V.setHook(null); }
+  // edge smoothing: view.js adds SMAA on desktop only; the hall's long thin edges (deck planks, pool rim, slide) are jagged without it, so the hall adds it itself on a phone (about 1.5 ms of GPU; see the terrace report)
+  let smaa = null;
+  function smooth(on) {
+    const C = V.composer; if (!C) return;
+    if (!on) { if (smaa) { C.removePass(smaa); smaa = null; } return; }
+    if (smaa || C.passes.some((p) => p.constructor && p.constructor.name === 'SMAAPass')) return;
+    import('three/addons/postprocessing/SMAAPass.js').then(({SMAAPass}) => { if (smaa || !open) return; const pr = V.renderer ? V.renderer.getPixelRatio() : 1; smaa = new SMAAPass(innerWidth * pr, innerHeight * pr); C.addPass(smaa); }).catch(() => {});
+  }
+  function attach() { if (!open) return; smooth(true); root.visible = true; $('#lTags').hidden = false; farLights(true); if (DETAIL === 'low') { V.bloom.strength = 0; globalThis.__sbfWarm = globalThis.__sbfWarm || performance.now(); } if (V.hook !== frame) V.setHook(frame); }
+  const hiddenDeck = [];
+  function detach() { for (const c of hiddenDeck) { c.visible = true; c.count = c.instanceMatrix.count; } hiddenDeck.length = 0; smooth(false); if (mood) mood.off(); root.visible = false; $('#lTags').hidden = true; farLights(false); if (V.hook === frame) V.setHook(null); }
   // phone-speed: the fight's own point lights (rims, hero glows, the void's glow) stand 150 m from the hall and cannot reach it, but every
   // lit pixel still pays for each of them (14 lights in the hall's shaders, 2 of them its own). They are off while the hall is drawn.
   // (view.js's gatedRender turns bloom off at strength 0 only once __sbfWarm is set; the arcade never runs the fight's warm-up, so LOW sets it)
@@ -428,12 +453,19 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
   function setName(v) { send({t: 'name', name: v}); const a = me(); if (a) a.name = v; }
   const setPad = (x, z) => { padV.x = x; padV.z = z; if (x || z) target = null; };
   // UC-HUB 3a-3c: walk by itself to a spot, stand a hero at a door, and lean the camera to a door
+  // the water slide (terrace-map.js RIDE): the hero is carried down the chute, flies a little and splashes into the pool, then climbs out at the pool's steps
+  let ride = null;
+  function stepRide(a, dt) {
+    ride.u += dt * (8 + ride.u * 0.35); const n = RIDE.length - 1, f = Math.min(ride.u, n), i = Math.min(n - 1, Math.floor(f)), k = f - i, p = RIDE[i], q = RIDE[i + 1];
+    a.x = p.x + (q.x - p.x) * k; a.z = p.z + (q.z - p.z) * k; a.gy = p.y + (q.y - p.y) * k; a.tf = Math.atan2(q.x - p.x, q.z - p.z) || a.tf; a.m = 0; a.tx = a.x; a.tz = a.z;
+    if (ride.u >= n) { ride = null; a.x = a.tx = EXIT.x; a.z = a.tz = EXIT.z; a.tf = Math.PI; }
+  }
   const walkTo = (x, z) => { target = {x, z}; arrived = false; };
   function place(x, z, f) { const a = me(); if (!a) return; a.x = a.tx = x; a.z = a.tz = z; a.f = a.tf = f; a.m = 0; target = null; }
   const setFocus = (x, z, k) => { focus.x = x; focus.z = z; focus.k = Math.max(0, Math.min(1, k)); };
   // lobby-cabs: stop walking and drawing while a game covers the town
   const pause = (on) => { paused = on; stop(); if (stickEl) { stickId = null; knob.style.transform = ''; } };
-  const api = {onMsg, pushIn, get crowd() { return crowd; }, get partyN() { const p = myParty(); return p ? p[2].length : 0; }, get hall() { build(); return hall; }, enterLocal, goOnline, leave, key, setHero, setShot, setName, setPad, walkTo, place, setFocus, halt: stop, pause, get target() { return target; }, get arrived() { return arrived; }, note, P, ORG, root, get online() { return !!link; }, get open() { return open; }, get id() { return myId; }, get me() { return me(); }, get avs() { return avs; }, get parties() { return parties; }, act};
+  const api = {teleport(x, z) { const a = me(); if (a) { a.x = a.tx = x; a.z = a.tz = z; target = null; } }, ride() { const a = me(); if (!a || ride || ROOM !== 'hall') return false; ride = {u: 0}; target = null; a.tf = Math.PI / 2 * 3; return true; }, get riding() { return !!ride; }, onMsg, pushIn, get crowd() { return crowd; }, get partyN() { const p = myParty(); return p ? p[2].length : 0; }, get hall() { build(); return hall; }, enterLocal, goOnline, leave, key, setHero, setShot, setName, setPad, walkTo, place, setFocus, halt: stop, pause, get target() { return target; }, get arrived() { return arrived; }, note, P, ORG, root, get online() { return !!link; }, get open() { return open; }, get id() { return myId; }, get me() { return me(); }, get avs() { return avs; }, get parties() { return parties; }, act};
   window.__sbfLobby = api;
   return api;
 }

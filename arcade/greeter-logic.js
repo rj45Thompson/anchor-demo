@@ -53,7 +53,11 @@ export const GAMES = {
 };
 
 // where a game stands: in the hall, or behind one of its doors. A pick behind a door sends the visitor to the door.
-export const roomOf = (id) => PUZZLE_IDS.includes(id) ? 'puzzleroom' : PARTY_IDS.includes(id) ? 'partyroom' : CAMERA_IDS.includes(id) && !CAMERA_ALSO_HALL.includes(id) ? 'cameraroom' : id === 'quake' ? 'quakeroom' : 'hall';
+import {GAME_AREA, AREAS} from './floor.js';
+// the rooms are on ONE floor now (arcade/floor.js says where each game stands): a game in a built area (the hall, the beach terrace) is walked to, only the rest is still behind its room's door
+const BUILT = ['hall', 'beach'];
+export const AREA_NOTE = (id) => GAME_AREA[id] && GAME_AREA[id] !== 'hall' ? ' (It is on the ' + AREAS[GAME_AREA[id]].name + '.)' : '';
+export const roomOf = (id) => BUILT.includes(GAME_AREA[id]) ? 'hall' : PUZZLE_IDS.includes(id) ? 'puzzleroom' : PARTY_IDS.includes(id) ? 'partyroom' : CAMERA_IDS.includes(id) && !CAMERA_ALSO_HALL.includes(id) ? 'cameraroom' : id === 'quake' ? 'quakeroom' : 'hall';
 export const ROOM_NAME = {puzzleroom: 'the Puzzle Room', cameraroom: 'the Camera Room', partyroom: 'the Party Room', quakeroom: 'the Quake Room'};
 
 /* answers {who, mood, device} -> up to 3 picks [{id, line, room, note}], best first. Always at least one: when nothing fits, the rules relax in a

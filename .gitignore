@@ -45,3 +45,4 @@ applications/answers.json
 agentbox/resume_context.txt
 
 jukebox/art/*.src.png
+arcade/tests/out/
