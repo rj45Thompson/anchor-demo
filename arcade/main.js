@@ -18,7 +18,8 @@ import {createCoins} from './coins.js';
 import {createHoops} from './hoopsgame.js';
 import {makeLeave} from './play3d/padkeys.js';
 import {wzone} from './west-map.js';
-import {mountWayfinding} from './wayfinding.js';
+import {mountWayfinding, listRank, LIST_NAMES} from './wayfinding.js';
+import {GAME_AREA} from './floor.js';
 import {CAMERA, PARTY, BEACHY, PLACED, MACHINES, BOSS_ID, FEATURED_ID, START, ROOM, DOOR, DOORS, SPOTS, BOARD} from './places.js';
 import {guestName} from './guest.js';
 import {INTRO, SCHOOL} from './school.js';
@@ -220,15 +221,19 @@ function start() {
   const HERE_IDS = new Set([...DOORS, ...PLACED, ...MACHINES].map((s) => s.cab.id)), NEWG = [{id: 'beachkeeper', title: 'BEACH KEEPER', url: '../beachkeeper/'}, {id: 'coconuts', title: 'COCONUTS', url: '../coconuts/'}, {id: 'guitar', title: 'CHORD TRAINER', url: '../guitar/'}, {id: 'cairn', title: 'CAIRN', url: '../games/2048/'}];
   const EXTRA = ROOM === 'hall' ? [...CABINETS, ...SCHOOL, ...NEWG].filter((c) => !HERE_IDS.has(c.id)).map((c) => ({extra: true, cab: {...c, released: c.released || ''}})) : [];
   window.__findList = () => [...HERE_IDS, ...EXTRA.map((s) => s.cab.id)];
-  for (const s of [...DOORS, ...PLACED, ...MACHINES, ...EXTRA].sort((a, b) => b.cab.released.localeCompare(a.cab.released))) {
+  // FIND A GAME is grouped by area in the board's order (wayfinding.js LIST_ORDER): beach first, the dark alley last, scary games after the family ones of their area; each row carries a small picture (ui/list/<id>.webp: the game's own scene, else its area's)
+  const areaOf = (c) => GAME_AREA[c.id] || (c.id === 'popstackgarden' ? 'puzzle' : 'hall'), groups = {};
+  const grp = (area) => groups[area] || (groups[area] = (() => { const h = document.createElement('h3'), d = document.createElement('div'); h.className = 'amArea'; h.textContent = LIST_NAMES[area] || area.toUpperCase(); d.className = 'amGrp'; d.dataset.area = area; return {h, d}; })());
+  for (const s of [...DOORS, ...PLACED, ...MACHINES, ...EXTRA].sort((a, b) => listRank(a.cab.id, areaOf(a.cab)) - listRank(b.cab.id, areaOf(b.cab)) || b.cab.released.localeCompare(a.cab.released))) {
     if (s.twin) continue;   // the hall's second air hockey table is the same game
-    const el = document.createElement('button'); el.type = 'button'; el.dataset.cab = s.cab.id; el.textContent = s.cab.title;
+    const el = document.createElement('button'); el.type = 'button'; el.dataset.cab = s.cab.id; { const im = document.createElement('img'), t = document.createElement('span'); im.src = new URL('./ui/list/' + (GAME_AREA[s.cab.id] || s.cab.id === 'popstackgarden' ? s.cab.id : 'none') + '.webp', import.meta.url).href; im.width = 128; im.height = 72; im.loading = 'lazy'; im.alt = ''; im.onerror = () => im.remove(); t.textContent = s.cab.title; el.append(im, t); }
     if (ROOM === 'hall' && s.cab.machine) PITCH[s.cab.id] = s.cab.about;
     if (ROOM === 'hall' && PITCH[s.cab.id]) { const d = document.createElement('small'); d.textContent = PITCH[s.cab.id]; el.appendChild(d); }
     el.onclick = () => { menu(false); if (s.extra) { location.assign(carry(new URL(s.cab.url, import.meta.url).href)); return; } goCabinet(s); };
     if (ROOM === 'hall' && s.cab.corner) { if (!$('#amBack')) $('#amList').insertAdjacentHTML('afterend', '<h3 id="amBackHead">Back room</h3><div id="amBack"></div>'); $('#amBack').appendChild(el); continue; }
     if (s.cab.broken && !$('#amBroken')) $('#amList').insertAdjacentHTML('afterend', '<h3 id="amBrokenHead">Needs a computer</h3><div id="amBroken"></div>');
-    $(s.cab.broken ? '#amBroken' : '#amList').appendChild(el);
+    if (s.cab.broken) { $('#amBroken').appendChild(el); continue; }
+    const g = grp(areaOf(s.cab)); if (!g.d.parentNode) $('#amList').append(g.h, g.d); g.d.appendChild(el);
   }
 
   // way-finding (phase 4): the signpost over the start picture, the area pictures at the top of FIND A GAME; a tap walks you to that area's first machine

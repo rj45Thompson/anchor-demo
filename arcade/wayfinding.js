@@ -1,13 +1,19 @@
 // way-finding (lobby redo phase 4, RJ 12-30: "right now I can't find them"): a hanging neon SIGNPOST over the START picture and a row of AREA PICTURES at the top of FIND A GAME.
 // Both are images painted here (a bitmap plate with the area names drawn on it, hit zones laid over it): no CSS pill buttons (games-polish/UI_STANDARD.md). A tap walks the visitor to that area's first machine.
 // Pure data first (AREA_SIGNS), so node can check that every area is on the board and every one leads to a machine (arcade/tests/wayfinding.mjs).
-export const AREA_SIGNS = [   // id: the floor.js area; to: the machine you land at; dir: where it lies from the start (the arrow); lines: the name on the plate; col: its colour. LAB, STAGE and RETRO join when they ship
+export const AREA_SIGNS = [   // the board's order, which is also the order of FIND A GAME: family areas first, the dark alley last. id: the floor.js area; to: the machine you land at; dir: where it lies from the start (the arrow); lines: the name on the plate; col: its colour.
   {id: 'beach',  to: 'volley',     dir: 'e',  lines: ['BEACH'],            col: '#ffc24a'},
-  {id: 'alley',  to: 'swarmbreak', dir: 'w',  lines: ['DARK', 'ALLEY'],    col: '#ff5a7a'},
-  {id: 'garage', to: 'dragrace',   dir: 's',  lines: ['GARAGE'],           col: '#f4c82a'},
   {id: 'puzzle', to: 'gembrawl',   dir: 'se', lines: ['PUZZLE', 'GARDEN'], col: '#ff8fc0'},
   {id: 'camera', to: 'grabnight',  dir: 'se', lines: ['CAMERA', 'DECK'],   col: '#b88cff'},
+  {id: 'garage', to: 'dragrace',   dir: 's',  lines: ['GARAGE'],           col: '#f4c82a'},
+  {id: 'alley',  to: 'swarmbreak', dir: 'w',  lines: ['DARK', 'ALLEY'],    col: '#ff5a7a'},
 ];
+// FIND A GAME groups the games by area in this order (the board's, with the main hall after the camera deck; the plates of the signpost follow it); a game that is violent or scary stands after the family ones of its area, and the dark alley is last of all (RJ: HELLFALL never above a child's game)
+export const LIST_ORDER = ['beach', 'puzzle', 'camera', 'hall', 'garage', 'stage', 'lab', 'retro', 'alley'];
+export const LIST_NAMES = {hall: 'MAIN HALL', beach: 'BEACH', puzzle: 'PUZZLE GARDEN', camera: 'CAMERA DECK', garage: 'GARAGE', stage: 'STAGE', lab: 'THE LAB', retro: 'RETRO CORNER', alley: 'DARK ALLEY'};
+export const VIOLENT = new Set(['hellfall', 'doom', 'doommods', 'quake', 'severance', 'swarmbreak', 'brawler']);
+export const listRank = (id, area) => LIST_ORDER.indexOf(area) * 2 + (VIOLENT.has(id) ? 1 : 0);   // sort key: area first, then family before violent
+
 const ANG = {e: 0, se: Math.PI / 4, s: Math.PI / 2, sw: 3 * Math.PI / 4, w: Math.PI};
 const font = (n) => `900 ${n}px "Space Grotesk", system-ui, sans-serif`;
 function arrow(c, x, y, r, dir, col) {   // a flat arrow drawn as a shape (never an emoji or a text glyph)

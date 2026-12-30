@@ -89,7 +89,7 @@ body:not(.desk) #hubAct{width:auto;height:auto;min-width:96px;min-height:56px;ma
 body:not(.desk) #hubAct[hidden]{display:none}
 .card.lobby .lhelp{font-size:13px;padding:3px 12px;border-radius:8px;background:#07050cd9;color:#e8dcc0;transition:opacity 1.2s}.card.lobby .lhelp.gone{opacity:0}
 .card.lobby #hubGames{min-height:30px;padding:3px 12px;font-size:12px}
-#amAll summary{cursor:pointer;font:800 13px var(--disp);letter-spacing:.14em;color:#f0cd7a;margin:6px 0}#amList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#amAll summary{cursor:pointer;font:800 13px var(--disp);letter-spacing:.14em;color:#f0cd7a;margin:6px 0}#amList{display:block}
 body #amList button{min-height:36px;padding:4px 6px;font-size:12px}
 #arcMenu .in{max-height:calc(100dvh - 12px);overflow-y:auto}
 body:not(.desk) .card.lobby .lbar{z-index:1}
@@ -310,3 +310,12 @@ body:not(.hall) #partyDoor{display:none}
 body.partyroom #toArcade,body.partyroom #toArcade:hover{color:#fff!important;opacity:1!important;text-shadow:none}   /* the way out: as bright as GAMES and MENU */
 @media (max-height:500px){body.atdoor .hlabel:not(.on){display:none}}
 @media (orientation:landscape){body.desk.atdoor #hubAct{left:auto;right:max(18px,env(safe-area-inset-right));transform:none;bottom:max(18px,env(safe-area-inset-bottom));max-width:min(420px,42vw)}}   /* sideways at a door: ENTER stands low right, not on the player */   /* sideways at a door: only the door's sign */
+
+/* FIND A GAME by area: a name over each group, one row per game with its small picture (RJ 12-30) */
+#amList .amArea{margin:12px 0 5px;padding:0 0 3px;border-bottom:2px solid #ff2fb3;font:800 12px var(--disp);letter-spacing:.16em;color:#ffd166;text-align:left}#amList .amArea:first-child{margin-top:2px}
+#amList .amGrp{display:grid;grid-template-columns:minmax(0,1fr);gap:5px}
+body #amList .amGrp button{display:grid;align-content:center;grid-template-columns:76px minmax(0,1fr);column-gap:9px;align-items:center;text-align:left;min-height:46px;padding:3px 8px 3px 3px}
+#amList .amGrp button img{grid-row:1/span 2;width:76px;height:43px;object-fit:cover;display:block;border-radius:3px;background:#1b1230}
+#amList .amGrp button small{grid-column:2;margin-top:1px}#amList .amGrp button>span{grid-column:2}
+body #amBack button,body #amBroken button{display:grid;grid-template-columns:76px minmax(0,1fr);column-gap:9px;align-items:center;align-content:center;text-align:left;min-height:46px;padding:3px 8px 3px 3px;width:100%}
+#amBack button img,#amBroken button img{grid-row:1/span 2;width:76px;height:43px;object-fit:cover;display:block;border-radius:3px;background:#1b1230}#amBack button small,#amBroken button small,#amBack button>span,#amBroken button>span{grid-column:2}
