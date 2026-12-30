@@ -452,7 +452,7 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
     scene.traverse((o) => { if ((o.isPointLight || o.isSpotLight) && o.visible && o.distance > 0 && !mine.has(o) && o.getWorldPosition(at).distanceTo(mid) > o.distance + 24) { o.visible = false; dark.push(o); } });
   }
   function stop() { for (const k in held) held[k] = false; target = null; stickV.x = stickV.z = padV.x = padV.z = 0; }
-  function setHero(c, greet) { ch = c; const a = me(); if (a && greet && a.heroCh !== c) a.greet = true; if (a) dress(a, c); if (link) send({t: 'hero', ch: wire(c)}); }   // dressed here at once; the server's state agrees after
+  function setHero(c, greet) { ch = c; try { sessionStorage.setItem('arcade.wear', c); } catch (e) { /* blocked storage */ } const a = me(); if (a && greet && a.heroCh !== c) a.greet = true; if (a) dress(a, c); if (link) send({t: 'hero', ch: wire(c)}); }   // dressed here at once; the server's state agrees after
   // arcade-profile: the camera's front shot of the player's hero (k 0 = the hall's own camera); the hero turns to face it
   function setShot(o) { Object.assign(shot, o); const a = me(); if (a && o.to > 0) { a.tf = 0; target = null; } }
   function setName(v) { send({t: 'name', name: v}); const a = me(); if (a) a.name = v; }

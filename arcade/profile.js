@@ -29,6 +29,7 @@ export function createProfile({save, lobby, sfx, first, onShot, onClose}) {
     return {open() {}, close() {}, isOpen: () => false, gamepad() {}, made: true, pick: c, chip() {}};
   }
   let pick = isAvatar(save.data.picks.avatar) ? save.data.picks.avatar : isAvatar(first) ? first : AVATARS[0];
+  try { sessionStorage.setItem('arcade.wear', pick); } catch (e) { /* blocked storage */ }   // who walks the hall in this tab, a visitor without a profile too: the games read it (volley/hero.js)
   const tiles = new Map();
   for (const [group, list] of GROUPS) {
     const hd = document.createElement('div'); hd.className = 'pfhead'; hd.textContent = group; hd.setAttribute('role', 'presentation'); grid.appendChild(hd);

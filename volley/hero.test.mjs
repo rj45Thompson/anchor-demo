@@ -1,5 +1,5 @@
 // The arcade hero in Saltwater Slam: saved number -> file, and every fallback to the kid. node volley/hero.test.mjs
-import {existsSync} from 'node:fs';
+import {existsSync, readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {CHARS, CHAR0} from '../arcade/chars.js';
 import {SUPPORTED, FIT, heroOf, heroById, savedHeroNumber, savedHero} from './hero.js';
@@ -24,16 +24,23 @@ for (const n of [-1, 0, 99, 100 + CHARS.length, 1e9, 1.5, NaN, null, undefined, 
   check(heroOf(n) === null, `a broken number ${JSON.stringify(n)} gives the kid`);
 check(Object.keys(FIT).every((k) => SUPPORTED.includes(k)) && SUPPORTED.every((k) => FIT[k]), 'every supported hero has a fit row and no other');
 
-check(savedHeroNumber(store({picks: {lobbyHero: 106}})) === 106, 'a save with the key gives the number');
-check(savedHero(store({picks: {lobbyHero: 106}})).id === 'teddy', 'save -> teddy');
-check(savedHero(store({picks: {hero: 3, lobbyHero: null}})) === null, 'a save without the key (null) gives the kid');
-check(savedHero(store({picks: {hero: 3}})) === null, 'a save with no lobbyHero field gives the kid');
+check(savedHeroNumber(store({picks: {avatar: 106}})) === 106, 'a save with the key gives the number');
+check(savedHero(store({picks: {avatar: 106}})).id === 'teddy', 'save -> teddy');
+check(savedHero(store({picks: {hero: 3, avatar: null}})) === null, 'a save without the key (null) gives the kid');
+check(savedHero(store({picks: {hero: 3}})) === null, 'a save with no avatar field gives the kid');
 check(savedHero(store({})) === null, 'a save with no picks gives the kid');
 check(savedHero(store('{not json')) === null, 'an unreadable save gives the kid');
-check(savedHero(store({picks: {lobbyHero: 'teddy'}})) === null, 'a text where the number goes gives the kid');
-check(savedHero(store({picks: {lobbyHero: 7}})) === null, 'a Void Titan number (below 100) gives the kid');
+check(savedHero(store({picks: {avatar: 'teddy'}})) === null, 'a text where the number goes gives the kid');
+check(savedHero(store({picks: {avatar: 7}})) === null, 'a Void Titan number (below 100) gives the kid');
 check(savedHero({getItem: () => null}) === null, 'no save at all gives the kid');
 check(savedHero({getItem: () => { throw new Error('blocked'); }}) === null, 'blocked storage gives the kid, no throw');
+const tab = (v) => ({getItem: (k) => (k === 'arcade.wear' ? v : null)});
+check(savedHero(store({picks: {}}), tab(String(num('frog')))).id === 'frog', 'a visitor without a profile keeps the character of this tab');
+check(savedHero(store({picks: {avatar: num('teddy')}}), tab(String(num('frog')))).id === 'teddy', 'the saved choice wins over the tab');
+check(savedHero(store({picks: {avatar: 7}}), tab(String(num('frog')))) === null, 'a chosen Void Titan hero is not swapped for the tab character');
+for (const v of ['', 'frog', '1e3', '-1', null]) check(savedHero(store({}), tab(v)) === null, `a broken tab value ${JSON.stringify(v)} gives the kid`);
+const prof = readFileSync(new URL('../arcade/profile.js', import.meta.url), 'utf8'), lob = readFileSync(new URL('../arcade/lobby.js', import.meta.url), 'utf8');
+check(/save\.data\.picks\.avatar = pick/.test(prof) && /'arcade\.wear', pick/.test(prof) && /'arcade\.wear', c/.test(lob), 'the arcade still writes the two places this file reads');
 check(savedHero() === null, 'no storage object at all (node) gives the kid, no throw');
 
 console.log(bad ? `\n${bad} FAILED` : '\nall ok');

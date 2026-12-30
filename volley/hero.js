@@ -17,7 +17,7 @@ export const FIT = {
 };
 export const KID = {ARM: 0.50};   // shoulder to hand of the volley kids, measured 0.46 to 0.54
 
-// number saved by the arcade (save.data.picks.lobbyHero) -> {id, url} or null
+// number saved by the arcade (save.data.picks.avatar) -> {id, url} or null
 export function heroOf(num) {
   const c = charOf(num);
   if (!c || !SUPPORTED.includes(c.id) || !FIT[c.id]) return null;
@@ -26,14 +26,14 @@ export function heroOf(num) {
 // id (as in CHARS) -> {id, url} or null
 export const heroById = (id) => { const i = CHARS.findIndex((c) => c.id === id); return i < 0 ? null : heroOf(100 + i); };
 
-// the arcade's own save (localStorage 'brp-save', see void-titan/save.js) read without importing it: reading never writes, never throws.
-export function savedHeroNumber(storage) {
+// The arcade keeps the chosen character in its save (localStorage 'brp-save', picks.avatar, written by arcade/profile.js). A visitor who has made no profile
+// walks as a character of the arcade's choice: that one is in this tab only (sessionStorage 'arcade.wear'). Reading never writes and never throws.
+export function savedHeroNumber(storage, tab) {
   try {
-    const raw = (storage || globalThis.localStorage).getItem('brp-save');
-    if (!raw) return null;
-    const n = JSON.parse(raw).picks.lobbyHero;
-    return Number.isInteger(n) ? n : null;
-  } catch (e) { return null; }
+    const n = JSON.parse((storage || globalThis.localStorage).getItem('brp-save') || '{}').picks?.avatar;
+    if (Number.isInteger(n)) return n;
+  } catch (e) { /* unreadable or blocked: the tab may still know */ }
+  try { const v = (tab || globalThis.sessionStorage).getItem('arcade.wear'); return /^\d+$/.test(v || '') ? +v : null; } catch (e) { return null; }
 }
-// the whole chain for the page: saved number -> hero or null
-export const savedHero = (storage) => heroOf(savedHeroNumber(storage));
+// the whole chain for the page: number -> hero or null
+export const savedHero = (storage, tab) => heroOf(savedHeroNumber(storage, tab));
