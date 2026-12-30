@@ -1074,9 +1074,9 @@ track([modelsReady(), world.zones.surfacesFor('ward'), new Promise((r) => { cons
   world.build(game ? game.plan : FLOORS[0]);
   api.ready = true;
   $('loadbar').hidden = true;
-  // the buttons wait until the first creature kind has been drawn once (its stall carries the programs everything shares): that is the one long hitch, and it happens while the title still says Loading
-  const t0 = performance.now(), enable = () => { $('play').disabled = $('play-swipe').disabled = false; $('play').textContent = 'Play with camera'; $('play-swipe').textContent = 'Play with swipe'; };
-  const waitFirst = setInterval(() => { if (prewarm.finished > 0 || performance.now() - t0 > 15000) { clearInterval(waitFirst); enable(); } }, 100);
+  // Play is live as soon as the files are in (12-30): the buttons used to stay grey at 'Loading 100%' for 5 to 11 s until the first creature was drawn, and the longest stall still came after that.
+  // The creatures are drawn while the player reads the warning and the how-to; what is still missing then is behind the floor's own cover (openGate).
+  $('play').disabled = $('play-swipe').disabled = false; $('play').textContent = 'Play with camera'; $('play-swipe').textContent = 'Play with swipe';
   theRest().catch((e) => console.error(e));
 }).catch((e) => {
   console.error(e);
