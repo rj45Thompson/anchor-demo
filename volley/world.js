@@ -7,6 +7,7 @@ import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {clone as cloneSkinned} from 'three/addons/utils/SkeletonUtils.js';
 import {loadFx} from '../vfx/lib/fx.js';
 import {L, D, NET, BALL_R, whenAt} from './core.js';
+import {FIT, KID} from './hero.js';
 import {useGull} from '../kit/gull.js';
 import {makeFans, settle} from '../kit/fans.js';
 
@@ -100,29 +101,56 @@ export function teamMaterial(src, team) {
   return m;
 }
 
-// The arcade hero (arcade/chars): only the look changes. Loaded on demand, shown for the seat that asks for it, same bones, same poses.
-const heroModels = {};
-export async function loadHero(file) {
-  if (heroModels[file]) return heroModels[file];
+// The arcade hero (arcade/chars, see hero.js): only the look changes. Loaded on demand, worn by one seat of one match, same bones, same poses.
+// Until the file has loaded (or if it never does) the seat is a kid; nobody stands there empty.
+const heroModels = {}, heroLoading = {}, worn = new WeakMap();   // worn: match -> {seat: hero id}
+async function loadHero(h) {
+  if (heroModels[h.id]) return heroModels[h.id];
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  const base = new URL('../arcade/chars/', import.meta.url).href;
-  const [g, mv] = await Promise.all([loader.loadAsync(base + file + '.glb'), loader.loadAsync(base + 'moves.glb')]);
+  const [g, mv] = await Promise.all([loader.loadAsync(h.url), loader.loadAsync(new URL('../arcade/chars/moves.glb', import.meta.url).href)]);
   const run = mv.animations.find((a) => a.name === 'run').clone(); run.name = 'Running';
-  return (heroModels[file] = {scene: g.scene, animations: g.animations.length ? g.animations : [], run});
+  return (heroModels[h.id] = {scene: g.scene, run});
 }
-const KID_BOX = 2.3 * 0.86;   // a cute hero stands a little under a kid (a kid's box is 1.9 before the 2.3/1.9 fit); the head is the big part
-const KID_H = 1.18;   // head to foot of the volley kids in the world (measured 1.14 to 1.24)
-const KID_ARM = 0.50;   // shoulder to hand of the volley kids, measured: 0.46 to 0.54 in the world, mean 0.50
-function buildRig(p, team) {
-  const hid = p.hero || (window.__slamHeroes || {})[p.i], hero = hid && heroModels[hid];   // the test page may set window.__slamHeroes = {seat: file}
+// seat `seat` of match m wears hero h ({id, url} from hero.js). Safe to call every frame; a hero that fails to load is dropped and the kid stays.
+export function wearHero(m, seat, h) {
+  if (!m || !h) return;
+  const w = worn.get(m) || {}; worn.set(m, w);
+  if (w[seat] === h.id || heroLoading[seat + h.id] === m) return;
+  heroLoading[seat + h.id] = m;
+  loadHero(h).then(() => { w[seat] = h.id; if (rigKey === m) rebuildSeat(m, seat); }, (e) => { console.warn('hero ' + h.id + ' did not load, the kid stays', e); });
+}
+function rebuildSeat(m, seat) {
+  const r = rigs[seat], q = m.players[seat];
+  if (!r || !q) return;
+  scene.remove(r.root, r.shadow); r.body.traverse((o) => { if (o.isMesh) o.material.dispose(); });
+  rigs[seat] = buildRig(q, m.teams[q.team], m);
+}
+function heroFit(body, bones, root, fitG, id) {   // the body height sets the size, then the arms are stretched along their length so the hands reach where a kid's do
+  const f = FIT[id];
+  body.updateWorldMatrix(true, true);
+  const w = (n) => bones[B(n)].getWorldPosition(new T.Vector3());
+  const arm0 = {Left: w('LeftArm').distanceTo(w('LeftHand')), Right: w('RightArm').distanceTo(w('RightHand'))};
+  const box = new T.Box3().setFromObject(body, true), hb = box.max.y - box.min.y, k = Math.min(2.6, Math.max(0.8, KID_BOX / hb)) * f.size;
+  fitG.scale.setScalar(2.3 / 1.9 * k);
+  fitG.position.y = f.lift;
+  for (const side of ['Left', 'Right']) {   // each arm by its own length (some skins have one a little longer)
+    const s = Math.min(f.arm, Math.max(1, KID.ARM * f.reach / (arm0[side] * k)));
+    bones[B(side + 'Arm')].scale.set(1, s, 1); bones[B(side + 'ForeArm')].scale.set(1, s, 1); bones[B(side + 'Hand')].scale.set(1, 1 / s / s, 1);
+  }
+}
+const KID_BOX = 2.3 * 0.86;
+function buildRig(p, team, m) {
+  const hid = (m && worn.get(m) || {})[p.i], hero = hid && heroModels[hid];
+  try { return buildRig1(p, team, hero ? hid : null); } catch (e) { if (!hero) throw e; console.warn('hero ' + hid + ' does not fit the rig, the kid stays', e); return buildRig1(p, team, null); }
+}
+function buildRig1(p, team, hid) {
+  const hero = hid && heroModels[hid];
   const src = hero || models[ROSTER[team.id][p.i & 1]];
   const body = cloneSkinned(src.scene);
   body.traverse((o) => {
     if (!o.isMesh) return;
-    if (hero) {
-      const m = new T.MeshStandardMaterial({map: o.material.map, color: o.material.color, roughness: 0.82, metalness: 0, emissive: 0xffffff, emissiveMap: o.material.map, emissiveIntensity: 0.16});
-      o.material = m;
-    } else o.material = teamMaterial(o.material, team);
+    if (hero) o.material = new T.MeshStandardMaterial({map: o.material.map, color: o.material.color, roughness: 0.82, metalness: 0, emissive: 0xffffff, emissiveMap: o.material.map, emissiveIntensity: 0.16});
+    else o.material = teamMaterial(o.material, team);
     o.castShadow = true; o.frustumCulled = false;
   });
   const root = new T.Group(), tilt = new T.Group(), fitG = new T.Group();
@@ -135,26 +163,24 @@ function buildRig(p, team) {
     rest.set(o, {q: o.quaternion.clone(), p: o.position.clone()});
     shown.set(o, o.quaternion.clone());
   });
-  for (const n of ['Hips', 'LeftArm', 'RightArm', 'LeftForeArm', 'RightForeArm', 'LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg'])
+  for (const n of ['Hips', 'LeftArm', 'RightArm', 'LeftForeArm', 'RightForeArm', 'LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg', 'LeftHand', 'RightHand', 'Head', 'LeftFoot'])
     if (!bones[B(n)]) throw new Error('model bone ' + n);
   const mixer = new T.AnimationMixer(body);
   mixer.clipAction(hero ? hero.run : src.animations.find((a) => a.name === 'Running')).play();
-  if (hero) {   // fit the hero to the kids: body height sets the size, then the arms are stretched along their length so the hands reach where a kid's do
-    body.updateWorldMatrix(true, true);
-    const w = (n) => bones[B(n)].getWorldPosition(new T.Vector3());
-    const arm0 = (w('LeftArm').distanceTo(w('LeftHand')) + w('RightArm').distanceTo(w('RightHand'))) / 2, h0 = w('Head').y - w('LeftFoot').y;
-    const box = new T.Box3().setFromObject(body, true), hb = box.max.y - box.min.y, k = Math.min(2.6, Math.max(0.8, KID_BOX / hb)), s = Math.min(1.9, Math.max(1, KID_ARM / (arm0 * k)));
-    fitG.scale.setScalar(2.3 / 1.9 * k);
-    for (const side of ['Left', 'Right']) { bones[B(side + 'Arm')].scale.set(1, s, 1); bones[B(side + 'ForeArm')].scale.set(1, s, 1); bones[B(side + 'Hand')].scale.set(1, 1 / s / s, 1); }
-    window.__heroFit = {arm0, hb, k, s, armNow: arm0 * k * s, hNow: hb * k};
+  let rg = null, hipK = 0;
+  if (hero) {
+    heroFit(body, bones, root, fitG, hid);
+    const hy = hero.run.tracks.find((t) => t.name === B('Hips') + '.position'); if (hy) { let a = 0; for (let i = 1; i < hy.values.length; i += 3) a += hy.values[i]; hipK = rest.get(bones[B('Hips')]).p.y / (a / (hy.values.length / 3)); }
+    // the kids wear their team's colours; a hero keeps its own, so the team shows as a ring on the sand
+    const ring = new T.Mesh(new T.RingGeometry(0.66, 0.86, 28), new T.MeshBasicMaterial({color: team.top, transparent: true, opacity: 0.9, depthWrite: false}));
+    ring.rotation.x = -Math.PI / 2; ring.position.y = 0.06; root.add(ring); rg = ring;
   }
-  { body.updateWorldMatrix(true, true); const w = (n) => bones[B(n)].getWorldPosition(new T.Vector3()); (window.__arms = window.__arms || []).push({hero: hid || null, arm: w('LeftArm').distanceTo(w('LeftHand')), h: w('Head').y - w('LeftFoot').y}); }
   const tag = new T.Mesh(new T.ConeGeometry(0.22, 0.38, 4), new T.MeshBasicMaterial({color: 0xffcc33}));
   tag.rotation.x = Math.PI; root.add(tag);
   const shadow = new T.Mesh(new T.CircleGeometry(0.6, 20), new T.MeshBasicMaterial({color: 0x5a3810, transparent: true, opacity: 0.25, depthWrite: false}));
   shadow.rotation.x = -Math.PI / 2;
   scene.add(root, shadow);
-  return {root, tilt, body, bones, rest, shown, mixer, tag, shadow, yaw: null, tz: 0, lift: 0};
+  return {hero: hid, hipK, ring: rg, root, tilt, body, bones, rest, shown, mixer, tag, shadow, yaw: null, tz: 0, lift: 0};
 }
 
 // turn a bone so that it points along (x, y, z) in the kid's own frame: x to their left, y up, z forward
@@ -236,7 +262,7 @@ function poseRig(r, p, m, t, dt) {
   const k = 1 - Math.exp(-snap * dt);
   r.tz += (tiltX - r.tz) * k; r.lift += (lift - r.lift) * k;
   r.root.position.set(p.x, p.y, p.z);
-  r.root.rotation.y = r.yaw; window.__rigs = rigs;
+  r.root.rotation.y = r.yaw;
   if (m.phase === 'over') {   // the winners come up to the camera to dance, one each side of the result board
     const side = p.i & 1 ? 1 : -1;
     const win = p.team === m.winner;
@@ -249,6 +275,7 @@ function poseRig(r, p, m, t, dt) {
     r.mixer.update(dt * (0.7 + sp * 0.12));
     const h = r.bones[B('Hips')], h0 = r.rest.get(h).p;   // the clip must not carry them off their spot
     h.position.x = h0.x; h.position.z = h0.z;
+    if (r.hipK) h.position.y *= r.hipK;   // the shared run clip was made for another body height
   } else {
     r.root.updateWorldMatrix(true, true);
     arm(r, 'Left', aL[0], aL[1]); arm(r, 'Right', aR[0], aR[1]);
@@ -259,6 +286,7 @@ function poseRig(r, p, m, t, dt) {
   r.tag.visible = p.human !== null && m.phase !== 'over';
   if (p.human !== null) r.tag.material.color.set(p.human ? 0x48dedc : 0xffcc33);
   r.tag.position.set(0, 2.95 + Math.abs(Math.sin(t * 4)) * 0.18, 0); r.tag.rotation.y = t * 2;
+  if (r.ring) r.ring.position.y = 0.06 - r.root.position.y;   // the team ring lies on the sand while the hero jumps
   r.shadow.position.set(r.root.position.x, 0.02, r.root.position.z);
   const s = (p.state === 'dive' || p.state === 'down' ? 1.5 : 1) * (1 + p.y * 0.08);
   r.shadow.scale.set(s, s, 1);
@@ -724,7 +752,7 @@ export function render(m, t, dt, cheer, shake, versus, plainBoard) {
 
   if (m && rigKey !== m) {
     for (const r of rigs) { scene.remove(r.root, r.shadow); r.body.traverse((o) => { if (o.isMesh) o.material.dispose(); }); }
-    rigs = m.players.map((q) => buildRig(q, m.teams[q.team]));
+    rigs = m.players.map((q) => buildRig(q, m.teams[q.team], m));
     rigKey = m;
   }
   for (const r of rigs) r.root.visible = r.shadow.visible = !!m;

@@ -1,0 +1,38 @@
+// Play as your arcade hero (look only): which arcade character the player chose, which volley seats may wear it, and the numbers that fit each one to the kids.
+// Nothing here touches the rules: a hero is the same skeleton posed by the same code. Anything unknown or broken gives null and the player stays a kid.
+import {CHARS, charOf} from '../arcade/chars.js';
+
+// Heroes that carry the same mixamorig skeleton as the kids. Octopus, axolotl and miner (no skeleton) and every other character stay a kid.
+export const SUPPORTED = ['teddy', 'bunny', 'foxcat', 'frog', 'finn', 'ruby', 'max', 'daisy', 'sprout-red'];
+// The numbers per hero (everything else is code that is the same for all):
+//   size  grows (or shrinks) the body that was fitted to the kid's height (top of ears or hat counts)
+//   reach the arm length wanted, as a multiple of a kid's 0.50 (big heads need longer arms to get the hand clearly over the head at a spike)
+//   arm   most the arms may be stretched along their length so the hands reach where a kid's do (a kid's shoulder to hand is about 0.50)
+//   lift  feet raised (world units) when the skin sinks into the sand
+export const FIT = {
+  teddy: {size: 1.41, reach: 1.4, arm: 1.9, lift: 0}, bunny: {size: 1.41, reach: 1.4, arm: 1.9, lift: 0}, foxcat: {size: 1.39, reach: 1.4, arm: 1.9, lift: 0}, frog: {size: 1.41, reach: 1.2, arm: 1.9, lift: 0},
+  finn: {size: 1.25, reach: 1.1, arm: 1.9, lift: 0}, ruby: {size: 1.25, reach: 1.15, arm: 1.9, lift: 0}, max: {size: 1.25, reach: 1.15, arm: 1.9, lift: 0}, daisy: {size: 1.25, reach: 1.15, arm: 1.9, lift: 0},
+  'sprout-red': {size: 1.34, reach: 1.3, arm: 1.9, lift: 0.1},
+};
+export const KID = {ARM: 0.50};   // shoulder to hand of the volley kids, measured 0.46 to 0.54
+
+// number saved by the arcade (save.data.picks.lobbyHero) -> {id, url} or null
+export function heroOf(num) {
+  const c = charOf(num);
+  if (!c || !SUPPORTED.includes(c.id) || !FIT[c.id]) return null;
+  return {id: c.id, url: new URL(c.file + '.glb', new URL('../arcade/', import.meta.url)).href};
+}
+// id (as in CHARS) -> {id, url} or null: the test hook window.__slamHeroes gives ids
+export const heroById = (id) => { const i = CHARS.findIndex((c) => c.id === id); return i < 0 ? null : heroOf(100 + i); };
+
+// the arcade's own save (localStorage 'brp-save', see void-titan/save.js) read without importing it: reading never writes, never throws.
+export function savedHeroNumber(storage) {
+  try {
+    const raw = (storage || globalThis.localStorage).getItem('brp-save');
+    if (!raw) return null;
+    const n = JSON.parse(raw).picks.lobbyHero;
+    return Number.isInteger(n) ? n : null;
+  } catch (e) { return null; }
+}
+// the whole chain for the page: saved number -> hero or null
+export const savedHero = (storage) => heroOf(savedHeroNumber(storage));

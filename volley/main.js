@@ -2,6 +2,7 @@
 import {L, D, NET, G, BALL_R, DT, TEAMS, newMatch, step, award, whenAt, claimant, canReach, serveTarget, advice, gamePoint, SERVE_CLOCK} from './core.js';
 import {stinger, play as sfx, wake, soundOn, setSound, musicIsOn, setMusic, setTune} from './audio.js';
 import * as world from './world.js';
+import {savedHero} from './hero.js';
 import { Loading } from '../core/loading/loading.js';
 import { endSign, clearEnd } from '../puzzle/shared/endscene.js';
 const project = world.project;
@@ -265,6 +266,7 @@ function drawVersus(dt) {
 
 function playRound() { startMatch({mine: cup.team, foe: ladder(cup.team)[cup.round], skill: SKILLS[cup.round], mode: 'solo', cup: true}); }
 
+const heroPick = savedHero();   // the arcade's saved hero (look only), or null
 function startMatch(c) {
   cfg = c; mode = c.mode || 'solo'; setTune('match');
   const foe = TEAMS[mode === 'versus' ? 1 : c.foe], mine = TEAMS[mode === 'versus' ? 0 : (c.mine ?? 1)];   // two people against each other: evenly matched sides (DUNE DOGS against GULL GANG, 56:44 in the sim) and alike partners
@@ -877,6 +879,7 @@ function frame(now) {
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.clearRect(0, 0, W, H);
   if (m) m.hold = !!versus;
+  if (m && heroPick) { const me = m.me !== undefined ? m.me : (m.players.find((q) => q.human === 0) || {}).i; if (me !== undefined) world.wearHero(m, me, heroPick); }   // the arcade hero the player chose: this seat only, the kid stays until it has loaded
   world.render(m || (champs() ? champMatch() : demo), clock, screen === 'pause' ? 0 : dt, cheer, screen === 'pause' ? 0 : shake, !!m && mode === 'versus', screen === 'title');   // no team names on the board behind the logo
   if (m) { drawMarks(); drawFx(screen === 'pause' ? 0 : dt); if (screen !== 'over') drawCall(dt); }
   if (superT > 0) { const bar = H * 0.1 * Math.sin(Math.min(1, superT / 0.5) * Math.PI / 2); g.fillStyle = '#000'; g.fillRect(0, 0, W, bar); g.fillRect(0, H - bar, W, bar); }   // super slam: cinema bars
