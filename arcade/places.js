@@ -9,6 +9,7 @@ import {QUAKE_ROOM} from '../arcade/quakeroom.js';
 import {PUZZLE_ROOM, CAMERA_ROOM, PARTY_ROOM, CAMERA_DARK, CAMERA_ALSO_HALL, CAMERA_SOON} from '../arcade/puzzleroom.js';
 import {MACHINES3D} from '../arcade/play3d/list.js';
 import {TERRACE, POOL, RIDE_SPOT, walkRect, outOfPool, inPool, groundY} from './terrace-map.js';
+import {SOUTH_MACHINES, TINT} from './south-map.js';
 
 // which room this page is: the hall, or the school (its page says so before this loads). The same code builds both.
 export const CAMERA = globalThis.ARCADE_ROOM === 'camera';   // the Camera room is the Puzzle room's shell with its own list (arcade/puzzleroom.js)
@@ -23,7 +24,7 @@ export const FEATURED_ID = ROOM === 'hall' ? 'popstack' : BOSS_ID;
 export const WIDTH = 0.49, DEPTH = 0.55;   // a machine's footprint as a share of its height (the widest and deepest of the three models)
 
 // ---- the hall's zones. A cabinet's zone is its own `zone` field, else this list, else NEW GAMES; broken and corner ones are the back room.
-export const BEACH_IDS = ['volley', 'partygames', 'hurdle', 'coinrain', 'sumo', 'wobbletower'];   // the beach terrace's cabinets (RJ 12-29: every game on the one floor): they stand round the pool, not in the hall's rows
+export const BEACH_IDS = ['volley', 'partygames', 'hurdle', 'coinrain', 'sumo', 'wobbletower', ...SOUTH_MACHINES.map((q) => q.id).filter((i) => i !== 'popstack')];   // the beach terrace's cabinets (RJ 12-29: every game on the one floor): they stand round the pool, not in the hall's rows
 export const ZONES = {party: 'PARTY', classic: 'CLASSICS', new: 'NEW GAMES', back: 'BACK ROOM'};
 const ZONE_OF = {airhockey: 'party', ringroll: 'party', bomber: 'party', swarmbreak: 'party', brawler: 'party', volley: 'party', jukebox: 'party',
   doom: 'classic', doommods: 'classic' /* beside DOOM: NEW GAMES was full when HELLFALL came (12-28) */, quake: 'classic', tyrian: 'classic', jazz: 'classic', omf: 'classic'};
@@ -115,8 +116,11 @@ export function streetCabinets(list = ROOM === 'school' ? SCHOOL : ROOM === 'qua
   return [{...at(boss, {x: 0, z: -4.5, yaw: 0}, BOSS_H), also: {x: 0, z: -2.9}}, ...rest.map((c, i) => at(c, spots[i], CAB_H)), ...corner.map((c, i) => at(c, CORNER[i], CAB_H)), ...broken];
 }
 // in twos along the pool's long side (a pair under one parasol), bigger than the hall's: close and readable. Every one faces the camera (+z), so they stand on the pool's far (north) side and by the door
-const BEACH_SPOTS = {volley: [43.2, 0.8], partygames: [46.6, 0.8], hurdle: [50.0, 0.8], coinrain: [66.2, 0.8], sumo: [69.6, 0.8], wobbletower: [73.0, 0.8]}, BEACH_H = 3.9, BEACH_TINT = [0xf4efe2, 0xf2786a, 0x3cc4c0, 0xf6c84a, 0xf4efe2, 0xf2786a];
-export const BEACH_PLACED = ROOM === 'hall' ? BEACH_IDS.map((id, i) => { const cab = CABINETS.find((c) => c.id === id), [x, z] = BEACH_SPOTS[id], d = DEPTH * BEACH_H / 2 + 0.75; return {cab, x, z, yaw: 0, h: BEACH_H, tint: BEACH_TINT[i], front: {x: +(x - 0.95).toFixed(2), z: +(z + d).toFixed(2)}}; }) : [];
+const BEACH_SPOTS = {volley: [43.2, 0.8], partygames: [46.6, 0.8], hurdle: [50.0, 0.8], coinrain: [66.2, 0.8], sumo: [69.6, 0.8], wobbletower: [73.0, 0.8]}, BEACH_H = 3.9, BEACH_TINT = {volley: 0xf4efe2, partygames: 0xf2786a, hurdle: 0x3cc4c0, coinrain: 0xf6c84a, sumo: 0xf4efe2, wobbletower: 0xf2786a};
+// the two small areas south of the terrace (south-map.js): the Camera Deck (four camera games, Beach Keeper and Coconuts at its ends) and the Puzzle Garden (Pop Stack's second machine: the hall keeps its featured one)
+export const BEACH_PLACED = ROOM === 'hall' ? [...BEACH_IDS.filter((id) => !SOUTH_MACHINES.some((q) => q.id === id)).map((id) => { const cab = CABINETS.find((c) => c.id === id), [x, z] = BEACH_SPOTS[id], d = DEPTH * BEACH_H / 2 + 0.75; return {cab, x, z, yaw: 0, h: BEACH_H, tint: BEACH_TINT[id], front: {x: +(x - 0.95).toFixed(2), z: +(z + d).toFixed(2)}}; }),
+  ...SOUTH_MACHINES.map((q) => { const cab = CABINETS.find((c) => c.id === q.id), d = DEPTH * BEACH_H / 2 + 0.75, k = q.x < (q.x < 58 ? 49 : 72) ? 0.7 : -0.7, twin = q.id === 'popstack';   // the stand spot: in front, a step towards the middle of the area so the hero does not cover the screen
+    return {cab, x: q.x, z: q.z, yaw: q.yaw, h: BEACH_H, kind: q.kind, tint: TINT[q.tint], ...(twin ? {at: 'popstackgarden', twin: true} : {}), front: {x: +(q.x + Math.sin(q.yaw) * d + Math.cos(q.yaw) * k).toFixed(2), z: +(q.z + Math.cos(q.yaw) * d - Math.sin(q.yaw) * k).toFixed(2)}}; })] : [];
 export const PLACED = [...streetCabinets(), ...BEACH_PLACED];   // the room as built: the one set of places everything points at
 // the door to the other room: a frame you walk up to like a machine. Its front is on the walk area. The hall has two (the school at the front
 // left, the Quake room at the front right, its mirror); the school and the Quake room have one back to the hall.
@@ -138,9 +142,9 @@ export const DOOR = (() => {
 // the hall's second door, the Quake room's, at the front right
 export const QUAKE_DOOR = ROOM === 'hall' ? mkDoor({id: 'quakeroom', title: 'QUAKE ROOM', sub: 'STONE, TORCHES, ONE GREAT CABINET', href: '../quake/', color: 0xe8801f}, 5.2, 5.5, -0.3, -1) : null;
 // the camera games' room (12-22), at the front left of the school's door
-export const CAMERA_DOOR = ROOM === 'hall' ? mkDoor({id: 'cameraroom', title: 'CAMERA ROOM', sub: 'STAND UP, PROP YOUR PHONE, MOVE', href: '../camera/', color: 0xa855f7}, -10.4, 5.5, 0.3, 1) : null;
+export const CAMERA_DOOR = ROOM === 'hall' ? mkDoor({id: 'cameraroom', title: 'CAMERA ROOM', sub: 'STAND UP, PROP YOUR PHONE, MOVE', href: '../arcade/?at=grabnight', color: 0xa855f7}, -10.4, 5.5, 0.3, 1) : null;
 // the third, the Puzzle room's, at the front middle
-export const PUZZLE_DOOR = ROOM === 'hall' ? mkDoor({id: 'puzzleroom', title: 'PUZZLE ROOM', sub: 'BRIGHT, CUTE BRAIN GAMES', href: '../puzzle/', color: 0xff6fa5}, 0, 5.5, 0, 1) : null;
+export const PUZZLE_DOOR = ROOM === 'hall' ? mkDoor({id: 'puzzleroom', title: 'PUZZLE ROOM', sub: 'BRIGHT, CUTE BRAIN GAMES', href: '../arcade/?at=gembrawl', color: 0xff6fa5}, 0, 5.5, 0, 1) : null;
 // the fifth, the Party Room's (12-23), at the front far right
 export const PARTY_DOOR = ROOM === 'hall' ? mkDoor({id: 'partyroom', title: 'PARTY ROOM', sub: 'THE BEACH FESTIVAL, PARTY CABINETS', href: '../partyroom/', color: 0xffc93d}, 10.4, 5.5, -0.3, -1) : null;
 export const DOORS = QUAKE_DOOR ? [DOOR, QUAKE_DOOR, PUZZLE_DOOR, CAMERA_DOOR]   /* the Party Room's games stand on the beach terrace now: its door is gone (its old link still lands in its room) */ : [DOOR];

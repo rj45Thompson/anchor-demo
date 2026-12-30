@@ -26,10 +26,14 @@ for (const id of [...new Set(extras)]) {
 }
 console.log('opened a page:', opened, ' walks to a cabinet on the floor:', walked, ' total:', opened + walked);
 // old room links
-for (const [lnk, expect] of [['?at=partyroom', 'stays'], ['?at=puzzleroom', 'stays'], ['?at=cameraroom', 'stays'], ['?at=quakeroom', 'stays'], ['?at=school', 'stays'], ['?at=quake', '/quake/'], ['?at=popstack', '/puzzle/'], ['?at=whomp', '/camera/'], ['?at=minebot', '/school/'], ['?at=wobbletower', '/partyroom/'], ['?at=volley', 'stays'], ['?at=partygames', 'stays'], ['?at=hurdle', 'stays']]) {
+for (const [lnk, expect] of [['?at=partyroom', 'stays'], ['?at=puzzleroom', 'stays'], ['?at=cameraroom', 'stays'], ['?at=quakeroom', 'stays'], ['?at=school', 'stays'], ['?at=quake', '/quake/'], ['?at=minebot', '/school/'], ['?at=wobbletower', '/partyroom/'], ['?at=volley', 'stays'], ['?at=partygames', 'stays'], ['?at=hurdle', 'stays']]) {
   const q = await ctx.newPage(); await q.goto(`${BASE}/arcade/index.html?offline=1&noterrace${lnk.replace('?', '&')}`); await sleep(2500); const u = q.url();
   if (expect === 'stays') { ok(u.includes('/arcade/'), lnk + ': stays in the arcade'); const near = await q.evaluate(() => window.__arcade?.near || null); console.log('  ', lnk, '-> arcade, near:', near); } else ok(u.includes(expect), lnk + ': lands in ' + expect + ' (' + u.replace(BASE, '') + ')');
   await q.close();
 }
+// every game of the Camera Deck and the Puzzle Garden lands at its machine on the floor (never in the old rooms), from ?at= and from the same link a game's Back button uses
+{ const { inArea } = await import('../floor.js'); for (const id of [...inArea('camera'), ...inArea('puzzle'), 'popstackgarden', 'beachkeeper', 'coconuts']) {
+  const q = await ctx.newPage(); await q.goto(`${BASE}/arcade/index.html?offline=1&at=${id}`); await sleep(3500); const u = q.url(), near = await q.evaluate(() => window.__arcade?.near || null);
+  ok(u.includes('/arcade/') && !u.includes('/camera/') && !u.includes('/puzzle/'), '?at=' + id + ': stays on the floor (' + u.replace(BASE, '') + ')'); ok(near === (id === 'popstackgarden' ? 'popstack' : id), '?at=' + id + ': arrives at its machine (near ' + near + ')'); await q.close(); } }
 for (const pg of ['partyroom', 'camera', 'puzzle', 'quake', 'school']) { const r = await fetch(`${BASE}/${pg}/`); ok(r.status === 200, '/' + pg + '/ still opens'); }
 console.log(bad ? bad + ' FAILED' : 'find-a-game ok'); await b.close(); srv.close(); process.exit(bad ? 1 : 0);

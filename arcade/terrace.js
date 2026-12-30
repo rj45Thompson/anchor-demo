@@ -30,7 +30,7 @@ export async function dressTerrace({T, V, group, loadOnce, stand, high, canvas})
 
   /* the ground: ONE grid, 0.5 m, the sand, the dune and the pool cut out of it (cells inside the pool are left out; the pool walls close the hole) */
   if (sand) sand.repeat.set(1 / 5, 1 / 5);
-  const S = 1.0, XG = TERRACE.x0, nx = Math.round((X1 - XG) / S), nz = Math.round((Z1 + 14 - Z0) / S), pos = new Float32Array((nx + 1) * (nz + 1) * 3), uv = new Float32Array((nx + 1) * (nz + 1) * 2), idx = [];
+  const S = 1.0, XG = TERRACE.x0, nx = Math.round((X1 - XG) / S), nz = Math.round((Z1 + 3 - Z0) / S), pos = new Float32Array((nx + 1) * (nz + 1) * 3), uv = new Float32Array((nx + 1) * (nz + 1) * 2), idx = [];
   for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const x = XG + i * S, z = Z0 + j * S, k = j * (nx + 1) + i; pos.set([x, groundY(x, z), z], k * 3); uv.set([x, z], k * 2); }
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const cx = XG + (i + 0.5) * S, cz = Z0 + (j + 0.5) * S; if (cx > POOL.x0 && cx < POOL.x1 && cz > POOL.z0 && cz < POOL.z1) continue; const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
   const gg = new T.BufferGeometry(); gg.setAttribute('position', new T.BufferAttribute(pos, 3)); gg.setAttribute('uv', new T.BufferAttribute(uv, 2)); gg.setIndex(idx); gg.computeVertexNormals();
@@ -68,6 +68,10 @@ export async function dressTerrace({T, V, group, loadOnce, stand, high, canvas})
   // the spray where the chute ends in the pool: a soft white glow on the water
   const mist = paint(128, 128, (c) => { const r = c.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,255,255,0.9)'); r.addColorStop(0.5, 'rgba(255,255,255,0.35)'); r.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = r; c.fillRect(0, 0, 128, 128); });
   const splash = new T.Mesh(new T.PlaneGeometry(5, 3.2), new T.MeshBasicMaterial({map: mist, transparent: true, opacity: 0.8, depthWrite: false, fog: false})); splash.rotation.x = -Math.PI / 2; splash.position.set(slideAt(0.49, 0, -0.08).x, -0.17, slideAt(0.49, 0, -0.08).z + 0.7); splash.renderOrder = 4; splash.userData.keep = true; live.add(splash);
+  // a few drops thrown up where the chute meets the water: soft white points (one draw), each rising and falling in turn
+  const dropN = 9, dropP = new Float32Array(dropN * 3), dropG = new T.BufferGeometry(); dropG.setAttribute('position', new T.BufferAttribute(dropP, 3));
+  const drops = new T.Points(dropG, new T.PointsMaterial({map: mist, size: 0.34, transparent: true, depthWrite: false, fog: false, opacity: 0.9, sizeAttenuation: true})); drops.frustumCulled = false; drops.renderOrder = 5; drops.userData.keep = true; live.add(drops);
+  const dropAt = slideAt(0.49, 0, -0.08);
   // the threshold: a wooden step across the hall's open end, the carpet's edge under it, and the end of the back wall finished with a pillar (hall style) on each side
   const run = new T.Mesh(new T.PlaneGeometry(13, 11.4), lam({map: deckT.clone(), glow: 0.5, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4})); run.material.map.repeat.set(3, 2.4); run.material.emissiveMap = run.material.map;   // the deck runs straight from the hall's carpet to the pool deck: planks along the walk
   run.rotation.x = -Math.PI / 2; run.position.set(TERRACE.x0 + 1.5, 0.045, 0.8); live.add(run);
@@ -82,10 +86,10 @@ export async function dressTerrace({T, V, group, loadOnce, stand, high, canvas})
   /* the sea behind the stands: bobbing cubes, the first row white foam (as the party menu) */
   const cell = 2.2, cols = 64, rows = 10, seaMesh = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), new T.MeshLambertMaterial({map: sea, fog: false, emissive: 0x2a6f80, emissiveIntensity: 0.35}), cols * rows), wd = [], cc = new T.Color(), pal = [0x37bfd2, 0x2aa9c6, 0x46cad8, 0x1f9cbd, 0x3ab4cf, 0x5fd2de];
   seaMesh.frustumCulled = false; let kk = 7;
-  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { kk = kk * 16807 % 2147483647; wd.push({x: X0 + i * cell, z: Z0 + 0.6 - j * cell, k: kk / 2147483647 * 6}); seaMesh.setColorAt(j * cols + i, cc.set(j === 0 ? 0xf2fffb : j === 1 ? 0xb8f0ee : pal[(i * 7 + j * 3) % 6])); }
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { kk = kk * 16807 % 2147483647; wd.push({x: X0 + i * cell, z: Z0 + 0.6 - j * cell, k: kk / 2147483647 * 6, h: groundY(X0 + i * cell, Z0 + 0.6 - j * cell) > 0.0005 || Z0 + 0.6 - j * cell > Z0 - 4.8}); seaMesh.setColorAt(j * cols + i, cc.set(j === 0 ? 0xf2fffb : j === 1 ? 0xb8f0ee : pal[(i * 7 + j * 3) % 6])); }
   live.add(seaMesh);
   const eastMesh = new T.InstancedMesh(seaMesh.geometry, seaMesh.material, 6 * 24), ed = []; eastMesh.frustumCulled = false;
-  for (let j = 0; j < 6; j++) for (let i = 0; i < 24; i++) { kk = kk * 16807 % 2147483647; ed.push({x: TERRACE.x1 + 1.2 + j * cell, z: Z0 + 1 + i * cell, k: kk / 2147483647 * 6}); eastMesh.setColorAt(j * 24 + i, cc.set(j === 0 ? 0xf2fffb : j === 1 ? 0xb8f0ee : pal[(i * 5 + j) % 6])); }
+  for (let j = 0; j < 6; j++) for (let i = 0; i < 24; i++) { kk = kk * 16807 % 2147483647; ed.push({x: TERRACE.x1 + 1.2 + j * cell, z: Z0 + 1 + i * cell, k: kk / 2147483647 * 6, h: Z0 + 1 + i * cell > 22}); eastMesh.setColorAt(j * 24 + i, cc.set(j === 0 ? 0xf2fffb : j === 1 ? 0xb8f0ee : pal[(i * 5 + j) % 6])); }
   live.add(eastMesh);
 
   /* models: the stands and the cheering crowd of the party menu, palms, parasols, lamp posts, gulls */
@@ -165,18 +169,20 @@ export async function dressTerrace({T, V, group, loadOnce, stand, high, canvas})
   } catch (e) { console.error('terrace: the crowd picture did not bake', e); } };
   let crowdQuad = null; setTimeout(bake, 1800);
   const mixables = [[domeM, 1], [sunM, 1], [cloudM && cloudM, 0.9]].filter((q) => q[0]);
-  let last = 0, fr = 0;
+  let last = 0, fr = 0, south = false, lastK = 1;
   return {
     live, ground,
-    setMix(k) { const far = k < 0.9; for (const l of lods) l.im.count = far ? l.low : l.n; for (const [m, o] of mixables) m.opacity = k * o; dome.visible = sun.visible = k > 0.01; },
+    setSouth(b) { south = b; this.setMix(lastK); },   // standing south of the pool the beach is far: its palms, parasols and crowd are drawn thin
+    setMix(k) { lastK = k; const far = k < 0.9 || south; for (const l of lods) l.im.count = far ? l.low : l.n; for (const [m, o] of mixables) m.opacity = k * o; dome.visible = sun.visible = k > 0.01; },
     tick(t) { const dt = Math.min(0.1, t - last); last = t; fr++;
       if (dome.visible) { const cp = group.worldToLocal(V.camera.position.clone()); dome.position.set(cp.x, -20, cp.z - 20); sun.position.set(cp.x - 30, 70, -170); if (clouds) clouds.position.set(cp.x + 10, 44, -120); }
       wT && (wT.offset.set(t * 0.012, t * 0.008)); cT && (cT.offset.set(-t * 0.02, t * 0.014));
       rings.forEach((r) => { r.position.y = -0.1 + Math.sin(t * 1.6 + r.userData.k * 2) * 0.03; r.rotation.z = Math.sin(t * 0.7 + r.userData.k) * 0.05; });
+      for (let i = 0; i < dropN; i++) { const ph = ((t * 0.9 + i / dropN) % 1), a = i * 2.4; dropP[i * 3] = dropAt.x + Math.cos(a) * (0.3 + ph * 0.7); dropP[i * 3 + 1] = -0.15 + Math.sin(ph * Math.PI) * (0.5 + (i % 3) * 0.2); dropP[i * 3 + 2] = dropAt.z + 0.7 + Math.sin(a) * (0.3 + ph * 0.7); } dropG.attributes.position.needsUpdate = true;
       splash.material.opacity = 0.55 + Math.sin(t * 5) * 0.2; splash.scale.setScalar(1 + Math.sin(t * 3.5) * 0.06);
       gulls.forEach((o) => { const u = o.userData, a = t * 0.35 + u.k; o.position.set(u.cx + Math.cos(a) * u.r, u.y + Math.sin(t * 0.9 + u.k) * 0.5, u.cz + Math.sin(a) * u.r * 0.7); o.rotation.y = -a; });
-      if (fr % 3 === 0) { const dm = new T.Object3D(); wd.forEach((q, i) => { dm.position.set(q.x, -0.75 + Math.sin(t * 1.5 + q.k + q.z * 0.3) * 0.2, q.z); dm.scale.set(cell, 1.4, cell); dm.updateMatrix(); seaMesh.setMatrixAt(i, dm.matrix); }); seaMesh.instanceMatrix.needsUpdate = true;
-        ed.forEach((q, i) => { dm.position.set(q.x, -0.75 + Math.sin(t * 1.5 + q.k + q.x * 0.3) * 0.2, q.z); dm.scale.set(cell, 1.4, cell); dm.updateMatrix(); eastMesh.setMatrixAt(i, dm.matrix); }); eastMesh.instanceMatrix.needsUpdate = true; ticks.forEach((f) => f(t, dt * 3)); }
+      if (fr % 3 === 0) { const dm = new T.Object3D(); wd.forEach((q, i) => { dm.position.set(q.x, -0.75 + Math.sin(t * 1.5 + q.k + q.z * 0.3) * 0.2, q.z); dm.scale.set(q.h ? 0 : cell, q.h ? 0 : 1.4, q.h ? 0 : cell); dm.updateMatrix(); seaMesh.setMatrixAt(i, dm.matrix); }); seaMesh.instanceMatrix.needsUpdate = true;
+        ed.forEach((q, i) => { dm.position.set(q.x, -0.75 + Math.sin(t * 1.5 + q.k + q.x * 0.3) * 0.2, q.z); dm.scale.set(q.h ? 0 : cell, q.h ? 0 : 1.4, q.h ? 0 : cell); dm.updateMatrix(); eastMesh.setMatrixAt(i, dm.matrix); }); eastMesh.instanceMatrix.needsUpdate = true; ticks.forEach((f) => f(t, dt * 3)); }
     },
   };
 }

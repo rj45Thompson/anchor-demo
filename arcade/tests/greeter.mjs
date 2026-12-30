@@ -13,7 +13,7 @@ let bad = 0;
 const check = (c, what) => { if (!c) bad++; console.log((c ? 'ok   ' : 'FAIL ') + what); };
 const SIZES = [{n: 'phone-390x844', w: 390, h: 844, touch: true}, {n: 'phone-915x412', w: 915, h: 412, touch: true}, {n: 'pc-1280x720', w: 1280, h: 720, touch: false}];
 
-const browser = await chromium.launch({executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']});
+const browser = await chromium.launch({executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true, args: ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu']});
 async function ctxFor(s, sent) {
   const ctx = await browser.newContext({viewport: {width: s.w, height: s.h}, hasTouch: s.touch, isMobile: s.touch, deviceScaleFactor: 1});
   await ctx.route(BASE + '**', async (r) => {
@@ -36,17 +36,23 @@ for (const s of SIZES) {
   console.log('--- ' + s.n);
   const sent = [], ctx = await ctxFor(s, sent), p = await ctx.newPage(), errs = []; p.setDefaultTimeout(90000);
   p.on('pageerror', (e) => errs.push(e.message));
+  await p.addInitScript(() => { const SEL = ['#lStick', '#hubAct', '#hubGames', '#grTab', '#lobby .ltop'], R = (e) => { if (!e) return null; const r = e.getBoundingClientRect(); return {left: r.left, top: r.top, right: r.right, bottom: r.bottom}; };
+    new MutationObserver(() => { const e = document.querySelector('#grSay'); if (!e) return; const on = !e.hidden && (e.offsetParent || getComputedStyle(e).position === 'fixed');
+      if (on && !window.__say) window.__say = {t0: performance.now(), l: R(e), all: Object.fromEntries(SEL.map((q) => [q, R(document.querySelector(q))])), focus: !!document.querySelector('#greeter')?.contains(document.activeElement), panelHidden: !!document.querySelector('#grPanel')?.hidden};
+      if (!on && window.__say && !window.__say.t1) window.__say.t1 = performance.now(); }).observe(document, {subtree: true, childList: true, attributes: true}); });
   await p.goto(BASE + 'arcade/?inbox=live', {waitUntil: 'domcontentloaded'});   // a test browser sends nothing unless asked (the relay is answered by a stand-in below)
   await p.waitForSelector('#grTab', {timeout: 60000});
   // (the first line shows 0.9 s after the page opens and stays 3 s: do not wait for the loading cover first)
   // a first visit: one short line by itself, no panel; it takes no focus and no taps, covers no control and leaves after 5 s
-  await p.waitForSelector('#grSay:not([hidden])', {timeout: 60000}); const t0 = Date.now();
-  { const l = await rect(p, '#grSay'), all = {}; for (const q of ['#lStick', '#hubAct', '#hubGames', '#grTab', '#lobby .ltop']) all[q] = await rect(p, q);
-    check(within(l, s.w, s.h) && Object.values(all).every((r) => !hit(l, r)), 'the first line is on screen and covers no control');
-    check(l.b - l.t < 40, 'it is one line (' + Math.round(l.b - l.t) + ' px tall)'); }
-  check(await p.evaluate(() => document.querySelector('#grPanel').hidden && !document.querySelector('#greeter').contains(document.activeElement)), 'no panel opens by itself and nothing steals the keyboard focus');
+  // the line is recorded IN the page (a slow first load may have shown and removed it before a test step could look): when it is first shown, its box and the boxes of the controls; when it hides
+  await p.waitForFunction(() => window.__say && window.__say.t1, null, {timeout: 60000});
+  const rec = await p.evaluate(() => window.__say);
+  { const l = rec.l, all = rec.all; const bx = (r) => r && {l: r.left, t: r.top, r: r.right, b: r.bottom};
+    check(within(bx(l), s.w, s.h) && Object.values(all).every((r) => !hit(bx(l), bx(r))), 'the first line is on screen and covers no control');
+    check(l.bottom - l.top < 40, 'it is one line (' + Math.round(l.bottom - l.top) + ' px tall)');
+    check(!rec.focus && rec.panelHidden, 'no panel opens by itself and nothing steals the keyboard focus');
+    check(rec.t1 - rec.t0 > 2000 && rec.t1 - rec.t0 < 5500, 'the line stays about 3 s and leaves by itself (' + Math.round(rec.t1 - rec.t0) + ' ms)'); }
   await p.screenshot({path: path.join(OUT, s.n + '-0-line.png')});
-  await p.waitForSelector('#grSay', {state: 'hidden', timeout: 9000}); check(Date.now() - t0 < 8000, 'the line leaves by itself (' + (Date.now() - t0) + ' ms)');
   await p.click('#grTab'); await p.waitForSelector('#grPanel:not([hidden])', {timeout: 8000});
   check(/automated/i.test(await p.textContent('#grBody')) && !/live chat/i.test(await p.textContent('#grBody')), 'the greeting says it is automated, and keeps the "not a live chat" note for the comment form');
   { const h = await rect(p, '#grPanel'); check(h.b - h.t <= (s.h < 500 ? 215 : 250), 'the greeting is compact (' + Math.round(h.b - h.t) + ' px tall)'); }

@@ -1,7 +1,7 @@
 // the beach terrace's ground: where the pool is, the dune with the water slide, how high the ground is under a walker, and the slide's path.
 // Pure numbers (no THREE, no DOM): places.js walks on it, terrace.js draws it, node checks it (arcade/tests/terrace.mjs). Metres, the lobby's frame.
 // The terrace opens off the hall's east end: the hall keeps x -39..39, the sand starts at x = 39.
-export const TERRACE = {x0: 39, x1: 84, z0: -8.2, z1: 24, open: {z0: -4.7, z1: 6.5}};   // open: the hall's walk strip that runs straight on to the sand
+export const TERRACE = {x0: 39, x1: 84, z0: -8.2, z1: 46, open: {z0: -4.7, z1: 6.5}};   // open: the hall's walk strip that runs straight on to the sand
 export const POOL = {x0: 51, x1: 64, z0: 4, z1: 11, depth: 1.0};   // 13 x 7 m (RJ 12-29 r2: the 17 x 9 one pushed everything out of the picture)
 // the slide: party/shared/models/slide.glb (a playground slide: tower with a roof and ladder, a yellow chute), scaled to about three people high and stood beside the pool,
 // its chute running west into the pool. SLIDE_M: where its middle stands, the turn (pi: the chute goes towards -x), the scale in metres per model unit.

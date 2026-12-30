@@ -5,6 +5,7 @@ import {MODEL, canvas, stand, loadProps, loadOnce} from './hall.js';
 import {PLACED, MACHINES, POSTER, BOARD, COIN, cabinetAt, BOSS_ID, FEATURED_ID, DOORS, ROOM, TABLE, CAMERA} from './places.js';
 import {mergeStatic} from './merge.js';
 import {dress} from './dressing.js';
+import {DETAIL} from '../void-titan/detail.js';
 
 // where each model's own screen glass and name panel are, measured off the models: [width, height, centre y, z of the surface, lean, centre x],
 // lengths as shares of the model's height. The picture lies on that surface, inside the model's own bezel: nothing hangs in front of the body
@@ -17,7 +18,7 @@ export const FIT = {
   whack: {screen: [0.4, 0.3, 0.71, -0.12, 0, 0], name: [0.5, 0.07, 0.95, -0.17, 0, 0]},
 };
 const BODY = {claw: './play3d/models/claw-cabinet.glb', whack: './play3d/models/whack-cabinet.glb'};
-const NEAR = 7.5;
+const LOD_M = 9, FAR_M = 26, NEAR = 7.5, CAM_PICS = ['whomp', 'grabnight', 'rimriot', 'ringroll', 'beachkeeper', 'coconuts', 'cairn'];   // arcade/ui/cam-<id>.webp: a bright frame of the game itself, not its start page
 const hex = (c) => '#' + c.toString(16).padStart(6, '0');
 
 export function createMachines(T, root, {V, hall, high}) {
@@ -28,7 +29,7 @@ export function createMachines(T, root, {V, hall, high}) {
   let turn = 0;
   for (const s of PLACED) {
     if (s.table) continue;
-    const boss = ROOM !== 'puzzle' && s.cab.id === BOSS_ID, kind = boss ? 'boss' : ROOM === 'puzzle' && CAMERA && (s.cab.id === 'grabnight' || s.cab.id === 'whomp') ? (s.cab.id === 'grabnight' ? 'claw' : 'whack') : turn++ % 2 ? 'retro' : 'neon', F = FIT[kind], h = s.h, front = ROOM !== 'puzzle' && s.cab.id === FEATURED_ID, up = front ? 0.24 : 0;
+    const boss = ROOM !== 'puzzle' && s.cab.id === BOSS_ID, kind = boss ? 'boss' : ROOM === 'puzzle' && CAMERA && (s.cab.id === 'grabnight' || s.cab.id === 'whomp') ? (s.cab.id === 'grabnight' ? 'claw' : 'whack') : s.kind || (turn++ % 2 ? 'retro' : 'neon'), F = FIT[kind], h = s.h, front = ROOM !== 'puzzle' && s.cab.id === FEATURED_ID, up = front ? 0.24 : 0;
     const g = new T.Group(); g.position.set(s.x, up, s.z); g.rotation.y = s.yaw; root.add(g);
     const face = ([w, hh, y, z, lean, x], map, pad) => {
       const back = new T.Mesh(new T.PlaneGeometry(w * h + pad, hh * h + pad), dark); back.position.set(x * h, y * h, z * h); back.rotation.x = lean; g.add(back);
@@ -46,9 +47,9 @@ export function createMachines(T, root, {V, hall, high}) {
       c.fillStyle = '#07040f'; c.fillRect(0, 0, 256, H); c.save(); c.translate(0, (H - 192) / 2); c.beginPath(); c.rect(0, 0, 256, 192); c.clip(); paint(c, t); c.restore();
       c.fillStyle = hex(s.cab.color); c.font = '900 30px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('INSERT COIN', 128, (H - 192) / 4, 236); c.fillText('1 UP', 128, H - (H - 192) / 4, 236);
     };
-    let draw2 = draw, camPic = null;
-    if (ROOM === 'puzzle' && CAMERA && (kind === 'claw' || kind === 'whack') && !s.cab.broken) {   // the Camera room's machines show the game in action (arcade/ui/cam-<id>.webp: a frame of the game), not its title page
-      const im = camPic = new Image(); im.src = new URL('./ui/cam-' + s.cab.id + '.webp', import.meta.url).href;
+    let draw2 = draw, camPic = null, kick = null;
+    if (CAM_PICS.includes(s.cab.id) && !s.cab.broken) {   // the Camera room's machines show the game in action (arcade/ui/cam-<id>.webp: a frame of the game), not its title page
+      const im = camPic = new Image(), picUrl = new URL('./ui/cam-' + s.cab.id + '.webp', import.meta.url).href; if (s.z > 26) kick = () => { im.src = picUrl; }; else im.src = picUrl;   // the south machines' pictures come with their bodies (below)
       draw2 = (c) => { c.fillStyle = '#07040f'; c.fillRect(0, 0, 256, H); if (im.complete && im.naturalWidth) { const k = Math.max(256 / im.naturalWidth, H / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k; c.drawImage(im, (256 - w) / 2, (H - h) / 2, w, h); } };
     }
     const tex = canvasTex(T, 256, H, (c) => draw2(c, 0));
@@ -59,7 +60,8 @@ export function createMachines(T, root, {V, hall, high}) {
     const pool = new T.Mesh(new T.PlaneGeometry(h * 0.85, h * 0.65), new T.MeshBasicMaterial({map: glow, color: s.cab.color, transparent: true, opacity: s.cab.broken ? 0.06 : front ? 0.6 : 0.5, blending: T.AdditiveBlending, depthWrite: false}));
     pool.rotation.x = -Math.PI / 2; pool.position.set(0, 0.02 - (front ? -0.015 : 0), h * 0.36); pool.renderOrder = 2; g.add(pool);
     const hit = new T.Mesh(new T.BoxGeometry(h * 0.5, h, h * 0.55), pickMat); hit.position.set(0, h / 2, 0); hit.userData.cab = s; hit.visible = false; g.add(hit); picks.push(hit);   // a ray still finds it; it is never drawn
-    screens.push({tint: s.tint, id: s.cab.id, front, dim: !!s.cab.broken, name: name.material.map.image.width > 0, pos: null, mesh: scr, draw: draw2, tex, x: s.x, kind, g, h});
+    if (s.tint !== undefined) g.traverse((o) => { if (o.isMesh) o.userData.keep = true; });   // the beach machines keep their own screen backs and glows (not merged): a far machine is hidden whole, with nothing left floating
+    screens.push({south: s.z > 26, kick, tint: s.tint, id: s.cab.id, front, dim: !!s.cab.broken, name: name.material.map.image.width > 0, pos: null, mesh: scr, draw: draw2, tex, x: s.x, kind, g, h});
   }
   // the working machines: their Tripo cabinets come in one by one after everything else, so they never hold the hall up
   const p3 = (n) => loadOnce(V, new URL('./play3d/models/' + n + '.glb', import.meta.url).href);
@@ -137,7 +139,10 @@ export function createMachines(T, root, {V, hall, high}) {
   const cabs = new T.Group(); cabs.name = 'cabinet-parts'; root.add(cabs);
   mergeStatic(T, cabs, screens.map((m) => m.g).filter(Boolean));
   // the bodies: one download a model, one geometry however many machines use it
-  const loading = Promise.all(screens.map(async (m) => {
+  // the machines of the Camera Deck and the Puzzle Garden (south) are not part of the first visit: their bodies and pictures load when the player walks towards them, or a few seconds after the start area is ready
+  let lazyP = null; const lazyLoad = () => lazyP ||= Promise.all(screens.filter((m) => m.south).map(bodyOf));
+  const bodyOf = async (m) => {
+    if (m.kick) m.kick();
     const src = (await loadOnce(V, BODY[m.kind] ? new URL(BODY[m.kind], import.meta.url).href : MODEL(m.kind))).scene;
     const body = stand(T, src, m.h, 0, 0, 0, high);
     // the hall is dark: the paint gives off a little of itself, so the art reads from the door
@@ -145,10 +150,13 @@ export function createMachines(T, root, {V, hall, high}) {
     // the beach cabinets: the original cabinet, only its DARK pixels (brightness < 0.25) turn coral / turquoise / cream. Art, screen (its own part) and lights stay (RJ 12-29 r2: the paint hid the screens)
     if (m.tint !== undefined && !new URLSearchParams(location.search).has('nopaint')) recolorDark(T, body, m.tint);
     if (m.dim) body.traverse((n) => { if (n.isMesh) { n.material = n.material.clone(); n.material.color.multiplyScalar(0.28); if (n.material.emissive) n.material.emissiveIntensity = 0; } });
-    m.g.add(body); models.push(m.id);
-  }));
+    m.g.add(body); models.push(m.id); m.hi = body;
+    // the beach machines are drawn thin from afar: the low model (a third of the triangles) beyond LOD_M metres, the full one near (RJ 12-29: under 400k triangles in view)
+    if (m.tint !== undefined && DETAIL !== 'low') loadOnce(V, new URL('./models/low/' + m.kind + '.glb', import.meta.url).href).then((lo) => { const lb = stand(T, lo.scene.clone(true), m.h, 0, 0, 0, high); if (!new URLSearchParams(location.search).has('nopaint')) recolorDark(T, lb, m.tint); lb.visible = false; m.g.add(lb); m.lo = lb; }).catch(() => {});
+  };
+  const loading = Promise.all(screens.filter((m) => !m.south).map(bodyOf));
   let ready = false;
-  loading.then(() => loadProps(V, hall.group, high)).then(() => { ready = true; dress(V, hall.group, high); standMachines(); }, (e) => console.error('arcade hall: a model failed to load', e));
+  loading.then(() => loadProps(V, hall.group, high)).then(() => { ready = true; dress(V, hall.group, high); standMachines(); setTimeout(lazyLoad, 6000); }, (e) => console.error('arcade hall: a model failed to load', e));
   let wait = 0, clock = 0, far = 0;
   return {
     picks, at: cabinetAt, bodies: loading,   // bodies: settles when every machine has its body (main.js keeps the loading cover up until then)
@@ -158,6 +166,8 @@ export function createMachines(T, root, {V, hall, high}) {
     tick(dt, me) {
       clock += dt; wait -= dt;
       for (const q of pucks) { const a = clock * 1.9, x = Math.cos(a), w = TABLE.w * 0.27 - 0.27; q.puck.position.set(x * w, q.y, -0.1 + Math.sin(clock * 0.7) * 0.25 * (1 - x * x)); q.pads[1].position.x = -TABLE.w * 0.27 + 0.07 * Math.max(0, -x) ** 6; q.pads[2].position.x = TABLE.w * 0.27 - 0.07 * Math.max(0, x) ** 6; }
+      if (me && me.z > 12 && me.x > 30) lazyLoad();
+      if (me) for (const s of screens) if (s.tint !== undefined) { const d = Math.hypot(s.g.position.x - me.x, s.g.position.z - me.z), on = d < FAR_M && (!s.south || !!s.hi); if (s.g.visible !== on) s.g.visible = on; if (s.lo && s.hi) { const near = d < LOD_M; if (s.hi.visible !== near) { s.hi.visible = near; s.lo.visible = !near; } } }   // far machines are not drawn at all, mid ones thin
       hall.tick(clock); if (wait > 0) return; wait = high ? 1 / 12 : 1 / 8;
       const turn = far++ % screens.length;   // one far screen a tick, so a picture that arrives late still gets onto its machine (B68: SMASHED TV stayed black)
       for (const [i, s] of screens.entries()) { if (!high && i !== turn && me && Math.hypot(s.g.position.x - me.x, s.g.position.z - me.z) > NEAR) continue; s.draw(s.tex.userData.g, clock); s.tex.needsUpdate = true; }

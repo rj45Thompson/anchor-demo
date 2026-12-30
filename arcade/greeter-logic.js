@@ -41,7 +41,7 @@ export const GAMES = {
   volley:     {mood: ['funny'], solo: 1, friends: 1, phone: 1, line: 'Beach volleyball with a friend or the computer.'},
   jukebox:    {mood: ['funny', 'any'], solo: 1, friends: 1, phone: 1, line: 'A rhythm game, solo or a whole band on your phones.'},
   claw:       {mood: ['funny'], solo: 1, friends: 0, phone: 1, line: 'The free claw machine on the floor. Grab a prize.'},
-  whack:      {mood: ['funny'], solo: 1, friends: 0, phone: 1, line: 'Whack-a-mole in 40 seconds, right here on the floor.'},
+  whack:      {mood: ['funny'], solo: 1, friends: 0, phone: 1, line: 'Bonk the moles in 40 seconds, right here on the floor.'},
   hoops:      {mood: ['any'], solo: 1, friends: 0, phone: 1, line: 'Sink as many hoops as you can in 45 seconds.'},
   skee:       {mood: ['any'], solo: 1, friends: 0, phone: 1, line: 'Nine balls, roll for 100.'},
   bossripper: {mood: ['any'], solo: 1, friends: 1, phone: 1, line: 'Fight giant bosses alone or with up to five friends.'},
@@ -55,7 +55,7 @@ export const GAMES = {
 // where a game stands: in the hall, or behind one of its doors. A pick behind a door sends the visitor to the door.
 import {GAME_AREA, AREAS} from './floor.js';
 // the rooms are on ONE floor now (arcade/floor.js says where each game stands): a game in a built area (the hall, the beach terrace) is walked to, only the rest is still behind its room's door
-const BUILT = ['hall', 'beach'];
+const BUILT = ['hall', 'beach', 'camera', 'puzzle'];
 export const AREA_NOTE = (id) => GAME_AREA[id] && GAME_AREA[id] !== 'hall' ? ' (It is on the ' + AREAS[GAME_AREA[id]].name + '.)' : '';
 export const roomOf = (id) => BUILT.includes(GAME_AREA[id]) ? 'hall' : PUZZLE_IDS.includes(id) ? 'puzzleroom' : PARTY_IDS.includes(id) ? 'partyroom' : CAMERA_IDS.includes(id) && !CAMERA_ALSO_HALL.includes(id) ? 'cameraroom' : id === 'quake' ? 'quakeroom' : 'hall';
 export const ROOM_NAME = {puzzleroom: 'the Puzzle Room', cameraroom: 'the Camera Room', partyroom: 'the Party Room', quakeroom: 'the Quake Room'};

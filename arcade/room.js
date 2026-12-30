@@ -29,7 +29,7 @@ export const CABINETS = [
   {id: 'rimriot', prototype: true, released: '2026-12-22', title: 'RIM RIOT', url: '../rimriot/', keepEsc: true, about: 'camera basketball · up to 4 players side by side', color: 0xf97316, body: 0x2a1408},
   {id: 'ringroll', prototype: true, released: '2026-12-21', title: 'RING ROLL', url: '../ringroll/', keepEsc: true, about: 'camera skee-ball · roll underhand · up to 4 players', color: 0xa855f7, body: 0x1c1030},
   {id: 'severance', prototype: true, released: '2026-12-19', title: "DON'T MOVE", url: '../severance/', keepEsc: true, about: 'horror · camera or swipe controls', color: 0xb3121a, body: 0x1a0608},
-  {id: 'whomp', prototype: true, released: '2026-12-19', title: 'WHOMP HOLLOW', url: '../whomp/', keepEsc: true, about: 'whack-a-mole · uses your camera · up to 4 players', color: 0xb3441f, body: 0x1c130c},
+  {id: 'whomp', prototype: true, released: '2026-12-19', title: 'WHOMP HOLLOW', url: '../whomp/', keepEsc: true, about: 'bonk the moles · uses your camera · up to 4 players', color: 0xb3441f, body: 0x1c130c},
   {id: 'ogtd', prototype: true, released: '2026-12-17', title: 'OG TOWER DEFENSE', url: '../ogtd/', keepEsc: true, about: 'combine six elements · 55 waves · 1 to 4 players, co-op', color: 0xe0a82e, body: 0x2a1c08},
   // a guest game (RJ 12-28): made by someone else and played on the maker's own site. guest: its cabinet opens a short card with a link (main.js), never a frame.
   // by: the maker's name, on the name board, the screen, the prompt and the card. mature: the card says who it is for. pcBest: it has no touch controls
@@ -51,6 +51,10 @@ export const CABINETS = [
   // two favourite party minigames, one cabinet each (12-23): the Party menu's direct links, 1 player against bots
   {id: 'hurdle', prototype: true, released: '2026-12-23', title: 'HURDLE', url: '../party/?game=hurdle&cpu=1&back=../partyroom/', keepEsc: true, about: 'a party minigame · you against bots', color: 0xff6b3d, body: 0x2a1408},
   {id: 'coinrain', prototype: true, released: '2026-12-23', title: 'COIN RAIN', url: '../party/?game=coinrain&cpu=1&back=../partyroom/', keepEsc: true, about: 'a party minigame · you against bots', color: 0xffc93d, body: 0x3a2a08},
+  // three floor games that had no cabinet yet (lobby redo phase 2, 12-29): they stand on the beach terrace's south side (places.js BEACH_IDS), not in the hall's rows
+  {id: 'beachkeeper', prototype: true, released: '2026-12-27', title: 'BEACH KEEPER', url: '../beachkeeper/', keepEsc: true, about: 'beach football goalkeeper', color: 0x1ebecd, body: 0x0c3a4a},
+  {id: 'coconuts', prototype: true, released: '2026-12-27', title: 'COCONUTS', url: '../coconuts/', keepEsc: true, about: 'a beach throwing game', color: 0xf59e0b, body: 0x3a2308},
+  {id: 'cairn', prototype: true, released: '2014-03-09', title: 'CAIRN', url: '../games/2048/', keepEsc: true, about: 'slide and merge the stones', color: 0xedc22e, body: 0x3a3012},
   {id: 'quake', released: '1996-06-22', title: 'QUAKE', url: '../games/quake/', keepEsc: true, color: 0xa16207, body: 0x231a10, about: 'id Software shareware · violent'},
   // the corner cabinet is Tide Pals now (sea animals that grow when two meet); the old Cairn (a 2048 fork, MIT, Gabriele Cirulli) opens with ?old=1, its saves untouched
   {id: '2048', corner: true, released: '2014-03-09', title: OLD_CAIRN ? 'Cairn' : 'TIDE PALS', url: OLD_CAIRN ? '../games/2048/' : '../games/tidepals/', keepEsc: true, color: OLD_CAIRN ? 0xedc22e : 0x1fb0cf, body: OLD_CAIRN ? 0x3a3012 : 0x0e3f55, about: OLD_CAIRN ? 'by Gabriele Cirulli' : 'swipe the tide pool: two of a kind meet and grow into a bigger sea friend'},

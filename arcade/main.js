@@ -39,9 +39,7 @@ const want = {duetnight: 'jukebox', karaoke: 'jukebox', arcade: 'start', partyro
 // Shatterbelt is the school's Blueprint machine now (RJ 12-15) and Minebot stands in the school too (RJ 12-16): the old cabinet links go there
 const away = q.has('room') ? GAME + '?room=' + encodeURIComponent(q.get('room')) : SCREENS.includes(want) ? GAME + '?at=' + want
   : ROOM === 'hall' && want === 'quake' ? new URL('../quake/?at=quake', import.meta.url).href   // the Quake cabinet stands in the Quake room now (RJ 12-21)
-  : ROOM === 'hall' && (want === 'popstack' || want === 'gembrawl' || want === 'wordwheel') ? new URL('../puzzle/?at=' + want, import.meta.url).href   // the puzzle cabinets stand in the Puzzle room (RJ 12-21)
-  : ROOM === 'hall' && (want === 'airhockey' || want === 'wobbletower' || want === 'rimriot' || want === 'ringroll') ? new URL('../partyroom/?at=' + want, import.meta.url).href   // the party cabinets stand in the Party Room (12-23)
-  : ROOM === 'hall' && (want === 'whomp' || want === 'grabnight') ? new URL('../camera/?at=' + want, import.meta.url).href   // the camera games stand in the Camera room (12-22)
+  : ROOM === 'hall' && (want === 'airhockey' || want === 'wobbletower') ? new URL('../partyroom/?at=' + want, import.meta.url).href   // the party cabinets stand in the Party Room (12-23)
   : ROOM === 'hall' && {shatterbelt: 1, minebot: 1}[want] ? new URL('../school/?at=' + (want === 'minebot' ? 'minebot' : 'blueprint'), import.meta.url).href : null;
 if (window.__arcShell) { /* this document only holds the frame the arcade runs in (fit.js) */ } else if (away) location.replace(carry(away)); else start();
 
@@ -211,7 +209,7 @@ function start() {
   const PITCH = {popstack: 'swap blocks, chain them, drop rocks on rivals', bossripper: 'fight giant bosses, alone or with friends', brawler: 'punch your way across town', volley: 'beach volleyball with a friend or the CPU',
     dday: 'man the guns of a bomber (PC)', undertow: 'twin-stick shooter with gravity wells', swarmbreak: 'survive a murderous game show, bots fill your seats', bomber: 'drop bombs, trap your friends',
     hellfall: 'horror battle royale by Petr Klika, violent (PC)', doommods: 'Doom with free mods', emberreach: 'mine rocks, buy planets, dodge rent', ogtd: 'build, combine elements, hold the castle', severance: 'it hears you breathe: hold still', sumo: 'flick the other fruit off the ring', airhockey: 'air hockey on a real table, up to 4 players', ringroll: 'camera skee-ball: roll underhand, up to four players', 
-    whomp: 'whack-a-mole with your hands; uses your camera, video stays on your device', grabnight: 'claw machine night, up to four players', rimriot: 'camera basketball, up to four players side by side',
+    whomp: 'bonk the moles with your hands; uses your camera, video stays on your device', grabnight: 'claw machine night, up to four players', rimriot: 'camera basketball, up to four players side by side',
     dragrace: 'a quarter mile: launch, shift, win cash',
     jukebox: 'rhythm game, up to a full band', tidewall: 'build a castle, man the cannons', breakout: 'a shooter made of a resume', starfighter: 'open-world space combat',
     quake: 'the 1996 shooter', quakeroom: 'the 1996 shooter, in a stone room of its own', cameraroom: 'whomp hollow and grab night: your hands are the controller', partyroom: 'the beach festival: party games, air hockey, wobble tower, rim riot, ring roll, saltwater slam', puzzleroom: 'bright, cute block and gem puzzles with rivals', tyrian: 'the 1995 vertical shooter', omf: 'the 1994 robot fighter', jazz: 'the 1994 rabbit platformer', doom: 'the 1993 shooter', '2048': 'stack the stones to 2048'};
@@ -241,13 +239,14 @@ function start() {
     const near = labels.findIndex((L) => L.s === cab), order = near > 0 ? [labels[near], ...labels.filter((L, i) => i !== near)] : labels;
     for (const L of order) {
       tp.set(L.s.x + O[0], L.y, L.s.z + O[2] + (L.dz || 0)).project(cam);
-      const on = tp.z < 1 && Math.abs(tp.x) < (L.name ? 0.98 : 1.05) && Math.abs(tp.y) < (cab === L.s && L.s.cab.door ? 3 : 1.05) && (cab === L.s || lobby.hall.clear.k(L.s) > 0.5) && !(L.s === front && cab === front) && !(L.name && lobby.me && Math.abs(L.s.x - lobby.me.x) > (L.s.x > 39 ? 24 : 7.2));
+      const on = tp.z < 1 && Math.abs(tp.x) < (L.name ? 0.98 : 1.05) && Math.abs(tp.y) < (cab === L.s && L.s.cab.door ? 3 : 1.05) && (cab === L.s || lobby.hall.clear.k(L.s) > 0.5) && !(L.s === front && cab === front) && !(L.name && lobby.me && (Math.abs(L.s.x - lobby.me.x) > (L.s.x > 39 ? 24 : 7.2) || (L.s.x > 39 && Math.hypot(L.s.x - lobby.me.x, L.s.z - lobby.me.z) > 10.5))) && !(ROOM === 'hall' && lobby.me && ((lobby.me.z > 24) !== (L.s.z > 24) || (lobby.me.z > 24 && (lobby.me.x < 58) !== (L.s.x < 58))));   // plates only for machines within about 10 m and in the area you stand in: nothing shows through the hall's wall from the south (RJ 12-29)
       L.el.style.display = on ? '' : 'none'; L.el.classList.toggle('on', cab === L.s); document.body.classList.toggle('atdoor', !!(cab && cab.cab && cab.cab.door));
       if (!on) continue;
       const w = L.el.offsetWidth, h = L.el.offsetHeight, x = Math.max(w / 2 + 4, Math.min(W - w / 2 - 4, (tp.x + 1) / 2 * W));
       const y0 = Math.max(4, Math.min(H - h - 4, (1 - tp.y) / 2 * H - h)), xx = x; let y = y0;
-      for (const p of placed) if (p.l < xx + w / 2 && p.r > xx - w / 2 && p.t < y + h && p.b > y) y = p.b + 3;   // under the top strip, never beneath it
-      const away = cab !== L.s && y - y0 > (L.name ? (L.s.x > 39 ? 90 : 4) : h);   // the beach plates may stack down when machines stand close (upright) L.el.style.visibility = away ? 'hidden' : ''; if (away) continue;
+      if (L.name) { for (let k = 0; k < 6; k++) { const p = placed.find((q) => q.l < xx + w / 2 && q.r > xx - w / 2 && q.t < y + h && q.b > y); if (!p) break; y = p.t - h - 3; } if (y < 4 || placed.some((q) => q.l < xx + w / 2 && q.r > xx - w / 2 && q.t < y + h && q.b > y)) { L.el.style.display = 'none'; continue; } }   // a name plate that is in the way goes UP, above the machine, never down over its screen (RJ 12-29); no place above: it is left out
+      else for (const p of placed) if (p.l < xx + w / 2 && p.r > xx - w / 2 && p.t < y + h && p.b > y) y = p.b + 3;   // under the top strip, never beneath it
+      const away = !L.name && cab !== L.s && y - y0 > (L.name ? (L.s.x > 39 ? 90 : 4) : h);   // the beach plates may stack down when machines stand close (upright) L.el.style.visibility = away ? 'hidden' : ''; if (away) continue;
       L.el.style.transform = `translate(${xx - w / 2}px,${y}px)`; placed.push({l: xx - w / 2, t: y, r: xx + w / 2, b: y + h});
     }
     const rank = (el) => el.classList.contains('me') ? 0 : el.classList.contains('npc') ? 2 : 1;

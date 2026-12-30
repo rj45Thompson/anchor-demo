@@ -5,7 +5,7 @@ import {toServer, WORLD} from '../floor.js';
 import {STREET} from '../../void-titan/server/lobby.js';
 let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('FAIL ' + m); } };
 ok(!inBlock(36, 0) && !inBlock(40, 0) && !inBlock(60, 14) && !inBlock(80, 20), 'the hall strip runs on into the terrace without a gap');
-ok(inBlock(60, 6) && inBlock(100, 5) && inBlock(60, 30), 'the pool and the edges of the terrace are blocked');
+ok(inBlock(60, 6) && inBlock(100, 5) && inBlock(60, 50), 'the pool and the edges of the terrace are blocked');
 // walk a straight line from the hall to the dune top in small steps: never inside the pool, always inside the walk area, always arrives
 let p = {x: 30, z: 3}; const goal = {x: RIDE_SPOT.x, z: RIDE_SPOT.z}; let inside = 0;
 for (let i = 0; i < 4000 && Math.hypot(goal.x - p.x, goal.z - p.z) > 0.2; i++) { const aim = detour(p, goal), d = Math.hypot(aim.x - p.x, aim.z - p.z) || 1, k = Math.min(1, 0.1 / d); p = walkRound(p, {x: p.x + (aim.x - p.x) * k, z: p.z + (aim.z - p.z) * k}); if (inPool(p.x, p.z, 0.3)) inside++; }

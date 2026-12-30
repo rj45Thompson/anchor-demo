@@ -14,7 +14,7 @@ for (const id of Object.keys(GAME_AREA)) ok(ids.includes(id), id + ': is a real 
 const A = Object.entries(AREAS);
 for (const [k, a] of A) ok(a.rect[0] >= WORLD.x0 && a.rect[2] <= WORLD.x1 && a.rect[1] >= WORLD.z0 && a.rect[3] <= WORLD.z1, k + ': inside the world');
 for (let i = 0; i < A.length; i++) for (let j = i + 1; j < A.length; j++) { const [p, q] = [A[i][1].rect, A[j][1].rect]; ok(p[2] <= q[0] || q[2] <= p[0] || p[3] <= q[1] || q[3] <= p[1], A[i][0] + ' and ' + A[j][0] + ' overlap'); }
-ok(areaAt(0, 0) === 'hall' && areaAt(60, 5) === 'beach' && areaAt(0, 20) === 'puzzle' && areaAt(500, 0) === null, 'areaAt');
+ok(areaAt(0, 0) === 'hall' && areaAt(60, 5) === 'beach' && areaAt(0, 20) === 'garage' && areaAt(48, 35) === 'puzzle' && areaAt(72, 35) === 'camera' && areaAt(500, 0) === null, 'areaAt');
 // the map: corners land on the server's corners, the hall's own door and the middle stay inside, the round trip is lossless to a millimetre
 const c = [[WORLD.x0, WORLD.z0], [WORLD.x1, WORLD.z1], [WORLD.x0, WORLD.z1], [WORLD.x1, WORLD.z0], [0, 0], [60, 5], [-39, 7.5]];
 for (const [x, z] of c) { const s = toServer(x, z); ok(Math.abs(s.x) <= STREET.x && s.z >= STREET.z0 && s.z <= STREET.z1, `(${x},${z}) -> server ${s.x},${s.z} is inside the server's street`); const w = toWorld(s.x, s.z); ok(Math.abs(w.x - x) < 0.01 && Math.abs(w.z - z) < 0.01, `(${x},${z}) round trip -> ${w.x},${w.z}`); }

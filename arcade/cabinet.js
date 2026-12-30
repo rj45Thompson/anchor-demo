@@ -229,6 +229,27 @@ export const SCREENS = {
     }
     label(g, 'PRESS PLAY', 128, 176, 18, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
   },
+  // the three floor games that had no screen: our own little pictures (a goal and a ball, coconuts on the sea, the stone grid of Cairn)
+  beachkeeper(g, t) {
+    const sky = g.createLinearGradient(0, 0, 0, 192); sky.addColorStop(0, '#49b4f0'); sky.addColorStop(0.55, '#bfe9f6'); sky.addColorStop(0.56, '#f0d49a'); sky.addColorStop(1, '#e2bc78'); g.fillStyle = sky; g.fillRect(0, 0, 256, 192);
+    g.fillStyle = '#1ebecd'; g.fillRect(0, 84, 256, 12); g.strokeStyle = '#fff'; g.lineWidth = 5; g.strokeRect(40, 58, 176, 78); g.lineWidth = 1.5; for (let i = 1; i < 8; i++) { g.beginPath(); g.moveTo(40 + i * 22, 58); g.lineTo(40 + i * 22, 136); g.stroke(); }
+    const k = (t * 0.7) % 1, bx = 128 + Math.sin(t * 1.3) * 50 * (1 - k), by = 92 + (1 - k) * -20 + k * 40, br = 6 + 22 * k;
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(bx, by, br, 0, 7); g.fill(); g.strokeStyle = '#2a3340'; g.lineWidth = 2; g.stroke();
+    g.fillStyle = '#ffd166aa'; for (const hx of [74, 182]) { g.fillRect(hx - 18, 150 + Math.sin(t * 3 + hx) * 3, 36, 30); }
+    label(g, 'BEACH KEEPER', 128, 26, 24, '#fff', 230); label(g, 'PRESS PLAY', 128, 178, 18, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
+  },
+  coconuts(g, t) {
+    const sea = g.createLinearGradient(0, 0, 0, 192); sea.addColorStop(0, '#7fd8f0'); sea.addColorStop(1, '#14a0cc'); g.fillStyle = sea; g.fillRect(0, 0, 256, 192);
+    for (let i = 0; i < 5; i++) { const x = 36 + i * 46, y = 120 - Math.abs(Math.sin(t * 1.6 + i * 0.9)) * 70; g.fillStyle = '#6b4423'; g.beginPath(); g.arc(x, y, 17, 0, 7); g.fill(); g.fillStyle = '#4a2c14'; for (const [dx, dy] of [[-5, -4], [5, -4], [0, 5]]) { g.beginPath(); g.arc(x + dx, y + dy, 2.6, 0, 7); g.fill(); } }
+    g.strokeStyle = '#fff'; g.lineWidth = 5; g.beginPath(); g.moveTo(20, 150 - (t * 40) % 60); g.quadraticCurveTo(128, 40, 236, 130); g.stroke();
+    label(g, 'COCONUTS', 128, 26, 28, '#fff', 230); label(g, 'PRESS PLAY', 128, 178, 18, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
+  },
+  cairn(g, t) {
+    g.fillStyle = '#2a2d35'; g.fillRect(0, 0, 256, 192);
+    const cols = ['#cfc8bd', '#b9b1a4', '#a39a8c', '#8d8579', '#77705f', '#edc22e'], step = Math.floor(t * 1.5);
+    for (let i = 0; i < 12; i++) { const x = 16 + (i % 4) * 57, y = 36 + Math.floor(i / 4) * 40, k = (i * 5 + step) % 9; g.fillStyle = k < 6 ? cols[k] : '#3a3e48'; g.fillRect(x, y, 53, 36); if (k < 6) { g.fillStyle = k < 2 ? '#2a2d35' : '#fff'; g.font = '900 20px Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(2 << k), x + 26, y + 19); } }
+    label(g, 'CAIRN', 128, 18, 24, '#edc22e', 200); label(g, 'PRESS PLAY', 128, 178, 18, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
+  },
   tyrian(g, t) {
     g.fillStyle = '#04101f'; g.fillRect(0, 0, 256, 192);
     g.fillStyle = '#2b4a63';

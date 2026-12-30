@@ -119,11 +119,11 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
   function drop(id) { const a = avs.get(id); if (!a) return; root.remove(a.holder); a.tag.remove(); if (a.hero && a.hero.dispose) a.hero.dispose(); avs.delete(id); }
 
   /* ---------------- the strollers (crowd.js): scenery, drawn like players, never counted, invited or chatting ---------------- */
-  let crowd = null;
+  let crowd = null; const southHid = {on: false, list: []};
   // the terrace's four walkers (cast-1: Mags, Dez and two animals): the same strollers, on the sand south of the pool. TCX shifts the terrace to the street's middle; the pool is never walked into (walkRound)
   const TCX = 62; let tcrowd = null;
   const mkTerraceCrowd = () => { if (ROOM !== 'hall') return null; const ix = (id) => CHARS.findIndex((c) => c.id === id); const ids = ['mags', 'dez', 'bunny', 'frog'].filter((id) => ix(id) >= 0); if (!ids.length) return null;
-    const c = makeCrowd({n: ids.length, doors: [...PLACED, ...MACHINES].filter((x) => x.front.x > 41).map((x) => ({x: x.front.x - TCX, z: 14.5})), street: {x: 19, z0: 13.4, z1: 21}, way: (f, t) => { const q = walkRound({x: f.x + TCX, z: f.z}, {x: t.x + TCX, z: t.z}); return {x: q.x - TCX, z: q.z}; }, heroes: ids.map((id) => CHAR0 + ix(id))});
+    const c = makeCrowd({n: ids.length, doors: [...PLACED, ...MACHINES].filter((x) => x.front.x > 41 && x.front.z < 20).map((x) => ({x: x.front.x - TCX, z: 14.5})), street: {x: 19, z0: 13.4, z1: 21}, way: (f, t) => { const q = walkRound({x: f.x + TCX, z: f.z}, {x: t.x + TCX, z: t.z}); return {x: q.x - TCX, z: q.z}; }, heroes: ids.map((id) => CHAR0 + ix(id))});
     c.list.forEach((b, i) => { b.name = ids[i].toUpperCase(); b.ch = CHAR0 + ix(ids[i]); b.x = -10 + i * 7; b.z = 16 + (i % 2) * 3; }); return c; };
   function strollers(dt) {
     // phone-speed: LOW walks one stroller (each is a skinned, animated hero)
@@ -375,7 +375,8 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
     if (pt && pt[3] != null && Math.floor(t) !== Math.floor(t - dt)) { pt[3]++; ui(); }   // the search clock ticks between server states
     const bmix = ROOM === 'hall' && a ? (() => { const u = Math.max(0, Math.min(1, (a.x - 14) / 26)); return u * u * (3 - 2 * u); })() : 0;
     for (const c of V.scene.children) if (c.isInstancedMesh) { if (!hiddenDeck.includes(c)) hiddenDeck.push(c); c.visible = false; c.count = 0; }   // the showcase's own deck of cabinets (void-titan/view.js) sits 170 m away at the origin: not seen here, but drawn (175k triangles)
-    mood.wear(bmix); hall.setMix(bmix); if (a && a.x > 6) hall.loadTerrace();
+    mood.wear(bmix); hall.setMix(bmix); if (a && a.x > 6) hall.loadTerrace(); if (a && a.x > 30) hall.near(a.z); else if (a) hall.near(0);
+    { const sth = !!a && a.z > 26; if (sth !== southHid.on) { southHid.on = sth; if (sth) { southHid.list = []; for (const c of root.children) if (c.visible && c.isGroup && c.position.x < 38 && c.position.z < 22 && c !== hall.group && c.name !== 'cabinet-parts') { c.visible = false; southHid.list.push(c); } } else { for (const c of southHid.list) c.visible = true; southHid.list = []; } } }   // the hall's machines are not drawn from the south
     if (shot.k > 0) { V.key.intensity *= 1 + 0.9 * shot.k; V.hemi.intensity *= 1 + 0.5 * shot.k; }   // arcade-profile: the hero lit from the front for its portrait
     // camera: behind and above this player's hero, easing after it
     // UC-HUB 3b/3c: during a walk-in (or out) the camera leans towards the machine by focus.k (0..1)
@@ -396,6 +397,7 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
       let s = null, sd = 1e9; for (const q of [...PLACED, ...MACHINES]) { const d = Math.min(Math.hypot(px - q.front.x, az - q.front.z), q.also ? Math.hypot(px - q.also.x, az - q.also.z) : 1e9); if (d < sd) { sd = d; s = q; } }
       let e = [px * 0.97 + 0.75 * (1 - up), 3.75 + 2.3 * up - 0.25 * short, az + 6.1 + 2.6 * up - 0.5 * short], l = [px * 0.98, 1.85 - 0.45 * up, az - 3.6];
       const ay = a && a.gy > 0 ? a.gy : 0; e[1] += ay * 0.85 + (2.3 + 9 * up) * bmix; l[1] += ay * 0.85 - (1.1 + 2.4 * up) * bmix; e[2] += (10.5 + 6 * up) * bmix; l[2] -= (1.0 + 3.5 * up) * bmix;   // out on the terrace the eye stands higher and further back: the pool and the slide in one picture   // up the dune: the eye climbs with the hero
+      { const sth = sm((az - 20) / 8); e[1] -= (1.2 + 2.0 * up) * sth; l[2] += (2.6 - 5.5 * up) * sth; }   // on the Camera Deck and in the Puzzle Garden the eye is lower and looks less far ahead: the machines and the star fill the picture, the planks or lawn the lower part
       cam.fov = 42 + 17 * up + 10 * bmix;
       fitStep(a, dt, !!a && !CAMERA && ROOM === 'hall' && Math.hypot(a.x - START.x, a.z - START.z) < 0.6 && up > 0.5 && !focus.k && shot.k < 0.05 && !push.s);
       const w = s ? sm((3.4 - sd) / 2.6) * 0.88 : 0;
@@ -404,10 +406,11 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
         // the featured cabinet is the first thing a visitor sees: whole, large, the player before it, from far enough back that nothing is distorted
         if (s.cab.id === FEATURED_ID) { fe.splice(0, 3, s.x + (px - s.x) * 0.3, 3.1 - 0.3 * up, s.z + 9.8 + 0.9 * up); fl.splice(0, 3, s.x + (px - s.x) * 0.3, 2.1 - 0.5 * up, s.z); cam.fov = lp(cam.fov, 42 - 2 * up, w);
           fe[0] += (px - fe[0]) * 0.55 * pull; fl[0] += (px - fl[0]) * 0.55 * pull; fe[2] += 3.2 * pull; cam.fov += 9 * pull * w; }   // the START picture's give for a wide hero (fitStep)
+        if (s.z > 26 && s.yaw) { const dd = 5.0 + 2.7 * up; fe[0] = s.x + Math.sin(s.yaw) * dd; fe[2] = s.z + Math.cos(s.yaw) * dd; fl[0] = s.x; }   // the Deck's and Garden's machines are turned in: the eye stands in front of the screen, not beside the row
         e = e.map((v, i) => lp(v, fe[i], w)); l = l.map((v, i) => lp(v, fl[i], w)); }
       push.k += ((push.s ? 1 : 0) - push.k) * Math.min(1, dt * 5.5);
       if (push.k > 0.002 && push.at) { const p = push.at, k = sm(push.k), pe = [p.x, p.h * 0.7, p.z + p.h * 0.5 + 0.55 + 1.3 * up], pl = [p.x, p.h * 0.645, p.z]; e = e.map((v, i) => lp(v, pe[i], k)); l = l.map((v, i) => lp(v, pl[i], k)); }
-      C = {y: e[1], z: Math.min(HALL.front - 1 + 9 * up * bmix, e[2]), ly: l[1], lz: l[2]}; ex = inWall(e[0]); ez = 0; lookX = l[0];   // (out on the terrace the eye may stand 20 m further south: the pool, the slide and a row of machines in one picture) ex = inWall(e[0]); ez = 0; lookX = l[0];
+      C = {y: e[1], z: Math.min(HALL.front - 1 + 9 * up * bmix + Math.max(0, az - 15) + (3.5 - 3 * up) * sm((az - 16) / 8), e[2]), ly: l[1], lz: l[2]}; ex = inWall(e[0]); ez = 0; lookX = l[0]; { const kk = 1 - 0.22 * up * sm((az - 20) / 8) * (1 - w); C.z = l[2] + (C.z - l[2]) * kk; C.y = l[1] + (C.y - l[1]) * kk; }   // upright in the south areas: the eye 20% closer (out on the terrace the eye may stand 20 m further south: the pool, the slide and a row of machines in one picture) ex = inWall(e[0]); ez = 0; lookX = l[0];
     }
 
     if (board) board.mesh.visible = up < 0.5 && !BEACHY;   // an upright screen would cut the score board in half
@@ -434,7 +437,7 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
   }
   function attach() { if (!open) return; smooth(true); root.visible = true; $('#lTags').hidden = false; farLights(true); if (DETAIL === 'low') { V.bloom.strength = 0; globalThis.__sbfWarm = globalThis.__sbfWarm || performance.now(); } if (V.hook !== frame) V.setHook(frame); }
   const hiddenDeck = [];
-  function detach() { for (const c of hiddenDeck) { c.visible = true; c.count = c.instanceMatrix.count; } hiddenDeck.length = 0; smooth(false); if (mood) mood.off(); root.visible = false; $('#lTags').hidden = true; farLights(false); if (V.hook === frame) V.setHook(null); }
+  function detach() { for (const c of hiddenDeck) { c.visible = true; if (c.instanceMatrix) c.count = c.instanceMatrix.count; } hiddenDeck.length = 0; smooth(false); if (mood) mood.off(); root.visible = false; $('#lTags').hidden = true; farLights(false); if (V.hook === frame) V.setHook(null); }
   // phone-speed: the fight's own point lights (rims, hero glows, the void's glow) stand 150 m from the hall and cannot reach it, but every
   // lit pixel still pays for each of them (14 lights in the hall's shaders, 2 of them its own). They are off while the hall is drawn.
   // (view.js's gatedRender turns bloom off at strength 0 only once __sbfWarm is set; the arcade never runs the fight's warm-up, so LOW sets it)

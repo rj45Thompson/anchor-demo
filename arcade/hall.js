@@ -191,9 +191,14 @@ export function buildHall(V, root, {high}) {
   // the beach terrace (RJ 12-29: the arcade floor bigger, one floor): loaded a moment after the hall is up, so the first visit is as quick as before
   let terr = null, terrLoading = null;
   const loadTerrace = () => terrLoading ||= import('./terrace.js').then((m) => m.dressTerrace({T, V, group, loadOnce: (u) => loadOnce(V, u), stand: (src, h, x, z, yaw) => stand(T, src, h, x, z, yaw, high), high, canvas})).then((r) => { terr = r; return r; }).catch((e) => { console.error('arcade hall: the terrace did not load', e); });
+  // the Camera Deck and the Puzzle Garden (south.js): loaded when the walk goes south of the pool, hidden again far away
+  let south = null, southLoading = null; const hidden = {on: false, list: []};
+  const loadSouth = () => southLoading ||= import('./south.js').then((m) => m.dressSouth({T, V, group, loadOnce: (u) => loadOnce(V, u), stand: (src, h, x, z, yaw) => stand(T, src, h, x, z, yaw, high), high, canvas})).then((r) => { south = r; return r; }).catch((e) => { console.error('arcade hall: the south areas did not load', e); });
   if (ROOM === 'hall' && !new URLSearchParams(location.search).has('noterrace')) setTimeout(loadTerrace, new URLSearchParams(location.search).has('at') ? 0 : 2500);
   if (live) group.add(live);   // after the merge: the arcs and bubbles move   // phone-speed: ~70 tubes, glows and rails become a handful of draws (merge.js)
-  return {group, sign, spill, lit, clear, loadTerrace, setMix(k) { if (terr) terr.setMix(k); }, get terrace() { return terr; }, tick(t) { if (labTick) labTick(t); if (terr) terr.tick(t); beams.forEach((b, i) => { b.material.opacity = 0.13 + Math.sin(t * 0.9 + i * 2) * 0.05; }); }};
+  return {group, sign, spill, lit, clear, loadTerrace, loadSouth, near(z) { if (z > 12) loadSouth(); if (south) south.setNear(z > 12);
+    const sth = z > 26; if (sth !== hidden.on) { hidden.on = sth; if (terr) terr.setSouth(sth);
+      if (sth) { hidden.list = []; for (const c of group.children) if (c.visible && c.name !== 'terrace' && c.name !== 'south') { c.visible = false; hidden.list.push(c); } } else { for (const c of hidden.list) c.visible = true; hidden.list = []; } } }, setMix(k) { if (terr) terr.setMix(k); }, get terrace() { return terr; }, get south() { return south; }, tick(t) { if (labTick) labTick(t); if (terr) terr.tick(t); if (south && south.live.visible) south.tick(t); beams.forEach((b, i) => { b.material.opacity = 0.13 + Math.sin(t * 0.9 + i * 2) * 0.05; }); }};   // seen from the south the hall is a wall: its inside is not drawn (about half the triangles of the view)
 }
 
 // the props load after the machines; the same model is one download and shared geometry. -> the group
