@@ -22,7 +22,7 @@ let R = new Round({ seed: 1 }), mode = 'card', last = 0, clock = 0, seed = +(q.g
 // ---------- fingers: a finger is one hand as long as it is down; lifting it is a rest ----------
 const down = new Map(), at = (e) => V.toField(e.clientX, e.clientY - (e.pointerType === 'mouse' ? 0 : 12)), onPause = (e) => Math.hypot(e.clientX - hud.pause.x, e.clientY - hud.pause.y) < hud.pause.r + 6;
 const letGo = (id) => { const f = down.get(id); if (f) { R.lift(0, f.k); down.delete(id); } };
-addEventListener('pointerdown', (e) => { if (e.target.closest?.('button') || !$('cs')?.hidden || mode !== 'play') return; if (onPause(e)) { stop(); return; } if (hub) return; const p = at(e), used = [...down.values()].map((f) => f.k), k = [p[0] < 0 ? 0 : 1, p[0] < 0 ? 1 : 0].find((h) => !used.includes(h)); if (k != null) down.set(e.pointerId, { k, p, p0: p, t: R.t }); });
+addEventListener('pointerdown', (e) => { if (e.target.closest?.('button') || !$('cs')?.hidden || mode !== 'play') return; if (onPause(e)) { stop(); return; } if (hub) return; const p = at(e), used = [...down.values()].map((f) => f.k), k = [p[0] < 0 ? 0 : 1, p[0] < 0 ? 1 : 0].find((h) => !used.includes(h)); if (showing >= 0) { R.at[0][showing] = null; showing = -1; } if (k != null) down.set(e.pointerId, { k, p, p0: p, t: R.t }); });
 addEventListener('pointermove', (e) => { const f = down.get(e.pointerId); if (f) f.p = at(e); }); // a finger that only taps a thing knocks it, for a point, like a stroke that is too slow
 addEventListener('pointerup', (e) => { const f = down.get(e.pointerId); if (f && mode === 'play' && R.t - f.t < 0.3 && Math.hypot(f.p[0] - f.p0[0], f.p[1] - f.p0[1]) < 0.08) R.poke(0, V.toField(e.clientX, e.clientY)); }); for (const n of ['pointerup', 'pointercancel']) addEventListener(n, (e) => letGo(e.pointerId)); addEventListener('contextmenu', (e) => e.preventDefault());
 addEventListener('blur', () => { if (!hub) stop(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); }); addEventListener('keydown', (e) => { if (e.code === 'Escape' || e.code === 'KeyP') { if (mode === 'pause') resume(); else stop(); } });
@@ -54,12 +54,19 @@ function tell(e) {
   else if (e.type === 'mine') sting(e.q); else if (e.type === 'prick') { play('sting'); kick = 1; }
   else if (e.type === 'wave') play('breaker'); else if (e.type === 'shape') { if (e.S.giant) { play('breaker'); play('stinger_riser'); hud.banner('THE BIG ONE!', 'coral', true); setTimeout(() => { if (mode === 'play') hud.banner(null); }, 1100); } }
 }
+// until the first good stroke, and while no finger is down, your own hand draws the line of the drops, so a child sees what to do without reading. It only moves the picture: R.hand is never called, nothing is cut or scored
+let showing = -1;
+function showHow() {
+  const S = !taught && !down.size && R.shapes.find((o) => R.t > o.top - 0.35 && R.t < o.top + o.hang + 0.1); if (!S) { if (showing >= 0) { R.at[0][showing] = null; showing = -1; } return; }
+  const L = S.line, k = L[0][0] < 0 ? 0 : 1, u = Math.min(1, Math.max(0, (R.t - S.top + 0.2) / 0.9)), e = u * u * (3 - 2 * u) * (L.length - 1), i = Math.min(L.length - 2, Math.floor(e)), f = e - i; if (showing >= 0 && showing !== k) R.at[0][showing] = null; showing = k; R.at[0][k] = [L[i][0] + (L[i + 1][0] - L[i][0]) * f, L[i][1] + (L[i + 1][1] - L[i][1]) * f];
+}
 function frame(now) {
   const raw = (now - last) / 1000, dt = Math.min(0.05, raw || 0.016); last = now; if (mode === 'play') fit.pace(raw); let events = []; const halt = window.__co.still;   // tests: hold the picture
   if (mode === 'play' || mode === 'over') for (let i = later.length - 1; i >= 0; i--) if ((later[i][0] -= dt) <= 0) play(later.splice(i, 1)[0][1]);
   if (mode === 'play' && !halt) {
     if (hub) { motion.read(hub, now); if (hub.frames !== shot) { shot = hub.frames; plane.raw(motion, 0, now).forEach((h, k) => (count.on ? R.at[0][k] = h : R.hand(0, k, h))); } }
     else for (const f of down.values()) count.on ? R.at[0][f.k] = f.p : R.hand(0, f.k, f.p);
+    if (!hub && !count.on) showHow();
     if (count.on) count.tick(dt); else { R.tall = V.por; events = R.update(dt); for (const B of R.blades[0]) if (B.s && B.s.len > 0.25 && !heard.has(B.s)) { heard.add(B.s); play(B.s.sharp ? 'swish' : 'dull'); } }
     if (!taught && R.t > 7 && long > 0) taught = true; if (taught && hud.said !== R) { hud.said = R; hud.banner(null); }
   }

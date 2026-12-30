@@ -1,7 +1,9 @@
-// What the play pages on this beach share (beachkeeper/play.js, coconuts/play.js): the card with two buttons, the 3-2-1, the softer picture for a slow phone, where a place of the world is on the screen.
+// What the play pages on this beach share (beachkeeper/play.js, coconuts/play.js): the card with its buttons (after a round and in a pause also the way out), the 3-2-1, the softer picture for a slow phone, where a place of the world is on the screen.
 const $ = (id) => document.getElementById(id);
 /** card(kind, a, b, onA, onB): kind '' before a round, 'stop' in a pause, 'end' after it (then #sum shows too). */
-export const makeCard = (hud, snd, play) => (kind, a, b, onA, onB) => { $('card').className = kind; $('sum').hidden = kind !== 'end'; hud.label($('touch'), a, 'gold'); hud.label($('cam'), b); $('touch').onclick = () => { snd.unlock(); play('ui'); onA(); }; $('cam').onclick = () => { snd.unlock(); play('ui'); onB(); }; $('cam').hidden = false; $('card').hidden = false; };
+export const makeCard = (hud, snd, play) => (kind, a, b, onA, onB) => { $('card').className = kind; $('sum').hidden = kind !== 'end'; hud.label($('touch'), a, 'gold'); hud.label($('cam'), b); $('touch').onclick = () => { snd.unlock(); play('ui'); onA(); }; $('cam').onclick = () => { snd.unlock(); play('ui'); onB(); }; $('cam').hidden = false; const out = $('out'); if (out) { out.hidden = kind === ''; if (kind) { hud.label(out, 'TO THE ARCADE'); out.onclick = () => { play('ui'); leave(); }; } } $('card').hidden = false; };
+/** Back to the arcade: inside it, its own CLOSE; on a page of its own, the arcade's address. */
+export function leave() { if (window.parent !== window) window.parent.postMessage({ arcade: 'close' }, location.origin); else location.href = new URL('../arcade/', import.meta.url).href; }
 /** 3-2-1: gameui's own (with beeps) as soon as it has come in. go() starts it and shows it on the hud; tick(dt) each frame while on. */
 export function makeCount(hud, skip) {
   let c = { t: 0, start(d = 2.4) { this.t = d; }, get on() { return this.t > 0; }, tick(dt) { this.t -= dt; } }; import('../gameui/countin.js').then((m) => { if (!c.on) c = new m.CountIn(skip); });
