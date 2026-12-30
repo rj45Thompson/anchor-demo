@@ -36,7 +36,7 @@ export const GAMES = {
   airhockey:  {mood: ['funny', 'any'], solo: 1, friends: 1, phone: 1, line: 'Air hockey for up to four. Bots fill the empty seats.'},
   sumo:       {mood: ['funny', 'any'], solo: 1, phone: 1, line: 'Pull back, let go and bump the other fruit off the ring.'},
   bomber:     {mood: ['funny', 'any'], solo: 1, friends: 1, phone: 1, line: 'Drop bombs and trap your friends.'},
-  swarmbreak: {mood: ['funny', 'any'], solo: 1, friends: 1, phone: 1, line: 'Survive a murderous game show. Bots fill your seats.'},
+  swarmbreak: {mood: ['funny', 'any'], solo: 1, friends: 1, phone: 1, line: 'Survive a wild game show. Bots fill your seats.'},
   brawler:    {mood: ['funny', 'any'], solo: 1, friends: 1, phone: 1, line: 'Punch your way across town, alone or together.'},
   volley:     {mood: ['funny'], solo: 1, friends: 1, phone: 1, line: 'Beach volleyball with a friend or the computer.'},
   jukebox:    {mood: ['funny', 'any'], solo: 1, friends: 1, phone: 1, line: 'A rhythm game, solo or a whole band on your phones.'},
@@ -55,7 +55,7 @@ export const GAMES = {
 // where a game stands: in the hall, or behind one of its doors. A pick behind a door sends the visitor to the door.
 import {GAME_AREA, AREAS} from './floor.js';
 // the rooms are on ONE floor now (arcade/floor.js says where each game stands): a game in a built area (the hall, the beach terrace) is walked to, only the rest is still behind its room's door
-const BUILT = ['hall', 'beach', 'camera', 'puzzle', 'alley', 'garage'];
+const BUILT = ['hall', 'beach', 'camera', 'puzzle', 'alley', 'garage', 'lab', 'stage', 'retro'];
 export const AREA_NOTE = (id) => GAME_AREA[id] && GAME_AREA[id] !== 'hall' ? ' (It is on the ' + AREAS[GAME_AREA[id]].name + '.)' : '';
 export const roomOf = (id) => BUILT.includes(GAME_AREA[id]) ? 'hall' : PUZZLE_IDS.includes(id) ? 'puzzleroom' : PARTY_IDS.includes(id) ? 'partyroom' : CAMERA_IDS.includes(id) && !CAMERA_ALSO_HALL.includes(id) ? 'cameraroom' : id === 'quake' ? 'quakeroom' : 'hall';
 export const ROOM_NAME = {puzzleroom: 'the Puzzle Room', cameraroom: 'the Camera Room', partyroom: 'the Party Room', quakeroom: 'the Quake Room'};

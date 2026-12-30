@@ -11,7 +11,9 @@ export function canvasTex(THREE, w, h, draw) {
   t.userData.g = g;
   return t;
 }
+let HIDE_PLAY = false;   // the four old shooters and fighters show their own drawn screens without the PRESS PLAY line (producer 12-30)
 export function label(g, text, x, y, size, fill, max) {
+  if (HIDE_PLAY && text === 'PRESS PLAY') return;
   g.font = `900 ${size}px system-ui, sans-serif`;
   g.textAlign = 'center'; g.textBaseline = 'middle';
   g.lineWidth = size / 7; g.strokeStyle = '#000a'; g.strokeText(text, x, y, max);
@@ -242,6 +244,12 @@ export const SCREENS = {
     for (let i = 0; i < 5; i++) { const x = 36 + i * 46, y = 120 - Math.abs(Math.sin(t * 1.6 + i * 0.9)) * 70; g.fillStyle = '#6b4423'; g.beginPath(); g.arc(x, y, 17, 0, 7); g.fill(); g.fillStyle = '#4a2c14'; for (const [dx, dy] of [[-5, -4], [5, -4], [0, 5]]) { g.beginPath(); g.arc(x + dx, y + dy, 2.6, 0, 7); g.fill(); } }
     g.strokeStyle = '#fff'; g.lineWidth = 5; g.beginPath(); g.moveTo(20, 150 - (t * 40) % 60); g.quadraticCurveTo(128, 40, 236, 130); g.stroke();
     label(g, 'COCONUTS', 128, 26, 28, '#fff', 230); label(g, 'PRESS PLAY', 128, 178, 18, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
+  },
+  guitar(g, t) {   // Chord Trainer (phase 4): a fretboard with the chord's dots lighting one finger at a time
+    g.fillStyle = '#2a1608'; g.fillRect(0, 0, 256, 192); const wd = g.createLinearGradient(0, 40, 0, 150); wd.addColorStop(0, '#7a4a24'); wd.addColorStop(1, '#4a2a12'); g.fillStyle = wd; g.fillRect(14, 44, 228, 104);
+    g.strokeStyle = '#d8d2c0'; g.lineWidth = 3; for (let i = 0; i < 5; i++) { g.beginPath(); g.moveTo(14 + i * 57, 44); g.lineTo(14 + i * 57, 148); g.stroke(); } g.strokeStyle = '#e8e2d0'; g.lineWidth = 1.6; for (let i = 0; i < 6; i++) { g.beginPath(); g.moveTo(14, 54 + i * 18); g.lineTo(242, 54 + i * 18); g.stroke(); }
+    const dots = [[1, 1], [2, 3], [3, 2]], on = Math.floor(t * 1.2) % 4; dots.forEach(([f, s], i) => { g.fillStyle = i < on ? '#ffc24a' : '#ffffff33'; g.beginPath(); g.arc(14 + f * 57 - 28, 54 + s * 18 + 9 * 0, 9, 0, 7); g.fill(); });
+    label(g, 'CHORD TRAINER', 128, 22, 24, '#ffc24a', 236); label(g, 'PRESS PLAY', 128, 176, 18, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
   },
   cairn(g, t) {
     g.fillStyle = '#2a2d35'; g.fillRect(0, 0, 256, 192);
@@ -478,6 +486,10 @@ const tidepalsPic = pic('../thumbs/tidepals.jpg'), OLD_CAIRN = typeof location !
 
 // what a cabinet's screen shows (256x192): its attract picture, and on an early build the words saying so
 export function screenDraw(c) {
+  if (['quake', 'tyrian', 'jazz', 'omf'].includes(c.id)) { const f = screenDraw1(c); return (g, t) => { HIDE_PLAY = true; try { f(g, t); } finally { HIDE_PLAY = false; } }; }
+  return screenDraw1(c);
+}
+function screenDraw1(c) {
   return c.preAlpha ? (g, t) => { SCREENS[c.id](g, t); g.fillStyle = '#ffd166'; g.fillRect(0, 0, 256, 30); g.fillStyle = '#1b1230'; g.font = '900 19px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('PRE-ALPHA PROTOTYPE', 128, 16, 246); } : SCREENS[c.id];
 }
 // a cabinet's name board. A long name takes two lines, so the letters stay big (the arcade hall is read from across the room)

@@ -1,0 +1,1 @@
+drumkit.glb: jukebox/models/venue_drumkit.glb shrunk with gltf-transform optimize (meshopt, webp 512, simplify 0.2)

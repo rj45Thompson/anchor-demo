@@ -18,7 +18,7 @@ export const FIT = {
   whack: {screen: [0.4, 0.3, 0.71, -0.12, 0, 0], name: [0.5, 0.07, 0.95, -0.17, 0, 0]},
 };
 const BODY = {claw: './play3d/models/claw-cabinet.glb', whack: './play3d/models/whack-cabinet.glb'};
-const LOD_M = 9, FAR_M = 26, NEAR = 7.5, CAM_PICS = ['whomp', 'grabnight', 'rimriot', 'ringroll', 'beachkeeper', 'coconuts', 'cairn', 'swarmbreak', 'severance', 'brawler', 'doom', 'doommods', 'bossripper', 'dragrace', 'dday'];   // arcade/ui/cam-<id>.webp: a bright frame of the game itself, not its start page
+const LOD_M = 9, FAR_M = 26, NEAR = 7.5, CAM_PICS = ['whomp', 'grabnight', 'rimriot', 'ringroll', 'beachkeeper', 'coconuts', 'cairn', 'swarmbreak', 'severance', 'brawler', 'doom', 'doommods', 'bossripper', 'dragrace', 'dday', 'headhunt', 'gatefly', 'vecscope', 'priorgpt', 'engine', 'arena', 'fly', 'snipershot', 'jazz', 'minebot', 'jukebox', '2048', 'quake'];   // arcade/ui/cam-<id>.webp: a bright frame of the game itself, not its start page
 const hex = (c) => '#' + c.toString(16).padStart(6, '0');
 
 export function createMachines(T, root, {V, hall, high}) {
@@ -39,7 +39,7 @@ export function createMachines(T, root, {V, hall, high}) {
     const art = screenDraw(s.cab), paint = !s.cab.broken ? art : (c) => {
       c.fillStyle = '#05040a'; c.fillRect(0, 0, 256, 192); c.textAlign = 'center'; c.textBaseline = 'middle';
       c.fillStyle = '#b45309'; c.font = '900 40px system-ui, sans-serif'; c.fillText('OUT OF', 128, 56, 236); c.fillText('ORDER', 128, 100, 236);
-      c.fillStyle = '#9ca3af'; c.font = '800 28px system-ui, sans-serif'; c.fillText('PC ONLY', 128, 156, 236);
+      c.fillStyle = '#9ca3af'; c.font = '800 20px system-ui, sans-serif'; c.fillText('BEST ON A COMPUTER', 128, 156, 236);
     }, tall = Math.round(256 * F.screen[1] / F.screen[0]), H = Math.max(192, tall);
     const draw = (c, t) => {
       if (H === 192) return paint(c, t);
@@ -53,6 +53,7 @@ export function createMachines(T, root, {V, hall, high}) {
       draw2 = (c) => { c.fillStyle = '#07040f'; c.fillRect(0, 0, 256, H); if (im.complete && im.naturalWidth) { const k = Math.max(256 / im.naturalWidth, H / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k; c.drawImage(im, (256 - w) / 2, (H - h) / 2, w, h); } };
     }
     const tex = canvasTex(T, 256, H, (c) => draw2(c, 0));
+    if (camPic) (globalThis.__camPics ||= []).push(camPic);   // the stills wait for these
     if (camPic) camPic.onload = () => { draw2(tex.image.getContext('2d'), 0); tex.needsUpdate = true; };   // the picture arrives after the first draw (a phone's slow load): paint again, or the screen stays black
     const scr = face(F.screen, tex, 0.02), name = face(F.name, marqueeTex(T, s.cab), 0.01);
     // the machine's own colour: a pool of light on the carpet
@@ -166,7 +167,7 @@ export function createMachines(T, root, {V, hall, high}) {
     tick(dt, me) {
       clock += dt; wait -= dt;
       for (const q of pucks) { const a = clock * 1.9, x = Math.cos(a), w = TABLE.w * 0.27 - 0.27; q.puck.position.set(x * w, q.y, -0.1 + Math.sin(clock * 0.7) * 0.25 * (1 - x * x)); q.pads[1].position.x = -TABLE.w * 0.27 + 0.07 * Math.max(0, -x) ** 6; q.pads[2].position.x = TABLE.w * 0.27 - 0.07 * Math.max(0, x) ** 6; }
-      if (me && (me.z > 12 && me.x > 30 || me.x < -38 || me.z > 6 && me.x > -14 && me.x < 28)) lazyLoad();
+      if (me && (me.z > 12 && me.x > 30 || me.x < -38 || me.z > 6 && me.x > -14 && me.x < 28 || me.z > 6 && (me.x < -10 || me.x > 24 && me.x < 40))) lazyLoad();
       if (me) for (const s of screens) if (s.tint !== undefined) { const d = Math.hypot(s.g.position.x - me.x, s.g.position.z - me.z), on = d < FAR_M && (!s.south || !!s.hi); if (s.g.visible !== on) s.g.visible = on; if (s.lo && s.hi) { const near = d < LOD_M; if (s.hi.visible !== near) { s.hi.visible = near; s.lo.visible = !near; } } }   // far machines are not drawn at all, mid ones thin
       hall.tick(clock); if (wait > 0) return; wait = high ? 1 / 12 : 1 / 8;
       const turn = far++ % screens.length;   // one far screen a tick, so a picture that arrives late still gets onto its machine (B68: SMASHED TV stayed black)

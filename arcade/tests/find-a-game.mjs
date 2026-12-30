@@ -26,7 +26,7 @@ for (const id of [...new Set(extras)]) {
 }
 console.log('opened a page:', opened, ' walks to a cabinet on the floor:', walked, ' total:', opened + walked);
 // old room links
-for (const [lnk, expect] of [['?at=partyroom', 'stays'], ['?at=puzzleroom', 'stays'], ['?at=cameraroom', 'stays'], ['?at=quakeroom', 'stays'], ['?at=school', 'stays'], ['?at=quake', '/quake/'], ['?at=minebot', '/school/'], ['?at=wobbletower', '/partyroom/'], ['?at=volley', 'stays'], ['?at=partygames', 'stays'], ['?at=hurdle', 'stays']]) {
+for (const [lnk, expect] of [['?at=partyroom', 'stays'], ['?at=puzzleroom', 'stays'], ['?at=cameraroom', 'stays'], ['?at=quakeroom', 'stays'], ['?at=school', 'stays'], ['?at=quake', 'stays'], ['?at=minebot', 'stays'], ['?at=shatterbelt', 'stays'], ['?at=wobbletower', '/partyroom/'], ['?at=volley', 'stays'], ['?at=partygames', 'stays'], ['?at=hurdle', 'stays']]) {
   const q = await ctx.newPage(); await q.goto(`${BASE}/arcade/index.html?offline=1&noterrace${lnk.replace('?', '&')}`); await sleep(2500); const u = q.url();
   if (expect === 'stays') { ok(u.includes('/arcade/'), lnk + ': stays in the arcade'); const near = await q.evaluate(() => window.__arcade?.near || null); console.log('  ', lnk, '-> arcade, near:', near); } else ok(u.includes(expect), lnk + ': lands in ' + expect + ' (' + u.replace(BASE, '') + ')');
   await q.close();

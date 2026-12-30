@@ -8,10 +8,11 @@ import {streetCabinets, cabinetAt, walkRound, inBlock, zoneOf, ZONES, WALK, BOSS
 import {SCHOOL, INTRO} from '../school.js';
 import {QUAKE_ROOM} from '../quakeroom.js';
 import {WEST_IDS} from '../west-map.js';
+import {P4_IDS} from '../p4-map.js';
 let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('FAIL ' + m); } };
 const list = streetCabinets();
 // the Quake cabinet stands in the Quake room (arcade/quakeroom.js), the rest of the arcade's list in the hall (RJ 12-21)
-const HALLERS = CABINETS.filter((c) => !(WEST_IDS.includes(c.id) && c.id !== 'bossripper') /* moved to the Dark Alley and the Garage (phase 3); Boss Ripper stays featured */ && !['volley', 'partygames', 'hurdle', 'coinrain', 'sumo', 'beachkeeper', 'coconuts', 'cairn'].includes(c.id) /* on the beach terrace and its south areas now */ && c.id !== 'quake' && c.id !== 'gembrawl' && c.id !== 'wordwheel' && !['ringroll', 'whomp', 'grabnight', 'rimriot', 'partygames', 'airhockey', 'wobbletower', 'volley', 'hurdle', 'coinrain'].includes(c.id));   // the Camera room and the Party Room (12-23) have theirs   // the puzzle cabinets stand in the Puzzle room (arcade/puzzleroom.js), Pop Stack also on the hall's dais (12-22)
+const HALLERS = CABINETS.filter((c) => !P4_IDS.includes(c.id) /* the Lab, Stage and Retro Corner (phase 4) */ && !(WEST_IDS.includes(c.id) && c.id !== 'bossripper') /* moved to the Dark Alley and the Garage (phase 3); Boss Ripper stays featured */ && !['volley', 'partygames', 'hurdle', 'coinrain', 'sumo', 'beachkeeper', 'coconuts', 'cairn'].includes(c.id) /* on the beach terrace and its south areas now */ && c.id !== 'quake' && c.id !== 'gembrawl' && c.id !== 'wordwheel' && !['ringroll', 'whomp', 'grabnight', 'rimriot', 'partygames', 'airhockey', 'wobbletower', 'volley', 'hurdle', 'coinrain'].includes(c.id));   // the Camera room and the Party Room (12-23) have theirs   // the puzzle cabinets stand in the Puzzle room (arcade/puzzleroom.js), Pop Stack also on the hall's dais (12-22)
 ok(list.length === HALLERS.length && HALLERS.every((c) => list.some((s) => s.cab === c)), 'every cabinet of arcade/room.js but Quake stands in the hall');
 ok(!list.some((s) => s.cab.id === 'quake') && QUAKE_ROOM.length === 1 && QUAKE_ROOM[0] === CABINETS.find((c) => c.id === 'quake'), 'the Quake cabinet stands in the Quake room, not the hall');
 for (const s of list) {
@@ -32,8 +33,8 @@ ok(list.every((s) => s.yaw === 0 && s.z === boss.z), 'every machine stands in th
 for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) { const d = Math.hypot(list[i].x - list[j].x, list[i].z - list[j].z); ok(d >= 3.2, 'at least 3.2 m between machines: ' + list[i].cab.id + '/' + list[j].cab.id + ' ' + d.toFixed(2)); }
 ok(WALK.x <= STREET.x && WALK.z0 >= STREET.z0 && WALK.z1 <= STREET.z1, 'the whole walk area is inside what the live lobby server allows');
 // RJ 12-16 "put some shitty games in the corner": a corner machine (2048) stands in a back corner, past every machine of the back row, and the out-of-order one beside it
-{ const cor = list.filter((s) => s.cab.corner), open = list.filter((s) => !s.cab.corner && !s.cab.broken && s.yaw === 0); ok(cor.length > 0 && cor.every((c) => c.z < WALK.z0 && open.every((s) => Math.sign(s.x) !== Math.sign(c.x) || Math.abs(s.x) < Math.abs(c.x))), 'the corner machines (2048) stand in a back corner');
-  ok(list.filter((s) => s.cab.broken).every((b) => cor.some((c) => Math.hypot(b.x - c.x, b.z - c.z) < 5)), 'the out-of-order machines stand in the back room with 2048'); }
+{ const cor = list.filter((s) => s.cab.corner), open = list.filter((s) => !s.cab.corner && !s.cab.broken && s.yaw === 0); ok(cor.every((c) => c.z < WALK.z0 && open.every((s) => Math.sign(s.x) !== Math.sign(c.x) || Math.abs(s.x) < Math.abs(c.x))), 'the corner machines (2048) stand in a back corner');
+  ok(list.filter((s) => s.cab.broken).every((b) => list.filter((q) => !q.cab.broken && Math.sign(q.x) === Math.sign(b.x) && q.z === b.z).every((q) => Math.abs(q.x) < Math.abs(b.x))), 'the out-of-order machines stand last in the back room, past every working machine of their row (2048 left for the Retro Corner in phase 4)'); }
 // the zones: every machine is in one, each stays together on its own side, and inside a zone the finished games stand before the prototypes (RJ 12-15: best nearest the middle)
 { const rest = list.filter((s) => s !== boss), zs = new Set(rest.map((s) => zoneOf(s.cab)));
   ok(rest.every((s) => zoneOf(s.cab) in ZONES) && Object.keys(ZONES).every((z) => zs.has(z)), 'every machine is in a zone and every zone has a machine');
@@ -72,7 +73,7 @@ ok(!CABINETS.some((c) => c.id === 'shatterbelt'), 'Shatterbelt is not in the arc
 ok(!inBlock(DOOR.front.x, DOOR.front.z) && cabinetAt(DOOR.front.x, DOOR.front.z)?.cab.door === true, 'the door can be stood in front of and is in reach there');
 ok(list.every((s) => Math.hypot(s.front.x - DOOR.front.x, s.front.z - DOOR.front.z) > 1.9) && list.every((s) => Math.hypot(s.x - DOOR.x, s.z - DOOR.z) > 1.8), 'the door does not stand on or beside a machine');
 ok(DOOR.arrive && !inBlock(DOOR.arrive.x, DOOR.arrive.z) && cabinetAt(DOOR.arrive.x, DOOR.arrive.z)?.cab.door === true && DOOR.arrive.x - DOOR.front.x >= 0.9, 'coming back through the door you appear beside its frame, not in it, and still in its reach');
-ok(DOOR.cab.id === 'school' && DOOR.cab.href === '../school/' && DOOR.cab.title === 'MAD SCIENTIST LAB FOR WORLD DOMINATION', 'the hall\'s door is marked as the Mad Scientist Lab and leads to school/');
+ok(DOOR.cab.id === 'school' && DOOR.cab.href === '../arcade/?at=minebot' && DOOR.cab.title === 'MAD SCIENTIST LAB FOR WORLD DOMINATION', 'the hall\'s door is marked as the Mad Scientist Lab and leads to the first lab machine');
 const words = [INTRO.known, INTRO.unknown, INTRO.here].join(' ').split(/\s+/).length;
 ok(words >= 60 && words <= 90, 'the school\'s intro is 60 to 90 words (' + words + ')');
 ok(/next token/i.test(INTRO.known) && /do not know/i.test(INTRO.unknown) && /young/i.test(INTRO.unknown), 'the intro says what is known, what is not, and that the field is young');

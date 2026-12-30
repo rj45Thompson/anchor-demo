@@ -18,7 +18,7 @@ import {createCoins} from './coins.js';
 import {createHoops} from './hoopsgame.js';
 import {makeLeave} from './play3d/padkeys.js';
 import {wzone} from './west-map.js';
-import {mountWayfinding, listRank, LIST_NAMES} from './wayfinding.js';
+import {mountWayfinding, listRank, LIST_NAMES, LIST_AREA} from './wayfinding.js';
 import {GAME_AREA} from './floor.js';
 import {CAMERA, PARTY, BEACHY, PLACED, MACHINES, BOSS_ID, FEATURED_ID, START, ROOM, DOOR, DOORS, SPOTS, BOARD} from './places.js';
 import {guestName} from './guest.js';
@@ -38,12 +38,11 @@ for (const k of ['server', 'offline']) if (q.has(k)) keep.set(k, q.get(k));
 const carry = (url) => { const u = new URL(url); for (const [k, v] of keep) u.searchParams.set(k, v); return u.href; };
 // links that are Boss Ripper's, not the hall's: a room invite, or one of its screens
 const SCREENS = ['gate', 'party', 'training', 'theatre', 'versus', 'armory', 'pit', 'mirror', 'notice', 'workshop', 'shrine'];
-const want = {duetnight: 'jukebox', karaoke: 'jukebox', arcade: 'start', partyroom: 'partygames'}[q.get('at')] || q.get('at');   // partyroom: the Party Room's games stand on the beach terrace now, the old link lands at Party Games
+const want = {duetnight: 'jukebox', karaoke: 'jukebox', arcade: 'start', partyroom: 'partygames', shatterbelt: 'blueprint'}[q.get('at')] || q.get('at');   // partyroom: the Party Room's games stand on the beach terrace now, the old link lands at Party Games
 // Shatterbelt is the school's Blueprint machine now (RJ 12-15) and Minebot stands in the school too (RJ 12-16): the old cabinet links go there
 const away = q.has('room') ? GAME + '?room=' + encodeURIComponent(q.get('room')) : SCREENS.includes(want) ? GAME + '?at=' + want
-  : ROOM === 'hall' && want === 'quake' ? new URL('../quake/?at=quake', import.meta.url).href   // the Quake cabinet stands in the Quake room now (RJ 12-21)
   : ROOM === 'hall' && (want === 'airhockey' || want === 'wobbletower') ? new URL('../partyroom/?at=' + want, import.meta.url).href   // the party cabinets stand in the Party Room (12-23)
-  : ROOM === 'hall' && {shatterbelt: 1, minebot: 1}[want] ? new URL('../school/?at=' + (want === 'minebot' ? 'minebot' : 'blueprint'), import.meta.url).href : null;
+  : null;   // the Quake cabinet and the school's games stand on the floor now (phase 4): the old room pages keep their own addresses (/quake/, /school/)
 if (window.__arcShell) { /* this document only holds the frame the arcade runs in (fit.js) */ } else if (away) location.replace(carry(away)); else start();
 
 function start() {
@@ -196,7 +195,7 @@ function start() {
   function prompt() {
     if (coarse && cab && $('#hubAct').dataset.st !== 'cabinet') playAt = performance.now();
     const b = $('#hubAct');
-    if (cab && cab.cab.broken && coarse) { b.innerHTML = '<span>PC ONLY</span><span class="hc">' + escH(cab.cab.title) + ' needs a computer</span>'; b.hidden = false; b.classList.add('st'); b.dataset.st = 'cabinet'; }
+    if (cab && cab.cab.broken && coarse) { b.innerHTML = '<span>BEST ON A COMPUTER</span>'; b.hidden = false; b.classList.add('st'); b.dataset.st = 'cabinet'; }
     else if (cab) { b.innerHTML = (coarse ? '' : '<kbd>E</kbd> ') + '<span>' + (cab.cab.door ? 'ENTER ' : cab.cab.poster ? 'READ ' : cab.cab.slide ? 'RIDE ' : cab.cab.coin ? 'FEED ' : cab.cab.board ? 'OPEN ' : 'PLAY ') + '<b>' + escH(cab.cab.title) + '</b></span>' + (cab.cab.sub ? '<span class="hc lo">' + escH(cab.cab.id === 'hoops' && ROOM === 'hall' ? '1 token' : cab.cab.sub) + '</span>' : '') + (cab.cab.by ? '<span class="hc">by ' + escH(cab.cab.by) + '</span>' : '') + (cab.cab.preAlpha ? '<span class="hc">PRE-ALPHA</span>' : '') + (ROOM === 'school' && finished(cab.cab.id) ? '<span class="hc">FINISHED</span>' : '') + (cab.cab.about && cab !== front ? '<span class="hc lo">' + escH(cab.cab.about) + '</span>' : ''); b.hidden = false; b.classList.add('st'); b.dataset.st = 'cabinet'; b.classList.toggle('long', cab.cab.title.length > 15); }
     else { b.innerHTML = '<span>WAVE</span>'; b.hidden = !coarse; b.classList.remove('st'); delete b.dataset.st; }
   }
@@ -210,23 +209,23 @@ function start() {
   // every machine by name (an upright phone sees only the near ones): a press walks there and plays. In the hall each name carries one
   // line saying what the game is, and the game you played last is offered first (design review 12-16: 21 bare names told a stranger nothing)
   const PITCH = {popstack: 'swap blocks, chain them, drop rocks on rivals', bossripper: 'fight giant bosses, alone or with friends', brawler: 'punch your way across town', volley: 'beach volleyball with a friend or the CPU',
-    dday: 'man the guns of a bomber (PC)', undertow: 'twin-stick shooter with gravity wells', swarmbreak: 'survive a murderous game show, bots fill your seats', bomber: 'drop bombs, trap your friends',
+    dday: 'man the guns of a bomber (PC)', undertow: 'twin-stick shooter with gravity wells', swarmbreak: 'survive a wild game show, bots fill your seats', bomber: 'drop bombs, trap your friends',
     hellfall: 'horror battle royale by Petr Klika, violent (PC)', doommods: 'Doom with free mods', emberreach: 'mine rocks, buy planets, dodge rent', ogtd: 'build, combine elements, hold the castle', severance: 'it hears you breathe: hold still', sumo: 'flick the other fruit off the ring', airhockey: 'air hockey on a real table, up to 4 players', ringroll: 'camera skee-ball: roll underhand, up to four players', 
     whomp: 'bonk the moles with your hands; uses your camera, video stays on your device', grabnight: 'claw machine night, up to four players', rimriot: 'camera basketball, up to four players side by side',
     dragrace: 'a quarter mile: launch, shift, win cash',
     jukebox: 'rhythm game, up to a full band', tidewall: 'build a castle, man the cannons', breakout: 'a shooter made of a resume', starfighter: 'open-world space combat',
-    quake: 'the 1996 shooter', quakeroom: 'the 1996 shooter, in a stone room of its own', cameraroom: 'whomp hollow and grab night: your hands are the controller', partyroom: 'the beach festival: party games, air hockey, wobble tower, rim riot, ring roll, saltwater slam', puzzleroom: 'bright, cute block and gem puzzles with rivals', tyrian: 'the 1995 vertical shooter', omf: 'the 1994 robot fighter', jazz: 'the 1994 rabbit platformer', doom: 'the 1993 shooter', '2048': 'stack the stones to 2048'};
+    quake: 'the 1996 shooter', quakeroom: 'the 1996 shooter, in a stone room of its own', cameraroom: 'whomp hollow and grab night: your hands are the controller', partyroom: 'the beach festival: party games, air hockey, wobble tower, rim riot, ring roll, saltwater slam', puzzleroom: 'bright, cute block and gem puzzles with rivals', tyrian: 'the 1995 vertical shooter', omf: 'the 1994 robot fighter', jazz: 'the 1994 rabbit platformer', doom: 'the 1993 shooter', '2048': 'swipe matching pals together on a sunny beach', beachkeeper: 'keep the beach tidy with your hands', coconuts: 'knock the coconuts down with your hands', partygames: 'a bundle of quick beach party games', hurdle: 'sprint and jump the hurdles', coinrain: 'catch the falling coins', wobbletower: 'stack the tower and keep it standing'};
   const lastPlayed = () => { try { return localStorage.getItem('arcade.last'); } catch (e) { return null; } };
   // FIND A GAME lists EVERY game of the arcade (arcade/floor.js GAME_AREA): the ones that stand on this floor walk you there; the others (still in their own room's page until their area is built) open that page
   const HERE_IDS = new Set([...DOORS, ...PLACED, ...MACHINES].map((s) => s.cab.id)), NEWG = [{id: 'beachkeeper', title: 'BEACH KEEPER', url: '../beachkeeper/'}, {id: 'coconuts', title: 'COCONUTS', url: '../coconuts/'}, {id: 'guitar', title: 'CHORD TRAINER', url: '../guitar/'}, {id: 'cairn', title: 'CAIRN', url: '../games/2048/'}];
   const EXTRA = ROOM === 'hall' ? [...CABINETS, ...SCHOOL, ...NEWG].filter((c) => !HERE_IDS.has(c.id)).map((c) => ({extra: true, cab: {...c, released: c.released || ''}})) : [];
   window.__findList = () => [...HERE_IDS, ...EXTRA.map((s) => s.cab.id)];
   // FIND A GAME is grouped by area in the board's order (wayfinding.js LIST_ORDER): beach first, the dark alley last, scary games after the family ones of their area; each row carries a small picture (ui/list/<id>.webp: the game's own scene, else its area's)
-  const areaOf = (c) => GAME_AREA[c.id] || (c.id === 'popstackgarden' ? 'puzzle' : 'hall'), groups = {};
+  const areaOf = (c) => LIST_AREA[c.id] || GAME_AREA[c.id] || (c.id === 'popstackgarden' ? 'puzzle' : 'hall'), groups = {};
   const grp = (area) => groups[area] || (groups[area] = (() => { const h = document.createElement('h3'), d = document.createElement('div'); h.className = 'amArea'; h.textContent = LIST_NAMES[area] || area.toUpperCase(); d.className = 'amGrp'; d.dataset.area = area; return {h, d}; })());
   for (const s of [...DOORS, ...PLACED, ...MACHINES, ...EXTRA].sort((a, b) => listRank(a.cab.id, areaOf(a.cab)) - listRank(b.cab.id, areaOf(b.cab)) || b.cab.released.localeCompare(a.cab.released))) {
-    if (s.twin) continue;   // the hall's second air hockey table is the same game
-    const el = document.createElement('button'); el.type = 'button'; el.dataset.cab = s.cab.id; { const im = document.createElement('img'), t = document.createElement('span'); im.src = new URL('./ui/list/' + (GAME_AREA[s.cab.id] || s.cab.id === 'popstackgarden' ? s.cab.id : 'none') + '.webp', import.meta.url).href; im.width = 128; im.height = 72; im.loading = 'lazy'; im.alt = ''; im.onerror = () => im.remove(); t.textContent = s.cab.title; el.append(im, t); }
+    if (s.twin || DOORS.includes(s)) continue;   // the hall's second air hockey table is the same game; the door rows (school, quake room, ...) are left out: the area pictures are on top
+    const el = document.createElement('button'); el.type = 'button'; el.dataset.cab = s.cab.id; { const t = document.createElement('span'); t.textContent = s.cab.title; if (GAME_AREA[s.cab.id] || s.cab.id === 'popstackgarden') { const im = document.createElement('img'); im.src = new URL('./ui/list/' + s.cab.id + '.webp', import.meta.url).href; im.width = 128; im.height = 72; im.loading = 'lazy'; im.alt = ''; im.onerror = () => im.remove(); el.append(im); } el.append(t); }
     if (ROOM === 'hall' && s.cab.machine) PITCH[s.cab.id] = s.cab.about;
     if (ROOM === 'hall' && PITCH[s.cab.id]) { const d = document.createElement('small'); d.textContent = PITCH[s.cab.id]; el.appendChild(d); }
     el.onclick = () => { menu(false); if (s.extra) { location.assign(carry(new URL(s.cab.url, import.meta.url).href)); return; } goCabinet(s); };

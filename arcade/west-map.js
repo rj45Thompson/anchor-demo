@@ -2,6 +2,7 @@
 // places.js stands the machines on them, west.js draws them, node checks them (arcade/tests/west.mjs). Metres, the lobby's frame; the camera looks north from +z.
 // Each has ONE star in the middle (the SMASHED TV marquee over a stage door; a car and a plane on a turntable) and its machines turned in round it.
 import {TINT} from './south-map.js';
+import {P4_WALK, via4, zone4, inCorr} from './p4-map.js';
 export const TINT2 = {...TINT, violet: 0x8a5cf0, red: 0xd2301c, amber: 0xf0a030, steel: 0x8fa3b8};
 const m = (id, x, z, yaw = 0, o = {}) => ({id, x, z, yaw, ...o});
 // the alley: a street between two walls, a stage door with its marquee at the north end. You come in from the hall's west gate along the strip (z -4.7..6.5), then south through the gap in the north wall
@@ -19,17 +20,23 @@ export const WEST_IDS = WEST_MACHINES.map((q) => q.id);
 // where a walker may go (rectangles [x0, z0, x1, z1]): the strip west of the hall, the gap, the alley; the hall's south corridor to the garage's roller door, the garage
 export const WEST_WALK = [[-73, -4.7, -35, 6.5], [-47.2, 6.4, -42.2, 9.2], [-69, 9.0, -42.2, 25.5]];
 export const GARAGE_WALK = [[8.2, 6.4, 13.8, 23.2], [-1, 22.9, 21, 36.5]];
-export const inWest = (x, z) => [...WEST_WALK, ...GARAGE_WALK].some((r) => x >= r[0] - 1e-9 && x <= r[2] + 1e-9 && z >= r[1] - 1e-9 && z <= r[3] + 1e-9);
-export const nearestWest = (x, z) => { let best = null, bd = 1e9; for (const r of [...WEST_WALK, ...GARAGE_WALK]) { const p = {x: Math.max(r[0], Math.min(r[2], x)), z: Math.max(r[1], Math.min(r[3], z))}, d = Math.hypot(p.x - x, p.z - z); if (d < bd) { bd = d; best = p; } } return best; };
+export const inWest = (x, z) => [...WEST_WALK, ...GARAGE_WALK, ...P4_WALK].some((r) => x >= r[0] - 1e-9 && x <= r[2] + 1e-9 && z >= r[1] - 1e-9 && z <= r[3] + 1e-9);
+export const nearestWest = (x, z) => { let best = null, bd = 1e9; for (const r of [...WEST_WALK, ...GARAGE_WALK, ...P4_WALK]) { const p = {x: Math.max(r[0], Math.min(r[2], x)), z: Math.max(r[1], Math.min(r[3], z))}, d = Math.hypot(p.x - x, p.z - z); if (d < bd) { bd = d; best = p; } } return best; };
 // the way to a place in the alley or the garage: the walk has two doors off the hall's strip (the gap in the alley's north wall, the garage's corridor), so a straight line would run into a wall.
 // via(from, to) is the next point to aim at (the target itself when the line is clear). Pure; lobby.js aims through it, the walking tests slice it.
 const A_ = {x: -44.5, z: 4.5}, B_ = {x: -44.5, z: 10.5}, C_ = {x: 11, z: 4.4}, D_ = {x: 11, z: 24.2};
 const inAl = (p) => p.x < -41.5 && p.z > 9.2, inGa = (p) => p.z > 23.2 && p.x > -1.4 && p.x < 21.5;
-export function via(f, t) {
+// the hall's strip runs straight on to the sand (x 39): a place on the terrace's south side is reached along the strip first (past the air hockey tables like any other walk), never down through the stage corridor's mouth
+const SAND = {x: 40.5, z: 5.2};
+export function via(f, t) { return t.x > 38.5 && t.z > 7 && f.x < 38.5 && f.z < 6.6 ? via0(f, SAND) : via0(f, t); }
+function via0(f, t) {
+  // leave the alley or the garage by their own doors FIRST (the lab's and the stage's rules below would otherwise aim straight through a wall)
   if (f.x < -41.5 && f.z > 6.4 && !inAl(t)) { if (f.z > 9.4 && Math.abs(f.x - B_.x) > 0.5) return B_; if (f.z > 5.2) return A_; }
-  if ((inGa(f) || (f.z > 6.4 && f.x > 7.9 && f.x < 14.1)) && !inGa(t)) { if (f.z > 23.6 && Math.abs(f.x - D_.x) > 0.6) return D_; if (f.z > 6.2) return C_; }
+  if ((inGa(f) || inCorr(f, t, 7.9, 14.1)) && !inGa(t)) { if (f.z > 23.6 && Math.abs(f.x - D_.x) > 0.6) return D_; if (f.z > 6.2) return C_; }
+  { const v4 = via4(f, t); if (v4 !== t) return v4; }   // the lab's and the stage's corridors (p4-map.js)
+  if ((inGa(f) || inCorr(f, t, 7.9, 14.1)) && !inGa(t)) { if (f.z > 23.6 && Math.abs(f.x - D_.x) > 0.6) return D_; if (f.z > 6.2) return C_; }
   if (inAl(t) && !inAl(f)) { if (f.z < 6.4 && Math.abs(f.x - A_.x) > 0.45) return A_; if (f.z < 9.6) return B_; }
-  if (inGa(t) && !inGa(f)) { if (f.z < 6.2 && Math.abs(f.x - C_.x) > 0.6) return C_; if (f.z < 23.8) return D_; }
+  if (inGa(t) && !inGa(f)) { if (!inCorr(f, t, 7.9, 14.1) && Math.abs(f.x - C_.x) > 0.6) return C_; if (f.z < 23.8) return D_; }
   // a door of the hall's front row is reached from the north, never along the row (the fronts of the others are in reach on the way)
   if (t.z > 5.8 && t.z < 6.6 && f.z < 5.5 && Math.abs(f.x - t.x) > 2.2 && t.x > -30 && t.x < 30) return {x: t.x, z: 4.4};
   // the hall's two air hockey tables (x +-15, z -0.2..3.8) stand in the way of a long walk along the strip: go round their near end
@@ -38,4 +45,4 @@ export function via(f, t) {
   return t;
 }
 // the area a point is in, for plates: a name plate (machine, door, featured) shows only for a machine in the same one of 'alley', 'garage', 'other' (nothing shows through a wall)
-export const wzone = (x, z) => x < -41.5 && z > 8 ? 'alley' : z > 22.5 && z < 40 && x > -2 && x < 22 ? 'garage' : 'other';
+export const wzone = (x, z) => zone4(x, z) || (x < -41.5 && z > 8 ? 'alley' : z > 22.5 && z < 40 && x > -2 && x < 22 ? 'garage' : 'other');

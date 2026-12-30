@@ -375,7 +375,7 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
     if (pt && pt[3] != null && Math.floor(t) !== Math.floor(t - dt)) { pt[3]++; ui(); }   // the search clock ticks between server states
     const bmix = ROOM === 'hall' && a ? (() => { const u = Math.max(0, Math.min(1, (a.x - 14) / 26)); return u * u * (3 - 2 * u); })() : 0;
     for (const c of V.scene.children) if (c.isInstancedMesh) { if (!hiddenDeck.includes(c)) hiddenDeck.push(c); c.visible = false; c.count = 0; }   // the showcase's own deck of cabinets (void-titan/view.js) sits 170 m away at the origin: not seen here, but drawn (175k triangles)
-    mood.wear(bmix); hall.setMix(bmix); if (a && a.x > 6) hall.loadTerrace(); if (a && a.x > 30) hall.near(a.z); else if (a) hall.near(a.z > 6 || a.x < -36 ? a.z : 0, a.x);
+    mood.wear(bmix); hall.setMix(bmix); if (a && a.x > 6) hall.loadTerrace(); if (a && a.x > 40) hall.near(a.z); else if (a) hall.near(a.z > 6 || a.x < -36 ? a.z : 0, a.x);
     { const sth = !!a && a.z > 26; if (sth !== southHid.on) { southHid.on = sth; if (sth) { southHid.list = []; for (const c of root.children) if (c.visible && c.isGroup && c.position.x < 38 && c.position.z < 22 && c !== hall.group && c.name !== 'cabinet-parts') { c.visible = false; southHid.list.push(c); } } else { for (const c of southHid.list) c.visible = true; southHid.list = []; } } }   // the hall's machines are not drawn from the south
     if (shot.k > 0) { V.key.intensity *= 1 + 0.9 * shot.k; V.hemi.intensity *= 1 + 0.5 * shot.k; }   // arcade-profile: the hero lit from the front for its portrait
     // camera: behind and above this player's hero, easing after it
@@ -398,8 +398,8 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
       let e = [px * 0.97 + 0.75 * (1 - up), 3.75 + 2.3 * up - 0.25 * short, az + 6.1 + 2.6 * up - 0.5 * short], l = [px * 0.98, 1.85 - 0.45 * up, az - 3.6];
       const ay = a && a.gy > 0 ? a.gy : 0; e[1] += ay * 0.85 + (2.3 + 9 * up) * bmix; l[1] += ay * 0.85 - (1.1 + 2.4 * up) * bmix; e[2] += (10.5 + 6 * up) * bmix; l[2] -= (1.0 + 3.5 * up) * bmix;   // out on the terrace the eye stands higher and further back: the pool and the slide in one picture   // up the dune: the eye climbs with the hero
       { const sth = sm((az - 20) / 8); e[1] -= (1.2 + 2.0 * up) * sth; l[2] += (2.6 - 5.5 * up) * sth; }   // on the Camera Deck and in the Puzzle Garden the eye is lower and looks less far ahead: the machines and the star fill the picture, the planks or lawn the lower part
-      { const al = a && a.x < -38 && a.z > 8 ? 1 : 0, gr = a && a.z > 22 && a.z < 40 && a.x > -4 && a.x < 28 ? 1 : 0;   // the Dark Alley: the eye a little higher, the whole marquee in view; the Garage: the player in the lower third, the turntable and two machines above
-        if (al) { e[1] += 0.9 + 1.2 * up; e[2] += 2.4 * up; l[1] += 0.9 + 1.3 * up; } if (gr) { e[1] += 1.0 + 1.6 * up; e[2] += 1.5 + 3.4 * up; l[1] += 0.5 + 0.1 * up; l[2] += 0.3 * up; } }
+      { const al = a && a.x < -38 && a.z > 8 ? 1 : 0, gr = a && a.z > 22 && a.z < 40 && (a.x > -4 && a.x < 28 || a.x < -13 && a.x > -38 || a.x > 26 && a.x < 39) ? 1 : 0;   // the Lab and the Stage are framed like the Garage (phase 4)   // the Dark Alley: the eye a little higher, the whole marquee in view; the Garage: the player in the lower third, the turntable and two machines above
+        if (al) { e[1] += 0.9 + 1.2 * up; e[2] += 2.4 * up; l[1] += 0.9 + 1.3 * up; } if (gr) { e[1] += 1.0 + 1.6 * up; e[2] += 1.5 + 3.4 * up; l[1] += 0.5 + 0.1 * up; l[2] += 0.3 * up; if (a.x < -13 && a.x > -38) e[2] += 1.5 * up; } }   // the Lab's upright camera stands 1.5 m further back (the player's head was cut by the stick)
       cam.fov = 42 + 17 * up + 10 * bmix;
       fitStep(a, dt, !!a && !CAMERA && ROOM === 'hall' && Math.hypot(a.x - START.x, a.z - START.z) < 0.6 && up > 0.5 && !focus.k && shot.k < 0.05 && !push.s);
       const w = s ? sm((3.4 - sd) / 2.6) * 0.88 : 0;

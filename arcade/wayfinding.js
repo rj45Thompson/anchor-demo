@@ -6,13 +6,18 @@ export const AREA_SIGNS = [   // the board's order, which is also the order of F
   {id: 'puzzle', to: 'gembrawl',   dir: 'se', lines: ['PUZZLE', 'GARDEN'], col: '#ff8fc0'},
   {id: 'camera', to: 'grabnight',  dir: 'se', lines: ['CAMERA', 'DECK'],   col: '#b88cff'},
   {id: 'garage', to: 'dragrace',   dir: 's',  lines: ['GARAGE'],           col: '#f4c82a'},
+  {id: 'stage',  to: 'jukebox',    dir: 'se', lines: ['STAGE'],            col: '#ff56c0'},
+  {id: 'lab',    to: 'minebot',    dir: 'sw', lines: ['LAB'],              col: '#3fe8c8'},
+  {id: 'retro',  to: 'quake',      dir: 'w',  lines: ['RETRO'],            col: '#ff9a3a'},
   {id: 'alley',  to: 'swarmbreak', dir: 'w',  lines: ['DARK', 'ALLEY'],    col: '#ff5a7a'},
 ];
 // FIND A GAME groups the games by area in this order (the board's, with the main hall after the camera deck; the plates of the signpost follow it); a game that is violent or scary stands after the family ones of its area, and the dark alley is last of all (RJ: HELLFALL never above a child's game)
 export const LIST_ORDER = ['beach', 'puzzle', 'camera', 'hall', 'garage', 'stage', 'lab', 'retro', 'alley'];
 export const LIST_NAMES = {hall: 'MAIN HALL', beach: 'BEACH', puzzle: 'PUZZLE GARDEN', camera: 'CAMERA DECK', garage: 'GARAGE', stage: 'STAGE', lab: 'THE LAB', retro: 'RETRO CORNER', alley: 'DARK ALLEY'};
-export const VIOLENT = new Set(['hellfall', 'doom', 'doommods', 'quake', 'severance', 'swarmbreak', 'brawler']);
-export const listRank = (id, area) => LIST_ORDER.indexOf(area) * 2 + (VIOLENT.has(id) ? 1 : 0);   // sort key: area first, then family before violent
+export const VIOLENT = new Set(['hellfall', 'doom', 'doommods', 'quake', 'severance']);
+export const LIST_AREA = {quake: 'alley'};   // Quake is violent: the list sets it with Doom in the last group, after every family game (its machine stays in the Retro Corner). Boss Ripper is listed in its own hall group
+export const PIN = {volley: 0, swarmbreak: 0, brawler: 1, bossripper: 2, severance: 3, hellfall: 4, doommods: 5, quake: 5.5, doom: 6};   // a fixed place inside an area's group (Saltwater Slam first on the beach; Doom last of the alley)
+export const listRank = (id, area) => (LIST_ORDER.indexOf(LIST_AREA[id] || area) * 2 + (VIOLENT.has(id) ? 1 : 0)) * 100 + (PIN[id] ?? 50);   // sort key: area first, then family before violent, then the pinned place
 
 const ANG = {e: 0, se: Math.PI / 4, s: Math.PI / 2, sw: 3 * Math.PI / 4, w: Math.PI};
 const font = (n) => `900 ${n}px "Space Grotesk", system-ui, sans-serif`;

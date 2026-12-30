@@ -14,7 +14,8 @@ export async function dressWest({T, V, group, loadOnce, stand, high, canvas}) {
   const basic = (o) => new T.MeshBasicMaterial({transparent: true, depthWrite: false, fog: false, ...o});
   const off = (n) => ({polygonOffset: true, polygonOffsetFactor: -n, polygonOffsetUnits: -n});
   const flat = (w, d, x, y, z, mat, ro = 0) => { const m = new T.Mesh(new T.PlaneGeometry(w, d), mat); m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); m.renderOrder = ro; live.add(m); return m; };
-  const wall = (w, h, x, y, z, mat, ry = 0) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), mat); m.position.set(x, y, z); m.rotation.y = ry; live.add(m); return m; };
+  const nwall = [];   // the alley's north wall and what hangs on it: hidden while the walker is north of it (the Retro Corner's camera stands south of that wall)
+  const wall = (w, h, x, y, z, mat, ry = 0) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), mat); m.position.set(x, y, z); m.rotation.y = ry; live.add(m); if (ry === 0 && z > 8.5 && z < 9.1 && x < -40) nwall.push(m); return m; };
   const FONT = '900 {n}px "Space Grotesk", system-ui, sans-serif';
   const glowT = (col, a = 0.8) => paint(256, 256, (c) => { const r = c.createRadialGradient(128, 128, 4, 128, 128, 126); r.addColorStop(0, col.replace('A', a)); r.addColorStop(1, col.replace('A', 0)); c.fillStyle = r; c.fillRect(0, 0, 256, 256); });
 
@@ -122,6 +123,7 @@ export async function dressWest({T, V, group, loadOnce, stand, high, canvas}) {
   return {
     live,
     setNear(on) { live.visible = on; },
+    north(on) { for (const m of nwall) m.visible = on; },
     tick(t) {
       table.rotation.y = t * 0.35;
       const q = Math.floor(t * 5); if (q !== mqT) { mqT = q; drawMarquee(t); }

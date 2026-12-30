@@ -11,6 +11,7 @@ import {MACHINES3D} from '../arcade/play3d/list.js';
 import {TERRACE, POOL, RIDE_SPOT, walkRect, outOfPool, inPool, groundY} from './terrace-map.js';
 import {SOUTH_MACHINES, TINT} from './south-map.js';
 import {WEST_MACHINES, WEST_IDS, TINT2, inWest, nearestWest, via} from './west-map.js';
+import {P4_MACHINES, P4_IDS, CX as P4_CX, GUITAR_CAB} from './p4-map.js';
 export const viaWest = (from, to) => ROOM === 'hall' ? via(from, to) : to;
 
 // which room this page is: the hall, or the school (its page says so before this loads). The same code builds both.
@@ -26,8 +27,8 @@ export const FEATURED_ID = ROOM === 'hall' ? 'popstack' : BOSS_ID;
 export const WIDTH = 0.49, DEPTH = 0.55;   // a machine's footprint as a share of its height (the widest and deepest of the three models)
 
 // ---- the hall's zones. A cabinet's zone is its own `zone` field, else this list, else NEW GAMES; broken and corner ones are the back room.
-export const BEACH_IDS = ['volley', 'partygames', 'hurdle', 'coinrain', 'sumo', 'wobbletower', ...SOUTH_MACHINES.map((q) => q.id).filter((i) => i !== 'popstack'), ...WEST_IDS.filter((i) => i !== 'bossripper')];   // the beach terrace's cabinets (RJ 12-29: every game on the one floor): they stand round the pool, not in the hall's rows
-export const ZONES = {party: 'PARTY', classic: 'CLASSICS', new: 'NEW GAMES', back: 'BACK ROOM'};
+export const BEACH_IDS = ['volley', 'partygames', 'hurdle', 'coinrain', 'sumo', 'wobbletower', ...SOUTH_MACHINES.map((q) => q.id).filter((i) => i !== 'popstack'), ...WEST_IDS.filter((i) => i !== 'bossripper'), ...P4_IDS];   // the beach terrace's cabinets (RJ 12-29: every game on the one floor): they stand round the pool, not in the hall's rows
+export const ZONES = {party: 'PARTY', new: 'NEW GAMES', back: 'BACK ROOM'};   // CLASSICS (Quake, Tyrian, Jazz, OMF) moved to the Retro Corner (phase 4)
 const ZONE_OF = {airhockey: 'party', ringroll: 'party', bomber: 'party', swarmbreak: 'party', brawler: 'party', volley: 'party', jukebox: 'party',
   doom: 'classic', doommods: 'classic' /* beside DOOM: NEW GAMES was full when HELLFALL came (12-28) */, quake: 'classic', tyrian: 'classic', jazz: 'classic', omf: 'classic'};
 export const zoneOf = (c) => ROOM === 'hall' && BEACH_IDS.includes(c.id) ? 'beach' : c.id === FEATURED_ID ? 'featured' : c.id === 'bossripper' ? 'party' : c.broken || c.corner ? 'back' : c.zone || ZONE_OF[c.id] || 'new';
@@ -121,12 +122,15 @@ export function streetCabinets(list = ROOM === 'school' ? SCHOOL : ROOM === 'qua
 // in twos along the pool's long side (a pair under one parasol), bigger than the hall's: close and readable. Every one faces the camera (+z), so they stand on the pool's far (north) side and by the door
 const BEACH_SPOTS = {volley: [43.2, 0.8], partygames: [46.6, 0.8], hurdle: [50.0, 0.8], coinrain: [66.2, 0.8], sumo: [69.6, 0.8], wobbletower: [73.0, 0.8]}, BEACH_H = 3.9, BEACH_TINT = {volley: 0xf4efe2, partygames: 0xf2786a, hurdle: 0x3cc4c0, coinrain: 0xf6c84a, sumo: 0xf4efe2, wobbletower: 0xf2786a};
 // the two small areas south of the terrace (south-map.js): the Camera Deck (four camera games, Beach Keeper and Coconuts at its ends) and the Puzzle Garden (Pop Stack's second machine: the hall keeps its featured one)
-export const BEACH_PLACED = ROOM === 'hall' ? [...BEACH_IDS.filter((id) => !SOUTH_MACHINES.some((q) => q.id === id) && !WEST_IDS.includes(id)).map((id) => { const cab = CABINETS.find((c) => c.id === id), [x, z] = BEACH_SPOTS[id], d = DEPTH * BEACH_H / 2 + 0.75; return {cab, x, z, yaw: 0, h: BEACH_H, tint: BEACH_TINT[id], front: {x: +(x - 0.95).toFixed(2), z: +(z + d).toFixed(2)}}; }),
+export const BEACH_PLACED = ROOM === 'hall' ? [...BEACH_IDS.filter((id) => !SOUTH_MACHINES.some((q) => q.id === id) && !WEST_IDS.includes(id) && !P4_IDS.includes(id)).map((id) => { const cab = CABINETS.find((c) => c.id === id), [x, z] = BEACH_SPOTS[id], d = DEPTH * BEACH_H / 2 + 0.75; return {cab, x, z, yaw: 0, h: BEACH_H, tint: BEACH_TINT[id], front: {x: +(x - 0.95).toFixed(2), z: +(z + d).toFixed(2)}}; }),
   ...SOUTH_MACHINES.map((q) => { const cab = CABINETS.find((c) => c.id === q.id), d = DEPTH * BEACH_H / 2 + 0.75, k = q.x < (q.x < 58 ? 49 : 72) ? 0.7 : -0.7, twin = q.id === 'popstack';   // the stand spot: in front, a step towards the middle of the area so the hero does not cover the screen
     return {cab, x: q.x, z: q.z, yaw: q.yaw, h: BEACH_H, kind: q.kind, tint: TINT[q.tint], ...(twin ? {at: 'popstackgarden', twin: true} : {}), front: {x: +(q.x + Math.sin(q.yaw) * d + Math.cos(q.yaw) * k).toFixed(2), z: +(q.z + Math.cos(q.yaw) * d - Math.sin(q.yaw) * k).toFixed(2)}}; }),
   // phase 3 (12-30): the Dark Alley and the Garage (west-map.js); lazy: their bodies and pictures load when the walk goes there
   ...WEST_MACHINES.map((q) => { const cab = CABINETS.find((c) => c.id === q.id), d = DEPTH * BEACH_H * (q.big || 1) / 2 + 0.75, cx = q.area === 'alley' ? -57 : 10, k = q.x < cx ? 0.7 : -0.7;
-    return {cab, x: q.x, z: q.z, yaw: q.yaw, h: BEACH_H, kind: q.kind, tint: TINT2[q.tint], lazy: q.area, ...(q.big ? {h: BEACH_H * q.big} : {}), ...(q.twin ? {at: q.at, twin: true} : {}), front: {x: +(q.x + Math.sin(q.yaw) * d + Math.cos(q.yaw) * k).toFixed(2), z: +(q.z + Math.cos(q.yaw) * d - Math.sin(q.yaw) * k).toFixed(2)}}; })] : [];
+    return {cab, x: q.x, z: q.z, yaw: q.yaw, h: BEACH_H, kind: q.kind, tint: TINT2[q.tint], lazy: q.area, ...(q.big ? {h: BEACH_H * q.big} : {}), ...(q.twin ? {at: q.at, twin: true} : {}), front: {x: +(q.x + Math.sin(q.yaw) * d + Math.cos(q.yaw) * k).toFixed(2), z: +(q.z + Math.cos(q.yaw) * d - Math.sin(q.yaw) * k).toFixed(2)}};}),
+  // phase 4 (12-30): the Lab (the school's games, Minebot first), the Stage (Juke Box Legend, Chord Trainer) and the Retro Corner (the old classics): p4-map.js, drawn by p4.js
+  ...P4_MACHINES.map((q) => { const cab = q.id === 'guitar' ? GUITAR_CAB : q.id === 'minebot' ? {...SCHOOL.find((c) => c.id === 'minebot'), title: 'MINEBOT'} : [...CABINETS, ...SCHOOL].find((c) => c.id === q.id), d = DEPTH * BEACH_H / 2 + 0.75, k = q.x < P4_CX[q.area] ? 0.7 : -0.7;
+    return {cab, x: q.x, z: q.z, yaw: q.yaw, h: BEACH_H, kind: q.kind, tint: TINT2[q.tint], lazy: q.area, front: {x: +(q.x + Math.sin(q.yaw) * d + Math.cos(q.yaw) * k).toFixed(2), z: +(q.z + Math.cos(q.yaw) * d - Math.sin(q.yaw) * k).toFixed(2)}}; })] : [];
 export const PLACED = [...streetCabinets(), ...BEACH_PLACED];   // the room as built: the one set of places everything points at
 // the door to the other room: a frame you walk up to like a machine. Its front is on the walk area. The hall has two (the school at the front
 // left, the Quake room at the front right, its mirror); the school and the Quake room have one back to the hall.
@@ -142,7 +146,7 @@ export const DOOR = (() => {
   const to = ROOM === 'school' ? {...BACK_TO_HALL, href: '../arcade/?at=school'}
     : ROOM === 'quake' ? {...BACK_TO_HALL, href: '../arcade/?at=quakeroom', color: 0xe8801f}
     : ROOM === 'puzzle' ? {...BACK_TO_HALL, href: PARTY ? '../arcade/?at=partyroom' : CAMERA ? '../arcade/?at=cameraroom' : '../arcade/?at=puzzleroom', color: PARTY ? 0xffc93d : 0xff6fa5}
-    : {id: 'school', title: 'MAD SCIENTIST LAB FOR WORLD DOMINATION', sub: 'HOW LLMS WRITE CODE', href: '../school/', color: 0x59a7ff};
+    : {id: 'school', title: 'MAD SCIENTIST LAB FOR WORLD DOMINATION', sub: 'HOW LLMS WRITE CODE', href: '../arcade/?at=minebot', color: 0x59a7ff};
   return mkDoor(to, ZONED ? -5.2 : BEACHY ? -11 : -3.0, ZONED ? 5.5 : BEACHY ? 7.6 : 5.4, 0.3, 1);   // the Party Room's gate stands off to the side, behind the start
 })();
 // the hall's second door, the Quake room's, at the front right

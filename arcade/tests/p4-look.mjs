@@ -15,6 +15,7 @@ for (const [nm, w, h] of [['844x390', 844, 390], ['390x844', 390, 844]]) {
   await sleep(3000);
   for (const s of want) {
     if (s !== 'start') { const [x, z] = SPOTS[s] || s.split(':').map(Number); await p.evaluate(([x, z]) => window.__sbfLobby.teleport(x, z), [x, z]); await sleep(4000); await p.evaluate(([x, z]) => window.__sbfLobby.teleport(x, z), [x, z]); await sleep(2500); }
+    await p.waitForFunction(() => (window.__camPics || []).every((im) => !im.src || (im.complete && im.naturalWidth)), null, { timeout: 20000 }).catch(() => console.log('a machine picture did not load')); await sleep(400);
     const f = `${OUT}/${PRE}${s.replace(':', '_')}-${nm}.png`; await p.screenshot({ path: f, timeout: 90000 }); console.log('shot', f);
     if (process.env.MENU) { await p.locator('#hubGames').tap(); await sleep(1200); const f2 = `${OUT}/${PRE}findagame-${nm}.png`; await p.screenshot({ path: f2 }); console.log('shot', f2); }
     const r = await p.evaluate(() => new Promise((res) => { __gl.d = __gl.t = 0; let k = 0; const t0 = performance.now(), f = () => { if (++k < 60) requestAnimationFrame(f); else res({ calls: Math.round(__gl.d / 60), tris: Math.round(__gl.t / 60 / 1000) + 'k', fps: Math.round(60000 / (performance.now() - t0)) }); }; requestAnimationFrame(f); }));
