@@ -18,7 +18,7 @@ export const FIT = {
   whack: {screen: [0.4, 0.3, 0.71, -0.12, 0, 0], name: [0.5, 0.07, 0.95, -0.17, 0, 0]},
 };
 const BODY = {claw: './play3d/models/claw-cabinet.glb', whack: './play3d/models/whack-cabinet.glb'};
-const LOD_M = 9, FAR_M = 26, NEAR = 7.5, CAM_PICS = ['whomp', 'grabnight', 'rimriot', 'ringroll', 'beachkeeper', 'coconuts', 'cairn'];   // arcade/ui/cam-<id>.webp: a bright frame of the game itself, not its start page
+const LOD_M = 9, FAR_M = 26, NEAR = 7.5, CAM_PICS = ['whomp', 'grabnight', 'rimriot', 'ringroll', 'beachkeeper', 'coconuts', 'cairn', 'swarmbreak', 'severance', 'brawler', 'doom', 'doommods', 'bossripper', 'dragrace', 'dday'];   // arcade/ui/cam-<id>.webp: a bright frame of the game itself, not its start page
 const hex = (c) => '#' + c.toString(16).padStart(6, '0');
 
 export function createMachines(T, root, {V, hall, high}) {
@@ -48,8 +48,8 @@ export function createMachines(T, root, {V, hall, high}) {
       c.fillStyle = hex(s.cab.color); c.font = '900 30px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('INSERT COIN', 128, (H - 192) / 4, 236); c.fillText('1 UP', 128, H - (H - 192) / 4, 236);
     };
     let draw2 = draw, camPic = null, kick = null;
-    if (CAM_PICS.includes(s.cab.id) && !s.cab.broken) {   // the Camera room's machines show the game in action (arcade/ui/cam-<id>.webp: a frame of the game), not its title page
-      const im = camPic = new Image(), picUrl = new URL('./ui/cam-' + s.cab.id + '.webp', import.meta.url).href; if (s.z > 26) kick = () => { im.src = picUrl; }; else im.src = picUrl;   // the south machines' pictures come with their bodies (below)
+    if (CAM_PICS.includes(s.cab.id) && !s.cab.broken && (s.lazy || !['swarmbreak', 'severance', 'brawler', 'doom', 'doommods', 'bossripper', 'dragrace', 'dday'].includes(s.cab.id))) {   // the Camera room's machines show the game in action (arcade/ui/cam-<id>.webp: a frame of the game), not its title page
+      const im = camPic = new Image(), picUrl = new URL('./ui/cam-' + s.cab.id + '.webp', import.meta.url).href; if (s.z > 26 || s.lazy) kick = () => { im.src = picUrl; }; else im.src = picUrl;   // the south machines' pictures come with their bodies (below)
       draw2 = (c) => { c.fillStyle = '#07040f'; c.fillRect(0, 0, 256, H); if (im.complete && im.naturalWidth) { const k = Math.max(256 / im.naturalWidth, H / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k; c.drawImage(im, (256 - w) / 2, (H - h) / 2, w, h); } };
     }
     const tex = canvasTex(T, 256, H, (c) => draw2(c, 0));
@@ -61,7 +61,7 @@ export function createMachines(T, root, {V, hall, high}) {
     pool.rotation.x = -Math.PI / 2; pool.position.set(0, 0.02 - (front ? -0.015 : 0), h * 0.36); pool.renderOrder = 2; g.add(pool);
     const hit = new T.Mesh(new T.BoxGeometry(h * 0.5, h, h * 0.55), pickMat); hit.position.set(0, h / 2, 0); hit.userData.cab = s; hit.visible = false; g.add(hit); picks.push(hit);   // a ray still finds it; it is never drawn
     if (s.tint !== undefined) g.traverse((o) => { if (o.isMesh) o.userData.keep = true; });   // the beach machines keep their own screen backs and glows (not merged): a far machine is hidden whole, with nothing left floating
-    screens.push({south: s.z > 26, kick, tint: s.tint, id: s.cab.id, front, dim: !!s.cab.broken, name: name.material.map.image.width > 0, pos: null, mesh: scr, draw: draw2, tex, x: s.x, kind, g, h});
+    screens.push({south: s.z > 26 || !!s.lazy, kick, tint: s.tint, id: s.cab.id, front, dim: !!s.cab.broken, name: name.material.map.image.width > 0, pos: null, mesh: scr, draw: draw2, tex, x: s.x, kind, g, h});
   }
   // the working machines: their Tripo cabinets come in one by one after everything else, so they never hold the hall up
   const p3 = (n) => loadOnce(V, new URL('./play3d/models/' + n + '.glb', import.meta.url).href);
@@ -166,7 +166,7 @@ export function createMachines(T, root, {V, hall, high}) {
     tick(dt, me) {
       clock += dt; wait -= dt;
       for (const q of pucks) { const a = clock * 1.9, x = Math.cos(a), w = TABLE.w * 0.27 - 0.27; q.puck.position.set(x * w, q.y, -0.1 + Math.sin(clock * 0.7) * 0.25 * (1 - x * x)); q.pads[1].position.x = -TABLE.w * 0.27 + 0.07 * Math.max(0, -x) ** 6; q.pads[2].position.x = TABLE.w * 0.27 - 0.07 * Math.max(0, x) ** 6; }
-      if (me && me.z > 12 && me.x > 30) lazyLoad();
+      if (me && (me.z > 12 && me.x > 30 || me.x < -38 || me.z > 6 && me.x > -14 && me.x < 28)) lazyLoad();
       if (me) for (const s of screens) if (s.tint !== undefined) { const d = Math.hypot(s.g.position.x - me.x, s.g.position.z - me.z), on = d < FAR_M && (!s.south || !!s.hi); if (s.g.visible !== on) s.g.visible = on; if (s.lo && s.hi) { const near = d < LOD_M; if (s.hi.visible !== near) { s.hi.visible = near; s.lo.visible = !near; } } }   // far machines are not drawn at all, mid ones thin
       hall.tick(clock); if (wait > 0) return; wait = high ? 1 / 12 : 1 / 8;
       const turn = far++ % screens.length;   // one far screen a tick, so a picture that arrives late still gets onto its machine (B68: SMASHED TV stayed black)

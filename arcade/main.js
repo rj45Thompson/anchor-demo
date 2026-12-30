@@ -17,6 +17,7 @@ import {createGameOverlay} from './overlay.js';
 import {createCoins} from './coins.js';
 import {createHoops} from './hoopsgame.js';
 import {makeLeave} from './play3d/padkeys.js';
+import {wzone} from './west-map.js';
 import {CAMERA, PARTY, BEACHY, PLACED, MACHINES, BOSS_ID, FEATURED_ID, START, ROOM, DOOR, DOORS, SPOTS, BOARD} from './places.js';
 import {guestName} from './guest.js';
 import {INTRO, SCHOOL} from './school.js';
@@ -174,7 +175,7 @@ function start() {
     sfx.play('ui_confirm');
     if (s.cab.door) {   // the door to the other room
       leaving = true; $('#hubFade').style.opacity = 1; setTimeout(() => location.assign(carry(new URL(s.cab.href, HERE).href)), 260);
-    } else if (s === boss && ROOM === 'hall') {   // its own page: a short fade, then this one unloads
+    } else if (ROOM === 'hall' && (s === boss || s.cab.id === BOSS_ID)) {   // (the alley's twin goes to the same page)   // its own page: a short fade, then this one unloads
       leaving = true; $('#hubFade').style.opacity = 1; setTimeout(() => location.assign(carry(GAME + '?play')), 260);
     } else if (coarse) { leaving = true;
       // the game's page comes back to this entry with Back (play.html), so it names the machine to stand at
@@ -239,7 +240,7 @@ function start() {
     const near = labels.findIndex((L) => L.s === cab), order = near > 0 ? [labels[near], ...labels.filter((L, i) => i !== near)] : labels;
     for (const L of order) {
       tp.set(L.s.x + O[0], L.y, L.s.z + O[2] + (L.dz || 0)).project(cam);
-      const on = tp.z < 1 && Math.abs(tp.x) < (L.name ? 0.98 : 1.05) && Math.abs(tp.y) < (cab === L.s && L.s.cab.door ? 3 : 1.05) && (cab === L.s || lobby.hall.clear.k(L.s) > 0.5) && !(L.s === front && cab === front) && !(L.name && lobby.me && (Math.abs(L.s.x - lobby.me.x) > (L.s.x > 39 ? 24 : 7.2) || (L.s.x > 39 && Math.hypot(L.s.x - lobby.me.x, L.s.z - lobby.me.z) > 10.5))) && !(ROOM === 'hall' && lobby.me && ((lobby.me.z > 24) !== (L.s.z > 24) || (lobby.me.z > 24 && (lobby.me.x < 58) !== (L.s.x < 58))));   // plates only for machines within about 10 m and in the area you stand in: nothing shows through the hall's wall from the south (RJ 12-29)
+      const on = tp.z < 1 && Math.abs(tp.x) < (L.name ? 0.98 : 1.05) && Math.abs(tp.y) < (cab === L.s && L.s.cab.door ? 3 : 1.05) && (cab === L.s || lobby.hall.clear.k(L.s) > 0.5) && !(L.s === front && cab === front) && !(L.name && lobby.me && (Math.abs(L.s.x - lobby.me.x) > (L.s.x > 39 ? 24 : 7.2) || (L.s.x > 39 && Math.hypot(L.s.x - lobby.me.x, L.s.z - lobby.me.z) > 10.5))) && !(ROOM === 'hall' && lobby.me && wzone(lobby.me.x, lobby.me.z) !== wzone(L.s.x, L.s.z)) && !(ROOM === 'hall' && lobby.me && ((lobby.me.z > 24) !== (L.s.z > 24) || (lobby.me.z > 24 && (lobby.me.x < 58) !== (L.s.x < 58))));   // plates only for machines within about 10 m and in the area you stand in: nothing shows through the hall's wall from the south (RJ 12-29)
       L.el.style.display = on ? '' : 'none'; L.el.classList.toggle('on', cab === L.s); document.body.classList.toggle('atdoor', !!(cab && cab.cab && cab.cab.door));
       if (!on) continue;
       const w = L.el.offsetWidth, h = L.el.offsetHeight, x = Math.max(w / 2 + 4, Math.min(W - w / 2 - 4, (tp.x + 1) / 2 * W));

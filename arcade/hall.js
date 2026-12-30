@@ -74,7 +74,9 @@ export function buildHall(V, root, {high}) {
     for (const [m, len] of walls) { m.map.dispose(); m.map = t.clone(); m.map.repeat.set(len / 5.3, TALL / 5.3); m.map.needsUpdate = true; if (CAMERA) m.color.set(0xff9ad8); m.emissive.set(0xffffff); m.emissiveMap = m.map; m.emissiveIntensity = CAMERA ? 0.4 : 0.55; m.needsUpdate = true; }
   });
   add(new T.PlaneGeometry(W, TALL), wall(W), 0, TALL / 2, HALL.back - QB);
-  add(new T.PlaneGeometry(D, TALL), wall(D), -HALL.x - QB, TALL / 2, midZ, Math.PI / 2);
+  if (ROOM === 'hall') { const g0 = -5.4, g1 = 7.2;   // the west gate (lobby redo phase 3): the strip runs on west into the Dark Alley, so the west wall has a gap along it
+    for (const [z0, z1] of [[HALL.back, g0], [g1, HALL.front]]) add(new T.PlaneGeometry(z1 - z0, TALL), wall(z1 - z0), -HALL.x - QB, TALL / 2, (z0 + z1) / 2, Math.PI / 2); }
+  else add(new T.PlaneGeometry(D, TALL), wall(D), -HALL.x - QB, TALL / 2, midZ, Math.PI / 2);
   if (ROOM !== 'hall') add(new T.PlaneGeometry(D, TALL), wall(D), HALL.x + QB, TALL / 2, midZ, -Math.PI / 2);
   const chrome = new T.MeshStandardMaterial({color: 0x8d86b8, roughness: 0.25, metalness: 0.9});
   for (const y of [0.08, 1.25]) {
@@ -91,7 +93,8 @@ export function buildHall(V, root, {high}) {
     add(new T.BoxGeometry(W, 0.06, 0.06), lit(c), 0, y, HALL.back + 0.12); spill(W * 1.1, 1.3, c, 0, y, HALL.back + 0.08, 0, 0.22);
     for (const s of SIDES) { add(new T.BoxGeometry(0.06, 0.06, D), lit(c), s * (HALL.x - 0.12), y, midZ); spill(D * 1.1, 1.3, c, s * (HALL.x - 0.08), y, midZ, -s * Math.PI / 2, 0.22); }
   }
-  const backTubes = SMALL ? [3.3, 6.5, 9.7] : Array.from({length: Math.floor((HALL.x - 2.7) / 3.25)}, (_, i) => +(5.925 + i * 3.25).toFixed(3));   // in the hall: one between each pair of machines
+  const ZROW = -6.2;   // places.js ROW_Z: a neon tube stands exactly between each two machines of the back row (the rows spread when machines leave for the other areas)
+  const backTubes = SMALL ? [3.3, 6.5, 9.7] : (() => { const xs = [...new Set(PLACED.filter((s) => s.z === ZROW && !s.lazy && s.x > 0.5).map((s) => s.x))].sort((a, b) => a - b); return [...xs.slice(0, -1).map((x, i) => +((x + xs[i + 1]) / 2).toFixed(3)), +(xs[xs.length - 1] + 2.3).toFixed(3)]; })();   // in the hall: one between each pair of machines
   if (ROOM !== 'quake' && ROOM !== 'puzzle') for (const s of [-1, 1]) {
     for (let i = 0; i < (SIDES.includes(s) ? ROOM === 'school' ? 7 : 10 : 0); i++) { const z = HALL.back + 2.2 + i * 3, c = i % 2 ? CYAN : PINK; add(new T.BoxGeometry(0.07, 5.4, 0.07), lit(c), s * (HALL.x - 0.1), 4.4, z); spill(1.7, 6.4, c, s * (HALL.x - 0.06), 4.4, z, -s * Math.PI / 2, 0.28); }
     for (const [n, x] of backTubes.entries()) { const c = n % 2 ? CYAN : VIO; add(new T.BoxGeometry(0.07, 4.6, 0.07), lit(c), s * x, 4, HALL.back + 0.1); spill(1.9, 5.6, c, s * x, 4, HALL.back + 0.06, 0, 0.3); }
@@ -105,6 +108,7 @@ export function buildHall(V, root, {high}) {
   }))});
   const big = SMALL ? [8.4, 2.1, 6.55] : [10.4, 2.6, 7.75];
   spill(13, 5, VIO, 0, big[2] - 0.25, HALL.back + 0.14, 0, 0.3);
+  if (ROOM === 'hall') for (const [txt, c, x] of [['\u25c0 DARK ALLEY', '#ff4a3a', -8.6], ['GARAGE \u25b6', '#ffd23a', 8.8]]) add(new T.PlaneGeometry(5.0, 1.2), sign(txt, c, 5.0, 1.2, 105), x, 0.03, -3.5).rotation.x = -Math.PI / 2;   // the two new ways out, lit on the carpet where the start picture sees them (phase 3)
   add(new T.PlaneGeometry(CAMERA ? 5.6 : big[0], CAMERA ? 1.4 : big[1]), ROOM === 'puzzle' ? (CAMERA ? sign('CAMERA ROOM', PUZZLE_NEON.PINK, 5.6, 1.4, 120) : sign(PARTY ? 'PARTY' : 'PUZZLE', PUZZLE_NEON.PINK, 8.4, 2.1, 205)) : ROOM === 'quake' ? sign('QUAKE', QUAKE_NEON.PINK, 8.4, 2.1, 205) : ROOM === 'school' ? sign('THE LAB', LAB_NEON.PINK, 8.4, 2.1, 205) : sign('ARCADE', PINK, 8.4, 2.1, 205), 0, CAMERA ? 4.65 : big[2], HALL.back + 0.2);   // the Camera room's name sits over the left stage, clear of the top bar
   if (BEACHY) for (let i = group.children.length - 1; i >= boxFrom; i--) group.remove(group.children[i]);
   // the zones: a neon name on the wall over each group of machines (and on the side wall where a zone goes round the corner)
@@ -187,18 +191,21 @@ export function buildHall(V, root, {high}) {
       o.scale.set(k, 1, k); o.position.y = 0.0; group.add(o);
     }).catch((e) => console.error('arcade hall: champion-dais.glb did not load', e));
     put('neon-wall-piece.glb', 2.7, 6.9, 6.0, HALL.back + 0.45, 0);
+    for (const s of [-1, 1]) { const last = Math.max(...PLACED.filter((q) => q.z === -6.2 && !q.lazy).map((q) => Math.abs(q.x))); put('classics-shelf.glb', 2.7, s * (last + 4.6), 0, HALL.back + 0.9, 0); put('vending-duo.glb', 2.3, s * (last + 8.4), 0, HALL.back + 0.8, 0); }   // the back wall past the last machine: a shelf and a vending pair, never an empty stretch
   }
   // the beach terrace (RJ 12-29: the arcade floor bigger, one floor): loaded a moment after the hall is up, so the first visit is as quick as before
   let terr = null, terrLoading = null;
   const loadTerrace = () => terrLoading ||= import('./terrace.js').then((m) => m.dressTerrace({T, V, group, loadOnce: (u) => loadOnce(V, u), stand: (src, h, x, z, yaw) => stand(T, src, h, x, z, yaw, high), high, canvas})).then((r) => { terr = r; return r; }).catch((e) => { console.error('arcade hall: the terrace did not load', e); });
   // the Camera Deck and the Puzzle Garden (south.js): loaded when the walk goes south of the pool, hidden again far away
+  let west = null, westLoading = null;   // the Dark Alley and the Garage (west.js): loaded when the walk goes there
+  const loadWest = () => westLoading ||= import('./west.js').then((m) => m.dressWest({T, V, group, loadOnce: (u) => loadOnce(V, u), stand: (src, h, x, z, yaw) => stand(T, src, h, x, z, yaw, high), high, canvas})).then((r) => { west = r; return r; }).catch((e) => { console.error('arcade hall: the west areas did not load', e); });
   let south = null, southLoading = null; const hidden = {on: false, list: []};
   const loadSouth = () => southLoading ||= import('./south.js').then((m) => m.dressSouth({T, V, group, loadOnce: (u) => loadOnce(V, u), stand: (src, h, x, z, yaw) => stand(T, src, h, x, z, yaw, high), high, canvas})).then((r) => { south = r; return r; }).catch((e) => { console.error('arcade hall: the south areas did not load', e); });
   if (ROOM === 'hall' && !new URLSearchParams(location.search).has('noterrace')) setTimeout(loadTerrace, new URLSearchParams(location.search).has('at') ? 0 : 2500);
   if (live) group.add(live);   // after the merge: the arcs and bubbles move   // phone-speed: ~70 tubes, glows and rails become a handful of draws (merge.js)
-  return {group, sign, spill, lit, clear, loadTerrace, loadSouth, near(z) { if (z > 12) loadSouth(); if (south) south.setNear(z > 12);
+  return {group, sign, spill, lit, clear, loadTerrace, loadSouth, near(z, x = 0) { if (z > 12) loadSouth(); if (south) south.setNear(z > 12); const wn = x < -22 || (z > 6 && x > -16 && x < 30); if (wn) loadWest(); if (west) west.setNear(wn);
     const sth = z > 26; if (sth !== hidden.on) { hidden.on = sth; if (terr) terr.setSouth(sth);
-      if (sth) { hidden.list = []; for (const c of group.children) if (c.visible && c.name !== 'terrace' && c.name !== 'south') { c.visible = false; hidden.list.push(c); } } else { for (const c of hidden.list) c.visible = true; hidden.list = []; } } }, setMix(k) { if (terr) terr.setMix(k); }, get terrace() { return terr; }, get south() { return south; }, tick(t) { if (labTick) labTick(t); if (terr) terr.tick(t); if (south && south.live.visible) south.tick(t); beams.forEach((b, i) => { b.material.opacity = 0.13 + Math.sin(t * 0.9 + i * 2) * 0.05; }); }};   // seen from the south the hall is a wall: its inside is not drawn (about half the triangles of the view)
+      if (sth) { hidden.list = []; for (const c of group.children) if (c.visible && c.name !== 'terrace' && c.name !== 'south' && c.name !== 'west') { c.visible = false; hidden.list.push(c); } } else { for (const c of hidden.list) c.visible = true; hidden.list = []; } } }, setMix(k) { if (terr) terr.setMix(k); }, get terrace() { return terr; }, get south() { return south; }, get west() { return west; }, tick(t) { if (labTick) labTick(t); if (terr) terr.tick(t); if (south && south.live.visible) south.tick(t); if (west && west.live.visible) west.tick(t); beams.forEach((b, i) => { b.material.opacity = 0.13 + Math.sin(t * 0.9 + i * 2) * 0.05; }); }};   // seen from the south the hall is a wall: its inside is not drawn (about half the triangles of the view)
 }
 
 // the props load after the machines; the same model is one download and shared geometry. -> the group

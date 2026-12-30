@@ -28,7 +28,7 @@ ok(standY(60, 6) < 0 && standY(45, 10) === 0 && standY(10, 0) === 0, 'standY: wa
 for (const [x, z] of [[WORLD.x1 - 1.2, TERRACE.z1], [RIDE_SPOT.x, RIDE_SPOT.z], [60, 5], [-36, -4.7]]) { const s = toServer(x, z); ok(Math.abs(s.x) <= STREET.x && s.z >= STREET.z0 && s.z <= STREET.z1, `(${x},${z}) is a legal server position`); }
 ok(TWALK.x1 > STREET.x * 2, 'the walk area really is wider than the server street');
 // every beach cabinet (and Hoops) can be walked to from the hall's door and is the one in reach at its front spot
-for (const sp of [...BEACH_PLACED, MACHINES.find((m) => m.cab.id === 'hoops')]) { let q = {x: 30, z: 3}; for (let i = 0; i < 3000 && Math.hypot(sp.front.x - q.x, sp.front.z - q.z) > 0.15; i++) { const aim = detour(q, sp.front), d = Math.hypot(aim.x - q.x, aim.z - q.z) || 1, k = Math.min(1, 0.1 / d); q = walkRound(q, {x: q.x + (aim.x - q.x) * k, z: q.z + (aim.z - q.z) * k}); }
+for (const sp of [...BEACH_PLACED.filter((s) => !s.lazy), MACHINES.find((m) => m.cab.id === 'hoops')]) { let q = {x: 30, z: 3}; for (let i = 0; i < 3000 && Math.hypot(sp.front.x - q.x, sp.front.z - q.z) > 0.15; i++) { const aim = detour(q, sp.front), d = Math.hypot(aim.x - q.x, aim.z - q.z) || 1, k = Math.min(1, 0.1 / d); q = walkRound(q, {x: q.x + (aim.x - q.x) * k, z: q.z + (aim.z - q.z) * k}); }
   ok(Math.hypot(sp.front.x - q.x, sp.front.z - q.z) < 0.5 && cabinetAt(q.x, q.z)?.cab.id === sp.cab.id, sp.cab.id + ': reachable from the hall, in reach at its front'); }
 // the four terrace walkers (lobby.js mkTerraceCrowd: the same numbers): nobody ever steps into the pool or off the walk area
 { const {makeCrowd} = await import('../crowd.js'), TCX = 62; let seed = 5; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, inside = [];

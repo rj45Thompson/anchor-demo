@@ -10,6 +10,8 @@ import {PUZZLE_ROOM, CAMERA_ROOM, PARTY_ROOM, CAMERA_DARK, CAMERA_ALSO_HALL, CAM
 import {MACHINES3D} from '../arcade/play3d/list.js';
 import {TERRACE, POOL, RIDE_SPOT, walkRect, outOfPool, inPool, groundY} from './terrace-map.js';
 import {SOUTH_MACHINES, TINT} from './south-map.js';
+import {WEST_MACHINES, WEST_IDS, TINT2, inWest, nearestWest, via} from './west-map.js';
+export const viaWest = (from, to) => ROOM === 'hall' ? via(from, to) : to;
 
 // which room this page is: the hall, or the school (its page says so before this loads). The same code builds both.
 export const CAMERA = globalThis.ARCADE_ROOM === 'camera';   // the Camera room is the Puzzle room's shell with its own list (arcade/puzzleroom.js)
@@ -24,7 +26,7 @@ export const FEATURED_ID = ROOM === 'hall' ? 'popstack' : BOSS_ID;
 export const WIDTH = 0.49, DEPTH = 0.55;   // a machine's footprint as a share of its height (the widest and deepest of the three models)
 
 // ---- the hall's zones. A cabinet's zone is its own `zone` field, else this list, else NEW GAMES; broken and corner ones are the back room.
-export const BEACH_IDS = ['volley', 'partygames', 'hurdle', 'coinrain', 'sumo', 'wobbletower', ...SOUTH_MACHINES.map((q) => q.id).filter((i) => i !== 'popstack')];   // the beach terrace's cabinets (RJ 12-29: every game on the one floor): they stand round the pool, not in the hall's rows
+export const BEACH_IDS = ['volley', 'partygames', 'hurdle', 'coinrain', 'sumo', 'wobbletower', ...SOUTH_MACHINES.map((q) => q.id).filter((i) => i !== 'popstack'), ...WEST_IDS.filter((i) => i !== 'bossripper')];   // the beach terrace's cabinets (RJ 12-29: every game on the one floor): they stand round the pool, not in the hall's rows
 export const ZONES = {party: 'PARTY', classic: 'CLASSICS', new: 'NEW GAMES', back: 'BACK ROOM'};
 const ZONE_OF = {airhockey: 'party', ringroll: 'party', bomber: 'party', swarmbreak: 'party', brawler: 'party', volley: 'party', jukebox: 'party',
   doom: 'classic', doommods: 'classic' /* beside DOOM: NEW GAMES was full when HELLFALL came (12-28) */, quake: 'classic', tyrian: 'classic', jazz: 'classic', omf: 'classic'};
@@ -40,9 +42,10 @@ export function zoned(list) {
   const per = 1 + WALL_Z.length, nb = Math.min(MAX_BACK, Math.max(5, left.length, fresh.length + back.length));
   if (Math.max(left.length, fresh.length + back.length) > nb + per) throw new Error('places: the hall is full (' + rest.length + ' machines): add places');
   const right = [...fresh, ...Array(Math.max(0, nb - fresh.length - back.length)).fill(null), ...back];
-  const last = X0 + GAPX * (nb - 1), wall = last + (Math.max(left.length, right.length) > nb ? 4.05 : 2.2);
+  // the hall keeps its width (the west gate, the beach gate and the garage corridor are cut into its walls at fixed places): when machines leave for the other areas the rows close up and spread a little, with no holes
+  const GAP = Math.min(4.6, Math.max(GAPX, (35.3 - X0) / (nb - 1))), last = X0 + GAP * (nb - 1), wall = Math.max(37.5, last + (Math.max(left.length, right.length) > nb ? 4.05 : 2.2));
   const place = (i, s) => {
-    if (i < nb) return {x: +(s * (X0 + GAPX * i)).toFixed(2), z: ROW_Z, yaw: 0, k: -s * 0.87};
+    if (i < nb) return {x: +(s * (X0 + GAP * i)).toFixed(2), z: ROW_Z, yaw: 0, k: -s * 0.87};
     if (i === nb) return {x: +(s * (last + 3.3)).toFixed(2), z: -5.15, yaw: -s * Math.PI / 4, k: 0.45};
     return {x: +(s * wall).toFixed(2), z: WALL_Z[i - nb - 1], yaw: -s * Math.PI / 2, k: 0.5};
   };
@@ -118,9 +121,12 @@ export function streetCabinets(list = ROOM === 'school' ? SCHOOL : ROOM === 'qua
 // in twos along the pool's long side (a pair under one parasol), bigger than the hall's: close and readable. Every one faces the camera (+z), so they stand on the pool's far (north) side and by the door
 const BEACH_SPOTS = {volley: [43.2, 0.8], partygames: [46.6, 0.8], hurdle: [50.0, 0.8], coinrain: [66.2, 0.8], sumo: [69.6, 0.8], wobbletower: [73.0, 0.8]}, BEACH_H = 3.9, BEACH_TINT = {volley: 0xf4efe2, partygames: 0xf2786a, hurdle: 0x3cc4c0, coinrain: 0xf6c84a, sumo: 0xf4efe2, wobbletower: 0xf2786a};
 // the two small areas south of the terrace (south-map.js): the Camera Deck (four camera games, Beach Keeper and Coconuts at its ends) and the Puzzle Garden (Pop Stack's second machine: the hall keeps its featured one)
-export const BEACH_PLACED = ROOM === 'hall' ? [...BEACH_IDS.filter((id) => !SOUTH_MACHINES.some((q) => q.id === id)).map((id) => { const cab = CABINETS.find((c) => c.id === id), [x, z] = BEACH_SPOTS[id], d = DEPTH * BEACH_H / 2 + 0.75; return {cab, x, z, yaw: 0, h: BEACH_H, tint: BEACH_TINT[id], front: {x: +(x - 0.95).toFixed(2), z: +(z + d).toFixed(2)}}; }),
+export const BEACH_PLACED = ROOM === 'hall' ? [...BEACH_IDS.filter((id) => !SOUTH_MACHINES.some((q) => q.id === id) && !WEST_IDS.includes(id)).map((id) => { const cab = CABINETS.find((c) => c.id === id), [x, z] = BEACH_SPOTS[id], d = DEPTH * BEACH_H / 2 + 0.75; return {cab, x, z, yaw: 0, h: BEACH_H, tint: BEACH_TINT[id], front: {x: +(x - 0.95).toFixed(2), z: +(z + d).toFixed(2)}}; }),
   ...SOUTH_MACHINES.map((q) => { const cab = CABINETS.find((c) => c.id === q.id), d = DEPTH * BEACH_H / 2 + 0.75, k = q.x < (q.x < 58 ? 49 : 72) ? 0.7 : -0.7, twin = q.id === 'popstack';   // the stand spot: in front, a step towards the middle of the area so the hero does not cover the screen
-    return {cab, x: q.x, z: q.z, yaw: q.yaw, h: BEACH_H, kind: q.kind, tint: TINT[q.tint], ...(twin ? {at: 'popstackgarden', twin: true} : {}), front: {x: +(q.x + Math.sin(q.yaw) * d + Math.cos(q.yaw) * k).toFixed(2), z: +(q.z + Math.cos(q.yaw) * d - Math.sin(q.yaw) * k).toFixed(2)}}; })] : [];
+    return {cab, x: q.x, z: q.z, yaw: q.yaw, h: BEACH_H, kind: q.kind, tint: TINT[q.tint], ...(twin ? {at: 'popstackgarden', twin: true} : {}), front: {x: +(q.x + Math.sin(q.yaw) * d + Math.cos(q.yaw) * k).toFixed(2), z: +(q.z + Math.cos(q.yaw) * d - Math.sin(q.yaw) * k).toFixed(2)}}; }),
+  // phase 3 (12-30): the Dark Alley and the Garage (west-map.js); lazy: their bodies and pictures load when the walk goes there
+  ...WEST_MACHINES.map((q) => { const cab = CABINETS.find((c) => c.id === q.id), d = DEPTH * BEACH_H * (q.big || 1) / 2 + 0.75, cx = q.area === 'alley' ? -57 : 10, k = q.x < cx ? 0.7 : -0.7;
+    return {cab, x: q.x, z: q.z, yaw: q.yaw, h: BEACH_H, kind: q.kind, tint: TINT2[q.tint], lazy: q.area, ...(q.big ? {h: BEACH_H * q.big} : {}), ...(q.twin ? {at: q.at, twin: true} : {}), front: {x: +(q.x + Math.sin(q.yaw) * d + Math.cos(q.yaw) * k).toFixed(2), z: +(q.z + Math.cos(q.yaw) * d - Math.sin(q.yaw) * k).toFixed(2)}}; })] : [];
 export const PLACED = [...streetCabinets(), ...BEACH_PLACED];   // the room as built: the one set of places everything points at
 // the door to the other room: a frame you walk up to like a machine. Its front is on the walk area. The hall has two (the school at the front
 // left, the Quake room at the front right, its mirror); the school and the Quake room have one back to the hall.
@@ -147,7 +153,10 @@ export const CAMERA_DOOR = ROOM === 'hall' ? mkDoor({id: 'cameraroom', title: 'C
 export const PUZZLE_DOOR = ROOM === 'hall' ? mkDoor({id: 'puzzleroom', title: 'PUZZLE ROOM', sub: 'BRIGHT, CUTE BRAIN GAMES', href: '../arcade/?at=gembrawl', color: 0xff6fa5}, 0, 5.5, 0, 1) : null;
 // the fifth, the Party Room's (12-23), at the front far right
 export const PARTY_DOOR = ROOM === 'hall' ? mkDoor({id: 'partyroom', title: 'PARTY ROOM', sub: 'THE BEACH FESTIVAL, PARTY CABINETS', href: '../partyroom/', color: 0xffc93d}, 10.4, 5.5, -0.3, -1) : null;
-export const DOORS = QUAKE_DOOR ? [DOOR, QUAKE_DOOR, PUZZLE_DOOR, CAMERA_DOOR]   /* the Party Room's games stand on the beach terrace now: its door is gone (its old link still lands in its room) */ : [DOOR];
+// phase 3 (12-30): two lit doors at the hall's front ends, readable from the start: the Dark Alley (west gate) and the Garage (roller door); each lands at the new area's first machine
+export const ALLEY_DOOR = ROOM === 'hall' ? mkDoor({id: 'darkalley', title: 'DARK ALLEY', sub: 'WET NEON NIGHT, SMASHED TV', href: '../arcade/?at=swarmbreak', color: 0xff3a2a}, -34, 5.5, 0.3, 1) : null;
+export const GARAGE_DOOR = ROOM === 'hall' ? mkDoor({id: 'garage', title: 'GARAGE', sub: 'CARS, PLANES, DRAG RACE', href: '../arcade/?at=dragrace', color: 0xf4c82a}, 34, 5.5, -0.3, -1) : null;
+export const DOORS = QUAKE_DOOR ? [DOOR, QUAKE_DOOR, PUZZLE_DOOR, CAMERA_DOOR, ALLEY_DOOR, GARAGE_DOOR]   /* the Party Room's games stand on the beach terrace now: its door is gone (its old link still lands in its room) */ : [DOOR];
 // the working machines on the floor (play3d/list.js), each played from just in front of it
 // Hoops moved from the hall to the Party Room (12-23): a real hoop machine is a party thing
 const HOOPS_PARTY = {x: 8.4, z: 3.2, yaw: -1.2};   // its front must lie on the walk area (12-25: at z 1.6 nobody could reach it)
@@ -171,7 +180,7 @@ export const around = (s) => Math.atan2(s.x, 2 - s.z);
 // the beach terrace (arcade/terrace.js) joins the hall's east end: in the hall the walk area is the hall's strip plus the terrace's rectangle
 export const TWALK = ROOM === 'hall' ? walkRect() : null;
 const inTerrace = (x, z) => !!TWALK && x >= TWALK.x0 - 1e-9 && x <= TWALK.x1 + 1e-9 && z >= TWALK.z0 - 1e-9 && z <= TWALK.z1 + 1e-9;
-export const inBlock = (x, z) => (Math.abs(x) > halfAt(z) + 1e-9 || z < WALK.z0 - 1e-9 || z > WALK.z1 + 1e-9) && !inTerrace(x, z) || (TWALK ? inPool(x, z) : false);
+export const inBlock = (x, z) => (Math.abs(x) > halfAt(z) + 1e-9 || z < WALK.z0 - 1e-9 || z > WALK.z1 + 1e-9) && !inTerrace(x, z) && !(ROOM === 'hall' && inWest(x, z)) || (TWALK ? inPool(x, z) : false);
 // how high the ground is under a walker: the dune of the terrace, the pool's floor (wading), else 0
 export const standY = (x, z) => ROOM !== 'hall' || x < TERRACE.x0 - 1 ? 0 : x > POOL.x0 && x < POOL.x1 && z > POOL.z0 && z < POOL.z1 ? -0.5 : groundY(x, z);
 export function walkRound(from, to) {
@@ -185,7 +194,8 @@ export function walkRound(from, to) {
   const z = clamp(to.z, WALK.z0, WALK.z1), h = halfAt(z), c1 = {x: clamp(to.x, -h, h), z};
   if (!TWALK) return c1;
   const c2 = {x: clamp(to.x, TWALK.x0, TWALK.x1), z: clamp(to.z, TWALK.z0, TWALK.z1)};
-  return Math.hypot(c2.x - to.x, c2.z - to.z) < Math.hypot(c1.x - to.x, c1.z - to.z) ? c2 : c1;
+  const c3 = ROOM === 'hall' ? nearestWest(to.x, to.z) : null, d1 = Math.hypot(c1.x - to.x, c1.z - to.z), d2 = Math.hypot(c2.x - to.x, c2.z - to.z);
+  return c3 && Math.hypot(c3.x - to.x, c3.z - to.z) < Math.min(d1, d2) ? c3 : d2 < d1 ? c2 : c1;
 }
 
 export function cabinetAt(x, z) {

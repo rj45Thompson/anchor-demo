@@ -10,7 +10,7 @@ import {save, fastestStore} from '../void-titan/save.js';   // the player's name
 import {fastestToday} from '../void-titan/records.js';
 import {DETAIL} from '../void-titan/detail.js';
 import {makeCrowd} from './crowd.js';
-import {walkRound, START, FEATURED_ID, PLACED, MACHINES, WALK, ROOM, HALL, DOORS, CAMERA, PARTY, BEACHY, standY} from './places.js';
+import {walkRound, viaWest, START, FEATURED_ID, PLACED, MACHINES, WALK, ROOM, HALL, DOORS, CAMERA, PARTY, BEACHY, standY} from './places.js';
 import {toServer, toWorld, WORLD} from './floor.js';
 import {RIDE, EXIT, TERRACE, detour} from './terrace-map.js';
 import {BOARD} from './school.js';
@@ -26,7 +26,7 @@ export const camPull = (w, h) => 1 + 0.45 * Math.max(Math.min(1, (560 - h) / 160
 
 const ORG = [0, 0, -170];
 // the hall is one big floor (floor.js): what goes to the live lobby server is squeezed into its street (|x| <= 36, z -5.4..6.5) and widened again on arrival
-const toS = ROOM === 'hall' ? toServer : (x, z) => ({x, z}), toW = ROOM === 'hall' ? toWorld : (x, z) => ({x, z}), BOUND = ROOM === 'hall' ? {x0: -STREET.x, x1: WORLD.x1 - 1.2, z0: TERRACE.z0, z1: TERRACE.z1} : {x0: -STREET.x, x1: STREET.x, z0: STREET.z0, z1: STREET.z1};
+const toS = ROOM === 'hall' ? toServer : (x, z) => ({x, z}), toW = ROOM === 'hall' ? toWorld : (x, z) => ({x, z}), BOUND = ROOM === 'hall' ? {x0: WORLD.x0 + 1.2, x1: WORLD.x1 - 1.2, z0: TERRACE.z0, z1: TERRACE.z1} : {x0: -STREET.x, x1: STREET.x, z0: STREET.z0, z1: STREET.z1};
 const SPEED = 6.5, INVITE_NEAR = 3.5, SEND_DT = 0.1;
 export const P = {yawOff: 0, tagY: 2.55};   // tag 2.55 m: at 3.05 it floated a body's height over the head and read as Boss Ripper's label (lobby review 12-15)   // tuned from screenshots (window.__sbfLobby.P)
 
@@ -342,7 +342,7 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
     if (a) {   // walk this player's hero: keys, or towards the clicked spot
       let vx = (held.r ? 1 : 0) - (held.l ? 1 : 0) + stickV.x + padV.x, vz = (held.d ? 1 : 0) - (held.u ? 1 : 0) + stickV.z + padV.z;
       if (ride) { stepRide(a, dt); vx = vz = 0; target = null; }   // the water slide carries the hero: no walking meanwhile
-      if (!vx && !vz && target) { const aim = ROOM === 'hall' ? detour(a, target) : target; vx = aim.x - a.x; vz = aim.z - a.z; if (Math.hypot(vx, vz) < 0.25) { target = null; arrived = true; vx = vz = 0; } }
+      if (!vx && !vz && target) { const aim = ROOM === 'hall' ? detour(a, viaWest(a, target)) : target; vx = aim.x - a.x; vz = aim.z - a.z; if (Math.hypot(vx, vz) < 0.25) { target = null; arrived = true; vx = vz = 0; } }
       const L = Math.hypot(vx, vz), push = stickV.x || stickV.z || padV.x || padV.z ? Math.min(1, L) : 1; a.m = L > 0 ? 1 : 0;   // lobby-run-anim: only the stick is analog
       if (L) { const sp = walkSpeed(push), to = {x: a.x + vx / L * sp * dt, z: a.z + vz / L * sp * dt}, p = walkRound(a, to); a.tf = Math.atan2(p.x - a.x || vx, p.z - a.z || vz); a.x = p.x; a.z = p.z; a.x = Math.max(BOUND.x0, Math.min(BOUND.x1, a.x)); a.z = Math.max(BOUND.z0, Math.min(BOUND.z1, a.z)); }
       a.tx = a.x; a.tz = a.z;
@@ -375,7 +375,7 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
     if (pt && pt[3] != null && Math.floor(t) !== Math.floor(t - dt)) { pt[3]++; ui(); }   // the search clock ticks between server states
     const bmix = ROOM === 'hall' && a ? (() => { const u = Math.max(0, Math.min(1, (a.x - 14) / 26)); return u * u * (3 - 2 * u); })() : 0;
     for (const c of V.scene.children) if (c.isInstancedMesh) { if (!hiddenDeck.includes(c)) hiddenDeck.push(c); c.visible = false; c.count = 0; }   // the showcase's own deck of cabinets (void-titan/view.js) sits 170 m away at the origin: not seen here, but drawn (175k triangles)
-    mood.wear(bmix); hall.setMix(bmix); if (a && a.x > 6) hall.loadTerrace(); if (a && a.x > 30) hall.near(a.z); else if (a) hall.near(0);
+    mood.wear(bmix); hall.setMix(bmix); if (a && a.x > 6) hall.loadTerrace(); if (a && a.x > 30) hall.near(a.z); else if (a) hall.near(a.z > 6 || a.x < -36 ? a.z : 0, a.x);
     { const sth = !!a && a.z > 26; if (sth !== southHid.on) { southHid.on = sth; if (sth) { southHid.list = []; for (const c of root.children) if (c.visible && c.isGroup && c.position.x < 38 && c.position.z < 22 && c !== hall.group && c.name !== 'cabinet-parts') { c.visible = false; southHid.list.push(c); } } else { for (const c of southHid.list) c.visible = true; southHid.list = []; } } }   // the hall's machines are not drawn from the south
     if (shot.k > 0) { V.key.intensity *= 1 + 0.9 * shot.k; V.hemi.intensity *= 1 + 0.5 * shot.k; }   // arcade-profile: the hero lit from the front for its portrait
     // camera: behind and above this player's hero, easing after it
@@ -393,11 +393,13 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
       // the hall's camera (RJ 12-17 "more zoomed in and theatrical"): low, over the player's shoulder. Walking up to a machine eases it in to frame
       // that machine's screen; pressing play pushes on into the screen (pushIn). It stays on the floor's side of the machines and inside the walls.
       const sm = (v) => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); }, lp = (u, v, k) => u + (v - u) * k;
-      const az = a ? a.z : 2.6, inWall = (v) => Math.max(1.6 - HALL.x, Math.min(TERRACE.x1 - 6, v));   // the hall runs on into the terrace: the eye may follow to its far end
+      const az = a ? a.z : 2.6, inWall = (v) => Math.max(a && a.x < -38 ? -72 : 1.6 - HALL.x, Math.min(TERRACE.x1 - 6, v));   // the hall runs on into the terrace: the eye may follow to its far end
       let s = null, sd = 1e9; for (const q of [...PLACED, ...MACHINES]) { const d = Math.min(Math.hypot(px - q.front.x, az - q.front.z), q.also ? Math.hypot(px - q.also.x, az - q.also.z) : 1e9); if (d < sd) { sd = d; s = q; } }
       let e = [px * 0.97 + 0.75 * (1 - up), 3.75 + 2.3 * up - 0.25 * short, az + 6.1 + 2.6 * up - 0.5 * short], l = [px * 0.98, 1.85 - 0.45 * up, az - 3.6];
       const ay = a && a.gy > 0 ? a.gy : 0; e[1] += ay * 0.85 + (2.3 + 9 * up) * bmix; l[1] += ay * 0.85 - (1.1 + 2.4 * up) * bmix; e[2] += (10.5 + 6 * up) * bmix; l[2] -= (1.0 + 3.5 * up) * bmix;   // out on the terrace the eye stands higher and further back: the pool and the slide in one picture   // up the dune: the eye climbs with the hero
       { const sth = sm((az - 20) / 8); e[1] -= (1.2 + 2.0 * up) * sth; l[2] += (2.6 - 5.5 * up) * sth; }   // on the Camera Deck and in the Puzzle Garden the eye is lower and looks less far ahead: the machines and the star fill the picture, the planks or lawn the lower part
+      { const al = a && a.x < -38 && a.z > 8 ? 1 : 0, gr = a && a.z > 22 && a.z < 40 && a.x > -4 && a.x < 28 ? 1 : 0;   // the Dark Alley: the eye a little higher, the whole marquee in view; the Garage: the player in the lower third, the turntable and two machines above
+        if (al) { e[1] += 0.9 + 1.2 * up; e[2] += 2.4 * up; l[1] += 0.9 + 1.3 * up; } if (gr) { e[1] += 1.0 + 1.6 * up; e[2] += 1.5 + 3.4 * up; l[1] += 0.5 + 0.1 * up; l[2] += 0.3 * up; } }
       cam.fov = 42 + 17 * up + 10 * bmix;
       fitStep(a, dt, !!a && !CAMERA && ROOM === 'hall' && Math.hypot(a.x - START.x, a.z - START.z) < 0.6 && up > 0.5 && !focus.k && shot.k < 0.05 && !push.s);
       const w = s ? sm((3.4 - sd) / 2.6) * 0.88 : 0;
@@ -406,7 +408,7 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
         // the featured cabinet is the first thing a visitor sees: whole, large, the player before it, from far enough back that nothing is distorted
         if (s.cab.id === FEATURED_ID) { fe.splice(0, 3, s.x + (px - s.x) * 0.3, 3.1 - 0.3 * up, s.z + 9.8 + 0.9 * up); fl.splice(0, 3, s.x + (px - s.x) * 0.3, 2.1 - 0.5 * up, s.z); cam.fov = lp(cam.fov, 42 - 2 * up, w);
           fe[0] += (px - fe[0]) * 0.55 * pull; fl[0] += (px - fl[0]) * 0.55 * pull; fe[2] += 3.2 * pull; cam.fov += 9 * pull * w; }   // the START picture's give for a wide hero (fitStep)
-        if (s.z > 26 && s.yaw) { const dd = 5.0 + 2.7 * up; fe[0] = s.x + Math.sin(s.yaw) * dd; fe[2] = s.z + Math.cos(s.yaw) * dd; fl[0] = s.x; }   // the Deck's and Garden's machines are turned in: the eye stands in front of the screen, not beside the row
+        if ((s.z > 26 || s.lazy) && s.yaw) { const dd = 5.0 + 2.7 * up; fe[0] = s.x + Math.sin(s.yaw) * dd; fe[2] = s.z + Math.cos(s.yaw) * dd; fl[0] = s.x; }   // the Deck's and Garden's machines are turned in: the eye stands in front of the screen, not beside the row
         e = e.map((v, i) => lp(v, fe[i], w)); l = l.map((v, i) => lp(v, fl[i], w)); }
       push.k += ((push.s ? 1 : 0) - push.k) * Math.min(1, dt * 5.5);
       if (push.k > 0.002 && push.at) { const p = push.at, k = sm(push.k), pe = [p.x, p.h * 0.7, p.z + p.h * 0.5 + 0.55 + 1.3 * up], pl = [p.x, p.h * 0.645, p.z]; e = e.map((v, i) => lp(v, pe[i], k)); l = l.map((v, i) => lp(v, pl[i], k)); }

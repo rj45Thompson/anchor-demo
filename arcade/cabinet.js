@@ -183,7 +183,6 @@ export const SCREENS = {
     g.fillStyle = '#e8f4ff'; g.beginPath(); g.moveTo(x + 26, y); g.lineTo(x - 14, y - 12); g.lineTo(x - 6, y); g.lineTo(x - 14, y + 12); g.fill();
     g.fillStyle = '#59e6ff'; g.fillRect(x - 24 - Math.sin(t * 20) * 4, y - 2, 12, 4);
     label(g, 'BROKE ASTRO MINER', 128, 32, 22, '#ffb347');
-    label(g, 'PRESS PLAY', 128, 176, 18, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
   },
   // the classics' attract pictures are our own drawings, not the games' art
   doom(g, t) {
@@ -312,7 +311,14 @@ export const SCREENS = {
   // the game's own title screen (thumbs/severance.jpg)
   severance(g, t) { severancePic(g, t); },
   // Petr Klika's game: one picture of it, its name and the maker's
-  hellfall(g, t) { hellfallPic(g, t); label(g, 'HELLFALL', 128, 34, 44, '#ff7a2f', 240); label(g, 'by Petr Klika', 128, 66, 20, '#fff'); },
+  // a hero on a ridge against a red sky (our own drawing; the game's page is not ours to show here)
+  hellfall(g, t) {
+    const s = g.createLinearGradient(0, 0, 0, 192); s.addColorStop(0, '#3a0a14'); s.addColorStop(0.6, '#c2321c'); s.addColorStop(1, '#ff9a3c'); g.fillStyle = s; g.fillRect(0, 0, 256, 192);
+    g.fillStyle = '#ffd9a0'; g.beginPath(); g.arc(190, 96, 22, 0, 7); g.fill();
+    g.fillStyle = '#1a0608'; g.beginPath(); g.moveTo(0, 192); g.lineTo(0, 140); for (let x = 0; x <= 256; x += 16) g.lineTo(x, 140 - Math.abs(Math.sin(x * 0.07)) * 22 + (x > 90 && x < 140 ? -14 : 0)); g.lineTo(256, 192); g.fill();
+    const sway = Math.sin(t * 1.2) * 1.5; g.fillStyle = '#0c0204'; g.fillRect(112, 100 + sway * 0.2, 12, 34); g.beginPath(); g.arc(118, 94, 8, 0, 7); g.fill(); g.fillRect(124, 70 + sway, 3, 46); g.beginPath(); g.moveTo(112, 104); g.lineTo(96 - sway, 128); g.lineTo(110, 120); g.fill();
+    label(g, 'HELLFALL', 128, 34, 44, '#ffe6b0', 240);
+  },
   bomber(g, t) {
     g.fillStyle = '#2b1840'; g.fillRect(0, 0, 256, 192);
     for (let y = 0; y < 5; y++) for (let x = 0; x < 7; x++) { g.fillStyle = (x + y) % 2 ? '#b9c98a' : '#a9bb7a'; g.fillRect(24 + x * 30, 30 + y * 26, 30, 26); }

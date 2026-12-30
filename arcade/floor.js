@@ -11,10 +11,10 @@ export const AREAS = {
   camera:  {name: 'CAMERA DECK',    rect: [58, 26, 84, 46],      note: 'stand up and move: the camera games'},
   puzzle:  {name: 'PUZZLE GARDEN',  rect: [39, 26, 58, 46],      note: 'bright, cute brain games'},
   lab:     {name: 'THE LAB',        rect: [-39, 7.5, -12, 30],   note: 'the school: how AI works, played'},
-  garage:  {name: 'GARAGE',         rect: [-12, 7.5, 39, 30],     note: 'cars, planes, drones'},
+  garage:  {name: 'GARAGE',         rect: [-12, 22, 26, 38],     note: 'cars, planes, drones'},
   alley:   {name: 'DARK ALLEY',     rect: [-75, 7.5, -39, 30],   note: 'wet neon night: horror, brawls, shooters'},
   retro:   {name: 'RETRO CORNER',   rect: [-75, -8.2, -39, 7.5], note: 'the old classics'},
-  stage:   {name: 'STAGE',          rect: [-39, 30, 39, 46],     note: 'music: Juke Box Legend, Chord Trainer'},
+  stage:   {name: 'STAGE',          rect: [-39, 38, 39, 46],     note: 'music: Juke Box Legend, Chord Trainer'},
 };
 // every playable thing that stands on the floor: id (the cabinet id of arcade/room.js, school.js, play3d/list.js, or the new id) -> area
 export const GAME_AREA = {
@@ -33,7 +33,7 @@ export const GAME_AREA = {
   // RETRO CORNER
   quake: 'retro', tyrian: 'retro', jazz: 'retro', omf: 'retro', '2048': 'retro',
   // GARAGE
-  dragrace: 'garage', starfighter: 'garage', emberreach: 'garage', dday: 'garage',
+  dragrace: 'garage', starfighter: 'hall', emberreach: 'garage', dday: 'garage',
   // THE LAB (school.js)
   blueprint: 'lab', minebot: 'lab', headhunt: 'lab', gatefly: 'lab', vecscope: 'lab', priorgpt: 'lab', engine: 'lab', arena: 'lab', fly: 'lab', snipershot: 'lab',
   // STAGE
