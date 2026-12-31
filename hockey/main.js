@@ -5,6 +5,8 @@ import { TEAMS, BODY, css } from './teams.js';
 import { portrait, cupPicture } from './people.js';
 import { newCup, next, foe, table, report, levelNow, NAMES } from './cup.js';
 import { PlayLog } from './playlog.js';
+import { createPunch } from '../core/punch/punch.js';
+import { First, Hand } from '../core/first/first.js';
 import { pictures, logo, icon, ICONS } from './art.js';
 import * as snd from './sound.js';
 import { Loading } from '../core/loading/loading.js';
@@ -18,6 +20,23 @@ const TOUCH = matchMedia('(pointer:coarse)').matches || Q.has('touch'), LEVEL = 
 const cfg = { home: 0, away: 1, speed: 3, time: 0, level: 0, lines: [[0, 1, 1, 2], [2, 1, 1, 2]], ...store.get('cfg', {}) };
 let who = [], mode = 'one', screen = 'boot', match = null, attract = true, paused = false, acc = 0, last = 0, view, phones = null, sayT = 0, seen = new Set(store.get('seen', [])), hintT = 0, cup = null, cupOn = false, repWas = true;
 const log = new PlayLog();
+// every hit goes through core/punch: freeze, shake and buzz from one number, and each kind has its own buzz
+let buzz = null, hits = 0; const punch = createPunch({ juice: { shake: (px) => view.shk.add(px * 0.62, punch.dir) }, vibrate: (p) => { if (navigator.vibrate) navigator.vibrate(buzz || p); }, seed: 7 });
+const HITS = { check: (e) => [e.big ? 0.72 : 0.2, e.big ? [38] : [12]], save: (e) => [Math.min(0.55, 0.2 + e.v * 0.014), [14, 28, 14]], goal: () => [1, [70, 45, 70, 45, 160]], shotover: (e) => (e.res === 'goal' ? [1, [70, 45, 70, 45, 160]] : null), post: () => [0.5, [8, 20, 8, 20, 8]], shot: (e) => (e.slap ? [0.1 + e.power * 0.3, [18]] : null), won: () => [0.35, [22]], block: () => [0.15, [10]] };
+function hitFeel(m, e) {
+  const h = HITS[e.k] && HITS[e.k](e); if (!h) return; const a = m.s[e.i], b = m.s[e.on]; punch.dir = e.k === 'check' && a && b ? (view.tall ? { x: b.z - a.z, y: b.x - a.x } : { x: b.x - a.x, y: a.z - b.z }) : null; buzz = h[1]; const r = punch({ x: e.x ?? m.p.x, y: e.z ?? m.p.z, power: h[0], frame: fpsN }); view.freeze = Math.max(view.freeze || 0, r.stop); hits++; api.feel[e.k + (e.big ? ' big' : '')] = [+r.stop.toFixed(3), +(r.shake * 0.62).toFixed(1), h[1].join('-')];
+}
+// the first minutes with a finger: one hand shows the one thing to do now, and comes back when it keeps going wrong
+const hand = new Hand({ size: 64 }), F = { skate: new First({ key: 'hockey.skate', idle: 5 }), shoot: new First({ key: 'hockey.shoot', idle: 1.2, pace: 0.6 }), tap: new First({ key: 'hockey.tap', idle: 0.9 }) };
+let moved = 0; const mid = (q) => { const r = $(q).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; };
+function teach(m, inp, dt) {
+  if (!TOUCH || mode !== 'one' || attract) return hand.show(null); const i = inp[0] || {}, c = m.seats[0] && m.s[m.seats[0].c], has = c && m.p.own === c.i, near = has && m.phase === 'play' && c.x > 5, b = m.battle, fight = (b && (m.s[b.a].team === 0 || m.s[b.d].team === 0)) || m.brawl || (m.phase === 'setup' && m.fo.drop);
+  if (i.x || i.z) { F.skate.touch(); if ((moved += dt) > 1.2) F.skate.win(); } if (i.a) F.tap.touch(); if (i.b) F.shoot.touch();
+  for (const e of m.ev) { const us = e.i >= 0 && m.s[e.i].team === 0; if (e.k === 'shot' && us) F.shoot.win(); else if (e.k === 'fake' && us) F.shoot.miss('short'); else if (e.k === 'goal' && e.team === 1) F.shoot.miss('goal'); else if (e.k === 'won') { if (us) F.tap.win(); else F.tap.miss('slow'); } else if (e.k === 'faceoff') { if (e.team === 0) F.tap.win(); else F.tap.miss('slow'); } }
+  F.skate.tick(dt); if (near) { F.shoot.slow(!m.seats[1] && match.opt.level < 1); } F.shoot.tick(dt); if (fight) F.tap.tick(dt);
+  let w = null; if (fight) { if (F.tap.show) w = { kind: 'tap', at: mid('#ta') }; } else if (near) { if (F.shoot.show && !(i.b && c.st === 'windup')) w = { kind: 'hold', at: mid('#tb') }; } else if (c && m.phase === 'play' && F.skate.show && !(i.x || i.z)) { const s = mid('#stick'), tx = has ? 18 : m.p.x, tz = has ? 0 : m.p.z, l = Math.hypot(tx - c.x, tz - c.z) || 1, dx = (tx - c.x) / l, dz = (tz - c.z) / l; w = { kind: 'stroke', path: [s, view.tall ? [s[0] + dz * 46, s[1] - dx * 46] : [s[0] + dx * 46, s[1] + dz * 46]] }; }
+  hand.show(w, dt); api.hand = w && w.kind;
+}
 
 // ---------- input. A device gives { x: right, y: down, a, b, start } in screen directions
 const keys = new Set(), tap = new Set(), touch = { x: 0, y: 0, a: false, b: false };
@@ -40,7 +59,7 @@ addEventListener('keyup', (e) => keys.delete(e.code)); addEventListener('blur', 
 
 // touch: a stick wherever the left thumb lands, two big buttons
 { const st = $('#stick'), kn = $('#stick i'); let id = null, cx = 0, cy = 0; const clear = () => { id = null; touch.x = touch.y = 0; kn.style.transform = ''; st.style.left = st.style.top = st.style.bottom = ''; };
-  addEventListener('pointerdown', (e) => { if (screen !== 'play' || e.pointerType === 'mouse' && !Q.has('touch') || e.target.closest('button') || e.clientX > innerWidth * 0.55 || id !== null) return; id = e.pointerId; cx = Math.max(70, e.clientX); cy = Math.min(innerHeight - 70, e.clientY); st.style.left = cx - 66 + 'px'; st.style.top = cy - 66 + 'px'; st.style.bottom = 'auto'; });
+  addEventListener('pointerdown', (e) => { if (screen !== 'play' || e.pointerType === 'mouse' && !Q.has('touch') || e.target.closest('button') || e.clientX > innerWidth * 0.55 || id !== null) return; id = e.pointerId; cx = Math.max(56, e.clientX); cy = Math.min(innerHeight - 56, e.clientY); });
   addEventListener('pointermove', (e) => { if (e.pointerId !== id) return; let x = (e.clientX - cx) / 48, y = (e.clientY - cy) / 48; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } touch.x = l < 0.22 ? 0 : x; touch.y = l < 0.22 ? 0 : y; kn.style.transform = `translate(${x * 40}px,${y * 40}px)`; });
   for (const t of ['pointerup', 'pointercancel']) addEventListener(t, (e) => { if (e.pointerId === id) clear(); }); addEventListener('blur', clear);
   for (const [s, k] of [['#ta', 'a'], ['#tb', 'b']]) { const b = $(s), off = () => { touch[k] = false; b.classList.remove('on'); }; b.addEventListener('pointerdown', (e) => { e.preventDefault(); touch[k] = true; tap.add('t' + k); b.classList.add('on'); try { b.setPointerCapture(e.pointerId); } catch { /* a test pointer */ } }); for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(t, off); } }
@@ -113,6 +132,7 @@ let dressed = '';
 function dress(h, a, lines) { const k = h + '/' + a; if (k !== dressed) { view.dress([TEAMS[h], TEAMS[a]]); dressed = k; } view.need(lines); }
 function demo() { if (attract && match && match.phase !== 'over') return; attract = true; paused = false; dress(cfg.home, cfg.away, [[0, 1, 2, 1], [2, 1, 0, 1]]); match = newMatch({ seed: Q.has('seed') ? +Q.get('seed') : (Math.random() * 1e9) | 0, level: 1, lineups: [[0, 1, 2, 1], [2, 1, 0, 1]] }); snd.crowd(0); hud(true); }
 function start(o = {}) {
+  moved = 0; for (const k of Object.keys(F)) F[k].start();
   $('#rep').hidden = true; document.body.classList.remove('film'); view.x.stopReplay();
   if (match && !attract) log.leave(match); if (cupOn) o = { level: levelNow(cup), ...o }; attract = false; paused = false; dress(cfg.home, cfg.away, cfg.lines); while (view.warm(50)); view.arena.wipeAll(); const seats = who.map((w) => ({ team: w.team }));
   match = newMatch({ seed: Q.has('seed') ? +Q.get('seed') : (Math.random() * 1e9) | 0, speed: cfg.speed, minutes: +(Q.get('min') || MINUTES[cfg.time]), level: cfg.level, lineups: cfg.lines.map((l) => [...l]), seats, tie: Q.has('tie') ? +Q.get('tie') : null, ...o }); view.zam = null; acc = 0; show('play'); document.activeElement?.blur?.(); view.x.lift = false; view.x.film.length = 0; snd.crowd(1); snd.pause(false); hud(true); log.begin(`${TEAMS[cfg.home].short} v ${TEAMS[cfg.away].short}, ${cupOn ? 'CUP ' + NAMES[cup.stage] + ', ' : ''}level ${match.opt.level}, speed ${cfg.speed}, ${match.opt.minutes} min, lines ${cfg.lines.map((l) => l.join('')).join(' v ')}, ${mode === 'one' ? (TOUCH ? 'touch' : pads().length ? 'keys or gamepad' : 'keys') : who.map((w) => names(w.dev) + (w.team ? ' right' : ' left')).join(' + ')}`); say('PERIOD 1', `${TEAMS[cfg.home].name}  V  ${TEAMS[cfg.away].name}`, 1.7); hintT = 0;
@@ -138,15 +158,16 @@ function hud(fresh) {
   const has = m.p.own >= 0 && m.seats[0] && m.s[m.p.own].team === m.seats[0].team || (m.seats[0] && m.p.gk === m.seats[0].team), con = !!(m.battle || m.brawl || m.phase === 'setup'); put('ha', con ? 'TAP!' : has ? 'PASS' : 'CHECK', (v) => ($('#ta span').textContent = v)); put('hb', has || (m.seats[0] && m.p.own < 0 && m.p.gk < 0 && m.p.to >= 0 && m.p.team === m.seats[0].team && !m.p.shot && m.phase === 'play') ? 'SHOOT' : 'SWITCH', (v) => ($('#tb span').textContent = v));
 }
 const KA = () => (TOUCH && mode === 'one' ? 'PASS' : mode === 'one' ? (pads().length ? 'A' : 'K') : 'PASS'), KB = () => (TOUCH && mode === 'one' ? 'SHOOT' : mode === 'one' ? (pads().length ? 'B' : 'L') : 'SHOOT');
-const HINTS = [['move', () => (TOUCH ? '<b>LEFT THUMB</b> TO SKATE' : '<b>ARROWS OR WASD</b> TO SKATE'), (m, i) => i.x || i.z], ['shoot', () => `HOLD <b>${KB()}</b> AND LET GO TO SHOOT`, (m, i, e) => e.some((q) => q.k === 'shot' && m.s[q.i].team === 0), (m, h) => h], ['pass', () => `<b>${KA()}</b> TO PASS`, (m, i, e) => e.some((q) => q.k === 'pass' && m.s[q.i].team === 0), (m, h) => h], ['first', () => `PASS, THEN HOLD <b>${KB()}</b>: FIRST-TIME SHOT`, (m, i, e) => e.some((q) => q.k === 'shot' && q.one && m.s[q.i].team === 0) || (m.period > 1 && m.clock < 200), (m, h) => h && m.p.x > 4], ['check', () => `<b>${KA()}</b> TO BODY CHECK`, (m, i, e) => e.some((q) => q.k === 'lunge' && m.s[q.i].team === 0), (m, h) => !h], ['switch', () => `<b>${TOUCH ? 'SWITCH' : KB()}</b> FOR THE PLAYER NEAREST THE PUCK`, (m, i) => i.b, (m, h) => !h]];
-function hints(m, inp, ev) { if (mode !== 'one' || !inp[0] || m.phase !== 'play' || m.battle) { put('hint', '', () => ($('#hint').innerHTML = '')); return; } const has = m.p.own >= 0 && m.s[m.p.own].team === 0; let cur = null; for (const h of HINTS) { if (seen.has(h[0])) continue; if (h[2](m, inp[0], ev) && (h[0] !== 'move' || (hintT += DT) > 0.8)) { seen.add(h[0]); store.set('seen', [...seen]); continue; } if (!cur && (!h[3] || h[3](m, has))) cur = h; } put('hint', cur ? cur[1]() : '', (v) => ($('#hint').innerHTML = v)); }
+const HINTS = [['move', () => (TOUCH ? '<b>LEFT THUMB</b> TO SKATE' : '<b>ARROWS OR WASD</b> TO SKATE'), (m, i) => i.x || i.z], ['shoot', () => `HOLD <b>${KB()}</b> AND LET GO TO SHOOT`, (m, i, e) => e.some((q) => q.k === 'shot' && m.s[q.i].team === 0), (m, h) => h], ['pass', () => `<b>${KA()}</b>${TOUCH ? ': TO A TEAM MATE' : ' TO PASS'}`, (m, i, e) => e.some((q) => q.k === 'pass' && m.s[q.i].team === 0), (m, h) => h], ['first', () => `PASS, THEN HOLD <b>${KB()}</b>: FIRST-TIME SHOT`, (m, i, e) => e.some((q) => q.k === 'shot' && q.one && m.s[q.i].team === 0) || (m.period > 1 && m.clock < 200), (m, h) => h && m.p.x > 4], ['check', () => `<b>${KA()}</b> TO BODY CHECK`, (m, i, e) => e.some((q) => q.k === 'lunge' && m.s[q.i].team === 0), (m, h) => !h], ['switch', () => `<b>${TOUCH ? 'SWITCH' : KB()}</b> FOR THE PLAYER NEAREST THE PUCK`, (m, i) => i.b, (m, h) => !h]];
+function hints(m, inp, ev) { if (mode !== 'one' || !inp[0] || hand.last || m.phase !== 'play' || m.battle) { put('hint', '', () => ($('#hint').innerHTML = '')); return; } const has = m.p.own >= 0 && m.s[m.p.own].team === 0; let cur = null; for (const h of HINTS) { if (seen.has(h[0])) continue; if (h[2](m, inp[0], ev) && (h[0] !== 'move' || (hintT += DT) > 0.8)) { seen.add(h[0]); store.set('seen', [...seen]); continue; } if (!cur && (!h[3] || h[3](m, has))) cur = h; } put('hint', cur ? cur[1]() : '', (v) => ($('#hint').innerHTML = v)); }
 function react(m, e) {
   view.hear(m, e); snd.hear(m, e, attract); if (attract) return; const T = [TEAMS[cfg.home], TEAMS[cfg.away]];
   if (e.k === 'goal') say('GOAL!', T[e.team].name, 2.6); else if (e.k === 'whistle') { if (e.why === 'icing') say('ICING', T[e.team].name, 1.5); else if (e.why === 'penalty') say('PENALTY!', T[e.team].name + ' LOSE A MAN', 1.7); else say('FACE-OFF', '', 1); } else if (e.k === 'brawl') say('PILE-UP!', 'KEEP TAPPING ' + KA(), 1.6); else if (e.k === 'horn') say(e.n < 3 ? 'END OF PERIOD ' + e.n : 'TIME!', '', 1.9); else if (e.k === 'break') say('FRESH ICE', 'PRESS ' + KA() + ' TO SKIP', 3); else if (e.k === 'period') say('PERIOD ' + e.n, '', 1.3); else if (e.k === 'shootout') say('PENALTY SHOTS', 'IT IS A TIE', 1.5); else if (e.k === 'shooter') say(T[e.team].short + ' SHOOT', '', 1); else if (e.k === 'shotover') say(e.res === 'goal' ? 'GOAL!' : e.res === 'save' ? 'SAVED!' : 'NO GOAL', '', 1.4); else if (e.k === 'overtime') say('OVERTIME', 'NO GOALKEEPERS. NEXT GOAL WINS', 2.4); else if (e.k === 'free') say('', T[m.s[e.i].team].name + ' BACK TO FULL STRENGTH', 1.2); else if (e.k === 'gather') say('', 'DEFEND!', 0.8); else if (e.k === 'shot' && e.one) say('', 'FIRST TIME!', 0.7); else if (e.k === 'over' && cupOn) { const mine = m.winner === 0; if (mine && cup.stage === 3) { view.x.lift = true; store.set('cups', store.get('cups', 0) + 1); say('CHAMPIONS!', T[0].name, 4); $('#say').classList.add('low'); } report(cup, m.score[0], m.score[1]); store.set('cup', cup); }
-  if (e.k === 'drop') $('#tug .ka').textContent = KA(); if (e.k === 'battle' || e.k === 'brawl') $('#tug .ka').textContent = KA();
+  if (e.k === 'drop') $('#tug .ka').textContent = TOUCH && mode === 'one' ? '' : KA(); if (e.k === 'battle' || e.k === 'brawl') $('#tug .ka').textContent = TOUCH && mode === 'one' ? '' : KA();
 }
 
 // ---------- the loop
+const api = { feel: {}, hand: null };
 const out = {}, noRep = { m: null }; let quality, fpsN = 0;
 function hold(m) { for (const o of [...m.s, m.p, ...m.g]) { o._x = o.x; o._z = o.z; o._y = o.y; } }
 function settle(m) { for (const o of [...m.s, m.p, ...m.g]) if (Math.hypot(o.x - o._x, o.z - o._z) > 1.4) { o._x = o.x; o._z = o.z; o._y = o.y; } }
@@ -155,12 +176,13 @@ function frame(now) {
   if (live && !attract) log.frame(ms);
   if (live && !attract && m.phase === 'goal' && m.t > 1.35 && m !== noRep.m) { noRep.m = m; noRep.n = m.score[0] + m.score[1]; if (view.x.startReplay(m)) { $('#rep').hidden = false; $('#rep small').textContent = TOUCH ? '' : KA() + ' TO SKIP'; put('ha', 'SKIP', (v) => ($('#ta span').textContent = v)); document.body.classList.add('film'); $('#say').classList.remove('on'); sayT = 0; repWas = true; } }
   if (m.phase !== 'goal') noRep.m = null;
+  if (view.x.rep || screen !== 'play' || paused) hand.show(null);
   if (view.x.rep) {                                                             // the replay: the match stands still
     const b = inputs().some((i) => i.a || i.b) || tap.has('ta') || tap.has('tb'), skip = b && !repWas; repWas = b; tap.clear(); snd.swell(m, dt); if (paused) { view.x.replay(0); return; } if (!skip && view.x.replay(dt)) return; view.x.stopReplay(); $('#rep').hidden = true; document.body.classList.remove('film'); m.t = Math.max(m.t, 2.7); acc = 0; snd.encore();
   }
   if (live) {
-    acc += dt; if (view.freeze > 0) { view.freeze -= dt; acc = 0; } let n = 0;
-    while (acc >= DT && n++ < 5) { acc -= DT; hold(m); const inp = attract ? [] : inputs().map((i) => ({ ...i, a: i.a || tap.has('ta'), b: i.b || tap.has('tb') })); tap.clear(); step(m, inp); settle(m); for (const e of m.ev) { react(m, e); const fz = e.k === 'check' ? (e.big ? 0.085 : 0.03) : e.k === 'shot' && e.slap ? 0.03 + e.power * 0.02 : e.k === 'goal' ? 0.12 : e.k === 'post' ? 0.05 : 0; if (fz && !attract) view.freeze = Math.max(view.freeze || 0, fz); } if (!attract) { view.x.record(m); log.step(m, inp, DT); } if (!attract) hints(m, inp, m.ev); if (m.phase === 'over' && m.t > 0 && m !== frame.done) { frame.done = m; if (attract) { setTimeout(() => { if (attract && match === m) { match = null; demo(); } }, 5000); } else setTimeout(() => { if (match === m && screen === 'play') finished(m); }, view.x.lift ? 5200 : 2600); } }
+    acc += dt * (attract ? 1 : F.shoot.k); if (view.freeze > 0) { view.freeze -= dt; acc = 0; } let n = 0;
+    while (acc >= DT && n++ < 5) { acc -= DT; hold(m); const inp = attract ? [] : inputs().map((i) => ({ ...i, a: i.a || tap.has('ta'), b: i.b || tap.has('tb') })); tap.clear(); step(m, inp); settle(m); for (const e of m.ev) { react(m, e); if (!attract) hitFeel(m, e); } if (!attract) teach(m, inp, DT); if (!attract) { view.x.record(m); log.step(m, inp, DT); } if (!attract) hints(m, inp, m.ev); if (m.phase === 'over' && m.t > 0 && m !== frame.done) { frame.done = m; if (attract) { setTimeout(() => { if (attract && match === m) { match = null; demo(); } }, 5000); } else setTimeout(() => { if (match === m && screen === 'play') finished(m); }, view.x.lift ? 5200 : 2600); } }
     if (n > 5) acc = 0; if (sayT > 0 && (sayT -= dt) <= 0) $('#say').classList.remove('on'); if (!attract) { hud(); snd.blades(m, dt); snd.swell(m, dt); }
   } else { acc = 0; dt = 0; }
   if (screen !== 'play' || m.phase === 'setup') view.warm(4); view.draw(m, Math.min(1, acc / DT), dt, { attract, pads: !$('#pads').hidden }); const q = quality.frame(ms, screen === 'play' && live); if (q !== view.quality) view.setQuality(q);
@@ -175,4 +197,4 @@ async function boot() {
   match = null; demo(); L.done('rink'); const all = view.work.length; while (view.warm(24)) { L.progress('men', 1 - view.work.length / all); await new Promise((r) => setTimeout(r)); } L.done('men'); title(); if (Q.get('go')) { mode = 'one'; who = [{ dev: 'solo', team: 0 }]; start(); } out.raf(frame); requestAnimationFrame(() => L.ready());
 }
 boot().catch((e) => { console.error(e); L.fail('The rink did not open.', () => location.reload()); });
-window.__hockey = { get m() { return match; }, get screen() { return screen; }, get view() { return view; }, cfg, frames: () => fpsN, start, say, log, snd, get cup() { return cup; }, info: () => view.r.info.render, SEAT, CLOCK };
+window.__hockey = { get m() { return match; }, get screen() { return screen; }, get view() { return view; }, cfg, frames: () => fpsN, start, say, log, snd, api, get cup() { return cup; }, info: () => view.r.info.render, SEAT, CLOCK };

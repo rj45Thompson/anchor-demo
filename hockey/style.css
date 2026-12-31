@@ -78,3 +78,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .film #stick, .film #tb { visibility: hidden; }
 #say.low { top: auto; bottom: 7%; } .cups { justify-content: center; } #title .cups { width: auto; }
 @media (max-height: 480px) { .cups { font-size: 20px; gap: 3px; } .cups .cupic { width: 42px; height: 34px; } }
+/* the controls keep to the side: the stick is drawn in its corner wherever the thumb lands, the two buttons stand on the edge, so the goals and the puck stay free */
+#stick { left: max(12px, env(safe-area-inset-left)); bottom: max(10px, env(safe-area-inset-bottom)); width: 124px; height: 124px; }
+@media (orientation: landscape) { #ta { right: max(10px, env(safe-area-inset-right)); bottom: max(10px, env(safe-area-inset-bottom)); } #tb { right: max(10px, env(safe-area-inset-right)); bottom: calc(max(10px, env(safe-area-inset-bottom)) + 106px); } }
+@media (orientation: portrait) { #tb { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 34px); right: max(8px, env(safe-area-inset-right)); } #ta { right: calc(max(8px, env(safe-area-inset-right)) + 104px); bottom: max(10px, env(safe-area-inset-bottom)); } }

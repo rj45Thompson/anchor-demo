@@ -18,11 +18,22 @@ export const CLOCK = 5;                                   // game seconds per re
 export const PENALTY = 120;                               // game seconds in the box
 export const LEVELS = [
   { v: 0.9, press: 4.4, check: 1.2, shootR: 9.5, charge: 0.6, aim: 0.42, goalie: 3.2, pass: 0.8, lag: 0.26 },
-  { v: 0.95, press: 5.3, check: 1.7, shootR: 11, charge: 0.72, aim: 0.55, goalie: 4.1, pass: 1.2, lag: 0.19 },
-  { v: 0.99, press: 6.2, check: 2.3, shootR: 12.2, charge: 0.86, aim: 0.7, goalie: 5.0, pass: 1.6, lag: 0.13 },
+  { v: 0.935, press: 5, check: 1.5, shootR: 10.6, charge: 0.68, aim: 0.49, goalie: 3.8, pass: 1.1, lag: 0.21 },
+  { v: 0.98, press: 5.9, check: 2.1, shootR: 11.9, charge: 0.82, aim: 0.66, goalie: 4.75, pass: 1.5, lag: 0.147 },
 ];
 /** a level may lie between two of them (the cup uses that) */
 export function levelOf(v) { const i = Math.max(0, Math.min(2, Math.floor(v))), k = Math.min(2, Math.max(0, v)) - i; if (!k) return LEVELS[i]; const a = LEVELS[i], b = LEVELS[i + 1], o = {}; for (const n of Object.keys(a)) o[n] = a[n] + (b[n] - a[n]) * k; return o; }
+const pc = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+/** Below NORMAL a team of people gets a hand, more of it while it is losing or has no chance at goal, none with two goals in front: 0..1. Nobody is told; the rules stay the same for both sides. */
+export function helping(m, team) {
+  const o = 1 - team, E = pc(1 - m.opt.levels[o]); if (!E || !m.seats.some((q) => q.team === team) || m.seats.some((q) => q.team === o)) return 0;
+  const lead = m.score[team] - m.score[o]; return lead > 1 ? 0 : E * pc((lead > 0 ? 0.4 : 0.75) + Math.max(0, -lead) * 0.2 + Math.min(0.3, m.dry[team] / 40));
+}
+/** the computer's numbers right now */
+function lv(m, team) {
+  const L = levelOf(m.opt.levels[team]), H = m.help[1 - team]; if (!H) return L;
+  return { ...L, v: L.v * (1 - 0.2 * H), press: L.press * (1 - 0.6 * H), check: L.check * (1 - 0.85 * H), shootR: L.shootR * (1 - 0.15 * H), charge: L.charge * (1 - 0.4 * H), aim: L.aim * (1 - 0.8 * H), goalie: L.goalie * (1 - 0.8 * H), lag: L.lag * (1 + 1.6 * H), wait: H };
+}
 export const SPOTS = [[0, 0], [-14, -5.4], [-14, 5.4], [14, -5.4], [14, 5.4]];
 export const SHOTS = 5;
 export const SLAP = 0.5;                                  // held this long or longer it is a slap shot: harder, wilder, a big swing. Below: a wrist shot
@@ -44,7 +55,7 @@ export function newMatch({ seed = 1, speed = 3, minutes = 7, level = 1, levels =
     s: [],
     g: [0, 1].map((team) => ({ team, x: -dirOf(team) * (RINK.goalX - 0.95), z: 0, vz: 0, hold: 0, save: 0, fool: 0, foolZ: 0, seen: 0, seenT: 0 })),
     p: { x: 0, z: 0, y: 0, vx: 0, vz: 0, vy: 0, own: -1, gk: -1, from: -1, fromT: 0, shot: false, tried: 0, flip: false, inNet: false, to: -1, team: -1, x0: 0, power: 0 },
-    seats: seats.map((q) => ({ team: q.team, c: -1, a: false, b: false, idle: 0, taps: [] })), gather: [0, 0], lane: [0, 1].map(() => ({ next: 0, side: 1, chase: -1, ours: false, at: new Map() })),
+    seats: seats.map((q) => ({ team: q.team, c: -1, a: false, b: false, idle: 0, taps: [] })), gather: [0, 0], help: [0, 0], dry: [0, 0], lane: [0, 1].map(() => ({ next: 0, side: 1, chase: -1, ours: false, at: new Map() })),
   };
   for (let i = 0; i < 8; i++) {
     const team = i >> 2;
@@ -125,7 +136,7 @@ function setup(m, cmds) {
   f.t += DT; m.p.y = Math.max(0, 1.6 - f.t * 9);
   for (let team = 0; team < 2; team++) {
     const s = m.s[team * 4 + m.center[team]], hum = seatsOf(cmds, team); let n = hum.filter((c) => c.A).length;
-    if (!hum.length && m.rnd() < levelOf(m.opt.levels[team]).press * 1.15 * DT) n = 1;
+    if (!hum.length && m.rnd() < lv(m, team).press * 1.15 * DT) n = 1;
     if (n) { f.n[team] += n * TYPES[s.type].face; ev(m, 'fotap', { i: s.i }); }
   }
   if (f.t < 0.62) return;
@@ -138,6 +149,7 @@ function coast(m, h) { for (const s of m.s) if (onIce(s)) { glide(m, s, 0, 0, h,
 function play(m, cmds, h) {
   if (!m.sudden) m.clock -= DT * CLOCK;
   for (const s of m.s) if (s.box > 0) { s.box -= DT * CLOCK; if (s.box <= 0) { s.box = 0; s.st = 'skate'; s.t = 0; s.x = s.team ? 3.5 : -3.5; s.z = -9; s.vx = s.vz = 0; ev(m, 'free', { i: s.i }); } }
+  for (const t of [0, 1]) { m.dry[t] += DT; m.help[t] = helping(m, t); }
   steer(m, cmds, h); bodies(m, h, true);
   if (m.battle) battle(m, cmds, h);
   if (m.phase !== 'play') return;
@@ -200,14 +212,19 @@ function glide(m, s, x, z, h, k) {
   const a = hyp(ax, az), lim = (hyp(x, z) > 0.1 ? T.acc * (1 + T.kick * Math.max(0, 1 - hyp(s.vx, s.vz) / T.max)) : T.stop) * h; if (a > lim) { ax *= lim / a; az *= lim / a; } s.vx += ax; s.vz += az;
 }
 function act(m, s, c, h) {
-  const T = TYPES[s.type], has = m.p.own === s.i, x = c.x, z = c.z, l = hyp(x, z);
+  const T = TYPES[s.type], has = m.p.own === s.i; let x = c.x, z = c.z, l = hyp(x, z);
   if (s.st === 'down' || s.st === 'up') return glide(m, s, 0, 0, h, 1);
   if (s.st === 'check') { s.vx *= 1 - 0.6 * h; s.vz *= 1 - 0.6 * h; return; }
+  const H = c.seat === undefined ? 0 : m.help[s.team];
+  if (H && has && m.phase === 'play') {                                          // a new player's stick is taken as "roughly that way": it bends towards the goal, and a short press is a real shot
+    const d = dirOf(s.team), gx = d * (RINK.goalX - 5) - s.x, gz = -s.z * 0.8, q = hyp(gx, gz) || 1, k = 0.55 * H; if (gx * d > 0) { x = x * (1 - k) + (gx / q) * k; z = z * (1 - k) + (gz / q) * k; l = hyp(x, z); }
+    if (s.st === 'windup' && s.x * d > 4 && (s.charge < 0.42 || (s.x * d < 9.5 && s.t < 1.1))) c = { ...c, b: true };
+  }
   if (s.st === 'windup') {
     if (!has) { s.st = 'skate'; s.t = 0; s.charge = 0; return; }
     s.charge = Math.min(1, s.charge + h / 0.85); { const k = s.charge < SLAP * 0.8 ? 0.8 : 0.4; glide(m, s, x * k, z * k, h, 1); }
     if (l > 0.2) s.dir += angTo(s.dir, Math.atan2(z, x)) * Math.min(1, 7 * h);
-    if (!c.b) shoot(m, s, x, z); return;
+    if (!c.b || (H > 0.6 && s.charge > 0.75 && s.x * dirOf(s.team) > 9)) { if (H && s.x * dirOf(s.team) > 6 && s.x * dirOf(s.team) < RINK.goalX - 0.7) x = dirOf(s.team) * Math.max(0.4, Math.abs(x)); shoot(m, s, x, z); } return;
   }
   glide(m, s, x, z, h, c.k || 1); if (l > 0.2) s.dir += angTo(s.dir, Math.atan2(z, x)) * Math.min(1, 13 * h);
   if (s.st !== 'skate') return;
@@ -243,10 +260,10 @@ function shoot(m, s, x, z, one = false) {
   }
   const gx = d * RINK.goalX - p.x, aim = hyp(x, z) > 0.2 ? Math.atan2(z, x) : s.dir; let tx = Math.cos(aim), tz = Math.sin(aim);
   if (gx * d > 0.6 && Math.cos(aim) * d > -0.1) {                                // towards the goal: up or down picks the corner
-    const goalZ = Math.abs(z) > 0.35 ? Math.sign(z) * 1.28 : clamp(p.z * 0.12, -0.5, 0.5); tx = gx; tz = goalZ - p.z + (m.rnd() - 0.5) * (slap ? 0.62 + Math.abs(gx) * 0.045 : 0.3 + Math.abs(gx) * 0.03);
+    const H = m.seats.some((q) => q.c === s.i) ? m.help[s.team] : 0, goalZ = H && m.rnd() < H ? (foeG.z > 0 ? -1.22 : 1.22) : Math.abs(z) > 0.35 ? Math.sign(z) * 1.28 : clamp(p.z * 0.12, -0.5, 0.5); tx = gx; tz = goalZ - p.z + (m.rnd() - 0.5) * (slap ? 0.62 + Math.abs(gx) * 0.045 : 0.3 + Math.abs(gx) * 0.03);
   }
   const v = (15 + 16 * c) * TYPES[s.type].shot * (one ? 1.12 : 1); if (one) foeG.seenT = Math.max(foeG.seenT, 0.16); s.st = 'shot'; s.dir = Math.atan2(tz, tx);
-  launch(m, s, tx, tz, v, { shot: true, flip: c > 0.93, power: c }); m.shots[s.team]++; ev(m, 'shot', { i: s.i, power: c, v, slap, one });
+  launch(m, s, tx, tz, v, { shot: true, flip: c > 0.93, power: c }); m.shots[s.team]++; m.dry[s.team] = 0; ev(m, 'shot', { i: s.i, power: c, v, slap, one });
 }
 function knock(m, s, dx, dz, v, by) {
   if (s.st === 'down' || !onIce(s)) return; const l = hyp(dx, dz) || 1;
@@ -263,7 +280,7 @@ function bodies(m, h, live) {
     a.x -= nx * o * w; a.z -= nz * o * w; b.x += nx * o * (1 - w); b.z += nz * o * (1 - w);
     const fresh = live && foes && !m.battle; if (fresh && ((a.st === 'check' && hit(m, a, b, nx, nz, rel)) || (b.st === 'check' && hit(m, b, a, -nx, -nz, rel)))) continue;
     if (rel > 0) { const q = rel * 0.9; a.vx -= nx * q * w; a.vz -= nz * q * w; b.vx += nx * q * (1 - w); b.vz += nz * q * (1 - w); }
-    if (fresh && (m.p.own === i || m.p.own === j)) { const car = m.p.own === i ? a : b, foe = car === a ? b : a; if (able(foe) && able(car) && !(car.safe > 0)) { foe.touch += h * 2; if (foe.touch > 0.55) lock(m, foe, car); } }
+    if (fresh && (m.p.own === i || m.p.own === j)) { const car = m.p.own === i ? a : b, foe = car === a ? b : a; if (able(foe) && able(car) && !(car.safe > 0)) { foe.touch += h * 2 * (1 - 0.6 * m.help[car.team]); if (foe.touch > 0.55) lock(m, foe, car); } }
   }
 }
 function hit(m, a, b, nx, nz, rel) {
@@ -273,7 +290,7 @@ function hit(m, a, b, nx, nz, rel) {
   return true;
 }
 function lock(m, a, d) { m.battle = { a: a.i, d: d.i, t: 0, v: 0, n: 0 }; a.touch = d.touch = 0; a.st = d.st = 'battle'; a.t = d.t = 0; d.charge = 0; a.dir = Math.atan2(d.z - a.z, d.x - a.x); d.dir = a.dir + Math.PI; ev(m, 'battle', { a: a.i, d: d.i }); }
-function presses(m, team, cmds) { const hum = seatsOf(cmds, team); return hum.length ? hum.reduce((n, c) => { if (!c.A) return n; const q = m.seats[c.seat], g = m.tick - (q.tap ?? -99); q.tap = m.tick; return n + Math.min(1, g / 10); }, 0) : m.rnd() < levelOf(m.opt.levels[team]).press * DT ? 1 : 0; }
+function presses(m, team, cmds) { const hum = seatsOf(cmds, team); return hum.length ? hum.reduce((n, c) => { if (!c.A) return n; const q = m.seats[c.seat], g = m.tick - (q.tap ?? -99); q.tap = m.tick; return n + Math.min(1, g / 10); }, 0) : m.rnd() < lv(m, team).press * DT ? 1 : 0; }
 function battle(m, cmds, h) {
   const b = m.battle, a = m.s[b.a], d = m.s[b.d], na = presses(m, a.team, cmds), nd = presses(m, d.team, cmds); b.t += h;
   if (na || nd) { b.n += na + nd; ev(m, 'shove', { i: na ? a.i : d.i }); }
@@ -309,10 +326,10 @@ function brawl(m, cmds, h) {
 function goalies(m, cmds, h) {
   const p = m.p, lim = 1.42; if (m.noGoalie) return;
   for (const g of m.g) {
-    const L = levelOf(m.opt.levels[g.team]), hum = seatsOf(cmds, g.team), side = -dirOf(g.team); let mv = L.goalie * (m.so ? 0.62 : 1); g.save -= h; g.fool -= h; g.seenT -= h;
+    const L = lv(m, g.team), H = m.help[g.team], hum = seatsOf(cmds, g.team), side = -dirOf(g.team); let mv = L.goalie * (m.so ? 0.62 : 1); g.save -= h; g.fool -= h; g.seenT -= h;
     if (g.seenT <= 0) { const flying = p.shot && p.vx * side > 3, z = flying ? p.z + p.vz * clamp((g.x - p.x) / p.vx, 0, 1) : p.z * clamp(1.15 - Math.abs(p.x - g.x) / 34, 0.2, 0.8); g.seenT = L.lag; g.seen = z + (m.rnd() - 0.5) * L.lag * 2.2; }
     const want = g.fool > 0 && g.fool < 0.4 ? g.foolZ * 1.4 : clamp(g.seen, -lim, lim), c = hum.find((q) => Math.abs(q.z) > 0.2);
-    if (c) g.vz = c.z * 5.6; else { if (hum.length) mv = p.x * side > 4 ? 2.7 : 1.7; g.vz = clamp((want - g.z) * 9, -mv, mv); }
+    if (c && !H) g.vz = c.z * 5.6; else { if (hum.length) mv = (p.x * side > 4 ? 2.7 : 1.7) + 3 * H; g.vz = clamp((want - g.z) * 9, -mv, mv) + (c ? c.z * 1.6 * (1 - H) : 0); }
     g.z = clamp(g.z + g.vz * h, -lim, lim);
     if (p.gk === g.team) { g.hold += h; Object.assign(p, { x: g.x - side * 0.6, z: g.z, y: 0.2, vx: 0, vz: 0 }); if (!m.so && g.hold > (hum.length ? 2.2 : 0.9)) goaliePass(m, g.team, 0, 0); }
   }
@@ -435,7 +452,7 @@ function lanes(m, team) {
   const p = m.p, d = dirOf(team), own = p.own >= 0 ? m.s[p.own] : null, on = mates(m, team), up = on.filter((s) => s.st !== 'down'), held = (s) => m.seats.some((q) => q.c === s.i && q.idle < 0.7);
   if (Math.abs(p.z) > 1.8) L.side = sgn(p.z); const sc = L.side, ours = own ? own.team === team : p.gk === team, theirs = own ? own.team !== team : p.gk === 1 - team;
   const ax = p.x + p.vx * 0.3, az = p.z + p.vz * 0.3, far = (s) => hyp(s.x - ax, s.z - az) - (L.chase === s.i ? 0.8 : 0); L.at.clear(); L.ours = ours;
-  if (!ours) { const r = up.filter((s) => !m.seats.some((q) => q.c === s.i && q.idle >= 0.7)).sort((a, b) => far(a) - far(b)), hu = r.find(held); L.chase = r[0] ? r[0].i : -1; if (hu && r[0] !== hu && far(hu) < far(r[0]) + 3 && far(hu) < 6) L.chase = hu.i; } else L.chase = -1;
+  if (!ours) { const r = up.filter((s) => !m.seats.some((q) => q.c === s.i && q.idle >= 0.7)).sort((a, b) => far(a) - far(b)), hu = r.find(held); L.chase = r[0] ? r[0].i : -1; if (hu && r[0] !== hu && far(hu) < far(r[0]) + 3 && far(hu) < 6) L.chase = hu.i; if (hu && L.chase === hu.i && m.help[team] > 0.3) L.chase = (r.find((s) => !held(s)) || hu).i; } else L.chase = -1;
   const free = on.filter((s) => s !== own && s.i !== L.chase && !(ours && held(s))), list = [];
   if (theirs) {
     const gx = -d * RINK.goalX, v = hyp(p.x - gx, p.z) || 1, r = clamp(v * 0.45, 4.6, 9); list.push([gx + ((p.x - gx) / v) * r, (p.z / v) * r * 0.8]);
@@ -449,7 +466,7 @@ function lanes(m, team) {
 /** skate to where the pass comes past */
 function meet(m, s, k = 1) { const p = m.p, v = hyp(p.vx, p.vz) || 1, ux = p.vx / v, uz = p.vz / v, q = Math.max(0.6, (s.x - p.x) * ux + (s.z - p.z) * uz); return go(s, p.x + ux * q, p.z + uz * q, k, 0.15); }
 function brain(m, s, h) {
-  const p = m.p, d = dirOf(s.team), human = m.seats.some((q) => q.team === s.team), L = levelOf(human ? Math.max(1, m.opt.levels[s.team]) : m.opt.levels[s.team]), own = p.own >= 0 ? m.s[p.own] : null, zs = s.role & 1 ? 1 : -1, back = s.role < 2; s.think -= h;
+  const p = m.p, d = dirOf(s.team), human = m.seats.some((q) => q.team === s.team), L = human ? levelOf(Math.max(1, m.opt.levels[s.team])) : lv(m, s.team), own = p.own >= 0 ? m.s[p.own] : null, zs = s.role & 1 ? 1 : -1, back = s.role < 2; s.think -= h;
   if (own === s) return carrier(m, s, L, d, h);
   const Q = lanes(m, s.team); if (m.gather[s.team] > 0 && !Q.ours) return go(s, -d * (back ? 15.6 : 14), zs * (back ? 0.9 : 2.1), 1);
   if (p.to === s.i && p.own < 0 && p.fromT < 0.2) return meet(m, s, L.v);
@@ -474,7 +491,7 @@ function carrier(m, s, L, d, h) {
     s.deke = m.so.n[0] + m.so.n[1]; if (m.rnd() < 0.5) { s.side = m.rnd() < 0.5 ? -1 : 1; s.plan = { c: 0.02, z: s.side * 0.65 }; return { x: d, z: 0, B: true, b: true }; }
   }
   if (m.so && s.side && s.st === 'skate') { s.plan = { c: 0.24, z: -s.side * 0.65 }; s.side = 0; return { x: d, z: 0, B: true, b: true }; }
-  if (front && dist < range && s.st === 'skate' && Math.abs(s.z) < Math.abs(gx) * 1.3 + 0.8 && m.rnd() < (dist < 6 ? 6 : 1.7) * h) {
+  if (front && dist < range && s.st === 'skate' && Math.abs(s.z) < Math.abs(gx) * 1.3 + 0.8 && m.rnd() < (dist < 6 ? 6 : 1.7) * (1 - 0.6 * (L.wait || 0)) * h) {
     const open = g.z > 0 ? -1 : 1; s.plan = { c: clamp(L.charge * (0.55 + m.rnd() * 0.6), 0.2, 1), z: m.rnd() < L.aim ? open * 0.65 : m.rnd() < 0.5 ? 0 : -open * 0.65 }; return { x: d, z: 0, B: true, b: true };
   }
   if (fd < 3 && s.st === 'skate' && m.rnd() < L.pass * (fd < 2 ? 2 : 0.7) * h) {
