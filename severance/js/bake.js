@@ -17,7 +17,7 @@ export function createBake(renderer, scene, camera) {
   const into = (target, root, where = scene) => {
     const old = renderer.getRenderTarget();
     renderer.setRenderTarget(target);
-    try { return renderer.compileAsync(root, camera, where); } finally { renderer.setRenderTarget(old); }
+    try { renderer.compile(root, camera, where); } finally { renderer.setRenderTarget(old); }
   };
   // the shadow pass draws with depth materials of its own: the same ones, compiled ahead, and kept so their programs stay
   function shadows(root) {
@@ -32,8 +32,7 @@ export function createBake(renderer, scene, camera) {
       }
       back.push([o, m]); o.material = d;
     });
-    if (!back.length) return Promise.resolve();
-    try { return into(small, root, unlit); } finally { for (const [o, m] of back) o.material = m; }
+    try { if (back.length) into(small, root, unlit); } finally { for (const [o, m] of back) o.material = m; }
   }
   async function textures(root) {
     const list = new Set();
@@ -69,9 +68,9 @@ export function createBake(renderer, scene, camera) {
   async function bake(root = scene) {
     try {
       await textures(root);
-      await renderer.compileAsync(root, camera, scene);
-      await into(small, root);
-      if (renderer.shadowMap.enabled) await shadows(root);
+      renderer.compile(root, camera, scene);   // (not compileAsync: it waits for ever if a wall is taken down meanwhile)
+      await frame(); into(small, root); await frame();
+      if (renderer.shadowMap.enabled) shadows(root);
       // three.js waits for one program a material; a two-sided skin has three. wait for every one
       for (let i = 0; i < 400 && renderer.info.programs.some((p) => !p.isReady()); i++) await new Promise((r) => setTimeout(r, 12));
       learn(root);

@@ -30,6 +30,7 @@ function sliceDraw(roots, done, fast) {
 }
 function viewFor(m, frame, onDone) {
   const v = new (VIEW[KINDS[m.kind].rig] || MonsterView)(scene, m, frame, gore);
+  v.character?.(m, 0);   // the blind one's band and Type Z's neck: there from the start, so they are readied with the body
   let cutWarm = null;
   if (!warmed.has(m.kind) && v.meshes?.length && !KINDS[m.kind].swarm) {
     warmed.add(m.kind);
@@ -1004,7 +1005,7 @@ let last = performance.now();
 function frame(now) {
   requestAnimationFrame(frame);
   const step = quality.frame(now - last, state === 'play' && !prewarm.gate);
-  if (step !== sharp) { sharp = step; resize(); }
+  if (step !== sharp && (state !== 'play' || !game || game.phase === 'walk' || game.phase === 'clear')) { sharp = step; resize(); }   // a new size costs 0.2 s once: never with a creature in front of you
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
   tick(dt, now);
