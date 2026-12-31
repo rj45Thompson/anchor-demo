@@ -421,7 +421,7 @@ export class World {
     this.flash.intensity = (this.interior.kit ? 92 : 74) * this.flashLevel * this.clamp;
     this.water.update(dt, t, this.camera, !!this.interior.kit, this.flashLevel * Math.max(0.25, this.clamp));
     this.spill.intensity = (this.dark ? 0.15 : 4.5) * this.flashLevel * Math.max(0.2, this.clamp);
-    if (this.dark) { this.flash.intensity = 68 * this.flashLevel * Math.max(0.35, this.clamp); this.under.intensity *= 0.1; this.scene.fog.density += (0.19 - this.scene.fog.density) * mix * 2; }
+    if (this.dark) { this.flash.intensity = 68 * (this.torchRest ?? 1) * this.flashLevel * Math.max(0.35, this.clamp); this.under.intensity *= 0.1; this.scene.fog.density += (0.19 - this.scene.fog.density) * mix * 2; }
     if (this.near < 4 && this.blackout <= 0) {
       this.under.position.copy(this.nearPos).lerp(this.camera.position, 0.38);
       this.under.position.y = 0.45;

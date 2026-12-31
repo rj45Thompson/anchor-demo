@@ -809,7 +809,7 @@ function onEvent(ev) {
       fightFrame = frameFor(game.s);
       world.dark = true;
       audio.hush(2); audio.sfx('blackout'); audio.setMood('fight');
-      announce('THE LIGHTS ARE OUT', mode === 'camera' ? 'find them with your hand' : touchDevice ? 'drag or tilt the torch. they stop in the light' : 'move the mouse. they stop in the light', 4, '#d9cfb8');
+      announce('THE LIGHTS ARE OUT', mode === 'camera' ? 'find them with your hand' : touchDevice ? 'drag or tilt the torch. they stop in a light that moves' : 'keep the mouse moving. they stop in a light that moves', 4, '#d9cfb8');
       break;
     case 'recoil': audio.sfx('groan', ev.m); break;
     case 'lights': world.dark = false; audio.setMood('calm'); break;
@@ -920,7 +920,9 @@ function drawHud(dt) {
       if (ph === 'still' || ph === 'creep') meter(16, my - u * 7, mw, u * 1.5, sensed.motion, ph === 'creep' && e && e.look !== 'looking' ? 0.72 : 0.34, 'MOVEMENT', u);
       if (game.mic) meter(16, my, mw, u * 1.5, sensed.noise, ph === 'scream' ? 0.78 : 0.38, 'SOUND', u);
     }
-    if (state === 'play' && overhead()) words.hold('above-you');
+    const over = state === 'play' && overhead();   // said once for each, for two seconds: then it is in the way of what it points at
+    if (over && (over.told = (over.told || 0) + (T - (over.toldAt ?? T))) < 2) words.hold('above-you');
+    if (over) over.toldAt = T;
     if (state === 'play' && api.waiting) text('...loading what is next', W / 2, Hpx * 0.93, u * 3.6, '#8d8472', W * 0.8);
     hooks.hud(g, W, Hpx, u, T);
     if (state === 'play' && (ph === 'fight' || ph === 'dark') && !game.freeze?.on) weapons.hud(g, W, Hpx, u, game, mode);
@@ -1044,6 +1046,7 @@ function tick(real, now) {
     if (world.dark && (!game || game.phase !== 'dark')) world.dark = false;
     weapons.update(dt);
     torch.update(dt, !!world.dark, mode === 'camera' ? api.cameraMode?.body?.hands : null);
+    if (game) game.torchStill = torch.still;
     if (game && game.phase === 'dark') for (const m of game.monsters) {
       const v = views.get(m.id);
       m.lit = !!(v && !v.dead && v.root.visible && torch.lights(v.root.position.clone().setY(v.root.position.y + 0.4)));

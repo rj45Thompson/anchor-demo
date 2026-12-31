@@ -79,6 +79,8 @@ export function cutBy(p1, p2, targets, assist = 0) {
 const OVER = ['dead', 'won', 'descend'];
 const m = (kind, from, after, reach) => ({ kind, from, after, reach });
 
+// a torch nobody moves does not hold them for longer than this: a light that stands still is only a lamp, and they come through it
+export const TORCH_HOLD = 2.5;
 export class Game {
   constructor({ seed = 1, floor = 0, ease = 1, mic = false, strict = false } = {}) {
     this.rand = rng(seed);
@@ -94,6 +96,7 @@ export class Game {
     this.events = [];
     this.nextId = 1;
     this.paused = false;
+    this.torchStill = 0;   // dark stretches: seconds since the player last moved the torch (the page tells)
     this.motion = 0; this.noise = 0; this.loud = 0; this.heardCool = 6; this.attention = 0;
     this.start(floor);
   }
@@ -432,7 +435,7 @@ export class Game {
     if (mon.stagger > 0) { mon.stagger -= dt; return; }
     if (KINDS[mon.kind].blind) { if (mon.state !== 'dead') this.updateBlind(mon, dt); return; }
     if (this.phase === 'dark' && (mon.state === 'coming' || mon.state === 'strike')) {
-      if (mon.lit) {
+      if (mon.lit && this.torchStill < TORCH_HOLD) {
         // caught in the beam it locks up. hold it there long enough and it bolts back
         mon.heat += dt;
         if (mon.heat > 1.5) { mon.heat = 0; mon.u = Math.max(0, mon.u - 0.3); mon.state = 'coming'; mon.t = 0; mon.stagger = 0.5; this.emit('recoil', { m: mon }); }

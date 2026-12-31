@@ -519,6 +519,21 @@ for (const [what, plan] of [['still', { at: 0, still: { kind: 'flayed', hold: 3 
   ok(what + ': the second one is not', q.hp < MAX_HP);
 }
 
+// ---- nobody gets through by doing nothing (12-31: the torch at rest held every creature of the dark for five minutes) ----
+{
+  const dark = (still) => { const q = beat({ at: 0, dark: { n: 3 } }); let t = 0; for (; t < 60 && q.hp === MAX_HP && q.phase === 'dark'; t += 0.02) { q.torchStill = still ? t : 0; for (const x of q.monsters) x.lit = true; run(q, 0.02); } return [q, t]; };
+  const [a, ta] = dark(true), [b] = dark(false);
+  ok('dark: a torch that lies still does not hold them, and he is bitten', a.hp < MAX_HP && ta < 20, ta.toFixed(1) + ' s');
+  console.log(`  hands off in the dark: bitten after ${ta.toFixed(1)} s`);
+  ok('dark: one that is kept on them does', b.hp === MAX_HP);
+  for (const floor of [0, 1, 2]) for (const seed of [1, 2, 3, 4, 5]) {
+    const q = new Game({ seed, floor, strict: true }); q.mercy = 1; let t = 0;
+    for (; t < 400 && !['dead', 'won', 'descend'].includes(q.phase); t += 0.02) { q.torchStill = q.phase === 'dark' ? q.torchStill + 0.02 : 0; for (const x of q.monsters) x.lit = q.phase === 'dark'; run(q, 0.02); q.drain(); }
+    ok(`floor ${floor + 1}, seed ${seed}: hands off the glass, he does not get to the end`, q.phase === 'dead', `${q.phase} at ${q.s.toFixed(0)} m after ${t.toFixed(0)} s, hp ${q.hp}`);
+    if (seed === 1) console.log(`  hands off, floor ${floor + 1}: ${q.phase} at ${q.s.toFixed(0)} m after ${t.toFixed(0)} s`);
+  }
+}
+
 console.log(`rules: ${pass + bad.length} checks, ${bad.length} failed.`);
 
 for (const b of bad) console.log('FAIL ' + b);

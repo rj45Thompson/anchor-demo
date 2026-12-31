@@ -14,6 +14,7 @@ A horror game played with your body. You walk down through three levels by flash
 - Five hits and it has you. Dying restarts the level.
 
 - Teaching (12-31): the content warning is one page, shown once (again under Settings). Then two quick slides, once, before the very first game in swipe play and on camera: this is the owner's wish in his own words (12-17: "A very quick two slide tutorial for don't move"), so they stay. A tap each, one short line each. After them a hand teaches in play: the cut in the first fight, the hold in the first creep. Time runs slower until the first cut lands, and in a player's very first game the first move in a DON'T MOVE is only answered with IT SAW THAT.
+- The dark (12-31): the torch holds a creature only while the player holds the torch: a finger on it, a mouse or a phone that moves. Left alone for 2.5 s it flickers low and they come through it. Nobody clears a floor by doing nothing (rules.test.mjs plays all three that way).
 - Places (12-31): every level has rooms that open out beside the walk, each with a story told by what stands in it and a lamp of its own (`rooms` in floors.js, `STORIES` in zones.js). The walk itself stays clear.
 - Creatures (12-31): each kind has its own two colours (`look` in floors.js), known at 60 px. A cut stays open on the skin where the blade went through.
 - The lamp is held low and to the side, so shadows climb the wall beside what throws them. On every quality setting.
