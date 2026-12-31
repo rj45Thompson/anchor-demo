@@ -1,0 +1,12 @@
+// node oven.test.mjs   what kept CAKE STACK and LASER LIMBO in the oven: one mistake and the round was over for you, and on a phone there was no way to duck
+import assert from 'node:assert/strict'; import fs from 'node:fs';
+import cake from './games/cakestack.js'; import limbo from './games/limbo.js'; import boulder from './games/boulder.js'; import pit from './games/pitstop.js';
+const none = () => [0, 1, 2, 3].map(() => ({ a: false, h: false, x: 0, y: 0 }));
+{ const c = cake.make(3, 4), tap = (at) => { for (let k = 0; k < 600 && Math.abs(c.x[0] - at) > .06; k++) c.step(1 / 60, none()); const i = none(); i[0].a = true; c.step(1 / 60, i); };
+  tap(1.4); assert.equal(c.n[0], 1); assert.equal(c.w[0], 1.6, 'the first layer lands whole'); c.w[0] = .4; const p = c.score[0]; tap(-1.4); assert.ok(c.dead[0] > 0, 'the cake falls'); for (let k = 0; k < 160; k++) c.step(1 / 60, none()); assert.equal(c.dead[0], 0, 'a new plate within 2.7 s'); assert.equal(c.score[0], p, 'the points stay'); tap(0); assert.equal(c.score[0], p, 'a layer lower than before counts nothing'); tap(c.cx[0]); assert.ok(c.score[0] > p, 'a higher one does'); }
+{ const c = limbo.make(3, 4); let out = 0, best = 0; for (let k = 0; k < 60 * 34; k++) { c.step(1 / 60, none()); out = c.lives[0] > 0 ? 0 : out + 1 / 60; best = Math.max(best, out); } assert.ok(best > 2 && best < 3.2, 'out for 3 s, not for the round: ' + best); assert.equal(c.score[0], 0);
+  const m = fs.readFileSync(new URL('./main.js', import.meta.url), 'utf8'), h = fs.readFileSync(new URL('./index.html', import.meta.url), 'utf8'); assert.match(m, /toggle\('duck', mod\.id === 'limbo'\)/); assert.doesNotMatch(h, /#pad\.duck #dd[^{]*\{display:none/); }
+{ const c = boulder.make(5, 4); for (let k = 0; k < 60 * 35; k++) c.step(1 / 60, none()); assert.equal(c.score[0], 0, 'BOULDER: standing still earns nothing'); }
+{ const c = pit.make(5, 4), press = (d) => { const i = none(); Object.assign(i[0], [{ x: -1 }, { x: 1 }, { y: -1 }, { y: 1 }][d]); c.step(1 / 60, i); for (let k = 0; k < 40; k++) c.step(1 / 60, none()); }; const err = () => { press(c.seq[0][0]); press((c.seq[0][1] + 1) % 4); return c.pos[0]; };
+  assert.equal(err(), 1, 'PIT STOP: before the first car is done a wrong arrow keeps the row'); while (c.score[0] < 1) press(c.seq[0][c.pos[0]]); assert.equal(err(), 0, 'then it starts the row again'); c.learn = 1; press(c.seq[0][0]); c.learn = 0; press((c.seq[0][1] + 1) % 4); assert.equal(c.pos[0], 1, 'but not in a player\'s first round'); }
+console.log('oven ok');
