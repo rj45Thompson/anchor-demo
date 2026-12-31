@@ -160,6 +160,7 @@ export function createView(canvas, opts = {}) {
   const turBaseOff = new THREE.Matrix4().makeTranslation(-3.5 * 0.09, 0, -3.5 * 0.09), turHeadOff = new THREE.Matrix4().makeTranslation(-2.5 * 0.09, 0, -2.5 * 0.09);
   const mats = { pirate: null };
   // soft round shadows under everything that stands on the ground: one instanced draw, used when the real shadow map is switched off on a slow phone
+  const smallOnly = scene.children.filter((o) => o.isInstancedMesh);   // the small rock's ore and pirates: not even looked at while a big rock is shown
   const blobs = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: radial([[0, 'rgba(0,0,0,.6)'], [0.55, 'rgba(0,0,0,.32)'], [1, 'rgba(0,0,0,0)']]), transparent: true, depthWrite: false, fog: false }), 64);
   blobs.frustumCulled = false; blobs.count = 0; blobs.visible = false; blobs.renderOrder = 1; scene.add(blobs); const blobD = new THREE.Object3D();
   const mk = (parts, size, seed) => { const g = new THREE.Group(); for (const [v, kind] of parts) { const m = kind === 'lit' ? lit(v, size, seed) : solid(v, size, seed); g.add(m); } return g; };
@@ -223,7 +224,7 @@ export function createView(canvas, opts = {}) {
     cam.aspect = asp; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); nTgt.set(rot ? 0 : follow.x, rot ? -0.3 : 1.55, rot ? follow.z + 0.6 : 0);
   }
   // the look: after a purchase the camera eases to the new thing until it fills about a third of the picture height, then back
-  let bigDt = 0;
+  let bigDt = 0, shOdd = false;
   let lookFn = null, lookH = 1.5, lookHide = 0, lookWid = 2.4, lookFace = null, lookBias = 0, lookExtra = null, lookAz = 0, lookAzSet = false, lookSolo = null, hidden = false, hiddenDome = false, lk = 0, lastQ = { x: 0, y: 0 }; const nTgt = new THREE.Vector3(), lkP = new THREE.Vector3(), lkT = new THREE.Vector3();
   const partGlow = new Map();
   const partAim = (part) => { const bx = partBoxOf(part); return bx.isEmpty() ? null : bx.getCenter(new THREE.Vector3()); };   // the middle of the new part's own box
@@ -308,7 +309,7 @@ export function createView(canvas, opts = {}) {
   // which rock is shown: null = the small one, 0.. = a big one (base.js LEVELS)
   view.setWorld = function (li) {
     const on = li != null; if (on && !big) big = createBigView({ scene, cam, glow, solid, lit, voxelMaterial, glowTex, oreGeo: (k) => oreInst[1][ORE_KINDS.indexOf(k)].geometry });
-    if (!on) makeSmall(); if (smallG) smallG.visible = !on; if (big) big.show(on); view.big = on ? big : null;
+    if (!on) makeSmall(); if (smallG) smallG.visible = !on; for (const m of smallOnly) m.visible = !on; if (big) big.show(on); view.big = on ? big : null;
     const L = on ? big.make(li) : null; scene.fog.color.setHex(L ? L.fog : 0x2a2250); scene.fog.density = L ? L.fogD : 0.03; sun.intensity = L ? L.sun : 2.5; scene.backgroundIntensity = L ? L.bg : 1;
     bot.root.scale.setScalar(on ? 0.44 : BOT.SC); baseG.scale.setScalar(on ? 0.6 : 0.62); st.x = null; rot = on ? false : rot; if (!on) { sun.position.set(-4.5, 9, 9); sun.target.position.set(0, 0, 0); fx0 = 99; }
     for (const s of Object.values(signsRef)) s.scale.set(on ? 0.4 : 0.55, on ? 0.4 : 0.55, 1); dustPts.material.size = on ? 0.6 : 1; sparks.scale.setScalar(1); frame();
@@ -384,10 +385,10 @@ export function createView(canvas, opts = {}) {
     // what he is dealing with
     let target = null;
     if (act === 'MINE' || act === 'RICH') { let best = 1e9; for (const o of w.ore) { const q = Math.hypot(o.x - d.x, o.y - d.y); if (q < best) { best = q; target = o; } } if (best > 30) target = null; }
-    else if (act === 'SHOOT') { let best = 1e9; for (const p of w.pirates) { const q = Math.hypot(p.x - d.x, p.y - d.y); if (q < best) { best = q; target = p; } } }
+    else if (act === 'SHOOT' || (act === 'GUARD' && w.pirates.length)) { let best = 1e9; for (const p of w.pirates) { const q = Math.hypot(p.x - d.x, p.y - d.y); if (q < best) { best = q; target = p; } } }
     else if (act === 'SELL' || act === 'REPAIR' || act === 'FLEE' || act === 'BUILD' || act === 'UPGRADE') target = { x: BASE.x, y: BASE.y };
     const camAng = Math.atan2(-(cam.position.z - st.z), cam.position.x - st.x);
-    let heading = st.yaw; const working = target && Math.hypot(target.x - d.x, target.y - d.y) < (act === 'SHOOT' ? 120 : 44);
+    let heading = st.yaw; const working = target && Math.hypot(target.x - d.x, target.y - d.y) < (act === 'SHOOT' || act === 'GUARD' ? 120 : 44);
     if (moving) heading = Math.atan2(-(st.z - pz), st.x - px); else if (working) { const tp = pos(target.x, target.y); heading = Math.atan2(-(tp.z - st.z), tp.x - st.x); }
     const wantYaw = heading + Math.max(-1.5, Math.min(1.5, wrap(camAng - heading))) * (working ? 0.85 : 0.8);
     if (lookExtra && lookExtra.yaw != null && lookFn && lookExtra.kind !== 'drone') st.yaw += wrap(lookExtra.yaw - st.yaw) * (1 - Math.exp(-8 * dt)); else
@@ -426,7 +427,7 @@ export function createView(canvas, opts = {}) {
     } else if (bot2) { bot2.visible = false; trailS.forEach((sp) => { sp.visible = false; }); }
     bot.setOre(Math.max(0, Math.min(10, Math.round(d.cargo * 10 / ((opts.cap || 10) + (w.bot && w.bot.cargo ? 14 : 0))))));
     // the face: mood = what he is doing and how he is
-    const hurt = d.hull < 40, mood = view.forceMood || (act === 'FLEE' || hurt ? 'scared' : act === 'SHOOT' ? 'fierce' : act === 'IDLE' ? 'tired' : 'happy'), M = { happy: [0, 0.25, 0, 1], fierce: [0.35, 0, 0.5, 1], scared: [0, 0, 0, 0.4], tired: [0.55, 0, 0, 1] }[mood]; view.mood = mood;
+    const hurt = d.hull < 40, mood = view.forceMood || (act === 'FLEE' || hurt ? 'scared' : act === 'SHOOT' || act === 'GUARD' ? 'fierce' : act === 'IDLE' ? 'tired' : 'happy'), M = { happy: [0, 0.25, 0, 1], fierce: [0.35, 0, 0.5, 1], scared: [0, 0, 0, 0.4], tired: [0.55, 0, 0, 1] }[mood]; view.mood = mood;
     st.a = smooth(st.a, M[0], dt, 12); st.c = smooth(st.c, M[1], dt, 12); st.tilt = smooth(st.tilt || 0, M[2], dt, 12); st.pup = smooth(st.pup, M[3], dt, 12);
     st.blink -= dt; if (st.blink < 0) { st.blinkT = 0.17; st.blink = 2.2 + Math.random() * 3.4; } st.blinkT = Math.max(0, st.blinkT - dt);
     const bl = st.blinkT > 0 ? Math.sin((1 - st.blinkT / 0.17) * Math.PI) : 0;
@@ -456,6 +457,7 @@ export function createView(canvas, opts = {}) {
       blobs.count = n; blobs.instanceMatrix.needsUpdate = true;
     }
     bigDt = dt;
+    R.shadowMap.autoUpdate = !isBig; if (isBig) R.shadowMap.needsUpdate = shOdd = !shOdd;   // the big rock renews its shadows on every other frame
     if (isBig) { big.update(w, dt, T); const [fx2, fz2] = big.focus(), sx = Math.round(fx2 * 2) / 2, sz = Math.round(fz2 * 2) / 2; sun.position.set(sx - 4.5, 9, sz + 9); sun.target.position.set(sx, 0, sz); }
     if (lookFn || lk > 0) lookStep(dt); else if (isBig) frame(); else if (Math.abs(follow.x - fx0) + Math.abs(follow.z - fz0) > 0.004) { fx0 = follow.x; fz0 = follow.z; frame(); }
   };
@@ -482,7 +484,7 @@ export function createView(canvas, opts = {}) {
     for (const arm of [false, true]) { const [v, L] = pirateVox(arm); add(mk([[v], [L, 'lit']], 0.1, 4)); }
     for (const up of [0, 1, 2]) { const [v, h, L] = turretVox(up); const g = new THREE.Group(); g.add(solid(v, 0.09, 31), solid(h, 0.09, 32), lit(L, 0.09, 33)); add(g); }
     for (const sg of [signsRef.zzz, signsRef.bang, signsRef.drop]) if (sg) { sg.visible = true; sg.position.set(0, -50, 0); }
-    const undo = big ? big.warm() : null; R.compile(scene, cam); R.render(scene, cam); if (undo) undo();
+    const undo = big ? big.warm() : null, seen = smallOnly.map((m) => m.visible); for (const m of smallOnly) m.visible = true; R.compile(scene, cam); R.render(scene, cam); if (undo) undo(); smallOnly.forEach((m, i) => { m.visible = seen[i]; });
     for (const o of tmpObjs) scene.remove(o); for (const sg of [signsRef.zzz, signsRef.bang, signsRef.drop]) if (sg) sg.visible = false;
   };
   view.dbg = { enemies: true };   // measuring only: hide a group and read the frame time

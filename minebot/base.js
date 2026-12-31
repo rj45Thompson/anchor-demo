@@ -23,7 +23,7 @@ export const LEVELS = [
       wreck: {name: 'The Old Freighter', line: 'Star cores in the hold: only a few', ...off(-560, 380), r: 120, mix: [['core', 1]], stock: 5, amt: [3, 1], once: true, hard: 0.35, rail: {copper: 20}},
       ruby: {name: 'Ruby Rift', line: 'Deep and dark: ruby. Needs the bigger drill', ...off(1130, 330), r: 185, mix: [['ruby', 0.9], ['silver', 0.1]], stock: 10, amt: [34, 26], hard: 0.4, rail: {copper: 30, silver: 14}},
     }},
-  {id: 'ice', name: 'NIGHT SIDE', goal: 'Lamps first: half of them are cloaked. 12 waves', waves: 12, hp: 1.12, gap: 48, first: 55, sky: 1, dark: true, sneak: 1, fronts: [2, 3, 1, 0], start: {copper: 50, silver: 12, ruby: 0, core: 0},
+  {id: 'ice', name: 'NIGHT SIDE', goal: 'Lamps first: half of them are cloaked. 12 waves', waves: 12, hp: 1.22, gap: 48, first: 55, sky: 1, dark: true, sneak: 1, fronts: [2, 3, 1, 0], start: {copper: 50, silver: 12, ruby: 0, core: 0},
     zones: {
       home: {name: 'Home field', line: 'Copper, close by', ...off(0, 0), r: 330, mix: [['copper', 1]], stock: 11, amt: [22, 24]},
       silver: {name: 'Silver Ridge', line: 'Silver for traps, lamps and upgrades', ...off(-560, -250), r: 160, mix: [['silver', 0.85], ['copper', 0.15]], stock: 9, amt: [26, 26], rail: {copper: 22}},
@@ -37,8 +37,8 @@ export const BOUNDS = {x0: -780, x1: 1440, y0: -560, y1: 780};
 /* ---------- what stands on a side ---------- */
 // one button each. A tap builds the next free place on the chosen side; when all its places are full the same button upgrades (step 2 silver, step 3 ruby).
 export const BUILD = {
-  wall: {name: 'Wall', line: 'Holds them in the crossfire: guns hit harder there', slots: 1, r: 132, cost: [{copper: 16}, {copper: 24, silver: 8}, {silver: 18, ruby: 12}], hp: [280, 620, 1700]},
-  gun: {name: 'Gun', line: 'Fast, one at a time. Armour shrugs it off', slots: 2, r: 104, cost: [{copper: 24}, {copper: 26, silver: 14}, {silver: 16, ruby: 18}], hp: [80, 130, 280], range: 190, dps: [19, 33, 78]},
+  wall: {name: 'Wall', line: 'Holds them in the crossfire: guns hit harder there', slots: 1, r: 132, cost: [{copper: 14}, {copper: 26}, {copper: 34, silver: 14}], hp: [280, 620, 1700]},
+  gun: {name: 'Gun', line: 'Fast, one at a time. Armour shrugs it off', slots: 2, r: 104, cost: [{copper: 24}, {copper: 26, silver: 14}, {silver: 16, ruby: 18}], hp: [80, 130, 280], range: 190, dps: [17, 30, 70]},
   mortar: {name: 'Mortar', line: 'Slow blast. Best on swarms and armour', slots: 1, r: 74, cost: [{copper: 22, silver: 16}, {copper: 22, silver: 26}, {silver: 22, ruby: 24}], hp: [90, 140, 210], range: 300, min: 45, dmg: [38, 64, 150], blast: 46, every: 2.5},
   trap: {name: 'Coil trap', line: 'Slows and burns everything that crosses it', slots: 1, r: 160, cost: [{copper: 12, silver: 12}, {copper: 14, silver: 20}, {silver: 18, ruby: 16}], hp: [1, 1, 1], slow: [0.5, 0.42, 0.34], dps: [7, 12, 28], band: 28},
   lamp: {name: 'Lamp', line: 'Shows cloaked ones. Guns here hit harder', slots: 1, r: 126, cost: [{copper: 10, silver: 6}, {silver: 16, ruby: 6}], hp: [50, 110], boost: [1.15, 1.4], reach: 330},
@@ -64,7 +64,7 @@ const PLAN = [
   [[1, {runner: 14, sneak: 5}], [2, {ram: 2, sneak: 4}]], [[0, {armour: 6, raider: 5}], [1, {ram: 3, runner: 10}], [2, {sneak: 6}]], [[0, {armour: 6, ram: 3}], [1, {raider: 9}], [2, {runner: 14}], [3, {sneak: 6}]], [[1, {boss: 1, armour: 6, ram: 2}], [0, {boss: 1, runner: 12}], [3, {raider: 8, sneak: 5}]],
 ];
 export const planOf = (w, n) => (PLAN[n - 1] || PLAN[PLAN.length - 1]).map(([f, who]) => { const m = {...who}; if (LV(w).sneak && n > 1 && m.raider > 2) { const k = Math.floor(m.raider / 2); m.raider -= k; m.sneak = (m.sneak || 0) + k; } return {side: LV(w).fronts[f], who: m}; });
-export const TUNE = {hpUp: 0.38, late: 0.24, dpsUp: 0.09, gunBite: 8, held: 2.4};
+export const TUNE = {hpUp: 0.38, late: 0.24, dpsUp: 0.09, gunBite: 8, held: 4.2};
 export const LV = (w) => LEVELS[w.big.level];
 
 /* ---------- prices ---------- */

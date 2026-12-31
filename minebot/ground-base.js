@@ -32,7 +32,7 @@ export function makeGround(li, {solid, lit, glow}) {
     for (const [cx, cz, cr] of [[-13, -8.5, 1.9], [6.5, 6.4, 2.1], [16, -9.5, 2.6], [-5, 9, 1.8], [-1, -12, 2.4]]) { const d = Math.hypot(x - cx, z - cz) / cr; if (d < 1.35 && c > 0.2) h = d < 0.9 ? -2.4 * (1 - d * d * 0.8) : h + 1.2; }
     H[I(i, j)] = Math.round(Math.max(-3, h)) * C * 0.75;
   }
-  const CX = 7, CZ = 5, colr = new THREE.Color(), sideC = new THREE.Color();
+  const CX = 4, CZ = 3, colr = new THREE.Color(), sideC = new THREE.Color();
   for (let cj = 0; cj < CZ; cj++) for (let ci = 0; ci < CX; ci++) {
     const i0 = Math.floor(ci * NX / CX), i1 = Math.floor((ci + 1) * NX / CX), j0 = Math.floor(cj * NZ / CZ), j1 = Math.floor((cj + 1) * NZ / CZ), pos = [], nor = [], cl = [], idx = [];
     const quad = (a, b, c2, d, n, cs) => { const k = pos.length / 3; pos.push(...a, ...b, ...c2, ...d); for (let q = 0; q < 4; q++) { nor.push(...n); cl.push(cs[q].r, cs[q].g, cs[q].b); } idx.push(k, k + 1, k + 2, k, k + 2, k + 3); };

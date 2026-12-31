@@ -3,7 +3,7 @@
 What the player does: teaches the robot its rules as before, sends it to a place on the map, and builds a base from what it brings home. The old short game is still there as SMALL ROCK.
 
 ## Map
-A world about seven times the small rock (2220 x 1340 against 640 x 400), five places, home in the middle.
+A world more than ten times the ground of the small rock (2220 x 1340 against 640 x 400), five places, home in the middle.
 
 | Place | What is there | Why go |
 |---|---|---|
@@ -39,9 +39,37 @@ Ore is the only money, so a robot at home earns nothing and a robot far away doe
 Saved: credit, workshop, best wave and wins per rock, and the run itself after every wave beaten (GO ON on the start card). Rules and the small rock's best stay in their old places, so old saves load.
 
 ## Balance
-`node minebot/checks/base-balance.mjs 60 0` (and `60 1` for NIGHT SIDE). The players are programs: weak uses the starter rules, builds guns and a wall and looks every 9 s; normal knows walls, guns, mortars, silver; strong plans ahead, guards, fetches ruby.
+`node minebot/checks/base-balance.mjs 60 0` (and `60 1` for NIGHT SIDE). The players are programs: weak uses the starter rules, builds guns and a wall and misses half of its looks; normal knows walls, guns, mortars, silver; strong plans ahead, guards, fetches ruby.
 
-TABLE
+RUST ROCK, 60 runs each:
+
+| Player | Won | Waves beaten (median, lowest to highest) | Past wave 3 | Minutes |
+|---|---|---|---|---|
+| weak | 0 % | 6 (3 to 7) | 100 % | 6.1 |
+| normal | 0 % | 9 (3 to 11) | 100 % | 8.9 |
+| strong | 63 % | 12 (8 to 12) | 100 % | 11.0 |
+| guns only | 0 % | 9 (7 to 9) | 100 % | 8.9 |
+| walls only | 0 % | 6 (4 to 7) | 100 % | 6.3 |
+| mortars only | 0 % | 9 (5 to 10) | 100 % | 9.0 |
+| traps only | 0 % | 5 (4 to 7) | 100 % | 5.6 |
+| no walls | 27 % | 10 (7 to 12) | 100 % | 10.1 |
+| no guns | 52 % | 12 (6 to 12) | 100 % | 11.1 |
+
+NIGHT SIDE, 60 runs each:
+
+| Player | Won | Waves beaten (median, lowest to highest) | Past wave 3 | Minutes |
+|---|---|---|---|---|
+| weak | 0 % | 5 (2 to 7) | 98 % | 5.9 |
+| normal | 0 % | 8 (3 to 10) | 100 % | 8.5 |
+| strong | 65 % | 12 (8 to 12) | 100 % | 11.4 |
+| guns only | 0 % | 7 (5 to 9) | 100 % | 7.4 |
+| walls only | 0 % | 4 (3 to 6) | 100 % | 5.7 |
+| mortars only | 0 % | 9 (5 to 9) | 100 % | 9.3 |
+| traps only | 0 % | 5 (4 to 7) | 100 % | 5.8 |
+| no walls | 47 % | 11 (7 to 12) | 100 % | 11.5 |
+| no guns | 50 % | 12 (6 to 12) | 100 % | 11.6 |
+
+The last four rows of "only" and "no" are the strong player with one kind of building, or without one.
 
 No building wins alone. On NIGHT SIDE walls matter less because the cloaked climb them; there it is the lamp.
 
