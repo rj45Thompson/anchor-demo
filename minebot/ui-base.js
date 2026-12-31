@@ -48,7 +48,7 @@ export function createBaseUi(G) {   // G: {w(), view, cue, boom, banner, at, log
   let sendQ = null, sendSig = '', sentT = 0;
   send.onclick = () => { const q = sendQ && B.canSend(W); if (!q || !G.running()) return; G.log.push(W.t, 'SEND ' + q.zone + ' for ' + q.kind); B.sendFor(W, q); G.cue('ui'); for (const e of W.events.splice(0)) event(e); send.hidden = true; sendQ = null; tell('It stays on ' + B.LV(W).zones[q.zone].name + ' until the ' + nameOf(q.kind) + ' is paid.', 6); sentT = performance.now() + 6000; };
   const nameOf = (k) => (k === 'trap' ? 'TRAP' : (B.BUILD[k] || B.DOME).name.toUpperCase());
-  function sendTick(running) { const q = running && !W.over && sos.hidden ? B.canSend(W) : null; sendQ = q; if (send.hidden !== !q) send.hidden = !q; if (!q) return; const sig = q.zone + q.kind + q.n + !!q.rail; if (sig === sendSig) return; sendSig = sig; send.innerHTML = `<b>SEND IT TO ${B.LV(W).zones[q.zone].name.toUpperCase()}</b><small>${nameOf(q.kind)} needs <i class="o ${q.ore}"></i>${q.n}${q.rail ? ', rail ' + costHtml(q.rail) : ''}</small>`; }
+  function sendTick(running) { const q = running && !W.over && sos.hidden ? B.canSend(W) : null; sendQ = q; if (send.hidden !== !q) send.hidden = !q; if (!q) return; W.big.sendSeen = true; const sig = q.zone + q.kind + q.n + !!q.rail; if (sig === sendSig) return; sendSig = sig; send.innerHTML = `<b>SEND IT TO ${B.LV(W).zones[q.zone].name.toUpperCase()}</b><small>${nameOf(q.kind)} needs <i class="o ${q.ore}"></i>${q.n}${q.rail ? ', rail ' + costHtml(q.rail) : ''}</small>`; }
   const SOSNAME = {fix: 'REPAIR NOW', pulse: 'PULSE NOW', dome: 'ANOTHER DOME LAYER', gun: 'A GUN NOW', mortar: 'A MORTAR NOW', home: 'CALL THE ROBOT HOME'}; let picked = null, pickT = 0;
   // looked at four times a second, and it only changes its mind for something clearly better: a button must not turn into another one under the thumb
   function sosPick() {
@@ -198,7 +198,7 @@ export function createBaseUi(G) {   // G: {w(), view, cue, boom, banner, at, log
       if (g.dug.silver > 0 && !Object.keys(g.rails).length && S.copper >= 22) return 'A rail makes the trip three times faster. Tap the map.';
       if (S.silver >= 16 && S.copper >= 22 && !has('mortar')) { hintKey = 'mortar'; return 'A MORTAR breaks swarms and armour.'; }
     }
-    if (W.wave >= 1 && !W.pirates.length) { const q = B.needs(W).find((o) => o.foe && (g.side == null || o.side === g.side)); if (q) { if (q.side === f) hintKey = q.kind; return needText(q); } }
+    if (W.wave >= 1 && !W.pirates.length) { const q = B.needs(W).find((o) => o.foe && (g.side == null || o.side === g.side)); if (q) { if (q.side === f && W.wave < 3) hintKey = q.kind; /* the tile glows for the first waves only: later the line has to be read, or tapping what is lit would be a plan (L110) */ return needText(q); } }
     if (side.wall[0] && side.wall[0].hp <= 0 && S.copper > 10 && W.pirates.length) { hintKey = 'fix'; return ''; } return '';
   }
   // drawn over the field: health where something is hurt, the shells' landing places, the way home, the words that fly up
@@ -232,12 +232,17 @@ export function createBaseUi(G) {   // G: {w(), view, cue, boom, banner, at, log
   function tapField(x, y) { if (big()?.mode !== 'base') return false; const c = G.view.project(BASE.x, BASE.y), e = G.view.project(BASE.x + 100, BASE.y), s = G.view.project(BASE.x, BASE.y + 100), ux = (x - c[0]) / (e[0] - c[0]), uy = (y - c[1]) / (s[1] - c[1]); if (Math.hypot(ux, uy) < 0.35 || Math.hypot(ux, uy) > 4.5) return false; const side = B.sideAt({x: BASE.x + ux * 100, y: BASE.y + uy * 100}); W.big.side = W.big.side === side ? null : side; G.cue('ui'); return true; }
 
   /* ---------- the end, and the start card ---------- */
+  // it names only what was really on this player's screen: a button never shown is never blamed (L110)
   function lesson() {
-    const g = W.big, S = g.stock, built = (k) => g.sides.some((s) => s[k].some(Boolean)), killers = B.planOf(W, Math.max(1, W.wave));
-    if (!built('gun')) return 'Nothing was shooting back. Tap GUN as soon as you have 24 copper.'; if (!built('wall')) return 'Without a wall they walk straight to the guns. A wall holds them in range.';
-    if (killers.some((k) => k.who.sneak) && !built('lamp')) return 'The cloaked ones got through: guns only see them by a lamp.'; if (g.dug.silver < 20) return 'You hardly fetched silver. When the yellow button says SEND IT TO SILVER RIDGE, tap it.';
-    if (S.copper > 90) return 'There were ' + Math.floor(S.copper) + ' copper left in the store. Spend it before the wave lands.'; if (!built('mortar')) return 'Armour shrugs guns off. A mortar on each side they use breaks it.';
-    if (g.on && g.dug.ruby < 15) return 'From wave 8 on, guns and walls need their third step. That takes ruby: the bigger drill, then the Ruby Rift.'; if (g.on && !W.bot.second) return 'A second robot doubles what comes in. Save silver and ruby for it.'; return 'Look at the side in the wave box while it is quiet, and build there first.';
+    const g = W.big, S = g.stock, built = (k) => g.sides.some((s) => s[k].some(Boolean)), killers = B.planOf(W, Math.max(1, W.wave)), saw = (k) => shown.has(k), mapSeen = !mini.hidden;
+    if (!built('gun')) return 'Nothing was shooting back. Tap GUN as soon as you have 24 copper.'; if (!built('wall')) return 'Without a wall they walk straight to the guns. Tap WALL: it holds them in range.';
+    if (killers.some((k) => k.who.sneak) && saw('lamp') && !built('lamp')) return 'The cloaked ones got through: guns only see them by a LAMP.';
+    if (S.copper > 90) return 'There were ' + Math.floor(S.copper) + ' copper left in the store. Spend it before the wave lands.';
+    if (killers.some((k) => k.who.runner >= 5) && saw('trap') && !built('trap')) return 'Guns miss the fast runners. A TRAP on their side stops them.';
+    if (g.dug.silver < 20 && g.sendSeen) return 'You hardly fetched silver. When the yellow button says SEND IT TO SILVER RIDGE, tap it.'; if (g.dug.silver < 20 && mapSeen) return 'You hardly fetched silver. Tap the small map and send the robot to Silver Ridge.';
+    if (saw('mortar') && !built('mortar')) return 'Armour shrugs guns off. A MORTAR on each side they use breaks it.';
+    if (g.on && g.dug.ruby < 15) return W.bot.drill ? 'From wave 8 on, guns and walls need their third step. That takes ruby: send the robot to the Ruby Rift on the map.' : 'From wave 8 on, guns and walls need their third step. That takes ruby: the bigger drill, then the Ruby Rift.';
+    return 'The wave box says which side they come from. While it is quiet, build there first.';
   }
   function finish() {
     const won = W.over === 'won', pay = B.keeps(W), g = W.big, was = keep.best[g.level] || 0, first = !keep.wins[g.level]; keep.credit += pay; keep.snap = null; keep.best[g.level] = Math.max(was, g.cleared || 0);
