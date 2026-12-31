@@ -168,7 +168,7 @@ export function rescue(w) {
   const g = w.big, S = g.stock, f = frontOf(w), hull = w.base.hull, out = []; let near = 0, all1 = 0, hp = 0, n = 0, back = 0;
   for (const p of w.pirates) { const r = dist(p, BASE); if (r > PULSE.r) { all1 += r < 420 ? p.dps * 0.3 : 0; continue; } near += p.dps; all1 += p.dps; hp += p.hp; n++; back += p.dps * (p.kind === 'boss' ? 1.2 : p.hp <= PULSE.dmg * (1 + g.dome * 0.5) ? 9 : PULSE.stun + 55 / p.sp); }
   if (!n) return out; const rate = (max) => Math.max(1, Math.min(all1, max * HOLD.half)), R = rate(g.max), left = hull / R;
-  const to = Math.min(S.copper * TUNE.domeFix, g.max - hull); if (to > 0) out.push({do: 'fix', secs: to / R, copper: Math.min(Math.floor(S.copper), repairCost(w))});
+  const to = Math.min(S.copper * TUNE.domeFix, g.max - hull); if (to > 0) out.push({do: 'fix', secs: 0.85 * to / R, copper: Math.min(Math.floor(S.copper), repairCost(w))});
   if (g.pulse >= 1) out.push({do: 'pulse', secs: back / near * Math.min(1, near / R)});
   { const q = nextOf(w, 'dome', f); if (q && afford(w, q.cost)) { const max = DOME.hp[q.lvl] + g.extra; out.push({do: 'dome', secs: (hull + max - g.max) / rate(max) - left, cost: q.cost}); } }
   // a new gun or mortar thins them out: the share of the bite it takes away in the time that is left
