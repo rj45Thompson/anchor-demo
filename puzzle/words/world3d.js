@@ -23,6 +23,7 @@ export function createWorld(canvas) {
   function deepSky() { const tx = scene.background; const cv = tx && tx.image; if (!cv || !cv.getContext) return; const g = cv.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, cv.height * .55); gr.addColorStop(0, 'rgba(24,70,170,.78)'); gr.addColorStop(1, 'rgba(24,70,170,0)'); g.fillStyle = gr; g.fillRect(0, 0, cv.width, cv.height * .55); tx.needsUpdate = true; }
   function ensureFighters(n) { while (fighters.length < n) { const k = fighters.length, ch = fighter(k, faceMats); scene.add(ch); fighters.push(ch); if (models.fighters[k]) upgradeFighter(ch, k); } while (fighters.length > n) scene.remove(fighters.pop()); }
   onModels(() => { fighters.forEach((ch, k) => { if (!ch.userData.model && models.fighters[k]) upgradeFighter(ch, k); }); if (fighters.length && !toyBg) { st.backdrop(stage); deepSky(); } });
+  const keyOf = (g) => [g.cx | 0, g.cy | 0, g.R | 0, g.lr.toFixed(1), W, H].join();
   function buildWheel(g) {
     if (wheel) { toy.remove(wheel); wheel.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
     toy.children.filter(c => c.userData.isWheel).forEach(c => toy.remove(c)); wheel = new T.Group(); wheel.userData.isWheel = true; const R = g.R, cream = new T.MeshStandardMaterial({ color: 0xfff1da, roughness: .55 }), gold = new T.MeshStandardMaterial({ color: 0xffc83a, roughness: .35, metalness: .15 }), floor = new T.MeshStandardMaterial({ color: 0x5a3480, roughness: .7 });
@@ -33,22 +34,23 @@ export function createWorld(canvas) {
     wheel.add(base, rim, inner, hub); wheel.position.set(g.cx, H - g.cy, 0); toy.add(wheel);
     sun.position.set(g.cx - R * 1.5, H - g.cy + R * 1.9, 900); sun.target.position.set(g.cx, H - g.cy, 0); Object.assign(sun.shadow.camera, { left: -R * 1.4, right: R * 1.4, top: R * 1.4, bottom: -R * 1.4, near: 100, far: 1800 }); sun.shadow.camera.updateProjectionMatrix();
   }
-  function setTiles(g, nodes) { for (const t of tiles) { toy.remove(t.m); t.m.geometry.dispose(); } tiles = [];
+  function clearTiles() { for (const t of tiles) { toy.remove(t.m); t.m.geometry.dispose(); t.mat.dispose(); t.lt.geometry.dispose(); t.lt.material.dispose(); } tiles = []; }   // the only way tiles go: out of the scene too, or the old ones stay lying under the new ones
+  function setTiles(g, nodes) { clearTiles();
     const s = g.lr * 2, geom = roundedBox(s * .94, s * .94, g.lr * .9, g.lr * .3, 3);
     nodes.forEach((nd, i) => { const mat = new T.MeshStandardMaterial({ color: PALC[i % 4], roughness: .42 }), m = new T.Mesh(geom, mat); m.castShadow = true; m.receiveShadow = true; const lt = new T.Mesh(new T.PlaneGeometry(s * .62, s * .62), new T.MeshBasicMaterial({ map: letter(nd.ch.toUpperCase()), transparent: true, depthWrite: false })); lt.position.z = g.lr * .45 + .8; m.add(lt); toy.add(m); tiles.push({ m, mat, lt, ch: nd.ch, geom }); }); }
   const darkMat = new T.MeshStandardMaterial({ color: 0x1c1236, roughness: .3, metalness: .35, emissive: 0x0e0720 });   // lit, so the sun puts a light edge round the silhouette
   function darken(ch, on) { if (!!ch.userData.dark === on) return; ch.userData.dark = on; ch.traverse(o => { if (!o.isMesh) return; if (on) { o.userData.om = o.material; o.material = darkMat; } else if (o.userData.om) { o.material = o.userData.om; o.userData.om = null; } }); }
   // one call per frame
-  function frame(t, o) { const { G, geo, nodes, nodePos, path, moodT, levelNo, n, scene: es } = o;
+  function frame(t, o) { const { G, geo, nodes, nodePos, nodeFace, path, moodT, levelNo, n, scene: es } = o;
     if (!G || !geo) {   // the start screen: the bunny stands beside the title and waves now and then
       const mb = o.menuBunny; fighters.forEach((ch, k) => { ch.visible = !!mb && k === 0; });
       if (mb) { ensureFighters(1); const ch = fighters[0], sc = mb.h * wpp() / 3.6, w = toWorld(mb.x, mb.y); ch.visible = true; ch.scale.setScalar(sc); ch.position.set(w.x, w.y, -2); ch.rotation.y = mb.turn || 0; poseFighter(ch, (t / 1000) % 3.2 < 1.5 ? 1 : 0, t, 0, faceMats, w.y); }
       toyBg && toyBg.update(performance.now() / 1000); st.step(); ren.clear(); ren.render(scene, cam); return; }
     fighters.forEach((ch) => { ch.visible = true; });
-    const key = [geo.cx | 0, geo.cy | 0, geo.R | 0, W, H].join(); if (key !== geoKey) { geoKey = key; buildWheel(geo); tiles.length = 0; }
-    if (tiles.length !== nodes.length || tiles.some((q, i) => q.ch !== nodes[i].ch && !nodes[i].swap)) setTiles(geo, nodes);
+    const key = keyOf(geo); if (key !== geoKey) { geoKey = key; buildWheel(geo); clearTiles(); }
+    if (tiles.length !== nodes.length) setTiles(geo, nodes);
     const endS = es && !es.dur, sink = endS ? Math.min(1, Math.max(0, (es.t - .25) / .8)) : 0, sunk = sink * sink * (3 - 2 * sink) * (H - geo.cy + geo.R * 1.7); /* all the way off the bottom, so no letter peeks out beside the result card */ wheel.position.y = H - geo.cy - sunk; toy.children.forEach(c => { if (c.userData.isWheel) c.visible = sink < 1; }); tiles.forEach(q => { q.m.visible = sink < 1; });
-    nodes.forEach((nd, i) => { const q = tiles[i], p = nodePos(nd), on = path.includes(i); if (q.ch !== nd.ch) { q.ch = nd.ch; q.lt.material.map = letter(nd.ch.toUpperCase()); q.lt.material.needsUpdate = true; } q.m.position.set(p.x, H - p.y - sunk, 10 + (on ? 16 : 0) + (nd.sc - 1) * 30); q.m.scale.setScalar(nd.sc); q.mat.color.set(on ? 0xffd24a : PALC[i % 4]); q.mat.emissive.set(on ? 0x553300 : 0x000000); });
+    nodes.forEach((nd, i) => { const q = tiles[i], p = nodePos(nd), face = nodeFace(nd), on = path.includes(i); if (q.ch !== face.ch) { q.ch = face.ch; q.lt.material.map = letter(face.ch.toUpperCase()); q.lt.material.needsUpdate = true; } q.m.position.set(p.x, H - p.y - sunk, 10 + (on ? 16 : 0) + (nd.sc - 1) * 30); q.m.scale.set(nd.sc * face.w, nd.sc, nd.sc); q.mat.color.set(on ? 0xffd24a : PALC[i % 4]); q.mat.emissive.set(on ? 0x553300 : 0x000000); });
     // fighters stand behind the wheel at its two shoulders (the wheel covers their feet), cheering when their player scores
     lastN = G.n; const FR = o.friends || { n: 0, arrive: 0, from: 0, sil: 0 }, total = G.n === 1 ? Math.max(FR.n, FR.from + FR.arrive) : 0, silK = G.n === 1 ? FR.sil : 0; ensureFighters(Math.min(4, Math.max(G.n, 1 + total, silK + 1))); const port = H >= W * .95, hpx = Math.max(70, geo.R * (port ? .52 : .72)), sc = hpx * wpp() / 3.6;
     fighters.forEach((ch, k) => { if (k >= G.n) return; const side = k % 2 ? 1 : -1; if (!port && side > 0) { ch.visible = false; return; }   /* sideways the rival's face is at the top already: its fighter would stand half behind the wheel */ ch.visible = true; const row = k >> 1, px = geo.cx + side * (geo.R * (port ? .68 : 1.2) + row * hpx * .55), py = geo.cy - geo.R * (port ? .98 : .05) - row * hpx * .15, e = es ? Math.min(1, es.t * 2.5) : 0, winner = es && (k === 0 ? es.win : es.rival && !es.win), hop = winner ? (es.dur ? Math.abs(Math.sin(es.t * 7)) * hpx * .3 : (es.t > 1.6 && es.t < 2.5 ? Math.sin((es.t - 1.6) / .9 * Math.PI) * hpx * (port ? .4 : .15) : 0)) : 0,   // one clear cheer when the result card comes up
@@ -63,6 +65,6 @@ export function createWorld(canvas) {
         darken(ch, isSil && endS); const w2 = toWorld(Math.max(hpx * .3, Math.min(W - hpx * .3, x)), y - hop); ch.scale.setScalar(fscale); ch.position.set(w2.x, w2.y, z - (endS ? 0 : (k >> 1) * .5)); ch.rotation.y = -(k % 2 ? 1 : -1) * .35; poseFighter(ch, pose, t, k, faceMats, w2.y); } }
     toyBg && toyBg.update(performance.now() / 1000); st.step(); ren.clear(); ren.render(scene, cam); ren.clearDepth(); ren.render(toy, ortho); }
   // while the menu is on screen: build the toys once and compile their shaders, so the first round starts without a hitch
-  function warm(g) { if (!g || wheel) return; geoKey = [g.cx | 0, g.cy | 0, g.R | 0, W, H].join(); buildWheel(g); setTiles(g, [...'warmup'].map(ch => ({ ch }))); ren.compile(scene, cam); ren.compile(toy, ortho); }
+  function warm(g) { if (!g || wheel) return; geoKey = keyOf(g); buildWheel(g); setTiles(g, [...'warmup'].map(ch => ({ ch }))); ren.compile(scene, cam); ren.compile(toy, ortho); }
   return { friendBoxes: () => fighters.slice(lastN).filter(c => c.visible).map(ch => { const bx = new T.Box3().setFromObject(ch), pts = []; for (const x of [bx.min.x, bx.max.x]) for (const y of [bx.min.y, bx.max.y]) for (const z of [bx.min.z, bx.max.z]) { const v = new T.Vector3(x, y, z).project(cam); pts.push([(v.x + 1) / 2 * W, (1 - v.y) / 2 * H]); } return { x0: Math.min(...pts.map(p => p[0])), x1: Math.max(...pts.map(p => p[0])), y0: Math.min(...pts.map(p => p[1])), y1: Math.max(...pts.map(p => p[1])), sil: !!ch.userData.dark }; }), warm, resize, setBackdrop, frame, st, preload: (i, n) => preloadStageFighters(i, n) };
 }
