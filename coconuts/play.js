@@ -2,7 +2,7 @@
 import { createView, place } from './view.js';
 import { createHud } from '../beachkeeper/hud.js';
 import { makeCard, makeCount, makeFit, onScreen } from '../beachkeeper/page.js';
-import { Round, FIELD, ROUND_S } from './rules.js';
+import { Round, FIELD, ROUND_S, bestLine } from './rules.js';
 import { Plane } from '../core/motion/plane.js';
 import { Motion } from '../core/motion/motion.js';
 import { CamSetup, FakeSource } from '../gameui/camsetup.js';
@@ -28,11 +28,21 @@ const first = new First({ key: 'coconuts', idle: 3, wins: 2 }), hand = new Hand(
 /** One hit: the things stand still, the picture shakes, the phone buzzes; text: a number near the last thing that was cut. */
 function hit(power, text, color = 'gold') { let at = {}; if (text) { const [x, y] = onScreen(V, V.lastCut), m = Math.min(innerWidth, innerHeight); at = { x: x + (x > innerWidth * 0.8 ? -1 : 1) * m * 0.24, y: y - m * 0.09 }; } V.hold = Math.max(V.hold, punch({ ...at, power, text, color }).stop); }
 
+// A new player's first shapes stand on one steep line over the middle of the sand, where a stroke from below goes by itself, and their finger is led a little sideways onto it. Until one line of three has worked, then never again
+let novice = false;
+const learning = () => novice && !hub && long < 3;
+function layOut(S) {
+  const n = S.pts.length, Q = R.things.filter((q) => q.S === S && q.on); if (n < 3 || S.giant || S.line.length < 3 || Q.length !== n) return;
+  const [x0, dx, y0, dy] = R.tall ? [-0.08, 0.1, 0.5, n > 3 ? 0.3 : 0.4] : [-0.14, n > 3 ? 0.22 : 0.2, 0.42, n > 3 ? 0.31 : 0.37]; S.pts = Q.map((q, i) => [S.side * (x0 + dx * i), y0 + dy * i]); S.line = bestLine(S.pts); Q.forEach((q, i) => ([q.x, q.y] = S.pts[i])); }
+function led([x, y]) {
+  const S = learning() && R.shapes.find((o) => o.pts.length > 2 && !o.giant && R.t > o.top - 0.2 && R.t < o.top + o.hang + 0.2); if (!S) return [x, y]; const L = S.pts, a = L[0], b = L.at(-1); if (y < a[1] - 0.25 || y > b[1] + 0.3) return [x, y];
+  const to = a[0] + (b[0] - a[0]) * Math.max(0, Math.min(1, (y - a[1]) / (b[1] - a[1]))); const most = R.tall ? 0.3 : 0.45; return [x + Math.max(-most, Math.min(most, to - x)), y]; }
+
 // ---------- fingers: a finger is one hand as long as it is down; lifting it is a rest ----------
 const down = new Map(), at = (e) => V.toField(e.clientX, e.clientY - (e.pointerType === 'mouse' ? 0 : 12)), onPause = (e) => Math.hypot(e.clientX - hud.pause.x, e.clientY - hud.pause.y) < hud.pause.r + 6;
 const letGo = (id) => { const f = down.get(id); if (f) { R.lift(0, f.k); down.delete(id); } };
 addEventListener('pointerdown', (e) => { if (e.target.closest?.('button') || !$('cs')?.hidden || mode !== 'play') return; if (onPause(e)) { stop(); return; } if (hub) return; first.touch(); if (!first.done) for (const B of R.blades[0]) B.need = 0;   /* a new player: every stroke is sharp until two lines have worked; after that the rest between strokes counts as always */
-  const p = at(e), used = [...down.values()].map((f) => f.k), k = [p[0] < 0 ? 0 : 1, p[0] < 0 ? 1 : 0].find((h) => !used.includes(h)); if (showing >= 0) { R.at[0][showing] = null; showing = -1; hand.show(null); } if (k != null) down.set(e.pointerId, { k, p, p0: p, t: R.t }); });
+  const p = at(e), used = [...down.values()].map((f) => f.k), k = [p[0] < 0 ? 0 : 1, p[0] < 0 ? 1 : 0].find((h) => !used.includes(h)); hand.show(null); if (k != null) down.set(e.pointerId, { k, p, p0: p, t: R.t }); });
 addEventListener('pointermove', (e) => { const f = down.get(e.pointerId); if (f) f.p = at(e); }); // a finger that only taps a thing knocks it, for a point, like a stroke that is too slow
 addEventListener('pointerup', (e) => { const f = down.get(e.pointerId); if (f && mode === 'play' && R.t - f.t < 0.3 && Math.hypot(f.p[0] - f.p0[0], f.p[1] - f.p0[1]) < 0.08) R.poke(0, V.toField(e.clientX, e.clientY)); }); for (const n of ['pointerup', 'pointercancel']) addEventListener(n, (e) => letGo(e.pointerId)); addEventListener('contextmenu', (e) => e.preventDefault());
 addEventListener('blur', () => { if (!hub) stop(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); }); addEventListener('keydown', (e) => { if (e.code === 'Escape' || e.code === 'KeyP') { if (mode === 'pause') resume(); else stop(); } });
@@ -44,7 +54,7 @@ function stop() { if (mode !== 'play') return; mode = 'pause'; drop(); snd.suspe
 function resume() { snd.suspend(false); $('card').hidden = true; mode = 'play'; count.go(); }
 const setup = new CamSetup({ players: 1, source: q.get('fake') ? (window.__fakeSource = new FakeSource((now) => (window.__pose ? window.__pose(now) : []))) : undefined, fallbackLabel: 'PLAY ON TOUCH', onTouch: () => start(null), onReady: (h, lock) => start(h, lock), onCancel: () => { $('card').hidden = false; } });
 function start(h, lock) {
-  hub = h; setup.round(h); motion = h ? new Motion({ kinds: ['slash'], n: 1, lock }) : null; plane = h ? new Plane(FIELD) : null; shot = -1; down.clear(); later.length = 0; R = new Round({ seed: seed++ || (Math.random() * 1e6) | 0, tall: V.por }); V.missed = null; V.strokes = []; V.halves.length = V.drop.length = 0; V.hold = 0; taught = false; long = 0; first.start(); told = -9;
+  hub = h; setup.round(h); motion = h ? new Motion({ kinds: ['slash'], n: 1, lock }) : null; plane = h ? new Plane(FIELD) : null; shot = -1; down.clear(); later.length = 0; novice = !first.known; R = new Round({ seed: seed++ || (Math.random() * 1e6) | 0, tall: V.por }); V.missed = null; V.strokes = []; V.halves.length = V.drop.length = 0; V.hold = 0; taught = false; long = 0; first.start(); told = -9;
   mode = 'play'; $('card').hidden = true; count.go(); board.src ||= '../volley/ui/board.png'; hud.banner('FOLLOW THE DROPS!', 'gold'); snd.unlock(); base.loop('sea', 'sea'); base.loop('music', 'music.match'); play('roar'); }
 const board = new Image();
 function finish() {
@@ -64,22 +74,24 @@ function tell(e) {
   else if (e.type === 'mine') sting(e.q); else if (e.type === 'prick') { play('sting'); kick = 1; }
   else if (e.type === 'wave') play('breaker'); else if (e.type === 'shape') { if (e.S.giant) { play('breaker'); play('stinger_riser'); hud.banner('THE BIG ONE!', 'coral', true); setTimeout(() => { if (mode === 'play') hud.banner(null); }, 1100); } }
 }
-// until the first good stroke, and while no finger is down, your own hand draws the line of the drops, so a child sees what to do without reading. It only moves the picture: R.hand is never called, nothing is cut or scored
-let showing = -1, told = -9;
+// until the first good stroke, and while no finger is down, a finger runs along the drops, so a child sees what to do without reading. It runs beside the line, never over the things. It only moves a picture: nothing is cut or scored
+let told = -9;
 const SAY = { dull: ['WAIT, THEN SWIPE!', 'HOLD STILL, THEN STRIKE!'], line: ['SWIPE ALONG THE DROPS!', 'STRIKE ALONG THE DROPS!'] };   // what keeps going wrong, in three words (first.why)
 function showHow() {
-  const S = (!taught || first.trouble) && !down.size && R.shapes.find((o) => R.t > o.top - 0.35 && R.t < o.top + o.hang + 0.1); if (!S) { if (showing >= 0) { R.at[0][showing] = null; showing = -1; hand.show(null); } return; }
-  const L = S.line, k = L[0][0] < 0 ? 0 : 1, u = Math.min(1, Math.max(0, (R.t - S.top + 0.2) / 0.9)), e = u * u * (3 - 2 * u) * (L.length - 1), i = Math.min(L.length - 2, Math.floor(e)), f = e - i; if (showing >= 0 && showing !== k) R.at[0][showing] = null; showing = k; R.at[0][k] = [L[i][0] + (L[i + 1][0] - L[i][0]) * f, L[i][1] + (L[i + 1][1] - L[i][1]) * f]; const [x, y] = onScreen(V, V.at(...R.at[0][k], tip)); hand.show({ kind: 'drag', at: [x, y] }, 1 / 60);
+  const S = (!taught || first.trouble) && !down.size && R.shapes.find((o) => R.t > o.top - 0.35 && R.t < o.top + o.hang + 0.1); if (!S) { hand.show(null); return; }
+  const L = S.line, u = Math.min(1, Math.max(0, (R.t - S.top + 0.2) / 0.9)), e = u * u * (3 - 2 * u) * (L.length - 1), i = Math.min(L.length - 2, Math.floor(e)), f = e - i, px = (p) => { const [x, y] = onScreen(V, V.at(p[0], p[1], tip)); return [x, y]; }, a = px(L[i]), b = px(L[i + 1]);
+  let nx = a[1] - b[1], ny = b[0] - a[0]; const len = Math.hypot(nx, ny) || 1, far = Math.min(innerWidth, innerHeight) * 0.12 / len, way = (Math.abs(ny) > Math.abs(nx) ? ny : nx) < 0 ? -far : far;   // below a flat line, right of a steep one: there the finger hides nothing
+  hand.show({ kind: 'drag', at: [a[0] + (b[0] - a[0]) * f + nx * way, a[1] + (b[1] - a[1]) * f + ny * way] }, 1 / 60);
 }
 function frame(now) {
   const raw = (now - last) / 1000, dt = Math.min(0.05, raw || 0.016); last = now; if (mode === 'play') fit.pace(raw); let events = []; const halt = window.__co.still;   // tests: hold the picture
   if (mode === 'play' || mode === 'over') for (let i = later.length - 1; i >= 0; i--) if ((later[i][0] -= dt) <= 0) play(later.splice(i, 1)[0][1]);
   if (mode === 'play' && !halt) {
     if (hub) { motion.read(hub, now); if (hub.frames !== shot) { shot = hub.frames; plane.raw(motion, 0, now).forEach((h, k) => (count.on ? R.at[0][k] = h : R.hand(0, k, h))); } }
-    else for (const f of down.values()) count.on ? R.at[0][f.k] = f.p : R.hand(0, f.k, f.p);
+    else for (const f of down.values()) count.on ? R.at[0][f.k] = f.p : (R.hand(0, f.k, led(f.p)), R.at[0][f.k] = f.p);
     if (!hub && !count.on) showHow();
     if (count.on) count.tick(dt); else {
-      first.tick(dt); R.tall = V.por; events = R.update(dt * first.slow(R.shapes.some((o) => R.t > o.top - 0.3 && R.t < o.top + o.hang))); for (const B of R.blades[0]) if (B.s && B.s.len > 0.25 && !heard.has(B.s)) { heard.add(B.s); play(B.s.sharp ? 'swish' : 'dull'); if (!B.s.sharp) first.miss('dull'); }
+      first.tick(dt); R.tall = V.por; events = R.update(dt * first.slow(R.shapes.some((o) => R.t > o.top - 0.3 && R.t < o.top + o.hang))); if (learning()) for (const e of events) if (e.type === 'shape' && !R.wave) layOut(e.S); for (const B of R.blades[0]) if (B.s && B.s.len > 0.25 && !heard.has(B.s)) { heard.add(B.s); play(B.s.sharp ? 'swish' : 'dull'); if (!B.s.sharp) first.miss('dull'); }
       for (const o of R.shapes) if (o.pts.length > 1 && o.best < 2 && R.t > o.top + o.hang + 0.7 && !heard.has(o)) { heard.add(o); first.miss('line'); }
       if (first.why && R.t - told > 9 && !R.giant) { told = R.t; const w = SAY[first.why][hub ? 1 : 0]; hud.banner(w, 'gold'); setTimeout(() => { if (mode === 'play' && !R.giant) hud.banner(null); }, 2200); }
     }

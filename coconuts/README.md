@@ -29,5 +29,6 @@ Metres on the field: x -1.5..1.5, y 0.1..2 up; times in seconds of `R.t`, points
 - Events of `R.update(dt)`: wave, shape, cut, push (splash, `p` points), stroke (`n`, `p`, `all` = whole shape), air, coin, mine, prick, chest, gold, over (`score`, `missed`).
 
 ## The first minute (play.js, touch only; rules.js knows nothing of it)
-- Until somebody has drawn two lines (`core/first`, remembered on the phone): their strokes need no rest before them, the clock runs at half speed while a shape stands (9 s a round at the most), a finger shows the line. Afterwards all this is gone for good; three failures in a row bring the finger back, and three dull strokes or missed shapes one short order.
+- Until somebody has drawn two lines (`core/first`, remembered on the phone): their strokes need no rest before them, the clock runs at half speed while a shape stands (9 s a round at the most), a finger shows the line (it runs beside the drops, never over the things). Afterwards all this is gone for good; three failures in a row bring the finger back, and three dull strokes or missed shapes one short order.
+- Until their first line of three (that round only) the shapes of the first wave stand on one steep line over the middle of the sand (`layOut`), where a stroke from below goes by itself, and their finger is led at most 0.45 m (upright 0.3 m) sideways onto it (`led`). Points as always.
 - Hits go through `core/punch`: still picture, shake, number (+1 for a push, X3 +12 for a line), buzz.
