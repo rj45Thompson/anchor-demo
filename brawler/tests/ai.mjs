@@ -2,8 +2,10 @@
 // the Dock Rat circles wide and the Enforcer holds his guard up more.
 import * as C from '../core.js';
 let bad = 0; const check = (c, what) => { if (!c) { bad++; console.log('FAIL ' + what); } else console.log('ok   ' + what); };
-function profile(kind) {
-  const g = C.newGame({seed: 11}); g.beaten = ['bigcoo']; const p = g.players[0]; p.x = 20; p.z = 2; g.spawnT = 1e9;
+const SEEDS = 12;   // one seed is a throw of the dice (the Suit's distance differs by 0.35 m from seed to seed): the mean of twelve minutes
+function profile(kind) { const r = Array.from({length: SEEDS}, (_, i) => minute(kind, (i + 1) * 11)); return {dist: r.reduce((a, x) => a + x.dist, 0) / SEEDS, block: r.reduce((a, x) => a + x.block, 0) / SEEDS}; }
+function minute(kind, seed) {
+  const g = C.newGame({seed}); g.beaten = ['bigcoo']; const p = g.players[0]; p.x = 20; p.z = 2; g.spawnT = 1e9;
   const e = C.makeFighterForTest ? null : null;
   const f = C.spawnForTest(g, kind, 26, 2);
   let wait = 0, dist = 0, block = 0, n = 0, back = 0, prev = f.state;

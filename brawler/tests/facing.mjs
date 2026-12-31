@@ -1,4 +1,5 @@
 // RJ: "enemies stuck facing backwards". Whenever an enemy is on their feet and not mid-blow, they must face the nearest player (more than half a unit away) within a quarter second.
+// Since 569d3345 / e1adb2c0 (RJ 12-25: nobody walks backward) one thing is different: a foe who makes room from farther than BACKOFF_FACE (3 m) turns and WALKS that way. So facing away counts unless he is really walking where he looks.
 import * as C from '../core.js';
 const DT = 1 / 60; let worst = 0, who = '';
 for (const area of ['spin', 'yards', 'market', 'ledger', 'tower']) for (const seed of [1, 2, 3]) {
@@ -12,7 +13,7 @@ for (const area of ['spin', 'yards', 'market', 'ledger', 'tower']) for (const se
       if (f.team !== 1) continue;
       const free = ['idle', 'walk', 'block'].includes(f.state);
       const dx = p.x - f.x;
-      const bad = free && Math.abs(dx) > 0.5 && p.state !== 'ko' && Math.sign(dx) !== f.face;
+      const bad = free && Math.abs(dx) > 0.5 && p.state !== 'ko' && Math.sign(dx) !== f.face && !(f.state === 'walk' && !f.goal && Math.abs(dx) > C.BACKOFF_FACE && f.vx * f.face > 0.05);
       const a = bad ? (away.get(f.id) || 0) + DT : 0; away.set(f.id, a);
       if (a > worst) { worst = a; who = `${area} seed ${seed} ${f.kind} ${f.state} t=${t}`; }
     }

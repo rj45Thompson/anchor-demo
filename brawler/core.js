@@ -791,7 +791,7 @@ function act(g, f, inp) {
       if (f.hold) { startMove(g, f, OBJECT_KINDS[f.hold.kind].swing ? 'swing' : 'toss'); return; }
       const seq = f.chainSet || CLASSIC_CHAIN, chain = f.comboT > 0 ? f.combo % seq.length : 0;
       startMove(g, f, usable(f, seq[chain]));
-      f.combo = (chain + 1) % seq.length; f.comboT = 0.75; return;
+      f.combo = (chain + 1) % seq.length; f.comboT = Math.max(0.75, (MOVES[f.move]?.dur || 0) * WHIFF + 0.1); return;   // the string is remembered until a tenth of a second after the blow, a missed one too (a missed uppercut lasts 0.754 s: the front kick after it never came)
     }
     if (b.k === 'move') {
       if (f.hold && MOVES[b.move]) { startMove(g, f, MOVES[b.move].stat === 'kick' || !OBJECT_KINDS[f.hold.kind].swing ? 'toss' : 'swing'); return; }   // the six buttons (touch and arcade): a punch swings what is in the hand, a kick throws it
@@ -881,9 +881,11 @@ function think(g, f, dt) {
     tx = target.x + side * (ai.circle + (f.id % 3) * 0.4) * (f.retreatT > 0 ? 1.5 : 1); tz = clamp(target.z + Math.sin(g.t * 0.9 + f.id) * ai.wobble * 1.3, 0.3, DEPTH);
     if (f.retreatT > 0) f.retreatT -= dt;
   }
-  const mx = tx - f.x, mz = tz - f.z, d = Math.hypot(mx, mz);
+  let mx = tx - f.x; const mz = tz - f.z, off = !goal && mx * dx < 0 && Math.abs(dx) > BACKOFF_FACE;   // off: far enough away to turn his back while he makes room
+  if (off && Math.abs(mx) <= 0.35 && Math.sign(mx) !== f.face) mx = 0;   // a small step back is not worth turning round for: he stands until it is a real one (he used to glide backward in front of a hero who walks at him)
+  const d = Math.hypot(mx, mz);
   // nobody walks backward (RJ 12-25): a foe that is only repositioning AWAY from its target turns and walks forward; it turns back to face the target when it stops, comes in, or starts a blow
-  face(f, (!goal && Math.abs(mx) > 0.35 && mx * dx < 0 && Math.abs(dx) > BACKOFF_FACE) ? (mx < 0 ? -1 : 1) : (dx < 0 ? -1 : 1), 'foe-move');   // within BACKOFF_FACE m of the target a foe who backs off keeps facing him (the recorded backward step, guard up); only farther away he turns and walks forward
+  face(f, off && mx && d >= 0.12 ? (mx < 0 ? -1 : 1) : (dx < 0 ? -1 : 1), 'foe-move');   // within BACKOFF_FACE m of the target a foe who backs off keeps facing him (the recorded backward step, guard up); only farther away he turns and walks forward
   if (d < 0.12) { f.vx = f.vz = 0; if (f.state !== 'idle') set(f, 'idle'); return; }
   const sp = k.speed * walkFactor(f) * (goal ? 1 : (AI[f.kind]?.speed ?? 0.6)) * (f.enraged ? 1.2 : 1);
   // a foe stops running when he is near, squares up and comes in at a boxing step: run until about 2.2 m, brake over 0.3 s, then BOX_V m/s; the time this adds comes off his wait before the first blow
@@ -893,11 +895,12 @@ function think(g, f, dt) {
     if (!f.boxing) { f.boxing = true; f.boxK = 0; f.think = Math.max(0.05, f.think - BOX_SAVE); }
     f.boxK = Math.min(1, f.boxK + dt / 0.3); spd = sp * (1 - f.boxK) + Math.min(sp, BOX_V[f.kind] || 1.2) * f.boxK;
   } else if (f.boxing && Math.abs(dx) >= (BOX_IN[f.kind] || BOX_RANGE.in) + 0.6) { f.boxing = false; f.boxK = 0; }
-  if (f.face * mx < -0.2 && Math.abs(dx) <= BACKOFF_FACE) spd = Math.min(spd, BACK_V);   // backing off facing the hero (recorded backward step, played up to ~2.4x: a quick shuffle)
+  if (f.face * mx < -0.2 && Math.abs(dx) <= BACKOFF_FACE && spd > BACK_V) { if (!goal) { const lost = dt * (1 - BACK_V / spd); f.think += lost; if (f.retreatT > 0) f.retreatT += lost; } spd = BACK_V; }   // his wait runs slower by as much as the slower step costs him, so the Suit and the rat still get as far away as they mean to between two blows   // backing off facing the hero (recorded backward step, played up to ~2.4x: a quick shuffle)
   f.vx = mx / d * spd; f.vz = mz / d * spd * 0.8;
   if (f.state !== 'walk') set(f, 'walk');
 }
 
+export const WHIFF = 1.3;
 export const BACKOFF_FACE = 3.0, BACK_V = 2.0;
 export const BOX_RANGE = {in: 1.9, out: 2.5};   // run until about 1.9 m: at 2.2 m the extra arrival time tipped the blocker-against-masher guard (11 against 12 finished)
 export const BOX_IN = {};   // (legs brake and change to the boxing step at 1.9 m for everyone; the ARMS go up earlier, f.guardUp from 2.8 m, so the arrival time is unchanged)
@@ -950,7 +953,7 @@ function fighterStep(g, f, dt) {
       if (f.move === 'slam' && f.t >= m.a && !f.hits.includes('boom')) { f.hits.push('boom'); g.events.push({type: 'slam', x: f.x, z: f.z}); }
       if (f.move === 'jumpkick' && f.jkWind && f.t >= f.jkWind) { f.jkWind = 0; f.vy = JUMP.foeKick; f.vx = f.face * 5.5; g.events.push({type: 'swing', move: 'jumpkick', x: f.x, z: f.z, id: f.id}); }
       if (f.move === 'jumpkick') { if (!f.jkWind && f.t > (f.team === 1 ? f.jkLand || 0 : 0) + 0.1 && f.y <= 0) { set(f, 'idle'); f.vx = 0; f.landT = JUMP.land; separate(g, f); g.events.push({type: 'land', x: f.x, z: f.z}); } }
-      else if (f.t >= m.dur * (f.hits && f.hits.length ? 1 : 1.3)) set(f, 'idle');   // a blow that hits nothing leaves its owner open 30% longer: the whiff punish
+      else if (f.t >= m.dur * (f.hits && f.hits.length ? 1 : WHIFF)) set(f, 'idle');   // a blow that hits nothing leaves its owner open 30% longer: the whiff punish
       break;
     }
     case 'hurt': f.vx *= Math.exp(-8 * dt); if (f.t > (f.stagger || f.stun || 0.34)) { f.stagger = 0; f.stun = 0; set(f, 'idle'); } break;
