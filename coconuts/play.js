@@ -85,9 +85,9 @@ function finishMode() {
 }
 function result(title, rows, stars, say, m, s) {
   const g = $('sum').firstChild.getContext('2d'), line = (a, b, i) => { hud.text(a, 95, 230 + i * 105, 48, 'white', 'left', g); hud.text(String(b), 632, 230 + i * 105, 62, 'gold', 'right', g); }; g.clearRect(0, 0, 720, 560); hud.text(title, 360, 100, Math.min(62, 560 / hud.width(title, 1)), 'aqua', 'center', g);
-  if (m.mode === 'duel') { line('PLAYER 1', m.points[0], 0); line('PLAYER 2', m.turn ? m.points[1] : '?', 1); hud.text(m.turn ? 'SAME COCONUTS FOR BOTH' : 'GIVE THE PHONE TO PLAYER 2', 360, 450, 34, 'white', 'center', g); return; }
+  if (m.mode === 'duel') { line('PLAYER 1', m.points[0], 0); line('PLAYER 2', m.turn ? m.points[1] : '?', 1); hud.text(m.turn ? 'SAME COCONUTS FOR BOTH' : 'GIVE THE PHONE TO PLAYER 2', 360, 450, 39, 'white', 'center', g); return; }
   if (!rows) { line('SCORE', s, 0); line('LONGEST LINE', m.T.best ? 'X' + m.T.best : '-', 1); line('YOUR BEST', P.best[(P.easy ? 2 : 0) + (R.tall ? 1 : 0)], 2); return; }
-  const y0 = rows.length === 1 ? 240 : 180; rows.forEach((r, i) => { icon(g, stars[i] ? 'star' : 'hollow', 150, y0 + i * 78, 62); hud.text(r, 202, y0 + i * 78, Math.min(42, 440 / hud.width(r, 1)), stars[i] ? 'gold' : 'white', 'left', g); }); say.forEach((t, i) => hud.text(t, 360, 424 + i * 54, Math.min(36, 580 / hud.width(t, 1)), i ? 'aqua' : 'white', 'center', g));
+  const y0 = rows.length === 1 ? 240 : 180; rows.forEach((r, i) => { icon(g, stars[i] ? 'star' : 'hollow', 150, y0 + i * 78, 62); hud.text(r, 202, y0 + i * 78, Math.min(42, 460 / hud.width(r, 1)), stars[i] ? 'gold' : 'white', 'left', g); }); say.forEach((t, i) => hud.text(t, 360, 424 + i * 54, Math.min(39, 600 / hud.width(t, 1)), i ? 'aqua' : 'white', 'center', g));
 }
 /** The planks of a mode: how many are cut, how many the next star wants, the clock; under them the stars or the hits on the big melon. */
 function signs() {
