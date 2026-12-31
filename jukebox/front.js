@@ -11,7 +11,9 @@ function art(canvas, title) {   // code-made cover: five lane colours as a note 
     for (let n = 0; n < 4; n++) { if (rnd() < .45) continue; const y = rnd() * (h - 30), len = 14 + rnd() * 40; g.fillStyle = LANES[l]; g.fillRect(x - 16, y, 32, 12); if (rnd() < .3) g.fillRect(x - 4, y + 12, 8, len); } }
   g.fillStyle = "rgba(255,255,255,.7)"; g.fillRect(0, h - 22, w, 3);
 }
+let asked = false;   // the list was opened before the songs were read
 function build() {
+  if (!sel.options.length) { const p = document.createElement("p"); p.className = "songwait"; p.setAttribute("role", "status"); p.textContent = $("songfail") ? "The songs did not download. Check your connection, then close this and press Try again." : "Loading the songs..."; grid.replaceChildren(p); return; }
   grid.replaceChildren(...[...sel.options].map((o) => {
     const b = document.createElement("button"); b.type = "button"; b.className = "card"; b.dataset.id = o.value;
     const c = document.createElement("canvas"); art(c, o.text);
@@ -22,11 +24,13 @@ function build() {
 }
 function mark() { for (const c of grid.children) c.setAttribute("aria-current", c.dataset.id === sel.value ? "true" : "false"); }
 function name() { const o = sel.selectedOptions[0]; if (o) $("pickname").textContent = o.text; mark(); }
-function open() { build(); document.body.classList.add("songopen"); pack.hidden = false; (grid.querySelector('[aria-current="true"]') || grid.firstChild)?.focus(); }
+function focusSong() { (grid.querySelector('[aria-current="true"]') || grid.querySelector("button") || $("songclose")).focus(); }
+function open() { build(); asked = !sel.options.length; document.body.classList.add("songopen"); pack.hidden = false; focusSong(); }
 function close() { document.body.classList.remove("songopen"); pack.hidden = true; pick.focus(); }
 pick.onclick = open; $("songclose").onclick = close;
 const ob = $("optbtn"); ob.onclick = () => { const on = document.body.classList.toggle("optsopen"); ob.setAttribute("aria-expanded", on); ob.textContent = on ? "Close" : "Options"; };
-new MutationObserver(name).observe(sel, { childList: true });
+new MutationObserver(() => { name(); if (pack.hidden) return; build(); if (asked && sel.options.length) { asked = false; focusSong(); } }).observe(sel, { childList: true });   // opened early, the list was empty and stayed empty: it fills when the songs arrive
+new MutationObserver(() => { if (!pack.hidden && !sel.options.length) build(); }).observe(document.body, { childList: true });   // the download failed (app.js puts #songfail on the page): say so here too
 sel.addEventListener("change", name); name();
 pack.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
 
