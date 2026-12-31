@@ -12,14 +12,14 @@ export const BARKS = {
     ko: ['She will hear about this.', 'You hit hard.', 'Meat Row never forgets.', 'Stay off this street.', 'Next time, bring more.', 'Tell Mother Iron I tried.', 'Lights out.', 'My knees.', 'Take the pork, take it all.', 'Nobody tips anymore.'],
   },
   karate: {
-    taunt: ['Mr Stark pays for worse.', 'Noted.', 'You are on the list.', 'This will be brief.', 'Please stand still.', 'I was trained for this.', 'Nothing personal.', 'Eyes forward.', 'You are being audited.', 'Ledger Row is closed.', 'Procedure, then pain.', 'Do not make it messy.'],
+    taunt: ['Mr Starch pays for worse.', 'Noted.', 'You are on the list.', 'This will be brief.', 'Please stand still.', 'I was trained for this.', 'Nothing personal.', 'Eyes forward.', 'You are being audited.', 'Ledger Row is closed.', 'Procedure, then pain.', 'Do not make it messy.'],
     pain: ['Adequate.', 'A clean hit.', 'Hm.', 'Logged.', 'Interesting.', 'You will regret that.', 'Again.', 'Sloppy of me.'],
-    ko: ['You have made a mistake.', 'Mr Stark pays for worse.', 'Noted.', 'There are more of us.', 'You cannot reach the top.', 'Invoice sent.', 'Please file a complaint.', 'I resign.', 'That was off the record.', 'Ow, professionally.'],
+    ko: ['You have made a mistake.', 'Mr Starch pays for worse.', 'Noted.', 'There are more of us.', 'You cannot reach the top.', 'Invoice sent.', 'Please file a complaint.', 'I resign.', 'That was off the record.', 'Ow, professionally.'],
   },
   presser: {
-    taunt: ['He is waiting for you.', 'Turn around.', 'Last warning.', 'This is the way out. Down.', 'Stark Tower, no visitors.', 'I press hard.', 'You are late.', 'Take the stairs. Not mine.', 'Ten floors of us.', 'Nobody climbs this tower.', 'Smile for the camera.', 'Get her out of my sight, boss said.'],
+    taunt: ['He is waiting for you.', 'Turn around.', 'Last warning.', 'This is the way out. Down.', 'Starch Tower, no visitors.', 'I press hard.', 'You are late.', 'Take the stairs. Not mine.', 'Ten floors of us.', 'Nobody climbs this tower.', 'Smile for the camera.', 'Get her out of my sight, boss said.'],
     pain: ['Not bad.', 'Harder than I thought.', 'Keep going, kid.', 'Pressure works both ways.', 'Gah!', 'Mind the suit.', 'That is coming out of your pay.', 'Okay.'],
-    ko: ['He is waiting for you.', 'Turn around.', 'You will not leave the tower.', 'I did my job.', 'It only gets worse.', 'Tell Stark I held the door.', 'Overtime.', 'I want a transfer.', 'My back.', 'Floor nine, going down.'],
+    ko: ['He is waiting for you.', 'Turn around.', 'You will not leave the tower.', 'I did my job.', 'It only gets worse.', 'Tell Starch I held the door.', 'Overtime.', 'I want a transfer.', 'My back.', 'Floor nine, going down.'],
   },
   bigcoo: {
     taunt: ['Take the docks. You cannot keep them.', 'I built these cranes.', 'Come on, little one.', 'Every ship pays me.', 'You swing like a gull.', 'The water is deep.', 'Cole does not fall.', 'Try the left side.', 'I have a van and a long memory.', 'Nobody leaves my pier.', 'Go on, hit me.', 'The tide is mine.'],
@@ -37,7 +37,7 @@ export const BARKS = {
     ko: ['Then the debt is yours.', 'The list says top floor.', 'Balance... forward.', 'Audit complete.', 'Wren is above. Pay up.', 'Close the books.'],
   },
   starch: {
-    taunt: ['This city will make another me.', 'You burned nothing. I burned everything.', 'Do you know what a block costs?', 'I wear white. It stays clean.', 'Come closer, child.', 'You climbed all this way.', 'I like a loud fight.', 'Look at the skyline. Mine.', 'Wren is a good girl.', 'Say it: I am sorry.', 'Nobody saves anybody.', 'Kneel.'],
+    taunt: ['This city will make another me.', 'You burned nothing. I burned everything.', 'Do you know what a block costs?', 'I am Starch. I do not fold.', 'Come closer, child.', 'You climbed all this way.', 'I like a loud fight.', 'Look at the skyline. Mine.', 'Wren is a good girl.', 'Say it: I am sorry.', 'Nobody saves anybody.', 'Kneel.'],
     pain: ['Good.', 'You surprise me.', 'Marks the coat.', 'Ah, there it is.', 'Do that again.', 'My own tower fights me.', 'Enough!', 'Hm.'],
     ko: ['This city will make another me.', 'Take her. Take the block.', 'It was only a building.', 'Check the top floor.', 'Another will come.'],
   },
@@ -45,8 +45,8 @@ export const BARKS = {
 // what the Enforcer and the Butcher say on the first street, where there is no tower and no Meat Row yet
 export const FIRST_BARKS = {
   presser: {
-    taunt: ['Stark owns this block.', 'Rent is due.', 'Go on. Hit me.', 'You will not get through.', 'Is that all you have?', 'I can stand here all night.', 'Last warning.'],
-    ko: ['I did my job.', 'Mr Stark will hear of this.', 'It only gets worse.', 'I want a transfer.', 'My back.', 'Fine. Keep the block.'],
+    taunt: ['Starch owns this block.', 'Rent is due.', 'Go on. Hit me.', 'You will not get through.', 'Is that all you have?', 'I can stand here all night.', 'Last warning.'],
+    ko: ['I did my job.', 'Mr Starch will hear of this.', 'It only gets worse.', 'I want a transfer.', 'My back.', 'Fine. Keep the block.'],
   },
   baker: {
     taunt: ['Hold still.', 'One is enough.', 'Hands up will not help you.', 'I have carved bigger.', 'Slow and steady.', 'Here it comes.'],

@@ -1,4 +1,4 @@
-// The end of the story. a) read the credits: the street goes on behind them.  b) pause (or a phone call: the page hides) in the 2.6 s after Stark falls.
+// The end of the story. a) read the credits: the street goes on behind them.  b) pause (or a phone call: the page hides) in the 2.6 s after Starch falls.
 import {loadSuds, check, done} from './suds.mjs';
 const how = process.argv[2] || 'credits';
 const P = await loadSuds({store: {'suds.introSeen': '1'}}); await P.frame(16, 3);
@@ -13,7 +13,7 @@ const strike = async (share) => { while (boss() && boss().state !== 'ko' && boss
 await strike(0.5); console.log('half health: gang called in', g().fighters.filter((f) => f.team === 1 && f.state !== 'ko' && f.kind !== 'starch').length);
 // the finishing blow is thrown by the player through the page, so its events reach the page as in play
 boss().hp = 1; boss().inv = 0; for (let i = 0; i < 1500 && !g().won; i++) { const b = boss(); if (!b) break; me.hp = C.maxHp(me); if (['idle', 'walk'].includes(me.state)) { me.x = b.x - 1.1; me.z = b.z; me.face = 1; } b.hp = Math.min(b.hp, 1); if (i % 20 === 0) { P.key('KeyK'); } if (i % 20 === 3) P.key('KeyK', false); await P.frame(1000 / 60); }
-console.log('Stark down:', g().won, 'screen:', __suds.mode, '| still standing in the street:', g().fighters.filter((f) => f.team === 1 && f.state !== 'ko').map((f) => C.KINDS[f.kind].name).join(', ') || 'nobody');
+console.log('Starch down:', g().won, 'screen:', __suds.mode, '| still standing in the street:', g().fighters.filter((f) => f.team === 1 && f.state !== 'ko').map((f) => C.KINDS[f.kind].name).join(', ') || 'nobody');
 if (how === 'pad') {   // a pad player still mashing (two gang members are left) when the ending comes up
   const {pad, press} = await import('./page.mjs'); const pd = pad(0); globalThis.pads = [pd]; let seen = 0; for (let i = 0; i < 60 * 8; i++) { press(pd, 2, Math.floor(i / 5) % 2 === 0); me.hp = C.maxHp(me); await P.frame(1000 / 60); if (__suds.mode === 'won') seen++; }
   check(seen > 60, `mashing light punch on a pad as the ending comes up: "Wren is home" was on screen for ${(seen / 60).toFixed(2)} s, now the screen is ${__suds.mode}`);
@@ -26,7 +26,7 @@ if (how === 'pad') {   // a pad player still mashing (two gang members are left)
 } else {
   const pauseAt = how === 'control' ? 9999 : 60; let shown = false;
   for (let i = 0; i < 60 * 40; i++) { if (i === pauseAt) { document.hidden = true; P.fireDoc('visibilitychange'); document.hidden = false; console.log('page hidden 1 s after the blow: screen', __suds.mode); } if (i === pauseAt + 240) { console.log('back 4 s later, taps', P.$('#back').textContent); P.$('#back').click(); } me.hp = C.maxHp(me); await P.frame(1000 / 60); if (__suds.mode === 'won') { shown = true; break; } }
-  check(shown, `the ending is shown after Stark falls (${how}): ${shown ? P.$('#panel h2').textContent : 'never, 40 s later the screen is "' + __suds.mode + '"'}`);
-  if (!shown) { P.$('#pauseBtn').click(); const s = P.mem.get('suds.save.v1'); console.log('saved run has Stark beaten:', JSON.parse(s).beaten.includes('starch')); __suds.g; }
+  check(shown, `the ending is shown after Starch falls (${how}): ${shown ? P.$('#panel h2').textContent : 'never, 40 s later the screen is "' + __suds.mode + '"'}`);
+  if (!shown) { P.$('#pauseBtn').click(); const s = P.mem.get('suds.save.v1'); console.log('saved run has Starch beaten:', JSON.parse(s).beaten.includes('starch')); __suds.g; }
 }
 done();

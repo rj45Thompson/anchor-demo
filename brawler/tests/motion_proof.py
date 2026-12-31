@@ -1,6 +1,6 @@
-# Proof for kit/charmotion.js in the Suds street: Silas Stark (white coat) walks, stops, turns round, takes a hit, walks on.
+# Proof for kit/charmotion.js in the Suds street: Silas Starch (white coat) walks, stops, turns round, takes a hit, walks on.
 #   py -3 brawler/tests/motion_proof.py video <out folder> off|on        one 8 s run recorded at phone size (844x390)
-#   py -3 brawler/tests/motion_proof.py perf  <out json>                 frame time with 1 and 6 Starks, module off and on (uncapped frame rate)
+#   py -3 brawler/tests/motion_proof.py perf  <out json>                 frame time with 1 and 6 Starches, module off and on (uncapped frame rate)
 #   py -3 brawler/tests/motion_proof.py shots <out folder> off|on        a still every 0.25 s of the 8 s run
 import http.server, functools, os, socket, sys, threading, json, time
 from playwright.sync_api import sync_playwright

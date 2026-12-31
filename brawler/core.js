@@ -147,7 +147,7 @@ export const KINDS = {
   bigcoo:  {name: 'Big Cole', hp: 420, speed: 2.8, size: 1.55, team: 1, dmg: 0.7, coins: [45, 45], wait: [0.9, 1.7], block: 0.08, boss: true, moves: ['cross', 'charge', 'kick', 'charge']},
   crumb:   {name: 'Mother Iron', hp: 400, speed: 3.0, size: 1.42, team: 1, dmg: 0.58, coins: [70, 70], wait: [0.9, 1.7], block: 0.16, boss: true, weapon: 'baguette', moves: ['swing', 'swing', 'kick', 'slam']},
   auditor: {name: 'The Auditor', hp: 480, speed: 4.3, size: 1.3, team: 1, dmg: 0.6, coins: [100, 100], wait: [0.7, 1.4], block: 0.2, boss: true, moves: ['kick', 'cross', 'spin', 'jumpkick', 'breaker', 'breaker', 'breaker']},
-  starch:  {name: 'Silas Stark', hp: 640, speed: 3.9, size: 1.5, team: 1, dmg: 0.62, coins: [250, 250], wait: [0.7, 1.3], block: 0.2, boss: true, moves: ['cling', 'cross', 'spin', 'slam', 'charge', 'breaker', 'breaker', 'breaker']},
+  starch:  {name: 'Silas Starch', hp: 640, speed: 3.9, size: 1.5, team: 1, dmg: 0.62, coins: [250, 250], wait: [0.7, 1.3], block: 0.2, boss: true, moves: ['cling', 'cross', 'spin', 'slam', 'charge', 'breaker', 'breaker', 'breaker']},
 };
 
 // how each kind fights, beyond the moves it knows: where it waits, how fast it circles, how much it guards, and whether it backs off after a blow
@@ -170,7 +170,7 @@ const wayOf = (f) => f.way ? WAYS[f.kind] : null;
 export const QUIPS = {
   pigeon: ['This is not over.', 'They will come for you.', 'You should have stayed home.', 'Walk away while you can.', 'Docks belong to us.'],
   baker: ['She will hear about this.', 'You hit hard.', 'Meat Row never forgets.', 'Stay off this street.', 'Next time, bring more.'],
-  karate: ['You have made a mistake.', 'Mr Stark pays for worse.', 'Noted.', 'There are more of us.', 'You cannot reach the top.'],
+  karate: ['You have made a mistake.', 'Mr Starch pays for worse.', 'Noted.', 'There are more of us.', 'You cannot reach the top.'],
   presser: ['He is waiting for you.', 'Turn around.', 'You will not leave the tower.', 'I did my job.', 'It only gets worse.'],
   bigcoo: ['Take the docks. You cannot keep them.'],
   crumb: ['Nana raised you well.'],
@@ -188,7 +188,7 @@ export const AREAS = {
            objects: [['planter', 10, 0.6], ['baguette', 20, 1.6], ['barrel', 23, 0.6], ['crate', 33, 0.8], ['planter', 45, 0.6], ['can', 48, 0.7]]},
   ledger: {name: 'Ledger Row', length: 58, breakers: true, pace: 0.08, attackers: 3, hpMul: 1.8, dmgMul: 2.2, bossMul: 2.8, left: 'market', right: 'tower', gang: ['karate', 'karate', 'baker'], max: 3, total: 12, boss: 'auditor', rest: 9,
            objects: [['planter', 14, 0.6], ['can', 18, 0.7], ['pipe', 30, 1.5], ['can', 42, 0.8], ['planter', 45, 0.6], ['crate', 49, 1]]},
-  tower:  {name: 'Stark Tower', length: 44, breakers: true, pace: 0.1, attackers: 3, hpMul: 2.0, dmgMul: 2.0, bossMul: 2.0, left: 'ledger', gang: ['presser', 'presser', 'karate'], max: 3, total: 10, boss: 'starch', locked: ['bigcoo', 'crumb', 'auditor'],
+  tower:  {name: 'Starch Tower', length: 44, breakers: true, pace: 0.1, attackers: 3, hpMul: 2.0, dmgMul: 2.0, bossMul: 2.0, left: 'ledger', gang: ['presser', 'presser', 'karate'], max: 3, total: 10, boss: 'starch', locked: ['bigcoo', 'crumb', 'auditor'],
            objects: [['barrel', 11, 0.6], ['pipe', 16, 1.5], ['planter', 21, 0.6], ['can', 26, 0.8], ['barrel', 36, 0.6]]},
   oddshop: {name: "Mick's Odd Goods", length: 15, inside: true, gang: [], max: 0, total: 0, doors: [['spin', 1.6, 14.2]], objects: [], keeper: 8.2, goods: [['knuckles', 3.6], ['boots', 5.0], ['jacket', 6.4], ['bandage', 10.0], ['soup', 11.4], ['chicken', 12.6], ['foam', 13.8]]},
   laundry: {name: "Nana Bea's Back Room", length: 15, inside: true, rest: 9, gang: [], max: 0, total: 0, doors: [['spin', 1.6, 25.4]], objects: [['crate', 6, 0.8], ['barrel', 12, 0.6]]},
@@ -1243,7 +1243,7 @@ export function step(g, dt, inputs) {
 export function overPanelAllowed(mode, wonPending) { return !(mode === 'won' || wonPending); }
 // "Keep brawling" after the ending (or "Keep playing" on the leave card): if the run is over, get back up first, or step() stays frozen
 export function keepGoing(g) { if (g.over) { revive(g); return true; } return false; }
-// the health bar fraction: a foe in Ledger Row or Stark Tower is spawned with 1.8x / 2x hp and keeps that as f.max, so divide by f.max (maxHp() alone starts the bar at 1.8)
+// the health bar fraction: a foe in Ledger Row or Starch Tower is spawned with 1.8x / 2x hp and keeps that as f.max, so divide by f.max (maxHp() alone starts the bar at 1.8)
 export const hpFrac = (f) => Math.max(0, f.hp / (f.max || maxHp(f)));
 // the "!" over a winding-up foe: it stays until the blow can land (moveFor's wind-up, not the shorter base move), red for what cannot be blocked
 export const warnLive = (f) => f.team === 1 && f.state === 'attack' && !!MOVES[f.move] && f.t < moveFor(f).a + 0.04;

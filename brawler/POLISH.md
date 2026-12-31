@@ -12,11 +12,11 @@ RJ 12-17, POLISH ORDERS (relayed by lobby master): "it looks great but has a ton
  p3. Bug hunt: every level with every fighter, on phone and PC.
  p4. Final Fight feel: characters LARGE on screen (keep the camera as it is, no 3/4 camera), more enemies at once with crowd pacing, Final Fight HUD (name, portrait, big health bar for you at the top, and a bar for whoever you last hit), free movement on the street in all directions. Prior art: Final Fight, Streets of Rage 4, Double Dragon.
 
-STORY (RJ 12-17, "somebody's sister has been abducted", our own cast: Wren, the player's little sister, taken in a van by Stark's crews; the streets are the trail to the tower). In order:
+STORY (RJ 12-17, "somebody's sister has been abducted", our own cast: Wren, the player's little sister, taken in a van by Starch's crews; the streets are the trail to the tower). In order:
  s1. DONE the opener: four painted panels, skippable.
  s2. DONE a line on each street's banner as you walk in that moves the trail on ("They came through here." ...), and on each boss intro.
  s3. DONE a clue picked up on each street (Wren's scarf, her bus pass, ...), shown in the pause menu.
- s4. DONE the ending pays it off: Wren at the top of Stark's tower, and the credits name her.
+ s4. DONE the ending pays it off: Wren at the top of Starch's tower, and the credits name her.
 
 6. Thumbs stick out on some fighters during punches: this is in the shared anim/ kit, see FOR OTHER LANES.
 7. The browser tests fail now and then when the local test server runs out of sockets (ERR_NO_BUFFER_SPACE, CONNECTION_REFUSED on a sound file): serve with keep-alive, or share one server for all three shapes.
@@ -75,11 +75,11 @@ STORY (RJ 12-17, "somebody's sister has been abducted", our own cast: Wren, the 
 - A mouse cursor from the screen capture retouched out of the Meat Row and Docks walls. 673de016
 - Online: if the friend drops out, their fighter leaves the street and nobody can hit them; they come back with the same code. 14cb85a6
 - Mags has her own model from the Tripo batch (ST-01), in place of the stand-in; the rest of the cast follows the same way: copy the glb into brawler/models/ and add it to OWN in view.js. d09c0a24
-- Six more fighters on their own Tripo models: Dez, Nok (new on the select screen), Dock Rat, Butcher, Suit and Silas Stark. Still stand-ins: Enforcer, Big Cole, Mother Iron, The Auditor (and Kai on select). cb5b909d
+- Six more fighters on their own Tripo models: Dez, Nok (new on the select screen), Dock Rat, Butcher, Suit and Silas Starch. Still stand-ins: Enforcer, Big Cole, Mother Iron, The Auditor (and Kai on select). cb5b909d
 - A heavy hit drew a white dashed pixel box in the air; hits now throw sparks and slams kick up dust.
 - Enforcer, Big Cole, Mother Iron and The Auditor have their own Tripo bodies: every gang fighter and boss is now his or her own character. Kai split off from the Auditor model so the player pick is unchanged.
 - Pickups and weapons are back, on Tripo models: pipe and baguette to swing, bins, barrels, crates and planters to carry and throw. Smashed crates and barrels drop food that heals.
-- Ledger Row, Stark Tower and the Pit are painted (pictures from the Tripo batch session). The two indoor ones keep the reflections and lose the rain and lightning.
+- Ledger Row, Starch Tower and the Pit are painted (pictures from the Tripo batch session). The two indoor ones keep the reflections and lose the rain and lightning.
 - Walking up to something you can pick up says how (I on a keyboard, GRAB on a phone), until you have done it once.
 - On a phone held upright a third of the screen was flat grey above and below the street; the paintings now carry on into the dark.
 - On the painted streets the shops and rest spots were invisible. Lucky Noodle, Iron Lung Gym, Back Room Dojo, Nana Bea's and the Street Clinic now have a neon sign and a pool of light where you stand.
@@ -96,8 +96,8 @@ STORY (RJ 12-17, "somebody's sister has been abducted", our own cast: Wren, the 
 - Continue always started on Spin Street, however far you had got. The save keeps your street and where you stood; older saves still open.
 - Being one combo from going down had no warning beyond a small bar in the corner. The screen edges pulse red under a quarter health, and stop when you eat.
 - RJ 12-17: a boss faced away, punched at nothing, and the player still took the hit. Bosses and gangs keep turning to the nearest player until the blow lands, and an enemy blow reaches only as far as the fist or foot does in the clip (measured: it was 0.2 to 1.2 m longer). Rule checks for every boss and gang fighter, from both sides.
-- RJ 12-17 (somebody's sister has been abducted): a new game opens with four painted panels and a line each, skippable. Wren, the player's little sister, is taken in a van by Stark's crews; the four streets are the trail.
-- Story, part two: walking onto each street says where Wren's trail has got to, and each boss steps out with a line about her (Big Cole drove the van, Mother Iron kept her in the cold room, the Auditor has her on a list, Stark says she was never the point).
+- RJ 12-17 (somebody's sister has been abducted): a new game opens with four painted panels and a line each, skippable. Wren, the player's little sister, is taken in a van by Starch's crews; the four streets are the trail.
+- Story, part two: walking onto each street says where Wren's trail has got to, and each boss steps out with a line about her (Big Cole drove the van, Mother Iron kept her in the cold room, the Auditor has her on a list, Starch says she was never the point).
 - Story, parts three and four: Big Cole, Mother Iron and the Auditor each leave something of Wren's (her scarf, her bus pass, a list with top floor beside her name), kept in the pause menu. The ending is Wren on the top floor, having already worked the lock.
 - RJ 12-17 (close-up lost something): the close-up is much closer (the fighter fills the screen like the first jab demo), and on PC the fighters and bosses upgrade after the game starts to full quality bodies (80k triangles, 2048 px textures, from the original rigs) in place of the light ones (40k, 1024 px). Phones keep the light ones.
 
@@ -139,7 +139,7 @@ STORY (RJ 12-17, "somebody's sister has been abducted", our own cast: Wren, the 
 - 2026-12-16 third man. Checked: rule checks incl. four enemies for 45 s before and after a leader falls, the duel bots, three full two-player games, play.py, tour.py. Not checked: how it reads to a new player.
 - 2026-12-16 hit reads. Checked: film strip at 0, 100, 200 and 300 ms around a jab, 248 rule checks, play.py, tour.py, online.py. Not checked: readability on a real phone.
 - 2026-12-16 wave locks. Checked: 257 rule checks (9 new), three full two-player games, the duel bots, play.py, tour.py, online.py. Not checked: a human walk through all four gang streets.
-- 2026-12-16 boss phases. Checked: 262 rule checks (5 new), three full two-player games, play.py, tour.py, online.py. Not checked: how hard Stark feels in phase two by hand.
+- 2026-12-16 boss phases. Checked: 262 rule checks (5 new), three full two-player games, play.py, tour.py, online.py. Not checked: how hard Starch feels in phase two by hand.
 - 2026-12-16 painted Meat Row. Checked: frame in game, fps.py, 262 rule checks, play.py, tour.py, online.py. Not checked: an upright phone by eye.
 - 2026-12-16 weather and wet street. Checked: frames at two moments, fps.py, play.py, tour.py, online.py. Not checked: a real phone.
 - 2026-12-16 close-up and theatrical camera. Checked: 269 rule checks (7 new, one per strike button), film strip into a knockout, the buttons on PC, landscape and upright, play.py, tour.py, online.py. Not checked: a real phone.
@@ -194,13 +194,13 @@ STORY (RJ 12-17, "somebody's sister has been abducted", our own cast: Wren, the 
 - 12-18 wired: Wren (opens the intro) and Nana Bea (speaks on entering the back room) models from tripo-out; intro uses the new 1536x768 backdrops (art/intro/ spin, tower, docks, meat-row). NOT wired: the new walls as the in-game street art (ART_PX per painting and light positions are tuned to the old 994 px walls; swapping needs a re-tune), the Pit/ledger backdrops. Trap: PC close-up loads models/hq/<name>.glb, so every new model needs a copy there or a 404 shows up in the play check.
 - 12-18 row 23: (a) enemies facing backwards does NOT reproduce in the sim (tests/facing.mjs, 5 streets x 3 seeds, worst 0.08 s) so no fix; if RJ sees it, get a screen recording: it would be a view-side problem. (g) alone the camera stands closer (tests/size.py). (b) top bar with the enemy's name (tests/foebar.py). (c) 223 barks, bags with no repeat, names for the gang (barks.js, tests/barks.mjs). (d) per-kind AI traits (AI table in core.js, tests/ai.mjs). Not done: e, e2, f (need a design note to RJ first).
 
-## The story (12-18, agreed with RJ), so intro, Nana Bea, Stark and the ending all say the same thing
+## The story (12-18, agreed with RJ), so intro, Nana Bea, Starch and the ending all say the same thing
 1. Suds is Nana Bea's granddaughter. She runs the washers at Nana Bea's laundromat on Spin Street (the "Suds" of the sign). Wren is her kid sister, who counts the till.
-2. Silas Stark wanted the block for his tower. The block said no, so his crews burned it and took Wren in a van.
+2. Silas Starch wanted the block for his tower. The block said no, so his crews burned it and took Wren in a van.
 3. Thunder is a boxer from the Iron Lung Gym on Meat Row. For ten years Nana Bea ironed his fight shorts for free, and he was on the street the night the van came. He walks with Suds to settle it.
-4. The streets are the trail: docks, Meat Row, Ledger Row, then Stark's tower. Each leader leaves a clue of Wren's.
-5. Stark says it was never about Wren; it was about the block. Suds says the block is Wren.
-6. The ending: Wren on the top floor in Stark's chair, arms folded, lock already picked. Nana Bea's window is lit again and the till is counted.
+4. The streets are the trail: docks, Meat Row, Ledger Row, then Starch's tower. Each leader leaves a clue of Wren's.
+5. Starch says it was never about Wren; it was about the block. Suds says the block is Wren.
+6. The ending: Wren on the top floor in Starch's chair, arms folded, lock already picked. Nana Bea's window is lit again and the till is counted.
 7. Title = the two fighters: Suds and Thunder. In code the ids stay `mags` and `dez` so old saves keep working; only the display names changed.
 - 12-21 Upper/lower layers: Actor.playLayer (arms/chest/head over the legs); walk while throwing a hand blow, guard-walk while blocking at 30% speed; tests/bots+duel balance holds.
 - 12-21 Foot-lock IK (Actor._footLock, two-bone, pins a planted foot) + stride scale 0.8 in fighter.json: planted foot 1.8 -> 0.2 u/s (footslide limit now 0.5). Kick clips / Suds arm check still open.

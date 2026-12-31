@@ -440,7 +440,7 @@ const THEMES = {
   market: {sky: ['#0b0509', '#3a0f1d'], walls: [0x3d2624, 0x302630, 0x2b3230, 0x3b2b1f], walk: 0x1d181c, road: 0x171116, lit: '#e09a4a', neon: ['#ff3b30', '#ff2d6f'], signs: ['MEATS', 'CASH', 'TATTOO', 'CARDS', 'OPEN LATE'], awnings: true},
   ledger: {sky: ['#03050e', '#111f45'], walls: [0x1f2a3f, 0x272c3a, 0x1b2638, 0x2c3344], walk: 0x191c24, road: 0x11141d, lit: '#7fb4e6', neon: ['#3d7bff', '#22e4ff'], signs: ['LOANS', 'CAPITAL', 'SECURITY', 'HOLDINGS', 'LINE 4'], rest: 'STREET CLINIC', tall: true},
   pit:    {sky: ['#0d0306', '#3a070d'], walls: [0x2e1417, 0x1f1a1d, 0x35171a, 0x221b1f], walk: 0x1c1416, road: 0x0f0a0b, lit: '#d0453a', neon: ['#ff3b30', '#ffb020'], signs: ['NO RULES', 'THE PIT', 'BETS', 'EXIT']},
-  tower:  {sky: ['#07030f', '#2b0b45'], walls: [0x241838, 0x30203f, 0x1d1230, 0x35264a], walk: 0x1a1623, road: 0x120d1c, lit: '#c47ae0', neon: ['#b23bff', '#ff2d6f'], signs: ['STARK', 'PRIVATE', 'VAULT', 'NO ENTRY', 'STARK'], tall: true},
+  tower:  {sky: ['#07030f', '#2b0b45'], walls: [0x241838, 0x30203f, 0x1d1230, 0x35264a], walk: 0x1a1623, road: 0x120d1c, lit: '#c47ae0', neon: ['#b23bff', '#ff2d6f'], signs: ['STARCH', 'PRIVATE', 'VAULT', 'NO ENTRY', 'STARCH'], tall: true},
 };
 THEMES.laundry = {...THEMES.pit, rest: 'BACK ROOM'};   // the room behind Nana Bea's: the Pit's painting, her resting spot
 const SHOP_SIGNS = {dumpling: ['LUCKY NOODLE', 0xff3b30], gym: ['IRON LUNG GYM', 0x22e4ff], books: ['BACK ROOM DOJO', 0xb23bff]};
@@ -544,7 +544,7 @@ function landmark(g, id, x) {
     part(l, box(), 0x10131c, [4.6, 2.6, 0.3], [0, 4.2, 0], 0.03);
     for (const s of [-1, 1]) part(l, box(), 0x17171d, [0.25, 3, 0.25], [s * 1.6, 1.5, 0], 0.02);
     lit(0x22e4ff, [3.4, 0.14, 0.1], [0, 4.2, 0.2]); lit(0x22e4ff, [0.6, 0.6, 0.1], [0, 4.2, 0.21]);
-  } else {   // the spire over Stark Tower
+  } else {   // the spire over Starch Tower
     part(l, box(), 0x1d1230, [3.2, 1.2, 0.9], [0, 0.6, 0], 0.03);
     part(l, box(), 0x241838, [2.0, 3.4, 0.7], [0, 2.9, 0], 0.03);
     part(l, box(), 0x30203f, [0.9, 3.0, 0.5], [0, 6.1, 0], 0.03);

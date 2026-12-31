@@ -327,7 +327,7 @@ function dress(looks) { g.players.forEach((p, i) => { if (looks[i]) p.look = loo
 // who speaks: 'you' is the fighter you picked
 const STORY = [
   {art: 'spin', who: 'wren', name: 'Wren', line: "Till's counted. Go on, I'll lock up."},
-  {art: 'meat-row', who: 'starch', name: 'Silas Stark', line: 'The block said no. So I burned it.'},
+  {art: 'meat-row', who: 'starch', name: 'Silas Starch', line: 'The block said no. So I burned it.'},
   {art: 'docks', who: 'pigeon', name: 'Dock Rat', line: 'A van. Went toward the docks. Little girl in the back.'},
   {art: 'tower', who: 'you', name: '', line: 'Three gangs between me and that tower. Fine.'},
 ];
@@ -404,7 +404,7 @@ const LOGO = '<img class="logo" src="ui/logo.png" alt="Suds &amp; Thunder">';
 function showTitle(pressed) {
   mode = 'title'; $('#hud').hidden = true;
   if (!pressed && !pressedOnce) {
-    panel(`${keyArt()}${LOGO}<button class="start" id="start">${touchy ? 'Tap to start' : 'Press start'}</button><button class="plate lg red" id="quick">Quick fight<small>${(ROSTER.find(([r]) => r === localStorage.getItem('suds.lastFighter')) || ROSTER[0])[1]}, straight in</small></button><p class="tag">Silas Stark burned Nana Bea's block to build his tower. Three gangs hold the streets between you and him.</p>`, 'title press');
+    panel(`${keyArt()}${LOGO}<button class="start" id="start">${touchy ? 'Tap to start' : 'Press start'}</button><button class="plate lg red" id="quick">Quick fight<small>${(ROSTER.find(([r]) => r === localStorage.getItem('suds.lastFighter')) || ROSTER[0])[1]}, straight in</small></button><p class="tag">Silas Starch burned Nana Bea's block to build his tower. Three gangs hold the streets between you and him.</p>`, 'title press');
     $('#start').onclick = () => { pressedOnce = true; showTitle(true); };
     // one tap into a fight with the fighter you used last (Suds the first time), and the story's opening is not played twice
     $('#quick').onclick = (e) => { e.stopPropagation(); const k = localStorage.getItem('suds.lastFighter'); localStorage.setItem('suds.introSeen', '1'); pressedOnce = true; globalThis.__quickNext = true; begin(1, null, [ROSTER.some(([r]) => r === k) ? k : 'mags']); };
@@ -771,7 +771,7 @@ $('#prompt').addEventListener('click', () => { if (mode !== 'play') return; if (
 $('#pauseBtn').addEventListener('click', () => { if (mode === 'play') showPause(); });
 
 function showOver() {
-  if (!C.overPanelAllowed(mode, wonPending)) return;   // the ending is never replaced by "You went down" (Stark's Enforcers may still be standing); after it, a later knock-out shows the panel (g.won stays true, and the old test froze the game for good)
+  if (!C.overPanelAllowed(mode, wonPending)) return;   // the ending is never replaced by "You went down" (Starch's Enforcers may still be standing); after it, a later knock-out shows the panel (g.won stays true, and the old test froze the game for good)
   mode = 'over';
   const cost = Math.floor(g.money / 3);   // what revive() takes
   panel(`<h2>You went down</h2><p>Nana dragged you off the street.${cost ? ` Patching you up costs $${cost}.` : ''}</p>
@@ -780,9 +780,9 @@ function showOver() {
 }
 function showWon() {
   mode = 'won'; wonPending = 0; wonShownAt = performance.now();
-  panel(`<h2>Wren is home</h2><p>Stark is finished. You found Wren on the top floor, sitting in his chair with her arms folded. She had already worked the lock. By morning the lights are back on in Nana Bea's window, and the till is counted.</p>
+  panel(`<h2>Wren is home</h2><p>Starch has folded. You found Wren on the top floor, sitting in his chair with her arms folded. She had already worked the lock. By morning the lights are back on in Nana Bea's window, and the till is counted.</p>
     <h2>Credits</h2>
-    <p>${g.players.map(nameOf).join(' and ')} took it back a street at a time.<br>The docks went quiet. Meat Row opened again. Ledger Row burned its books.<br>Nobody says Stark's name any more.</p>
+    <p>${g.players.map(nameOf).join(' and ')} took it back a street at a time.<br>The docks went quiet. Meat Row opened again. Ledger Row burned its books.<br>Nobody says Starch's name any more.</p>
     <p class="small">Motion capture: ACCAD Open Motion Project, The Ohio State University (CC BY 3.0); CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu, NSF EIA-0196217). Knock-downs made with Kimodo, NVIDIA Open Model License. Walking styles: 100STYLE by Ian Mason, Sebastian Starke and Taku Komura (CC BY 4.0), changed.</p>
     ${statsHtml()}
     <div class="rows">${SHORT ? '<button class="plate red" id="again2">Play again</button>' : ''}<button class="plate ${SHORT ? '' : 'red'}" id="keep">Keep brawling</button><button class="plate" id="title">Title</button></div>`, 'wide');
@@ -801,19 +801,19 @@ const TRAIL = {
   yards: 'A dock rat saw the van. Big Cole\'s crew is making sure nobody else asks.',
   market: 'They brought her through Meat Row. Mother Iron\'s people sell what they see.',
   ledger: 'The trail climbs through Ledger Row. The Auditor keeps books on everyone who passes.',
-  tower: 'Stark\'s tower. Wren is somewhere above you.',
+  tower: 'Starch\'s tower. Wren is somewhere above you.',
 };
 const BOSS_LINE = {
   bigcoo: 'Big Cole drove the van. He is not going to tell you where.',
   crumb: 'Mother Iron kept Wren in her cold room for a night.',
   auditor: 'The Auditor has Wren\'s name on a list, and a floor of the tower beside it.',
-  starch: 'Silas Stark: "Wren was never the point. The block was."',
+  starch: 'Silas Starch: "Wren was never the point. The block was."',
 };
 // a clue of Wren's is left by each gang leader you beat, and kept in the pause menu
 const CLUES = {
   bigcoo: ["Wren's scarf", "Wren's scarf, in the back of the van. The trail goes on through Meat Row."],
   crumb: ["Wren's bus pass", "Wren's bus pass, dropped in the cold room. The trail goes up through Ledger Row."],
-  auditor: ['The list: top floor', "A list with Wren's name on it, and \"top floor\" beside it. Stark's tower."],
+  auditor: ['The list: top floor', "A list with Wren's name on it, and \"top floor\" beside it. Starch's tower."],
 };
 const cluesFound = () => Object.keys(CLUES).filter((k) => g.beaten.includes(k)).map((k) => CLUES[k][0]);
 let trailT = 0, told = new Set();

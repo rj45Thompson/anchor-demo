@@ -14,7 +14,7 @@ export const STYLES = {
   presser: {name: 'swing_shoulders', k: 0.9, up: 0.12, guard: 'punch', gk: 0.7, rest: ['taunt_come', 'h_hips']},   // Enforcer: a bully's shoulders, both fists at the chin
   bigcoo:  {name: 'swing_shoulders', k: 1, up: 0.3, guard: 'heavyset', gk: 0.6, rest: ['taunt_come']},     // Big Cole
   auditor: {name: 'march', k: 1, low: 0.4, rest: ['h_watch']},                                            // The Auditor: upright and exact, looks at his watch
-  starch:  {name: 'lean_back', k: 1, low: 0.55, rest: ['h_watch', 'h_shrug']},                   // Silas Stark: leans back, in no hurry
+  starch:  {name: 'lean_back', k: 1, low: 0.55, rest: ['h_watch', 'h_shrug']},                   // Silas Starch: leans back, in no hurry
 };
 const lib = {}, asked = new Map(), ready = new Set(), made = new Map();
 const get = (name) => { if (!asked.has(name)) asked.set(name, loadClips(styleUrl(name)).then((l) => Object.assign(lib, l))); return asked.get(name); };

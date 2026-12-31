@@ -261,7 +261,7 @@ kbd { display: inline-block; min-width: 26px; padding: 3px 7px 4px; text-align: 
 #foe .meter u { background: #f3d36b; }
 @media (orientation: portrait) { #foe { top: 54px; left: auto; right: max(10px, env(safe-area-inset-right)); transform: none; width: calc(62vw - 30px); max-width: 300px; } }   /* the foe's bar is the right half, the hero's bars the left half: never one over the other (390 and 360 wide) */
 
-/* key art: the laundromat painting, rain over it, Suds and Thunder on one side and Stark on the other, big */
+/* key art: the laundromat painting, rain over it, Suds and Thunder on one side and Starch on the other, big */
 #screen.title { background: linear-gradient(rgba(5, 3, 12, .55), rgba(5, 3, 12, .8)), url(art/intro/spin.webp) center / cover #05050a; }
 #screen.title::before { content: ''; position: absolute; inset: -20% 0; pointer-events: none; opacity: .3; background: repeating-linear-gradient(104deg, transparent 0 22px, rgba(180, 210, 255, .22) 22px 23px, transparent 23px 61px); animation: storyrain .5s linear infinite; }
 .kv { position: fixed; bottom: 0; height: min(86vh, 640px); width: auto; z-index: -1; pointer-events: none; filter: drop-shadow(0 0 28px rgba(0, 0, 0, .85)); }
