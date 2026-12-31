@@ -54,7 +54,7 @@ export const CABINETS = [
   {id: 'coinrain', prototype: true, released: '2026-12-23', title: 'COIN RAIN', url: '../party/?game=coinrain&cpu=1&back=../partyroom/', keepEsc: true, about: 'a party minigame · you against bots', color: 0xffc93d, body: 0x3a2a08},
   // three floor games that had no cabinet yet (lobby redo phase 2, 12-29): they stand on the beach terrace's south side (places.js BEACH_IDS), not in the hall's rows
   {id: 'beachkeeper', released: '2026-12-27', title: 'BEACH KEEPER', url: '../beachkeeper/', keepEsc: true, about: 'catch the smashes · 10 stages, or a shoot-out for two', color: 0x1ebecd, body: 0x0c3a4a},
-  {id: 'coconuts', prototype: true, released: '2026-12-27', title: 'COCONUTS', url: '../coconuts/', keepEsc: true, about: 'a beach throwing game', color: 0xf59e0b, body: 0x3a2308},
+  {id: 'coconuts', prototype: true, released: '2026-12-27', title: 'COCONUTS', url: '../coconuts/', keepEsc: true, about: 'one stroke through the whole line · 10 stages, or two players', color: 0xf59e0b, body: 0x3a2308},
   {id: 'cairn', prototype: true, released: '2014-03-09', title: 'CAIRN', url: '../games/2048/', keepEsc: true, about: 'slide and merge the stones', color: 0xedc22e, body: 0x3a3012},
   {id: 'quake', released: '1996-06-22', title: 'QUAKE', url: '../games/quake/', keepEsc: true, color: 0xa16207, body: 0x231a10, about: 'id Software shareware · violent'},
   // the corner cabinet is Tide Pals now (sea animals that grow when two meet); the old Cairn (a 2048 fork, MIT, Gabriele Cirulli) opens with ?old=1, its saves untouched

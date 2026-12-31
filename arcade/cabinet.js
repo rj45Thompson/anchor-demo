@@ -244,14 +244,9 @@ export const SCREENS = {
     }
     label(g, 'PRESS PLAY', 128, 176, 18, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
   },
-  // the three floor games that had no screen: our own little pictures (Beach Keeper has a real one since 12-31; coconuts on the sea, the stone grid of Cairn)
+  // the three floor games that had no screen: our own little pictures (Beach Keeper and Coconuts have real ones since 12-31; the stone grid of Cairn)
   beachkeeper(g, t) { beachkeeperPic(g, t); },
-  coconuts(g, t) {
-    const sea = g.createLinearGradient(0, 0, 0, 192); sea.addColorStop(0, '#7fd8f0'); sea.addColorStop(1, '#14a0cc'); g.fillStyle = sea; g.fillRect(0, 0, 256, 192);
-    for (let i = 0; i < 5; i++) { const x = 36 + i * 46, y = 120 - Math.abs(Math.sin(t * 1.6 + i * 0.9)) * 70; g.fillStyle = '#6b4423'; g.beginPath(); g.arc(x, y, 17, 0, 7); g.fill(); g.fillStyle = '#4a2c14'; for (const [dx, dy] of [[-5, -4], [5, -4], [0, 5]]) { g.beginPath(); g.arc(x + dx, y + dy, 2.6, 0, 7); g.fill(); } }
-    g.strokeStyle = '#fff'; g.lineWidth = 5; g.beginPath(); g.moveTo(20, 150 - (t * 40) % 60); g.quadraticCurveTo(128, 40, 236, 130); g.stroke();
-    label(g, 'COCONUTS', 128, 26, 28, '#fff', 230); label(g, 'PRESS PLAY', 128, 178, 18, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
-  },
+  coconuts(g, t) { coconutsPic(g, t); },
   guitar(g, t) {   // Chord Trainer (phase 4): a fretboard with the chord's dots lighting one finger at a time
     g.fillStyle = '#2a1608'; g.fillRect(0, 0, 256, 192); const wd = g.createLinearGradient(0, 40, 0, 150); wd.addColorStop(0, '#7a4a24'); wd.addColorStop(1, '#4a2a12'); g.fillStyle = wd; g.fillRect(14, 44, 228, 104);
     g.strokeStyle = '#d8d2c0'; g.lineWidth = 3; for (let i = 0; i < 5; i++) { g.beginPath(); g.moveTo(14 + i * 57, 44); g.lineTo(14 + i * 57, 148); g.stroke(); } g.strokeStyle = '#e8e2d0'; g.lineWidth = 1.6; for (let i = 0; i < 6; i++) { g.beginPath(); g.moveTo(14, 54 + i * 18); g.lineTo(242, 54 + i * 18); g.stroke(); }
@@ -476,6 +471,7 @@ const rimriotPic = pic('../thumbs/rimriot.jpg');
 const partygamesPic = pic('../thumbs/party-games.jpg');
 const hockeyPic = pic('../thumbs/hockey.jpg');
 const beachkeeperPic = pic('../thumbs/beachkeeper.jpg');
+const coconutsPic = pic('../thumbs/coconuts.jpg');
 const wobbletowerPic = pic('../thumbs/wobbletower.jpg');
 const hurdlePic = pic('../thumbs/party-hurdle.jpg');
 const sumoPic = pic('../thumbs/sumo.jpg');
