@@ -42,6 +42,17 @@ export const BARKS = {
     ko: ['This city will make another me.', 'Take her. Take the block.', 'It was only a building.', 'Check the top floor.', 'Another will come.'],
   },
 };
+// what the Enforcer and the Butcher say on the first street, where there is no tower and no Meat Row yet
+export const FIRST_BARKS = {
+  presser: {
+    taunt: ['Stark owns this block.', 'Rent is due.', 'Go on. Hit me.', 'You will not get through.', 'Is that all you have?', 'I can stand here all night.', 'Last warning.'],
+    ko: ['I did my job.', 'Mr Stark will hear of this.', 'It only gets worse.', 'I want a transfer.', 'My back.', 'Fine. Keep the block.'],
+  },
+  baker: {
+    taunt: ['Hold still.', 'One is enough.', 'Hands up will not help you.', 'I have carved bigger.', 'Slow and steady.', 'Here it comes.'],
+    ko: ['You hit hard.', 'Next time, bring more.', 'Lights out.', 'My knees.', 'You would not stand still.'],
+  },
+};
 // names for the gang: each one fought is somebody
 export const NAMES = {
   pigeon: ['Pidge', 'Moth', 'Hook', 'Nib', 'Sprat', 'Tuck', 'Gull', 'Ratchet', 'Mudge', 'Skip'],
@@ -52,8 +63,8 @@ export const NAMES = {
 const last = new Map();
 // the next line for (kind, moment): a shuffled bag, never the line just said
 export function pick(g, kind, moment, rnd = Math.random) {
-  const list = BARKS[kind]?.[moment]; if (!list) return null;
-  g.bags ||= {}; const key = kind + ':' + moment; let bag = g.bags[key];
+  const first = g.area === 'spin' && FIRST_BARKS[kind]?.[moment], list = first || BARKS[kind]?.[moment]; if (!list) return null;
+  g.bags ||= {}; const key = (first ? 'first:' : '') + kind + ':' + moment; let bag = g.bags[key];
   if (!bag || !bag.length) {
     bag = list.map((_, i) => i);
     for (let i = bag.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; }

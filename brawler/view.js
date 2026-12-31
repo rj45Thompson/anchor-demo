@@ -1,5 +1,6 @@
 // Suds & Thunder: the drawing. Fighters are chunky toy puppets built in code, cel-shaded with an ink outline; the town is built the same way.
 import {GRAV, lieTime, KINDS, MOVES, moveOf, moveFor, wearStage, AREAS, DEPTH, OBJECT_KINDS, GOODS, maxHp, doorsOf, doorList, doorShut, DOOR_IN, DOOR_DARK} from './core.js';
+import {FoeLight} from './foelight.js';
 import {shake as camShake, damp} from '../camkit/camkit.js';
 import {LOOKS, STUFFING, BLOW_HEIGHT, blowSize, knock, voxelsFor, objectVoxels, exposed} from './voxel.js';
 import {Debris} from './debris.js';
@@ -261,6 +262,7 @@ const LOOK_OLD = /[?&]look=old/.test(location.search);   // before/after stills 
 const NEWLOOK = {value: LOOK_OLD ? 0 : 1}, RIMK = {value: 0};   // the cyan edge on both fighters in the zone
 const GANG = {pigeon: {jacket: [0.85, 0.18, 0.14], rim: [0.02, 0.03, 0.05]}, baker: {jacket: [0.9, 0.22, 0.2], rim: [0.05, 0.01, 0]}, karate: {jacket: [0.5, 0.2, 0.85], rim: [0.03, 0, 0.05]}, presser: {jacket: [0.9, 0.62, 0.1], rim: [0.05, 0.04, 0]}};   // docks teal, butchers red, suits violet, enforcers gold
 const NEW_COLOUR = {baker: true}, FOE_GAIN = 1.45;   // the lobby master accepted the butcher's new look only; rat, suit and enforcer are back to the old values until their pictures are approved   // the foes' cloth is darker than Suds' (spread 0.4 of hers): a gain on their colour, measured with foewash.py
+const EDGE = !LOOK_OLD && !/[?&]edge=0/.test(location.search);   // the back light round every foe (foelight.js); ?edge=0 = without it
 const GANG_GLOW = 12;   // the gang colour is added only in the fresnel edge (uGlow * rim term), never as body emissive: as emissive it was a flat 0.03-0.07 on every pixel (the washed grey foe)
 const CLIP_SPEED = {walk: 1.109, run: 3.225, advance: 0.694, retreat: 0.844};
 // the hit reaction laid over whatever the body is doing (hitreact.js): a walking foe keeps walking, a hero mid-blow keeps swinging
@@ -1243,7 +1245,7 @@ export class View {
       seen.add(f.id);
       let p = this.puppets.get(f.id);
       const look = lookOf(f.look) || f.kind;
-      if (p && p.kind !== look) { dropPuppet(this.scene, p); p = null; }
+      if (p && p.kind !== look) { (this.foeLight?.drop(p), dropPuppet(this.scene, p)); p = null; }
       if (!p) { p = buildPuppet(look, this.cast, this.clips); this.puppets.set(f.id, p); this.scene.add(p.root); }
       const size = KINDS[f.kind].size;
       if (p.off) { const dx = p.off.x, dz = p.off.z, d = Math.hypot(dx, dz), step = Math.min(d, 2 * dt); if (d < 1e-4 || !CORE_FALL) p.off = null; else { p.off.x -= dx / d * step; p.off.z -= dz / d * step; } }   // the sideways offset a core get-up started with melts away at 2 m/s
@@ -1289,9 +1291,10 @@ export class View {
       for (const m of p.mats) m.emissive?.setRGB(zg * 0.5 + lift + fl * 0.35 + (gc && !NEW_COLOUR[f.kind] ? gc.rim[0] * 0.12 : 0), lift + fl * 0.12 + (gc && !NEW_COLOUR[f.kind] ? gc.rim[1] * 0.12 : 0), lift * 1.2 + zg + fl * 0.1 + (gc && !NEW_COLOUR[f.kind] ? gc.rim[2] * 0.12 : 0));   /* emissive is the small self-light only; the gang colour lives in the edge light (uGlow) */
       { const nc = f.team === 1 && NEW_COLOUR[f.kind]; p.gangG.value.set(gc && nc ? gc.rim[0] * GANG_GLOW : 0, gc && nc ? gc.rim[1] * GANG_GLOW : 0, gc && nc ? gc.rim[2] * GANG_GLOW : 0, nc ? FOE_GAIN : 1); }
       p.root.visible = !(f.state === 'ko' && f.t > 1.5 && f.team === 1 && Math.floor(time * 12) % 2) && !(g.door && f.player >= 0 && !g.door.switched && g.door.t > DOOR_IN * 0.7);   // a hero is never hidden: after a door or a getup he pulses light instead (RJ 12-23: "Suds is missing")
+      if (EDGE && f.team === 1 && f.player < 0) (this.foeLight ||= new FoeLight(this.r, this.scene, puff())).set(p, f.kind, size, !f.away && !['down', 'ko', 'getup'].includes(f.state));
       if (f.team === 0 && f.inv > 0 && f.state !== 'getup') { const pu = 0.18 * (0.5 + 0.5 * Math.sin(time * 22)); for (const m of p.mats) m.emissive?.setRGB(lift + pu, lift + pu, lift * 1.2 + pu); }
     }
-    for (const [id, p] of this.puppets) if (!seen.has(id)) { dropPuppet(this.scene, p); this.puppets.delete(id); }
+    for (const [id, p] of this.puppets) if (!seen.has(id)) { (this.foeLight?.drop(p), dropPuppet(this.scene, p)); this.puppets.delete(id); }
     seen.clear();
     for (const o of [...g.objects, ...g.flying]) {
       seen.add(o.id);
@@ -1514,6 +1517,7 @@ export class View {
     this.fx?.update(dt, this.cam);
     this.feel.step(dt);
     this.feel.apply(this.cam);
+    this.foeLight?.render(this.cam);
     this.r.render(this.scene, this.cam);
     this.feel.release(this.cam);
   }

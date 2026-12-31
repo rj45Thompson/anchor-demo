@@ -436,6 +436,7 @@ body.shopmode #banner { display: none !important; }   /* the 'got it' banner sat
 #shopHint.r i { left: auto; right: -14px; bottom: 50%; margin: 0 0 -8px; border: 8px solid transparent; border-left-color: #ffd75e; border-right: 0; border-top-color: transparent; }
 @keyframes shopPing { 0%, 100% { transform: translate(-50%, 0); } 50% { transform: translate(-50%, -6px); } }
 @media (prefers-reduced-motion: reduce) { #shopHint { animation: none; } }
+#stick.lit { filter: drop-shadow(0 0 9px #ffd75e) brightness(1.2); }   /* the Butcher: step out of the way */
 #pads .pad.lit { animation: gripLit 0.9s ease-in-out infinite; }   /* GRAB lights up beside a weapon */
 @keyframes gripLit { 0%, 100% { filter: drop-shadow(0 0 4px #ffd75e); transform: scale(1); } 50% { filter: drop-shadow(0 0 14px #ffe9a0) brightness(1.25); transform: scale(1.06); } }
 @media (prefers-reduced-motion: reduce) { #pads .pad.lit { animation: none; filter: drop-shadow(0 0 10px #ffd75e); } }

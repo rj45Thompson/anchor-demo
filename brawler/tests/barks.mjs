@@ -1,13 +1,13 @@
 // RJ 12-18: names on the enemies and hundreds of barks that do not repeat.
 import * as C from '../core.js';
-import {BARKS, pick} from '../barks.js';
+import {BARKS, FIRST_BARKS, pick} from '../barks.js';
 let bad = 0; const check = (c, what) => { if (!c) { bad++; console.log('FAIL ' + what); } else console.log('ok   ' + what); };
 const total = Object.values(BARKS).reduce((s, k) => s + Object.values(k).reduce((a, l) => a + l.length, 0), 0);
 check(total >= 200, `there are ${total} lines (want 200 or more)`);
 const g = C.newGame({seed: 5}); const rnd = () => C.rand(g);
 let repeats = 0, prev = null, heardAll = true;
-for (const kind of Object.keys(BARKS)) for (const moment of Object.keys(BARKS[kind])) {
-  const n = BARKS[kind][moment].length, seen = new Set(); prev = null;
+for (const [book, area] of [[BARKS, 'market'], [FIRST_BARKS, 'spin']]) for (const kind of Object.keys(book)) for (const moment of Object.keys(book[kind])) {   // the Enforcer and the Butcher have their own lines on the first street
+  g.area = area; const n = book[kind][moment].length, seen = new Set(); prev = null;
   for (let i = 0; i < n * 5; i++) { const l = pick(g, kind, moment, rnd); if (l === prev) repeats++; prev = l; if (i < n) seen.add(l); }
   if (seen.size !== n) heardAll = false;
 }

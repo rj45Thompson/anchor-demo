@@ -57,7 +57,7 @@ with sync_playwright() as p:
       const t = C.newGame({area: 'yards'}); t.spawnT = 0; t.players[0].x = 30;
       for (let i = 0; i < 600 && !t.fighters.some(f => f.team === 1); i++) C.step(t, 1 / 60, [{}]);
       const f = t.fighters.find(f => f.team === 1);
-      Object.assign(f, {id: 5000, x: q.x + 1.05, z: q.z, frozen: true, face: -1}); q.face = 1; q.inv = 0; g.fighters.push(f); window.__hp = f.hp; }''')
+      Object.assign(f, {id: 5000, x: q.x + 1.05, z: q.z, frozen: true, face: -1}); q.face = 1; q.inv = 0; g.spawnT = 1e9; g.fighters = g.fighters.filter((o) => o.team !== 1); g.fighters.push(f); window.__hp = f.hp; }''')
     guest.wait_for_function('__suds.g.fighters.some(f => f.id === 5000)', timeout=10000)
     check(True, "a pigeon in the host's street appears on the friend's screen")
     guest.keyboard.down('KeyJ'); guest.wait_for_timeout(120); guest.keyboard.up('KeyJ'); guest.wait_for_timeout(900)

@@ -20,7 +20,7 @@ def shot(page): return np.asarray(Image.open(io.BytesIO(page.screenshot())).conv
 rows = []; tiles = []; bad = 0
 with sync_playwright() as pw:
     b = pw.chromium.launch(channel='chrome'); ctx = b.new_context(viewport={'width': 844, 'height': 390}, is_mobile=True, has_touch=True); page = ctx.new_page()
-    page.goto(BASE + '?autostart=story&intro=0&zone=1'); page.wait_for_function("() => typeof __suds !== 'undefined' && __suds.mode === 'play'", timeout=180000); page.wait_for_timeout(1500)
+    page.goto(BASE + '?autostart=story&intro=0&zone=1' + os.environ.get('Q', '')); page.wait_for_function("() => typeof __suds !== 'undefined' && __suds.mode === 'play'", timeout=180000); page.wait_for_timeout(1500)
     page.add_style_tag(content='#hud,#touch,#pads,#trail,#says,#banner,#helpline,#keyhints,#prompt{visibility:hidden!important}')
     for area, kind, xs in STREETS:
         best = None

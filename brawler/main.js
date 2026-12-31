@@ -6,6 +6,7 @@ import {View, loadCast, upgradeCast, VP} from './view.js';
 import {createPlayLog} from './playlog.js';
 import {loadClips, clipUrl} from '../anim/anim.js';
 import * as A from './audio.js';
+import {FirstHelp} from './firsthelp.js';
 
 const $ = (s) => document.querySelector(s);
 const SAVE_KEY = 'suds.save.v1';
@@ -838,21 +839,24 @@ let padUse = false, padPause = false, padSeen = false;
 const STEPS = [['move', 'Drag the stick to move', 'WASD to move'], ['hit', 'Tap LP or LK to hit', 'J to hit'], ['block', 'Hold the shield to block', 'L to block'], ['grab', 'Tap the hand to grab', 'I to grab'], ['special', 'Tap the lightning for your special', 'U for your special']];
 let helpDone = new Set(savedList('suds.help')), helpMove = 0, helpShown = {}, helpStage = 0, helpArea = null;
 const helpTick = (step) => { if (helpDone.has(step)) return; helpDone.add(step); localStorage.setItem('suds.help', JSON.stringify([...helpDone])); };
+const firstHelp = new FirstHelp(), lessonEv = []; let lesson = null;
 function litPlates() {
   const p = g.players[0]; if (!p || mode !== 'play') return;
   const near = g.fighters.some((f) => f.team !== p.team && f.state !== 'ko' && f.state !== 'held' && Math.abs(f.x - p.x) < 1.2 && Math.abs(f.z - p.z) < 0.7), free = ['idle', 'walk', 'block'].includes(p.state);
   $('[data-pad=grab]').classList.toggle('lit', free && (near || !!place || !!document.querySelector('#prompt:not([hidden])')));
-  $('[data-pad=special]').classList.toggle('lit', free && p.hp > 14);
+  $('[data-pad=special]').classList.toggle('lit', free && p.hp > 14 && !lesson);
+  $('[data-pad=block]').classList.toggle('lit', lesson?.pad === 'block'); if (lesson?.pad === 'grab') $('[data-pad=grab]').classList.add('lit'); $('#stick').classList.toggle('lit', lesson?.pad === 'stick');
 }
 function helpLine(dt) {
+  lesson = mode === 'play' ? firstHelp.step(g, g.players[net?.role === 'guest' ? 1 : 0], lessonEv, dt) : null; lessonEv.length = 0;
   litPlates();
   const el = $('#helpline'); if (!el) return;
   const p = g.players[0], on = mode === 'play' && !g.versus && p && STEPS.some(([k]) => !helpDone.has(k));
   if (on) { if (p.state === 'walk') helpMove += dt; if (helpMove > 0.8) helpTick('move'); if (p.state === 'block') helpTick('block'); }
   if (g.area !== helpArea) { if (helpArea && helpStage < 1) { helpStage++; helpShown = {}; } helpArea = g.area; }   // each line is up for 6 s, and once more after the next street
-  let next = on && STEPS.find(([k]) => !helpDone.has(k));
+  let next = on && !lesson && STEPS.find(([k]) => !helpDone.has(k));
   if (next) { helpShown[next[0]] = (helpShown[next[0]] || 0) + dt; if (helpShown[next[0]] > 3) next = null; }
-  if (zoneHintT > 0) { el.textContent = 'FULL. HIT THE LIGHTNING.'; el.classList.add('on'); } else { el.textContent = next ? (touchy ? next[1] : next[2]) : ''; el.classList.toggle('on', !!next); }
+  if (zoneHintT > 0 && !lesson) { el.textContent = 'FULL. HIT THE LIGHTNING.'; el.classList.add('on'); } else if (lesson) { const t = lesson.text[touchy ? 0 : 1]; if (el.textContent !== t) el.textContent = t; el.classList.add('on'); } else { el.textContent = next ? (touchy ? next[1] : next[2]) : ''; el.classList.toggle('on', !!next); }
   zoneHud(dt);
 }
 let zoneHintT = 0, zoneHinted = false, comboNameT = 0;
@@ -867,6 +871,7 @@ function zoneHud(dt) {
   else nm.textContent = '';
 }
 function handle(events) {
+  if (lessonEv.length < 200) lessonEv.push(...events);
   for (const e of events) {
     if (e.type === 'door') A.prop('heavy_door');
     if (e.type === 'over') A.prop('game_over');
@@ -990,18 +995,18 @@ function hud(dt) {
   { const bm = $('#behindMark'); if (behind && performance.now() < behind.until) { const q = g.players.find((x) => x.id === behind.id); if (q) { const sp = view.screen(q.x + behind.side * 1.0, 0.1, q.z); bm.style.left = (sp.x - 22) + 'px'; bm.style.top = (sp.y - 22) + 'px'; } } else if (bm.classList.contains('on')) { bm.classList.remove('on'); behind = null; } }   // the arrow sits at the hero's ring on the side of the threat
   const inShop = mode === 'play' && g.area === 'oddshop' && !!globalThis.__SHOP; document.body.classList.toggle('shopmode', inShop); shopOn = inShop; if (!inShop) { shopGoal = null; shopWas = false; }
   place = null;
-  if (mode === 'play') for (const p of net?.role === 'guest' ? g.players.slice(1) : g.players) if (p.state !== 'ko' && (place = C.placeAt(g, p))) break;
+  if (mode === 'play') for (const p of net?.role === 'guest' ? g.players.slice(1) : g.players) if (p.state !== 'ko' && !C.foeNear(g, p) && (place = C.placeAt(g, p))) break;
   const busy = g.fighters.some((f) => f.team === 1 && f.state !== 'ko' && C.KINDS[f.kind].boss);
   if (busy) place = null;
   const pr = $('#prompt');
   const wp0 = g.players[net?.role === 'guest' ? 1 : 0], wNear = mode === 'play' && wp0 && !wp0.hold && wp0.held == null && ['idle', 'walk'].includes(wp0.state) ? g.objects.find((o) => C.OBJECT_KINDS[o.kind]?.swing && Math.hypot(o.x - wp0.x, (o.z - wp0.z) * 1.2) < 1.15) : null;
-  { const gp = (grabPad ||= document.querySelector('#pads [data-pad=grab]')); if (gp) gp.classList.toggle('lit', !!wNear); }   // the GRAB button lights up beside a weapon
+  { const gp = (grabPad ||= document.querySelector('#pads [data-pad=grab]')); if (gp) gp.classList.toggle('lit', !!wNear || lesson?.pad === 'grab'); }   // the GRAB button lights up beside a weapon
   if (touchy && mode === 'play' && (++ctlN % 3) === 0) {   // B85: a stick or a button that covers someone who is attacking fades to 35 % for the moment
     if (ctlN % 60 === 0 || !ctlRects) ctlRects = [...document.querySelectorAll('#pads .pad, #strikes [data-move], #stick')].filter((e) => e.offsetParent !== null).map((e) => e.getBoundingClientRect()).filter((r) => r.width > 8);
     let cov = false; for (const o of g.fighters) { if (o.team !== 1 || o.state !== 'attack') continue; const a = view.screen(o.x - 0.45, 0, o.z), b2 = view.screen(o.x + 0.45, 1.9, o.z), l = Math.min(a.x, b2.x), r = Math.max(a.x, b2.x), t = Math.min(a.y, b2.y), bt = Math.max(a.y, b2.y), area = (r - l) * (bt - t); if (area < 1) continue; let c = 0; for (const q of ctlRects) { const w = Math.max(0, Math.min(r, q.right) - Math.max(l, q.left)), h = Math.max(0, Math.min(bt, q.bottom) - Math.max(t, q.top)); c += w * h; } if (c / area > 0.5) { cov = true; break; } }
     document.body.classList.toggle('ctlFade', cov);
   }
-  const lift = !place && mode === 'play' && (canTeachGrab() || !!wNear);
+  const lift = !place && mode === 'play' && wp0 && !C.foeNear(g, wp0) && (canTeachGrab() || !!wNear);   // no plate on the hero while a foe is within reach; the GRAB button still lights up beside a weapon
   liftShown = lift;
   pr.hidden = !place && !lift;
   if (place || lift) {
