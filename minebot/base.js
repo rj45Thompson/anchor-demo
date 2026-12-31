@@ -19,17 +19,17 @@ export const LEVELS = [
     zones: {
       home: {name: 'Home field', line: 'Copper, close by', ...off(0, 0), r: 330, mix: [['copper', 1]], stock: 11, amt: [22, 24]},
       silver: {name: 'Silver Ridge', line: 'For traps, lamps, step 2', ...off(620, -300), r: 165, mix: [['silver', 0.85], ['copper', 0.15]], stock: 9, amt: [26, 26], rail: {copper: 22}},
-      geode: {name: 'Geode Hollow', line: 'Much copper, some silver', ...off(-520, -290), r: 135, mix: [['copper', 0.7], ['silver', 0.3]], stock: 6, amt: [60, 60], rail: {copper: 18}},
+      geode: {name: 'Geode Hollow', line: 'Copper, some silver', ...off(-520, -290), r: 135, mix: [['copper', 0.7], ['silver', 0.3]], stock: 6, amt: [60, 60], rail: {copper: 18}},
       wreck: {name: 'The Old Freighter', line: 'Star cores for the dome', ...off(-560, 380), r: 120, mix: [['core', 1]], stock: 5, amt: [3, 1], once: true, hard: 0.35, rail: {copper: 20}},
-      ruby: {name: 'Ruby Rift', line: 'Ruby. Needs bigger drill', ...off(1130, 330), r: 185, mix: [['ruby', 0.9], ['silver', 0.1]], stock: 10, amt: [34, 26], hard: 0.4, rail: {copper: 30, silver: 14}},
+      ruby: {name: 'Ruby Rift', line: 'Needs big drill', ...off(1130, 330), r: 185, mix: [['ruby', 0.9], ['silver', 0.1]], stock: 10, amt: [34, 26], hard: 0.4, rail: {copper: 30, silver: 14}},
     }},
   {id: 'ice', name: 'NIGHT SIDE', goal: 'Lamps first: half of them are cloaked. 12 waves', waves: 12, hp: 1.25, gap: 48, first: 40, sky: 1, dark: true, sneak: 1, fronts: [2, 3, 1, 0], start: {copper: 54, silver: 10, ruby: 0, core: 0},
     zones: {
       home: {name: 'Home field', line: 'Copper, close by', ...off(0, 0), r: 330, mix: [['copper', 1]], stock: 11, amt: [22, 24]},
       silver: {name: 'Silver Ridge', line: 'For traps, lamps, step 2', ...off(-560, -250), r: 160, mix: [['silver', 0.85], ['copper', 0.15]], stock: 9, amt: [26, 26], rail: {copper: 22}},
-      geode: {name: 'Geode Hollow', line: 'Much copper, some silver', ...off(560, 330), r: 135, mix: [['copper', 0.7], ['silver', 0.3]], stock: 6, amt: [60, 60], rail: {copper: 18}},
+      geode: {name: 'Geode Hollow', line: 'Copper, some silver', ...off(560, 330), r: 135, mix: [['copper', 0.7], ['silver', 0.3]], stock: 6, amt: [60, 60], rail: {copper: 18}},
       wreck: {name: 'The Old Freighter', line: 'Star cores for the dome', ...off(1120, -260), r: 120, mix: [['core', 1]], stock: 6, amt: [3, 1], once: true, hard: 0.35, rail: {copper: 30}},
-      ruby: {name: 'Ruby Rift', line: 'Ruby. Needs bigger drill', ...off(-520, 400), r: 150, mix: [['ruby', 0.9], ['silver', 0.1]], stock: 9, amt: [28, 26], hard: 0.4, rail: {copper: 26, silver: 14}},
+      ruby: {name: 'Ruby Rift', line: 'Needs big drill', ...off(-520, 400), r: 150, mix: [['ruby', 0.9], ['silver', 0.1]], stock: 9, amt: [28, 26], hard: 0.4, rail: {copper: 26, silver: 14}},
     }},
 ];
 export const BOUNDS = {x0: -780, x1: 1440, y0: -560, y1: 780};
