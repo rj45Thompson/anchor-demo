@@ -2,11 +2,17 @@
 // `weather`): null is a dry level, and a storm has rain streaks over the board and a lightning flash now and then. It only draws: the
 // rules never see it, so the parity traces cannot move.
 //
-// The rain is one LineSegments of `drops` streaks in a box over the board, each falling and blown by the wind and wrapped to the top
+// The rain is core/gfx/rain.js, standing over the island and moved by the graphics card alone: soft streaks that thin out towards the
+// open sea, and a splash where one lands. It is made once and shared by every storm level (the island's size is a uniform, so no level
+// builds a shader); it draws fewer drops on low graphics and on a device whose frames are slow. ?rain=old: the rain described next, to compare.
+// The old rain is one LineSegments of `drops` streaks in a box over the board, each falling and blown by the wind and wrapped to the top
 // when it reaches the ground (the CPU moves them: 2 points a streak, a few thousand floats a frame). A flash lifts the sky fill, the
 // sun and the exposure for FLASH_SECONDS with a second flicker in it, and a bolt stands in the sea past the island's edge for its
 // first part. Under reduced motion (SETTINGS_UC.md UC-ST2) there is no flash at all: the rain still falls.
 import * as THREE from 'three/webgpu';
+import * as TSL from 'three/tsl';
+import { makeRain } from '../../core/gfx/rain.js';
+import { createQuality, firstLevel } from '../../core/quality/quality.js';
 import { STORE_PACKS } from './packs.js';
 
 // AUTHORED (UC-L6): the streaks' length in squares and their colour and opacity; the rain box's height over the ground and its margin
@@ -14,6 +20,10 @@ import { STORE_PACKS } from './packs.js';
 // bolt's height and width in squares and how far past the land it strikes
 const STREAK = 0.7, RAIN_COLOUR = 0xd6dee8, RAIN_OPACITY = 0.42, RAIN_TOP = 14, RAIN_MARGIN = 4;
 const FLASH_SECONDS = 0.55, FLASH_SKY = 2.4, FLASH_SUN = 0.6, FLASH_EXPOSURE = 0.35;
+// AUTHORED: the new rain's drops and splashes at full quality, its reach as times the island's size, how bright a drop and how big (squares)
+// a splash is; the share of it drawn at each step of core/quality, and the most that low graphics draws
+const FALL = { near: 1800, far: 3600, splash: 1000 }, REACH = 1.9, BRIGHT = 7, CROWN = 0.75, SHARE = [1, 0.6, 0.3], LOW_SHARE = 0.4;
+const OLD_RAIN = typeof location !== 'undefined' && new URLSearchParams(location.search).get('rain') === 'old';
 const BOLT_TOP = 26, BOLT_OUT = 6, BOLT_SECONDS = 0.22, BOLT_GLOW = 9, BOLT_COLOUR = new THREE.Color(0.82, 0.9, 1.15);
 const BOLT_TEX = 'assets/textures/store/lightning_bolt.png', GLOW_TEX = 'assets/textures/store/lightning_glow.png';
 const BOLT_ASPECT = 157 / 512;                // the bolt texture's width over its height (tools: cropped to the bolt, 157 x 512 px)
@@ -38,6 +48,20 @@ export class Weather {
     this.t = Infinity;             // seconds into the flash showing now
     this.flashes = 0; this.flashMax = 0;   // what was shown, for the page check (report)
     this.bolt = null;
+    this.low = false;              // low graphics (setLow)
+    this.fine = null;              // the new rain, made by the first storm (makeFine)
+  }
+
+  /** Low graphics draws fewer drops. */
+  setLow(low) { this.low = low; this.share(); }
+  share() { if (this.fine) this.fine.rain.setQuality(Math.min(SHARE[this.fine.quality.level], this.low ? LOW_SHARE : 1)); }
+
+  makeFine(weather) {
+    const at = { x: TSL.uniform(0), z: TSL.uniform(0), wide: TSL.uniform(1), deep: TSL.uniform(1) };
+    const rain = makeRain({ THREE, TSL }, { ...FALL, wind: [weather.wind, 0], fall: weather.fall, floor: 0.12, sky: RAIN_COLOUR, over: { ...at, high: RAIN_TOP, crown: CROWN, bright: BRIGHT, thick: 1.35, long: 1.9 } });
+    let store = null; try { store = localStorage; } catch { /* storage blocked */ }
+    this.fine = { rain, at, quality: createQuality({ levels: SHARE.length, start: firstLevel(SHARE.length), key: 'tidewall-rain', store }) };
+    this.group.add(rain.group); this.share();
   }
 
   rnd() { this.seed = (Math.imul(this.seed, 1664525) + 1013904223) >>> 0; return this.seed / 4294967296; }
@@ -53,6 +77,12 @@ export class Weather {
     this.of = weather;
     this.t = Infinity; this.next = weather ? weather.every[0] * 0.5 + this.rnd() * weather.every[0] : Infinity;
     if (!weather) return;
+    if (!OLD_RAIN) {
+      if (!this.fine) this.makeFine(weather);
+      const { at, rain } = this.fine;
+      at.x.value = this.w / 2; at.z.value = this.h / 2; at.wide.value = this.w * REACH; at.deep.value = this.h * REACH; rain.group.visible = true;
+      return;
+    }
     const n = weather.drops, pos = new Float32Array(n * 6);
     const box = { x0: -RAIN_MARGIN, x1: this.w + RAIN_MARGIN, z0: -RAIN_MARGIN, z1: this.h + RAIN_MARGIN };
     for (let i = 0; i < n; i++) {
@@ -72,6 +102,7 @@ export class Weather {
   }
 
   clearRain() {
+    if (this.fine) this.fine.rain.group.visible = false;
     if (!this.rain) return;
     this.group.remove(this.rain.lines);
     this.rain.lines.geometry.dispose(); this.rain.lines.material.dispose();
@@ -83,6 +114,7 @@ export class Weather {
   update(dt, mood, sun, hemi, gpu, camera, reduced) {
     if (mood.weather !== this.of) this.build(mood.weather);
     const w = this.of;
+    if (w && this.fine) { const was = this.fine.quality.level; if (this.fine.quality.frame(dt * 1000, true) !== was) this.share(); this.fine.rain.update(dt, camera); }
     if (this.rain) {
       const { pos, n, box } = this.rain, fall = w.fall * dt, blow = w.wind * dt, span = box.x1 - box.x0;
       for (let i = 0; i < n; i++) {
@@ -186,10 +218,11 @@ export class Weather {
   }
 
   /** For the page check: how many streaks fall, how many strikes came and the brightest flash shown. */
-  report() { return { drops: this.rain ? this.rain.n : 0, flashes: this.flashes, flashMax: this.flashMax, raining: !!this.of }; }
+  report() { return { drops: this.rain ? this.rain.n : this.of && this.fine ? FALL.near + FALL.far : 0, flashes: this.flashes, flashMax: this.flashMax, raining: !!this.of }; }
 
   dispose() {
     this.clearRain();
+    if (this.fine) this.fine.rain.dispose();
     if (this.bolt) this.bolt.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
     this.scene.remove(this.group);
   }

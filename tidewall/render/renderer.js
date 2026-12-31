@@ -257,6 +257,7 @@ class Renderer {
     // map bound for a frame (11-09: "Destroyed texture [4096x4096 Depth24Plus] used in a submit" after Q)
     if (this.shadowSize === undefined) { this.shadowSize = q.shadow; this.sun.shadow.mapSize.set(q.shadow, q.shadow); }
     this.look.uWaterDetail.value = q.waterDetail;
+    this.weather.setLow(name === 'low');
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, q.maxPixelRatio));
     if (this.cssW) this.resize(this.cssW, this.cssH);
     this.toast = { text: 'GRAPHICS: ' + name.toUpperCase() + '  (Q to switch)', until: this.clock + 2.2 };
