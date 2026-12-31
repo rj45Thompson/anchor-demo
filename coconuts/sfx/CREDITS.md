@@ -34,3 +34,7 @@ Sonniss #GameAudioGDC 2019: royalty-free for use in games, no attribution requir
 | sting-2.mp3 | 0.59 | -17.0 | -7.0 | Sonniss GDC 2019: Airborne Sound - Electric-Magnetic/Accent,Sound Design,Electric,Buzz,Resonant,Frayed Buzz,Insistent,Medium Fast.wav; Sonniss GDC 2019: Sound Spark LLC – Gore/Smash_Gore_Juicy_Smash_07.wav |
 | breaker-1.mp3 | 1.87 | -17.2 | -1.1 | Sonniss GDC 2019: Eiravaein Works - Unfathomed/Unfathomed,hydrophone,submerged,largeplastic,water,foam,gurgling,gentle.wav; splash.ogg |
 | breaker-2.mp3 | 2.10 | -17.2 | -3.1 | Sonniss GDC 2019: Eiravaein Works - Unfathomed/Unfathomed,hydrophone,submerged,largeplastic,water,foam,gurgling,gentle.wav; splash.ogg |
+
+## Made here
+
+`melon`, `smash`, `burst`, `ice`, `gold`, `whale`: original, written and rendered by `coconuts/tools/make_sound.py`, no recordings and no samples. `star`, `thunder`, `storm`: Beach Keeper's own, played from `beachkeeper/sfx/`.

@@ -82,6 +82,95 @@
    ],
    "gain": 0.34,
    "max": 2
+  },
+  "melon": {
+   "files": [
+    "melon-1.mp3",
+    "melon-2.mp3",
+    "melon-3.mp3",
+    "melon-4.mp3"
+   ],
+   "gain": 0.5,
+   "pitch": 0.05,
+   "max": 3
+  },
+  "smash": {
+   "files": [
+    "smash-1.mp3",
+    "smash-2.mp3",
+    "smash-3.mp3",
+    "smash-4.mp3"
+   ],
+   "gain": 0.5,
+   "pitch": 0.06,
+   "max": 3
+  },
+  "burst": {
+   "files": [
+    "burst-1.mp3",
+    "burst-2.mp3"
+   ],
+   "gain": 0.62,
+   "pitch": 0.03,
+   "max": 1
+  },
+  "ice": {
+   "files": [
+    "ice-1.mp3",
+    "ice-2.mp3",
+    "ice-3.mp3",
+    "ice-4.mp3"
+   ],
+   "gain": 0.42,
+   "pitch": 0,
+   "max": 2
+  },
+  "gold": {
+   "files": [
+    "gold-1.mp3",
+    "gold-2.mp3",
+    "gold-3.mp3"
+   ],
+   "gain": 0.42,
+   "pitch": 0,
+   "max": 2
+  },
+  "whale": {
+   "files": [
+    "whale-1.mp3",
+    "whale-2.mp3"
+   ],
+   "gain": 0.55,
+   "pitch": 0.02,
+   "max": 1
+  },
+  "star": {
+   "files": [
+    "../../beachkeeper/sfx/star-1.mp3",
+    "../../beachkeeper/sfx/star-2.mp3",
+    "../../beachkeeper/sfx/star-3.mp3"
+   ],
+   "gain": 0.46,
+   "pitch": 0,
+   "max": 3
+  },
+  "thunder": {
+   "files": [
+    "../../beachkeeper/sfx/thunder-1.mp3",
+    "../../beachkeeper/sfx/thunder-2.mp3"
+   ],
+   "gain": 0.5,
+   "pitch": 0.06,
+   "max": 1
+  },
+  "storm": {
+   "files": [
+    "../../beachkeeper/sfx/storm-1.mp3"
+   ],
+   "gain": 0.42,
+   "pitch": 0,
+   "loop": true,
+   "bus": "amb"
   }
  }
 }

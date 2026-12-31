@@ -1,8 +1,18 @@
-# Coconuts (working name): box test, no game yet
-Things rise out of the sea in a shape; one long stroke through all of it pays most. `rules.js` has no page in it; `box.html` shows circles only; linked nowhere.
+# Coconuts
+Things rise out of the sea in a shape; one long stroke through all of it pays most. `rules.js` decides (no page in it), `modes.js` says what is played, `view.js` draws, `play.js` joins them, `menu.js` is the first page; `box.html` is the old box test with circles only.
+
+## What is played (modes.js)
+- LADDER: ten stages, each brings one new thing (coin crate, pufferfish, jellyfish, melon = two in a line, the whale, treasure, ice = slow clock, the giant melon that every stroke hits, gold nut = double). Three stars: a share of all coconuts, a larger share, a goal of the stage. MINUTE: the old minute. TWO: the same coconuts, one player after the other. TODAY: one wish a day. 30 stars buy six colours of water.
+- EASY (a first visit): a hand cuts from 20 % further off, things hang 0.3 s longer, 0.11 s of rest is enough, a finger is led at most 0.14 m towards the line (`lead`, touch only). Every lost try gives a little more, twice at the most.
+- `rules.js` only learned options for this; without them the old rounds are the same to the last event (40 seeds, one and two people, upright and sideways). Stage plans are fixed (seed 700 + 31 a stage), so everybody learns the same stage.
+- Between two shapes single coconuts come (`fill`): never two seconds without a thing in the air.
+- Quick hands never wait: when everything in the air is cut and nothing comes for 0.7 s, one coconut more flies up (`busy`; it counts, but never past the number on the sign).
+- Tests: `node coconuts/modes.test.mjs`; by real touches `node coconuts/tests/modes.browser.mjs [out] [port|land|both] [clumsy|good] [1,6,minute,...]`. Sounds of the stages: `python coconuts/tools/make_sound.py` (own, rendered).
+
+## The rules
 - A stroke pays 1, 3, 6, 10, 15 for 1 to 5 things, a whole shape of three or more double. It ends when the hand slows or turns back. A hand that has not stayed in one place for 0.2 s only pushes things away, for 1 point each (the same thing again after 1.1 s at the earliest) (`core/motion/blade.js`); so somebody who only waves gets about a quarter of an aimed adult's points.
 - Things can be cut from 0.2 s before the top on: on the way up people bring their hand to the start of the line. A stroke that gets fewer than two things at the top asks for 0.7 s of rest.
-- Test: `node coconuts/rules.test.mjs` (about 90 s; `fast` leaves out the comparison of aiming and waving). **Its people are made up.** Whether a real child aims well enough is NOT known: `box.html` asks for one round aimed and one wild and gives both numbers to copy. Aimed must be 2 times wild (a child 1.5).
+- Test: `node coconuts/rules.test.mjs` (3 minutes; `fast` leaves out the comparison of aiming and waving). **Its people are made up.** Whether a real child aims well enough is NOT known: `box.html` asks for one round aimed and one wild and gives both numbers to copy. Aimed must be 2 times wild (a child 1.5).
 - `box.html`: camera or fingers, `?n=2` two people by touch, `?rest=300` another rest time, `?fake` made-up people. Nothing is sent.
 
 ## Upright (`new Round({ tall: true })`, one person)

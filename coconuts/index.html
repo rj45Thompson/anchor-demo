@@ -11,8 +11,15 @@ html,body{margin:0;height:100%;overflow:hidden;background:#6fcdf0;font-family:'C
 #flash{position:fixed;inset:0;background:#f3c8ff;opacity:0;pointer-events:none}#card.stop{justify-content:center;padding-bottom:0}#card.end{padding-bottom:max(2.5vh,12px)}#sum{width:min(84vw,330px);aspect-ratio:720/560;background:url(../volley/ui/board.png) center/100% 100% no-repeat}#sum[hidden]{display:none}#sum canvas{width:100%;height:100%;display:block}#btns{display:flex;flex-direction:column;align-items:center;gap:10px}
 #card button:active{background-image:url(../volley/ui/plank-down.png)}#card button.hot{background-image:url(../volley/ui/plank-hot.png)}
 @media (orientation:landscape){#card{gap:18px}#btns{flex-direction:row;gap:18px}#card.end{left:52vw;justify-content:flex-end;gap:6px;padding-bottom:8px}#card.end #btns{flex-direction:column;gap:6px}#sum{width:min(38vw,56vh)}#card.end button{width:min(36vw,270px);height:46px}}
-#card button[hidden]{display:none}
+#card button[hidden],#card [hidden]{display:none}
+#card.menu{justify-content:center;gap:8px;padding:0}#menu{display:grid;justify-items:center;align-items:center;gap:7px}#menu button{width:auto;height:auto;padding:0;background-size:100% 100%}#menu canvas{pointer-events:none}#menu button.shut{opacity:.8}
+#modes{display:grid;gap:5px}#brd{position:relative;background:url(../volley/ui/board.png) center/100% 100% no-repeat}#board{display:block}#stages{position:absolute;display:grid;gap:4px}#opts{display:flex;gap:8px}
+#menu.por #modes{grid-template-columns:repeat(4,84px)}#menu.por #stages{left:17px;top:20px;grid-template-columns:repeat(5,60px)}
+#menu.land{grid-template-columns:250px 540px;grid-template-areas:'t b' 'm b' 'o b';gap:4px 16px}#menu.land #title{grid-area:t}#menu.land #modes{grid-area:m;grid-template-columns:repeat(2,118px)}#menu.land #opts{grid-area:o}#menu.land #brd{grid-area:b}#menu.land #stages{left:18px;top:24px;grid-template-columns:repeat(5,46px)}#menu.land #stages .stage{margin-bottom:10px}
+#card.menu #btns button{height:54px}@media (orientation:portrait){#card.menu #btns{gap:6px}#card.menu #btns button{height:50px}}
+@media (orientation:landscape) and (max-height:480px){#card.menu{gap:4px}#card.menu #btns button{height:48px}}
+#card.end.mid{left:0;flex-direction:row;justify-content:center;align-items:center;padding:0;gap:18px}#card.end.mid #btns{flex-direction:column}@media (orientation:portrait){#card.end.mid{flex-direction:column}}@media (orientation:landscape){#card.end.mid #sum{width:min(40vw,72vh)}}
 @media (orientation:portrait){#card.end button{height:50px}}@media (orientation:landscape){#card.end button{height:44px}#card.stop button{width:min(29vw,270px)}}
 </style></head><body><canvas id="c"></canvas><canvas id="hud"></canvas><div id="flash"></div>
-<div id="card"><div id="sum" hidden><canvas width="720" height="560"></canvas></div><div id="btns"><button id="touch" class="hot" disabled>LOADING</button><button id="cam" hidden>PLAY WITH CAMERA</button><button id="out" hidden>TO THE ARCADE</button></div></div>
+<div id="card"><div id="menu" hidden><div id="title"></div><div id="modes"></div><div id="brd"><canvas id="board"></canvas><div id="stages"></div></div><div id="opts"><button id="easy"></button><button id="water"></button></div></div><div id="sum" hidden><canvas width="720" height="560"></canvas></div><div id="btns"><button id="touch" class="hot" disabled>LOADING</button><button id="cam" hidden>PLAY WITH CAMERA</button><button id="out" hidden>TO THE ARCADE</button></div></div>
 <script type="module" src="play.js"></script></body></html>
