@@ -1,0 +1,295 @@
+{
+ "events": {
+  "glove": {
+   "files": [
+    "glove-1.mp3",
+    "glove-2.mp3",
+    "glove-3.mp3",
+    "glove-4.mp3"
+   ],
+   "gain": 0.42,
+   "pitch": 0.05,
+   "max": 3
+  },
+  "bigglove": {
+   "files": [
+    "bigglove-1.mp3",
+    "bigglove-2.mp3",
+    "bigglove-3.mp3",
+    "bigglove-4.mp3"
+   ],
+   "gain": 0.55,
+   "pitch": 0.04,
+   "max": 2
+  },
+  "save": {
+   "files": [
+    "save-1.mp3",
+    "save-2.mp3",
+    "save-3.mp3",
+    "save-4.mp3"
+   ],
+   "gain": 0.34,
+   "pitch": 0,
+   "max": 2
+  },
+  "perfect": {
+   "files": [
+    "perfect-1.mp3",
+    "perfect-2.mp3",
+    "perfect-3.mp3",
+    "perfect-4.mp3"
+   ],
+   "gain": 0.36,
+   "pitch": 0,
+   "max": 1
+  },
+  "miss": {
+   "files": [
+    "miss-1.mp3",
+    "miss-2.mp3",
+    "miss-3.mp3",
+    "miss-4.mp3"
+   ],
+   "gain": 0.3,
+   "pitch": 0.05,
+   "max": 2
+  },
+  "throw_plain": {
+   "files": [
+    "throw_plain-1.mp3",
+    "throw_plain-2.mp3",
+    "throw_plain-3.mp3"
+   ],
+   "gain": 0.42,
+   "pitch": 0.05,
+   "max": 2
+  },
+  "throw_smash": {
+   "files": [
+    "throw_smash-1.mp3",
+    "throw_smash-2.mp3",
+    "throw_smash-3.mp3"
+   ],
+   "gain": 0.46,
+   "pitch": 0.04,
+   "max": 2
+  },
+  "throw_lob": {
+   "files": [
+    "throw_lob-1.mp3",
+    "throw_lob-2.mp3",
+    "throw_lob-3.mp3"
+   ],
+   "gain": 0.36,
+   "pitch": 0.02,
+   "max": 2
+  },
+  "throw_heavy": {
+   "files": [
+    "throw_heavy-1.mp3",
+    "throw_heavy-2.mp3",
+    "throw_heavy-3.mp3"
+   ],
+   "gain": 0.55,
+   "pitch": 0.03,
+   "max": 2
+  },
+  "throw_curve": {
+   "files": [
+    "throw_curve-1.mp3",
+    "throw_curve-2.mp3",
+    "throw_curve-3.mp3"
+   ],
+   "gain": 0.42,
+   "pitch": 0.04,
+   "max": 2
+  },
+  "throw_fake": {
+   "files": [
+    "throw_fake-1.mp3",
+    "throw_fake-2.mp3",
+    "throw_fake-3.mp3"
+   ],
+   "gain": 0.42,
+   "pitch": 0.03,
+   "max": 2
+  },
+  "throw_pair": {
+   "files": [
+    "throw_pair-1.mp3",
+    "throw_pair-2.mp3",
+    "throw_pair-3.mp3"
+   ],
+   "gain": 0.46,
+   "pitch": 0.04,
+   "max": 2
+  },
+  "angry": {
+   "files": [
+    "angry-1.mp3",
+    "angry-2.mp3"
+   ],
+   "gain": 0.36,
+   "pitch": 0.03,
+   "max": 1
+  },
+  "heart_lost": {
+   "files": [
+    "heart_lost-1.mp3",
+    "heart_lost-2.mp3"
+   ],
+   "gain": 0.42,
+   "pitch": 0,
+   "max": 1
+  },
+  "heart_won": {
+   "files": [
+    "heart_won-1.mp3",
+    "heart_won-2.mp3"
+   ],
+   "gain": 0.42,
+   "pitch": 0,
+   "max": 1
+  },
+  "star": {
+   "files": [
+    "star-1.mp3",
+    "star-2.mp3",
+    "star-3.mp3"
+   ],
+   "gain": 0.46,
+   "pitch": 0,
+   "max": 3
+  },
+  "whistle": {
+   "files": [
+    "whistle-1.mp3",
+    "whistle-2.mp3"
+   ],
+   "gain": 0.3,
+   "pitch": 0,
+   "max": 1
+  },
+  "thunder": {
+   "files": [
+    "thunder-1.mp3",
+    "thunder-2.mp3"
+   ],
+   "gain": 0.5,
+   "pitch": 0.06,
+   "max": 1
+  },
+  "storm": {
+   "files": [
+    "storm-1.mp3"
+   ],
+   "gain": 0.42,
+   "pitch": 0,
+   "loop": true,
+   "bus": "amb"
+  },
+  "music.match": {
+   "files": [
+    "../../volley/sfx/music-match-1.mp3"
+   ],
+   "gain": 0.28,
+   "loop": true,
+   "bus": "music"
+  },
+  "sea": {
+   "files": [
+    "../../volley/sfx/sea-1.mp3"
+   ],
+   "gain": 0.14,
+   "loop": true,
+   "bus": "amb"
+  },
+  "roar": {
+   "files": [
+    "../../volley/sfx/roar-1.mp3",
+    "../../volley/sfx/roar-2.mp3"
+   ],
+   "gain": 0.45,
+   "max": 2
+  },
+  "ohh": {
+   "files": [
+    "../../volley/sfx/ohh-1.mp3",
+    "../../volley/sfx/ohh-2.mp3"
+   ],
+   "gain": 0.5,
+   "max": 1
+  },
+  "ui": {
+   "files": [
+    "../../volley/sfx/ui-1.mp3",
+    "../../volley/sfx/ui-2.mp3",
+    "../../volley/sfx/ui-3.mp3"
+   ],
+   "gain": 0.35
+  },
+  "jump": {
+   "files": [
+    "../../volley/sfx/jump-1.mp3",
+    "../../volley/sfx/jump-2.mp3",
+    "../../volley/sfx/jump-3.mp3",
+    "../../volley/sfx/jump-4.mp3",
+    "../../volley/sfx/jump-5.mp3",
+    "../../volley/sfx/jump-6.mp3"
+   ],
+   "gain": 0.3
+  },
+  "dive": {
+   "files": [
+    "../../volley/sfx/dive-1.mp3",
+    "../../volley/sfx/dive-2.mp3",
+    "../../volley/sfx/dive-3.mp3"
+   ],
+   "gain": 0.5
+  },
+  "crush": {
+   "files": [
+    "../../volley/sfx/crush-1.mp3",
+    "../../volley/sfx/crush-2.mp3"
+   ],
+   "gain": 0.5
+  },
+  "stinger_win": {
+   "files": [
+    "../../volley/sfx/stinger_win-1.mp3",
+    "../../volley/sfx/stinger_win-2.mp3"
+   ],
+   "gain": 0.5,
+   "pitch": 0,
+   "max": 1
+  },
+  "stinger_lose": {
+   "files": [
+    "../../volley/sfx/stinger_lose-1.mp3",
+    "../../volley/sfx/stinger_lose-2.mp3"
+   ],
+   "gain": 0.45,
+   "pitch": 0,
+   "max": 1
+  },
+  "stinger_riser": {
+   "files": [
+    "../../volley/sfx/stinger_riser-1.mp3",
+    "../../volley/sfx/stinger_riser-2.mp3"
+   ],
+   "gain": 0.35,
+   "pitch": 0,
+   "max": 1
+  },
+  "toss": {
+   "files": [
+    "../../volley/sfx/toss-1.mp3",
+    "../../volley/sfx/toss-2.mp3",
+    "../../volley/sfx/toss-3.mp3"
+   ],
+   "gain": 0.42
+  }
+ },
+ "trimDb": 6
+}

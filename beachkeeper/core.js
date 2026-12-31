@@ -31,19 +31,22 @@ export function level(t, n = levelOf(t)) {
 /** Can hands that caught the last ball at (px, py) reach (tx, ty) within `gap` seconds? (0.25 s of the gap is the player's reaction) */
 export function reachable(px, py, tx, ty, gap) { return Math.max(0, Math.hypot(tx - px, ty - py) - 0.2) <= HV * Math.max(0, gap - 0.25); }
 
-export function newMatch({ seed = 1, lanes = [{ kind: 'bot', skill: 0.8 }], difficulty = 1 } = {}) {
+// rules (modes.js): { tick(S, L, t), over(S), settled(S, L, ball, saved), noBurn, grip } takes the place of the 60 s round's own generator and clock
+export function newMatch({ seed = 1, lanes = [{ kind: 'bot', skill: 0.8 }], difficulty = 1, rules = null } = {}) {
   const rng = mulberry32(seed);
-  const S = { seed, rng, t: 0, storm: false, over: false, difficulty, events: [], windDir: 1, windT: 0, lanes: [], nextId: 0, lastGolden: -99 };
+  const S = { seed, rng, t: 0, storm: false, over: false, rules, stormFrom: rules ? Infinity : STORM_FROM, difficulty, events: [], windDir: 1, windT: 0, lanes: [], nextId: 0, lastGolden: -99 };
   lanes.forEach((cfg, i) => S.lanes.push({
     i, cfg, kind: cfg.kind, skill: cfg.skill ?? 0.8,
     hands: REST.map((h) => ({ ...h })), balls: [], nextAt: 1.2 + 0.3 * i, lastArrive: 0, lastX: 0, lastY: 0.8,
-    lvl: 1, lvlIdx: 0, armed: false, burning: null, throws: 0, knocked: 0, spikers: SPIKER_X.map((x) => ({ x, out: 0 })),   // lvl: this player's level; burning: {id,kind,x,y,since,until} while a ball burns in the hands; spikers[i].out: the time until which that spiker is in the water (<= S.t: back)
+    grip: rules?.grip || 1, lvl: 1, lvlIdx: 0, armed: false, burning: null, throws: 0, knocked: 0, spikers: SPIKER_X.map((x) => ({ x, out: 0 })),   // lvl: this player's level; burning: {id,kind,x,y,since,until} while a ball burns in the hands; spikers[i].out: the time until which that spiker is in the water (<= S.t: back)
     score: 0, combo: 0, best: 0, saves: 0, perfect: 0, misses: 0, thrown: 0, heavyThrown: 0, heavySaved: 0, mult: 1, history: [],
   }));
-  return S;
+  rules?.begin?.(S); return S;
 }
 
 export const arriveAt = (b) => b.hitAt + b.flight;
+/** Where the ring is now. A curved ball's ring slides to its place, a fake one lies until the hit; every other ring stands still. */
+export function ringAt(b, t, out = {}) { let x = b.tx, y = b.ty; if (b.shot === 'curve') { const u = clamp((t - b.hitAt) / (0.62 * b.flight), 0, 1); x += b.bend * (1 - u * u * (3 - 2 * u)); } else if (b.shot === 'fake' && t < b.hitAt) { x = b.fx; y = b.fy; } out.x = x; out.y = y; return out; }
 export function ballPos(b, t, out = {}) {
   // before the hit the ball is in the spiker's hand; after it flies on a curve that ends exactly at (tx, ty) on the catching plane (z = 0)
   const s = clamp((t - b.hitAt) / b.flight, 0, 1.4), tt = s * b.flight;
@@ -97,7 +100,7 @@ function spawn(S, L, now) {
 /** Both arms up (or a tap on the spiker): throw the burning ball back; the nearest spiker goes into the sea for SPIKER_OUT seconds. */
 export function throwBack(S, L) {
   if (!L.burning || S.t >= L.burning.until) return false;
-  let best = -1, d = 9; L.spikers.forEach((s, i) => { if (s.out <= S.t && Math.abs(s.x - L.burning.x) < d) { d = Math.abs(s.x - L.burning.x); best = i; } });
+  let best = -1, d = 9; L.spikers.forEach((s, i) => { if (s.out <= S.t && (!S.rules?.who || S.rules.who[i]) && Math.abs(s.x - L.burning.x) < d) { d = Math.abs(s.x - L.burning.x); best = i; } });
   if (best < 0) return false;
   L.spikers[best].out = S.t + SPIKER_OUT; L.throws++; L.knocked++; L.score += THROW_BONUS; S.events.push({ type: 'throw', lane: L.i, spiker: best, until: S.t + SPIKER_OUT, bonus: THROW_BONUS }); L.burning = null; return true;
 }
@@ -105,14 +108,14 @@ export function throwBack(S, L) {
 /** Advance one fixed step. inputs[i] = {hands:[{x,y},{x,y}]} in plane metres, or null for a bot lane. */
 export function step(S, inputs = []) {
   if (S.over) return S;
-  const t = (S.t += DT); S.storm = t >= STORM_FROM;
+  const t = (S.t += DT); S.storm = t >= S.stormFrom;
   for (const L of S.lanes) {
     const inp = inputs[L.i];
-    while (L.lvlIdx < LEVEL_AT.length && t >= LEVEL_AT[L.lvlIdx]) { const last = L.history.slice(-6), caught = last.filter((h) => h.saved).length; if (last.length === 0 || caught * 2 >= last.length) L.lvl = Math.min(5, L.lvl + 1); L.lvlIdx++; }   // level up only if at least half of the last balls were caught
+    while (!S.rules && L.lvlIdx < LEVEL_AT.length && t >= LEVEL_AT[L.lvlIdx]) { const last = L.history.slice(-6), caught = last.filter((h) => h.saved).length; if (last.length === 0 || caught * 2 >= last.length) L.lvl = Math.min(5, L.lvl + 1); L.lvlIdx++; }   // level up only if at least half of the last balls were caught
     if (L.burning && t >= L.burning.until) { S.events.push({ type: 'drop', lane: L.i, ball: L.burning.id }); L.burning = null; }
     if (inp && inp.throw) throwBack(S, L);
     if (L.kind === 'bot' || !inp) botHands(S, L); else for (let k = 0; k < 2; k++) { L.hands[k].x = clamp(inp.hands[k].x, -HX, HX); L.hands[k].y = clamp(inp.hands[k].y, Y0, Y1); }
-    if (t < (S.storm ? ROUND - 1.2 : ROUND - 3) && t >= L.nextAt) spawn(S, L, t);
+    if (S.rules) S.rules.tick(S, L, t); else if (t < (S.storm ? ROUND - 1.2 : ROUND - 3) && t >= L.nextAt) spawn(S, L, t);
     for (const b of L.balls) {
       if (b.state === 'run' && t >= b.hitAt) { b.state = 'fly'; S.events.push({ type: 'hit', lane: L.i, ball: b }); }
       if (b.state === 'fly') {
@@ -126,6 +129,7 @@ export function step(S, inputs = []) {
     }
     L.balls = L.balls.filter((b) => !(b.state === 'done' && t > arriveAt(b) + 0.75) && !(b.touched && t > arriveAt(b) + 1.0));
   }
+  if (S.rules) { if (S.rules.over(S)) S.over = true; return S; }
   if (t >= ROUND && S.lanes.every((L) => L.balls.every((b) => b.touched || b.state === 'done' || b.state === 'saved'))) S.over = true;
   if (t >= ROUND + 6) S.over = true;
   return S;
@@ -133,9 +137,9 @@ export function step(S, inputs = []) {
 
 /** how far the hands are from the ball at its arrival point, and whether that is a catch: one hand for a normal or golden ball, both hands together for a heavy one */
 export function contact(L, b) {
-  const d = L.hands.map((h) => Math.hypot(h.x - b.tx, h.y - b.ty));
-  if (b.kind === 'heavy') { const apart = Math.hypot(L.hands[0].x - L.hands[1].x, L.hands[0].y - L.hands[1].y), dm = (d[0] + d[1]) / 2; return { hit: d[0] <= HEAVY_R && d[1] <= HEAVY_R && apart <= HEAVY_APART, dist: dm }; }
-  const dm = Math.min(d[0], d[1]); return { hit: dm <= HAND_R, dist: dm };
+  const G = L.grip || 1, d = L.hands.map((h) => Math.hypot(h.x - b.tx, h.y - b.ty));
+  if (b.kind === 'heavy') { const apart = Math.hypot(L.hands[0].x - L.hands[1].x, L.hands[0].y - L.hands[1].y), dm = (d[0] + d[1]) / 2; return { hit: d[0] <= HEAVY_R * G && d[1] <= HEAVY_R * G && apart <= HEAVY_APART, dist: dm }; }
+  const dm = Math.min(d[0], d[1]); return { hit: dm <= HAND_R * G, dist: dm };
 }
 
 function settle(S, L, b, saved) {
@@ -143,11 +147,11 @@ function settle(S, L, b, saved) {
   if (saved) {
     L.combo++; L.best = Math.max(L.best, L.combo); L.saves++; if (b.perfect) L.perfect++; if (b.kind === 'heavy') L.heavySaved++;
     L.mult = Math.min(4, 1 + 0.5 * Math.floor(L.combo / 3)); const lvn = L.lvl;
-    const base = b.kind === 'golden' ? 60 : (8 + 4 * lvn) * (b.kind === 'heavy' ? 2 : 1), pts = (Math.round(base * L.mult) + (b.perfect ? 4 + 2 * lvn : 0)) * (S.t >= STORM_FROM ? 2 : 1); L.score += pts;
+    const base = b.kind === 'golden' ? 60 : (8 + 4 * lvn) * (b.kind === 'heavy' ? 2 : 1), pts = (Math.round(base * L.mult) + (b.perfect ? 4 + 2 * lvn : 0)) * (S.t >= S.stormFrom ? 2 : 1); L.score += pts;
     if (L.armed && !L.burning) { const h0 = L.hands[0], h1 = L.hands[1]; L.burning = { id: b.id, kind: b.kind, x: b.tx, y: b.ty, since: S.t, until: S.t + BURN_TIME }; L.armed = false; S.events.push({ type: 'burn', lane: L.i, ball: b, since: S.t, until: S.t + BURN_TIME }); }
-    if (L.combo % 3 === 0 && !L.burning) L.armed = true; b.points = pts; b.state = 'saved';
+    if (L.combo % 3 === 0 && !L.burning && !S.rules?.noBurn) L.armed = true; b.points = pts; b.state = 'saved';
   } else { L.combo = 0; L.mult = 1; L.misses++; b.points = 0; }
-  L.history.push({ saved, perfect: !!b.perfect, t: S.t, kind: b.kind, dist: b.best });
+  L.history.push({ saved, perfect: !!b.perfect, t: S.t, kind: b.kind, dist: b.best }); S.rules?.settled?.(S, L, b, saved);
 }
 
 // ---------- bots: three strengths; they see the announced ring, take a reaction time, then move their hands like a person ----------
@@ -155,16 +159,16 @@ export function botHands(S, L) {
   const k = L.skill, t = S.t; if (!L.bot) L.bot = { err: null, err2: null, thr: null };
   if (L.burning) { if (L.bot.thr == null || L.bot.thr.id !== L.burning.id) L.bot.thr = { id: L.burning.id, at: L.burning.since + 0.4 + (1 - k) * 0.8, go: S.rng() < 0.7 * k }; if (L.bot.thr.go && t >= L.bot.thr.at) throwBack(S, L); }
   const bot = L.bot, live = L.balls.filter((b) => !b.touched && b.state !== 'done').sort((a, b) => arriveAt(a) - arriveAt(b));
-  const react = 0.95 - 0.65 * k, speed = HV * (0.4 + 0.5 * k) * DT, targets = [null, null], sg = (0.8 * (1 - k) + 0.13) * 0.5;
+  const react = 0.95 - 0.65 * k, speed = HV * (0.4 + 0.5 * k) * DT, targets = [null, null], seen = (b) => (b.hide ? b.showAt : b.runAt) + react <= t, sg = (0.8 * (1 - k) + 0.13) * 0.5;
   if (live.length) {
     const first = live[0];
-    if (first.runAt + react <= t) {
+    if (seen(first)) { const R = ringAt(first, t - 0.12);
       if (!bot.err || bot.err.id !== first.id) bot.err = { id: first.id, ex: gauss(S.rng) * sg, ey: gauss(S.rng) * sg, lazy: S.rng() < (1 - k) * 0.4 };
       if (!bot.err.lazy) {
-        if (first.kind === 'heavy') { targets[0] = { x: first.tx - 0.28 + bot.err.ex, y: first.ty + bot.err.ey }; targets[1] = { x: first.tx + 0.28 + bot.err.ex, y: first.ty + bot.err.ey }; }
+        if (first.kind === 'heavy') { targets[0] = { x: R.x - 0.28 + bot.err.ex, y: R.y + bot.err.ey }; targets[1] = { x: R.x + 0.28 + bot.err.ex, y: R.y + bot.err.ey }; }
         else {
-          const hand = first.tx < 0 ? 0 : 1; targets[hand] = { x: first.tx + bot.err.ex, y: first.ty + bot.err.ey };
-          const second = live[1]; if (second && second.kind !== 'heavy' && second.runAt + react <= t) { if (!bot.err2 || bot.err2.id !== second.id) bot.err2 = { id: second.id, ex: gauss(S.rng) * sg, ey: gauss(S.rng) * sg }; targets[1 - hand] = { x: second.tx + bot.err2.ex, y: second.ty + bot.err2.ey }; }
+          const hand = R.x < 0 ? 0 : 1; targets[hand] = { x: R.x + bot.err.ex, y: R.y + bot.err.ey };
+          const second = live[1]; if (second && second.kind !== 'heavy' && seen(second)) { if (!bot.err2 || bot.err2.id !== second.id) bot.err2 = { id: second.id, ex: gauss(S.rng) * sg, ey: gauss(S.rng) * sg }; const Q = ringAt(second, t - 0.12); targets[1 - hand] = { x: Q.x + bot.err2.ex, y: Q.y + bot.err2.ey }; }
         }
       }
     }

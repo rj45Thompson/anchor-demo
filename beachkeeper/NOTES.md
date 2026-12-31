@@ -59,3 +59,15 @@ View commit (a fresh agent takes the picture from here): 5479bdf7 on branch beac
 
 ## First minute and feel (12-31, play.js only, no rule changed)
 Until the first catch the match runs at 0.6 speed while a ball flies and a finger shows the ring; the first heavy ball runs at 0.55 and shows two fingers (`core/first`, 9 s a round at the most, remembered on the phone). Catches, misses and throws go through `core/punch`: still picture, shake, number, buzz.
+
+## Four ways to play, six throwers (12-31, towards 4.5)
+- `modes.js` (rules, no page): `newMatch({ seed, rules })` with `ladder(stage, { easy, help })`, `storm({ easy })`, `today(day, { easy })`, `shootout({ cpu })`. Without `rules` core.js still plays the old minute (`?mode=classic&len=`, for tests and the camera test); its generator and tests are unchanged.
+- LADDER: ten stages with a fixed number of balls (8 to 20), three stars each: enough catches (opens the next stage), nearly all, something special. EASY: 22 % slower, a hand 30 % larger, fewer catches asked. After two lost tries a stage gets 7 % slower and asks one catch less, twice.
+- STORM: 3 hearts (5 on EASY), a lost ball costs one, a burning ball thrown back brings one back, every 12 s another thrower, always faster. Stars at 20, 40, 70 s.
+- TODAY: one wish a day, the same three throwers and balls for everybody (seed = date); days in a row are counted.
+- SHOOT-OUT: one throws (finger on a thrower, drag to a corner, let go), one keeps; five balls each, change over, one more each while level (three times at most). Two people on one phone or against the beach. The ring shows only when the ball is hit.
+- Throwers (`CAST` rules, `cast.js` looks): Lola lob, calm. Ray smash, each catch makes him redder and 7 % faster, a point cools him. Bo heavy ball, caught he throws again at once, after a point he celebrates. Sue curve, the ring slides, sides in turn. Pip false first ring, twice, then an honest ball. Captain one ball, then two.
+- Kept in `beachkeeper.save`: stars, best storm, days, EASY/NORMAL, gloves (3, 8, 14, 20, 27 stars).
+- Hands: from 0.1 s before a ball comes until it is let go the palm slides to where the ball really is (`h.snap` in view.js); upright the sleeve comes from the lower edge instead of the side. Rules and camera input do not know about it.
+- Sounds: `tools/make_sound.py` renders gloves, saves, misses (4 takes each), throws, storm and stars; music, sea and crowd are still Saltwater's.
+- Tests: `modes.test.mjs` (robots play every mode; fair balls; nobody touching never wins), `tests/modes.browser.mjs` (a finger plays every mode to its end in both shapes, palm on the ball, pictures per second), `tests/shot.mjs` (stills).
