@@ -79,6 +79,16 @@ function domeVox() {
 }
 function crystalVox(c1, c2, h) { const v = new Vox(); for (let y = 0; y < h; y++) { const w = Math.max(0, Math.round((h - y) / 4)); v.box(-w, y, -w, w, y, w, y % 3 === 0 ? c2 : c1); } v.box(3, 0, 1, 3, 3, 1, c1); v.box(-3, 0, -2, -3, 2, -2, c2); return v; }
 
+// the ore: each kind has its own colour AND its own shape. copper = a stubby orange lump, silver = a fan of pale spikes, ruby = a tall red gem, plain = a grey rock nobody has looked into yet
+const ORE_KINDS = ['copper', 'silver', 'ruby', 'plain'];
+function oreVox(kind, i) {
+  const v = new Vox(), h = 6 + i * 3;
+  if (kind === 'copper') return crystalVox(0xf08c05, 0xffd24d, h);
+  if (kind === 'silver') { for (const [dx, dz, k, lean] of [[0, 0, 1, 0], [-3, 1, 0.7, -1], [3, -1, 0.75, 1], [0, 3, 0.55, 0]]) for (let y = 0; y < h * k; y++) { const s = lean * Math.floor(y / 3), w = y < h * k - 2 ? 1 : 0; v.box(dx + s, y, dz, dx + s + w, y, dz + w, y % 4 === 3 ? 0x8fb8dc : 0xe6f4ff); } return v; }
+  if (kind === 'ruby') { const H = h + 3; for (let y = 0; y < H; y++) { const w = Math.max(0, Math.round(y < H * 0.4 ? 1 + y * 0.45 : (H - y) * 0.5)); v.box(-w, y, -w, w, y, w, y % 4 === 1 ? 0xff2b42 : y % 2 ? 0x700007 : 0xb6020b); } return v; }
+  const r = 3 + i; for (let x = -r; x <= r; x++) for (let y = 0; y <= r; y++) for (let z = -r; z <= r; z++) if (Math.hypot(x, y * 1.2, z) <= r + 0.2) v.set(x, y, z, (x * 7 + y * 5 + z * 3 + 90) % 11 === 0 ? 0xb98a40 : y > r * 0.55 ? 0x3a2e38 : y > 0 ? 0x231a26 : 0x120c15); return v;
+}
+
 /* ---------- the view ---------- */
 export function createView(canvas, opts = {}) {
   const R = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -133,8 +143,9 @@ export function createView(canvas, opts = {}) {
   /* home base, turrets, ore, pirates, the bot: groups made on demand */
   const baseG = new THREE.Group(); { const [v, L] = domeVox(); baseG.add(solid(v, 0.12, 81, 0.03), lit(L, 0.12, 82)); baseG.scale.setScalar(0.62); glow(0, 0.9, 1.4, 0xffe6a0, 2.4, 0.45, baseG); scene.add(baseG); }
   const baseLight = new THREE.PointLight(0xffd9a0, 2.6, 6); scene.add(baseLight);
-  const oreInst = [0, 1, 2].map((i) => [crystalVox(0x0d8ce6, 0x66d9ff, 6 + i * 3), crystalVox(0xf08c05, 0xffd24d, 6 + i * 3)].map((v) => { const m = new THREE.InstancedMesh(v.geometry(THREE, { size: 0.05, jitter: 0, seed: 3, center: 'bottom' }), new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }), 24); m.frustumCulled = false; m.count = 0; scene.add(m); return m; }));
-  const oreDummy = new THREE.Object3D(), oreCount = [0, 0, 0, 0, 0, 0];
+  const oreInst = [0, 1, 2].map((i) => ORE_KINDS.map((k) => oreVox(k, i)).map((v) => { const m = new THREE.InstancedMesh(v.geometry(THREE, { size: 0.05, jitter: 0, seed: 3, center: 'bottom' }), new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }), 24); m.frustumCulled = false; m.count = 0; scene.add(m); return m; }));
+  const oreDummy = new THREE.Object3D(), oreCount = new Array(12).fill(0);
+  const scanRing = new THREE.Mesh(new THREE.RingGeometry(0.93, 1, 64).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x0cff50, transparent: true, opacity: 0, depthWrite: false, fog: false, blending: THREE.AdditiveBlending })); scanRing.visible = false; scanRing.renderOrder = 2; scene.add(scanRing); const scanS = { at: -1, n: 0, x: 0, y: 0, next: 0 };
   const pirMap = new Map(), turMap = new Map(), instD = new THREE.Object3D(), instM = new THREE.Matrix4();
   const instMesh = (geo, mat, cast) => { const m = new THREE.InstancedMesh(geo, mat, 16); m.frustumCulled = false; m.count = 0; m.castShadow = cast; m.receiveShadow = true; scene.add(m); return m; };
   const litMat = () => new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, toneMapped: false });
@@ -293,21 +304,29 @@ export function createView(canvas, opts = {}) {
   const smooth = (cur, to, dt, k) => cur + (to - cur) * (1 - Math.exp(-k * dt));
   view.mood = 'happy';
   // the robot's own improvements, on the robot: a bigger drill with a gold collar, a second ore box on its back, tracks with a glowing strip
-  const fitted = {drill: false, cargo: false, tracks: false};
+  const fitted = {drill: false, cargo: false, tracks: false, scan: 0};
   function fitParts(b) {
     if (!b) return;
+    const sl = (b.scan ? 1 : 0) + (b.deep ? 1 : 0) + (b.far ? 1 : 0);
+    if (sl !== fitted.scan) { fitted.scan = sl; if (bot.dish) { bot.body.remove(bot.dish); bot.dish.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); bot.dish = null; } if (sl) { const v = new Vox(), L = new Vox(), top = 3 + sl * 2; v.box(0, 0, 0, 0, top, 0, STEEL); for (let a = -4; a <= 4; a++) for (let c = -4; c <= 4; c++) { const q = Math.hypot(a, c); if (q < 4.4) v.set(q > 3 ? 2 : q > 1.5 ? 1 : 0, top + 4 + c, a, q > 3.3 ? 0xf08a22 : 0xeaf0fa); } L.box(2, top + 4, 0, 4, top + 4, 0, 0x7dffb0); if (sl > 1) { L.box(0, top - 2, -2, 0, top - 2, 2, 0x7dffb0); } if (sl > 2) { L.box(-1, top + 9, 0, -1, top + 12, 0, 0xffd166); v.box(-1, top + 4, 0, -1, top + 8, 0, STEEL); }
+      const g = new THREE.Group(); g.add(solid(v, bot.S, 41, 0.02), lit(L, bot.S, 42)); g.position.set(-1.5 * bot.S, (BOT.CY + BOT.RY + 2.5) * bot.S, 0); bot.body.add(g); bot.dish = g; } }
     if (b.drill && !fitted.drill) { fitted.drill = true; bot.arm.scale.setScalar(1.4); const ring = new THREE.Mesh(new THREE.TorusGeometry(0.2 * bot.S * 10, 0.045 * bot.S * 10, 8, 20), new THREE.MeshBasicMaterial({ color: 0xffd166 })); ring.rotation.y = Math.PI / 2; bot.tip.add(ring); }
     if (b.cargo && !fitted.cargo) { fitted.cargo = true; const box2 = bot.ore.clone(true); box2.position.z += 0.0; box2.position.y += 0.34 * bot.S * 10; box2.scale.setScalar(0.85); bot.body.add(box2); bot.box2 = box2; }
     if (b.tracks && !fitted.tracks) { fitted.tracks = true; for (const l of bot.legs) { l.scale.x *= 1.3; l.scale.z *= 1.3; const strip = new THREE.Mesh(new THREE.BoxGeometry(0.05 * bot.S * 10, 0.9 * bot.S * 10, 0.05 * bot.S * 10), new THREE.MeshBasicMaterial({ color: 0xffb347 })); strip.position.y = -0.2 * bot.S * 10; l.add(strip); } }
   }
   view.update = function (w, dt, now, running) {
     const d = w.drone, T = now / 1000, act = running ? d.act : 'IDLE';
-    // -- ore: six instanced meshes (size class x colour)
+    if (bot.dish) bot.dish.rotation.y = T * 1.6;
+    // -- the scanner: a ring runs out from the robot when a scanner is fitted, then again every five seconds; the first ring lights the rocks up as it passes them
+    const sn = (w.bot.scan ? 1 : 0) + (w.bot.deep ? 1 : 0) + (w.bot.far ? 1 : 0); if (sn !== scanS.n) { if (sn > scanS.n) { scanS.at = T; scanS.x = d.x; scanS.y = d.y; scanS.first = sn === 1; scanS.next = T + 5; } scanS.n = sn; if (!sn) scanRing.visible = false; }
+    if (sn && T > scanS.next) { scanS.at = T; scanS.x = d.x; scanS.y = d.y; scanS.first = false; scanS.next = T + 5; }
+    const sweep = sn ? (T - scanS.at) * 260 : 0, reach = 260 + 90 * sn; if (sn) { scanRing.visible = sweep < reach; if (scanRing.visible) { const c = pos(scanS.x, scanS.y); scanRing.position.set(c.x, 0.12, c.z); scanRing.scale.setScalar(Math.max(0.01, sweep * U)); scanRing.material.opacity = 0.75 * (1 - sweep / reach); } }
+    // -- ore: instanced meshes (size class x kind); a rock nobody has looked into is a plain grey one
     oreCount.fill(0);
-    for (const o of w.ore) { const cls = o.amt < 27 ? 0 : o.amt < 36 ? 1 : 2, col = ((o.x * 7 + o.y * 3) | 0) % 2, idx = cls * 2 + col, m = oreInst[cls][col], n = oreCount[idx]; if (n >= 24) continue; oreCount[idx]++;
+    for (const o of w.ore) { const cls = o.amt < 27 ? 0 : o.amt < 36 ? 1 : 2, known = o.seen || (w.bot.scan && (!scanS.first || Math.hypot(o.x - scanS.x, o.y - scanS.y) < sweep)), col = known ? ORE_KINDS.indexOf(o.kind || 'copper') : 3, idx = cls * 4 + col, m = oreInst[cls][col], n = oreCount[idx]; if (n >= 24) continue; oreCount[idx]++;
       if (rot) oreDummy.position.set(-(o.y - FH / 2) * U, 0.02 + Math.sin(T * 1.2 + o.x) * 0.015, (o.x - FW / 2) * U); else oreDummy.position.set((o.x - FW / 2) * U, 0.02 + Math.sin(T * 1.2 + o.x) * 0.015, (o.y - FH / 2) * U);
-      oreDummy.rotation.y = o.x; oreDummy.scale.setScalar(0.7 + o.amt / 60); oreDummy.updateMatrix(); m.setMatrixAt(n, oreDummy.matrix); }
-    for (let c = 0; c < 3; c++) for (let k2 = 0; k2 < 2; k2++) { const m = oreInst[c][k2]; m.count = oreCount[c * 2 + k2]; if (m.count) m.instanceMatrix.needsUpdate = true; }
+      oreDummy.rotation.y = o.x; { const age = o.found == null ? 9 : w.t - o.found; oreDummy.scale.setScalar((0.7 + o.amt / 60) * (age < 0.5 ? 0.2 + 2.2 * age + 0.6 * Math.sin(age * 6.283) : 1)); } oreDummy.updateMatrix(); m.setMatrixAt(n, oreDummy.matrix); }
+    for (let c = 0; c < 3; c++) for (let k2 = 0; k2 < 4; k2++) { const m = oreInst[c][k2]; m.count = oreCount[c * 4 + k2]; if (m.count) m.instanceMatrix.needsUpdate = true; }
     // -- pirates and turrets: every figure of a kind is one instance of one mesh (4 + 6 draws, however many there are)
     for (const pp of pirParts) { pp.mS.count = 0; pp.mL.count = 0; }
     const ps = new Set(w.pirates);
@@ -349,7 +368,7 @@ export function createView(canvas, opts = {}) {
     const moving = st.speed > 0.35;
     // what he is dealing with
     let target = null;
-    if (act === 'MINE') { let best = 1e9; for (const o of w.ore) { const q = Math.hypot(o.x - d.x, o.y - d.y); if (q < best) { best = q; target = o; } } if (best > 30) target = null; }
+    if (act === 'MINE' || act === 'RICH') { let best = 1e9; for (const o of w.ore) { const q = Math.hypot(o.x - d.x, o.y - d.y); if (q < best) { best = q; target = o; } } if (best > 30) target = null; }
     else if (act === 'SHOOT') { let best = 1e9; for (const p of w.pirates) { const q = Math.hypot(p.x - d.x, p.y - d.y); if (q < best) { best = q; target = p; } } }
     else if (act === 'SELL' || act === 'REPAIR' || act === 'FLEE' || act === 'BUILD' || act === 'UPGRADE') target = { x: BASE.x, y: BASE.y };
     const camAng = Math.atan2(-(cam.position.z - st.z), cam.position.x - st.x);
@@ -358,7 +377,7 @@ export function createView(canvas, opts = {}) {
     const wantYaw = heading + Math.max(-1.5, Math.min(1.5, wrap(camAng - heading))) * (working ? 0.85 : 0.8);
     if (lookExtra && lookExtra.yaw != null && lookFn && lookExtra.kind !== 'drone') st.yaw += wrap(lookExtra.yaw - st.yaw) * (1 - Math.exp(-8 * dt)); else
     st.yaw = view.forceYaw != null ? view.forceYaw : st.yaw + wrap(wantYaw - st.yaw) * (1 - Math.exp(-7 * dt));
-    st.mine = smooth(st.mine, act === 'MINE' && working && !moving ? 1 : 0, dt, 8);
+    st.mine = smooth(st.mine, (act === 'MINE' || act === 'RICH') && working && !moving ? 1 : 0, dt, 8);
     const R_ = bot.root; R_.position.set(st.x, 0.04, st.z); R_.position.x -= Math.cos(st.yaw) * 0.0; R_.rotation.y = st.yaw;
     st.ph += dt * (moving ? 11 : 0) * Math.min(1.4, 0.6 + st.speed * 0.25);
     const wob = moving ? 1 : 0.0; bot.body.rotation.z = smooth(bot.body.rotation.z, Math.sin(st.ph) * 0.09 * wob, dt, 18); bot.body.rotation.x = Math.sin(st.ph * 0.5) * 0.02 * wob;

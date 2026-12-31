@@ -40,14 +40,29 @@ check(upg >= 22 && upg >= plain, 'after wave 4 a new rule matters: ' + plain + '
   const rules = [...parseWords('shoot pirates. mine rocks.'), {c: 'can_improve', a: 'IMPROVE'}, {c: 'cargo_full', a: 'SELL'}, {c: 'always', a: 'MINE'}];
   const w = createWorld(3);
   check(openImprovements(w).length === 0, 'nothing to improve before wave 3');
-  w.wave = 3; check(openImprovements(w).join() === 'drill', 'the drill opens at wave 3');
-  w.wave = 5; check(openImprovements(w).join() === 'drill,cargo', 'the cargo box opens at wave 5');
+  w.wave = 3; check(openImprovements(w).join() === 'drill,scan', 'the drill and the first scanner open at wave 3');
+  w.wave = 5; check(openImprovements(w).join() === 'drill,cargo,scan', 'the cargo box opens at wave 5, the deep scanner waits for the first');
   check(save(w, 'tracks') === false && w.saving === null, 'a closed improvement cannot be picked');
   check(save(w, 'cargo') && w.saving === 'cargo', 'an open one can');
   w.money = 119; for (let i = 0; i < 200; i++) step(w, rules); check(!w.bot.cargo || w.money >= 0, 'no buying below the price');
   const w2 = createWorld(4); w2.wave = 5; save(w2, 'cargo'); w2.money = 500; w2.nextWave = 1e9; for (let i = 0; i < 400 && !w2.bot.cargo; i++) step(w2, rules);
   check(w2.bot.cargo && capOf(w2) === 28 && w2.money <= 500 - 120 + 40, 'the cargo box is fitted at the base and costs $120 (money ' + Math.floor(w2.money) + ')');
   check(mineOf(createWorld(1)) === 5.5 && speedOf(createWorld(1)) === 140, 'the plain robot is unchanged');
+}
+// ore kinds and scanners
+{
+  const {save, offerTwo, knows, ORES} = game, RICH = [{c: 'cargo_full', a: 'SELL'}, {c: 'always', a: 'RICH'}], calm = (seed) => { const w = createWorld(seed); w.nextWave = 1e9; return w; };
+  const w = calm(5); check(Object.keys(ORES).every((k) => w.ore.some((o) => o.kind === k)), 'all three kinds lie in the field from the start');
+  check(w.ore.every((o) => !knows(w, o)), 'without a scanner nobody knows what a rock holds');
+  for (let i = 0; i < 100; i++) step(w, [{c: 'always', a: 'RICH'}]); check(w.drone.cargo > 0 && w.ore.filter((o) => knows(w, o)).length >= 1, 'the rich-ore rule still mines without a scanner, and digging shows what was inside');
+  const far = (o) => Math.hypot(o.x - 100, o.y - 200), avg = (k) => { let n = 0, t = 0; for (let s = 1; s < 30; s++) for (const o of calm(s).ore) if (o.kind === k) { n++; t += far(o); } return t / n; };
+  check(avg('copper') < avg('silver') && avg('silver') < avg('ruby'), 'the better the ore, the further from the base');
+  const earn = (scan, rules) => { let t = 0; for (let s = 1; s <= 12; s++) { const v = calm(s); v.bot.scan = scan; for (let i = 0; i < 2400; i++) step(v, rules); t += v.earned; } return t; };
+  check(earn(true, RICH) > earn(false, RICH) * 1.1, 'a scanner and the rich-ore rule earn more');
+  const v = calm(7); v.wave = 5; check(offerTwo(v).join() === 'drill,scan', 'the card offers a robot part beside a scanner'); v.bot.scan = true; check(offerTwo(v).join() === 'drill,deep', 'then the next scanner');
+  const n = v.ore.length; v.bot.deep = true; step(v, []); check(v.ore.length > n && v.ore.some((o) => o.need === 'deep' && o.found != null) && !v.ore.some((o) => o.need === 'far'), 'the deep scanner finds buried ore, not the far ore'); v.wave = 6; v.bot.far = true; step(v, []); check(v.ore.some((o) => o.need === 'far'), 'the far scanner finds the far ore');
+  const d = calm(8); d.drone.x = 0; d.drone.cargo = 10; d.drone.load = 24; const m0 = d.earned; for (let i = 0; i < 200; i++) step(d, [{c: 'cargo_some', a: 'SELL'}]); check(Math.abs(d.earned - m0 - 24 * 12) < 1, 'a load is paid by what is in it: ' + (d.earned - m0));
+  check(parseWords('mine the best ore').map((r) => r.c + ':' + r.a).join() === 'always:RICH', 'plain words teach the rich-ore rule');
 }
 console.log(bad ? bad + ' failed' : 'ok', '| starter: wave', naive.wave, naive.over, '$' + Math.round(naive.earned), '| smart: wave', smart.wave, smart.over, '$' + Math.round(smart.earned), 'base', Math.round(smart.base.hull), 'turrets', smart.turrets.length, 'deaths', smart.deaths);
 process.exit(bad ? 1 : 0);
