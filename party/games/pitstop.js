@@ -10,7 +10,8 @@ export default { kidStall: 0.08, point: (c) => ({ id: ['dl', 'dr', 'du', 'dd'][c
   make(seed) { const r = rng(seed), c = { pd: [-1, -1, -1, -1], score: [0, 0, 0, 0], done: false, t: 0, seq: [[], [], [], []], pos: [0, 0, 0, 0], idle: [1, 1, 1, 1], lock: [0, 0, 0, 0], ev: [] };
     const gen = (i) => { c.seq[i] = Array.from({ length: 4 }, () => Math.floor(r() * 4)); c.pos[i] = 0; }; for (let i = 0; i < 4; i++) gen(i);
     c.step = (dt, inp) => { if (c.done) return; c.t += dt; for (let i = 0; i < 4; i++) { c.lock[i] = Math.max(0, c.lock[i] - dt); const d = DIR(inp[i]), was = c.idle[i], chg = d !== c.pd[i]; c.pd[i] = d; c.idle[i] = d < 0 ? 1 : 0; if (d < 0 || !(was || chg) || c.lock[i] > 0) continue;
-        if (d === c.seq[i][c.pos[i]]) { c.pos[i]++; c.score[i] += .01; c.ev.push(['good', i, d]); if (c.pos[i] >= 4) { c.score[i] += 3; c.ev.push(['pop', i, d]); gen(i); } } else { c.pos[i] = 0; c.lock[i] = .6; c.score[i] = Math.max(0, c.score[i] - 0); c.ev.push(['bad', i, d]); } }
+        if (d === c.seq[i][c.pos[i]]) { c.pos[i]++; c.score[i] += .01; c.ev.push(['good', i, d]); if (c.pos[i] >= 4) { c.score[i] += 3; c.ev.push(['pop', i, d]); gen(i); } } else if (c.learn && i === 0) { c.lock[i] = .25; c.ev.push(['bad', i, d]); }   /* a player's first round here: a wrong arrow costs a moment, not the arrows already done */
+        else { c.pos[i] = 0; c.lock[i] = .6; c.score[i] = Math.max(0, c.score[i] - 0); c.ev.push(['bad', i, d]); } }
       if (c.t >= 30) c.done = true; };
     c.bot = (i, t, r2) => { c._n = c._n || [0, 0, 0, 0]; c._n[i] += 2.4 * (c.dt || 1 / 30) * (.6 + r2() * .8); if (c._n[i] < 1 || c.lock[i] > 0 || Math.floor(t * 30) % 2) return { x: 0, y: 0 }; c._n[i] -= 1; let d = c.seq[i][c.pos[i]]; if (r2() < [.07, .09, .11, .14][(c.sk ? c.sk[i] : i)]) d = (d + 1) % 4; return [{ x: -1 }, { x: 1 }, { y: -1 }, { y: 1 }][d]; };
     return c; },
