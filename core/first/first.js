@@ -49,6 +49,7 @@ export function gestureAt({ kind = 'tap', at = [0, 0], path = null, period = kin
   return { x: at[0], y: at[1], down: ease(press), alpha: kind === 'tap' ? 1 : fade, ring: u > 0.36 && u < 0.8 ? (u - 0.36) / 0.44 : -1 };
 }
 
+const SIDES = { below: [0, 1, 0], above: [0, -1, 180], left: [-1, 0, 90], right: [1, 0, -90] };
 /** The hand itself: one or two small pictures over the page. They take no touches, move by transform only, and are not there until needed. */
 export class Hand {
   constructor({ size = 58, z = 2147480000, art = new URL('./finger.svg', import.meta.url).href, ringArt = new URL('./ring.svg', import.meta.url).href } = {}) { Object.assign(this, { size, z, art, ringArt }); this.t = 0; this.last = ''; this.el = null; }
@@ -56,13 +57,13 @@ export class Hand {
     const img = (src, w, h) => { const i = document.createElement('img'); i.src = src; i.alt = ''; i.className = 'firstHand'; i.style.cssText = `position:fixed;left:0;top:0;width:${w}px;height:${h}px;z-index:${this.z};pointer-events:none;visibility:hidden;will-change:transform`; document.body.appendChild(i); return i; };
     const s = this.size; this.el = [0, 1].map(() => ({ ring: img(this.ringArt, s, s), hand: img(this.art, s, s * 1.25) }));
   }
-  /** what: { kind, at | path, apart } or null for nothing. Page pixels; the finger's TIP is at the place. */
+  /** what: { kind, at | path, apart, from } or null for nothing. Page pixels; the finger's TIP is at the place. from: the side the hand lies on ('below', 'above', 'left', 'right'), so it never covers what the player has to read next. */
   show(what, dt = 0.016) {
     if (!what) { if (this.last) { this.last = ''; for (const e of this.el) e.hand.style.visibility = e.ring.style.visibility = 'hidden'; } return; }
     if (!this.el) this.make(); if (this.last !== what.kind) { this.last = what.kind; this.t = 0; } this.t += dt; const g = gestureAt(what, this.t), s = this.size, two = what.kind === 'two', d = (what.apart || s * 1.5) / 2;
     // at the bottom edge the hand would hang out of the picture: there it comes from above
     this.el.forEach((e, i) => { const on = i === 0 || two, x = g.x + (two ? (i ? d : -d) : 0); if (!on) { e.hand.style.visibility = e.ring.style.visibility = 'hidden'; return; }
-      const over = g.y > innerHeight - s ? -1 : 1, up = over * (1 - g.down) * s * 0.3, k = 1.08 - 0.12 * g.down, m = two && i === 0 ? -1 : 1; e.hand.style.visibility = 'visible'; e.hand.style.opacity = g.alpha; e.hand.style.transformOrigin = '44% 4%'; e.hand.style.transform = `translate(${(x - s * 0.44).toFixed(1)}px,${(g.y - s * 0.05 + up).toFixed(1)}px) scale(${(k * m).toFixed(3)},${(k * over).toFixed(3)}) rotate(${(-14 + 6 * g.down).toFixed(1)}deg)`;
+      const side = SIDES[what.from], over = !side && g.y > innerHeight - s ? -1 : 1, back = (1 - g.down) * s * 0.3, dx = side ? side[0] * back : 0, up = side ? side[1] * back : over * back, k = 1.08 - 0.12 * g.down, m = two && i === 0 ? -1 : 1; e.hand.style.visibility = 'visible'; e.hand.style.opacity = g.alpha; e.hand.style.transformOrigin = '44% 4%'; e.hand.style.transform = `translate(${(x - s * 0.44 + dx).toFixed(1)}px,${(g.y - s * 0.05 + up).toFixed(1)}px) scale(${(k * m).toFixed(3)},${(k * over).toFixed(3)}) rotate(${((side ? side[2] : 0) - 14 + 6 * g.down).toFixed(1)}deg)`;
       e.ring.style.visibility = g.ring < 0 ? 'hidden' : 'visible'; if (g.ring >= 0) { e.ring.style.opacity = (1 - g.ring) * g.alpha; e.ring.style.transform = `translate(${(x - s / 2).toFixed(1)}px,${(g.y - s / 2).toFixed(1)}px) scale(${(0.5 + g.ring * 0.9).toFixed(3)})`; } });
   }
   remove() { if (this.el) for (const e of this.el) { e.hand.remove(); e.ring.remove(); } this.el = null; this.last = ''; }
