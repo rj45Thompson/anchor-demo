@@ -1,39 +1,25 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<title>Grab Night</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>Grab Night</title><link rel="icon" href="data:,">
+<script src="../gameui/safestore.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.175.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.175.0/examples/jsm/"}}</script>
 <style>
-html,body{margin:0;height:100%;background:#14100c;overflow:hidden;font-family:"Impact","Haettenschweiler","Arial Narrow Bold",sans-serif;color:#e8dcc0;user-select:none}
-#bar{position:fixed;top:0;left:0;right:0;height:56px;display:flex;gap:6px;padding:max(4px,env(safe-area-inset-top)) 6px 4px;box-sizing:content-box;background:#14100c;z-index:3}
-.pc{flex:1;min-width:0;border:3px solid var(--c);border-radius:0;display:flex;flex-direction:column;justify-content:center;align-items:center;opacity:.55;background:#241b13}
-.pc.on{opacity:1;background:var(--c);color:#14100c}
-.pc b{font-weight:400;font-size:22px;line-height:1}.pc i{font-style:normal;font-size:12px;letter-spacing:.06em}
-#fr{position:fixed;left:0;right:0;bottom:0;top:calc(64px + env(safe-area-inset-top));width:100%;height:calc(100% - 64px - env(safe-area-inset-top));border:0;background:#14100c}
-#turn{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%) scale(.8);font-size:clamp(34px,10vw,64px);letter-spacing:.06em;text-align:center;opacity:0;pointer-events:none;z-index:4;text-shadow:3px 3px 0 #14100c,-2px -2px 0 #14100c,3px -2px 0 #14100c,-2px 3px 0 #14100c;transition:opacity .25s,transform .25s}
-#turn.on{opacity:1;transform:translate(-50%,-50%) scale(1)}#turn small{display:block;font-size:.4em;color:#e8dcc0}
-.btn{font:inherit;font-size:clamp(18px,5vw,26px);letter-spacing:.08em;color:#14100c;padding:14px 26px;border:0;cursor:pointer;min-width:130px;min-height:48px;background:transparent;border-image:var(--plate) 14 fill/14px;image-rendering:pixelated}
-.btn:active{border-image-source:var(--platedn);transform:translateY(2px)}.btn.alt{color:#e8dcc0;border-image-source:var(--plateq)}
-.scr{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(20,16,12,.93);text-align:center;z-index:5}.scr[hidden]{display:none}
-#menu{background:#120d10;overflow:hidden}#menu>*{position:relative;z-index:2}
-#menu::before{content:"";position:absolute;inset:0;z-index:0;background:url(bg.jpg) center 30%/cover no-repeat;transition:opacity .6s}.live #menu::before{opacity:0}
-#menu::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(rgba(14,8,20,.82),rgba(14,8,20,.1) 34%,rgba(14,8,20,.12) 50%,rgba(14,8,20,.88) 74%)}
-#cin{position:fixed;inset:0;z-index:9;display:flex;align-items:flex-start;padding-top:56vh;box-sizing:border-box;justify-content:center;font-size:clamp(90px,34vw,240px);color:#fff2a0;-webkit-text-stroke:8px #14100c;paint-order:stroke fill;pointer-events:all;touch-action:none;background:rgba(10,8,10,.25)}#cin[hidden]{display:none}
-.scr h1{font-weight:400;font-size:clamp(40px,12vw,84px);margin:0;letter-spacing:.05em;text-shadow:3px 3px 0 #b3441f}
-.scr p{margin:0 18px;font:600 clamp(13px,3.6vw,17px) system-ui,sans-serif;max-width:30em;color:#cdbf9d}
-#menu{background:transparent;justify-content:flex-start;padding:max(18px,env(safe-area-inset-top)) 0 max(22px,env(safe-area-inset-bottom));box-sizing:border-box}#menu h1{margin-bottom:auto}
-/* sideways: a lower bar leaves the machine its height; the count-in stands beside the machine, whole */
-@media (min-aspect-ratio:1/1) and (max-height:500px){#bar{height:36px}.pc{flex-direction:row;gap:10px}#fr{top:calc(44px + env(safe-area-inset-top));height:calc(100% - 44px - env(safe-area-inset-top))}}
-@media (min-aspect-ratio:1/1){#cin{font-size:min(30vh,15vw);align-items:center;padding:44px 0 0 48vw}#turn{left:26%;font-size:min(9vh,4.4vw)}#helpline{left:19%!important;right:auto!important;bottom:10px!important;width:16%;box-sizing:border-box}}
-.atmenu #bar{display:none}.atmenu #fr{top:0;height:100%}
-@media (min-aspect-ratio:1/1){.atmenu #fr{width:144%;right:auto}#menu{overflow:visible;width:46%;right:auto;justify-content:center;padding:0 0 0 max(18px,env(safe-area-inset-left))}#menu h1{margin:0;font-size:clamp(38px,8vw,76px)}#menu::after{right:-30%;background:linear-gradient(90deg,rgba(14,8,20,.92),rgba(14,8,20,.78) 62%,transparent)}}
-#res{background:rgba(20,12,28,.8)}#res .row{display:flex;align-items:center;justify-content:center;gap:10px;min-height:54px}#res .row img{width:52px;height:52px;object-fit:contain;margin:0 -4px}
-#cnt{display:flex;gap:10px;align-items:center}#cnt .btn{min-width:56px;padding:12px 18px}
-#res div{font-size:clamp(22px,6vw,34px);letter-spacing:.05em}
-</style><link rel="icon" href="data:,"><script src="../arcade/mutebtn.js" data-mute="1" data-like="#again" data-when="#menu,#res"></script>
-</head><body>
-<div id="bar"></div><div id="turn"></div>
-<iframe id="fr" title="claw machine" allow="autoplay"></iframe>
-<div id="cin" hidden></div><div class="scr" id="menu"><h1>GRAB NIGHT</h1><p>The claw machine, taking turns. Everyone gets three grabs on the same machine, and the most prizes wins. Solo gets five grabs to beat your best.</p><div id="cnt"><button class="btn" data-n="1">1</button><button class="btn" data-n="2">2</button><button class="btn" data-n="3">3</button><button class="btn" data-n="4">4</button></div><p>How many players?</p></div>
-<div class="scr" id="res" hidden><h1 id="rt"></h1><div id="rl"></div><div id="arow" style="display:flex;flex-wrap:wrap;gap:12px;justify-content:center"><button class="btn" id="again">PLAY AGAIN</button></div><button class="btn alt" id="chg">CHANGE PLAYERS</button></div>
-<script type="module" src="main.js"></script>
-</body></html>
+@font-face{font-family:'Chakra Petch';font-weight:700;src:url(../volley/fonts/ChakraPetch-700.woff2) format('woff2')}
+html,body{margin:0;height:100%;overflow:hidden;background:#150a2c;font-family:'Chakra Petch',sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+#c,#hud{position:fixed;left:0;top:0;width:100%;height:100%;display:block}#hud{pointer-events:none}
+#card{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:10px;padding-bottom:max(7vh,20px);box-sizing:border-box}#card[hidden]{display:none}
+#card button{width:min(76vw,300px);height:58px;border:0;padding:0 0 3px;background:url(../volley/ui/plank.png) center/100% 100% no-repeat;image-rendering:pixelated;color:#fffae8;font:700 21px 'Chakra Petch',sans-serif;letter-spacing:.04em;text-shadow:0 2px 0 #3a2208,0 0 3px #3a2208;cursor:pointer}
+#flash{position:fixed;inset:0;background:#f3c8ff;opacity:0;pointer-events:none}#card.stop{justify-content:center;padding-bottom:0}#card.end{padding-bottom:max(2.5vh,12px)}#sum{width:min(84vw,330px);aspect-ratio:720/560;background:url(../volley/ui/board.png) center/100% 100% no-repeat}#sum[hidden]{display:none}#sum canvas{width:100%;height:100%;display:block}#btns{display:flex;flex-direction:column;align-items:center;gap:10px}
+#card button:active{background-image:url(../volley/ui/plank-down.png)}#card button.hot{background-image:url(../volley/ui/plank-hot.png)}
+@media (orientation:landscape){#card{gap:18px}#btns{flex-direction:row;gap:18px}#card.end{left:52vw;justify-content:flex-end;gap:6px;padding-bottom:8px}#card.end #btns{flex-direction:column;gap:6px}#sum{width:min(38vw,56vh)}#card.end button{width:min(36vw,270px);height:46px}}
+#card button[hidden],#card [hidden]{display:none}
+#card.menu{justify-content:center;gap:8px;padding:0}#menu{display:grid;justify-items:center;align-items:center;gap:7px}#menu button{width:auto;height:auto;padding:0;background-size:100% 100%}#menu canvas{pointer-events:none}#menu button.shut{opacity:.8}
+#modes{display:grid;gap:5px}#brd{position:relative;background:url(../volley/ui/board.png) center/100% 100% no-repeat}#board{display:block}#stages{position:absolute;display:grid;gap:4px}#opts{display:flex;gap:8px}
+#menu.por #modes{grid-template-columns:repeat(4,84px)}#menu.por #stages{left:17px;top:20px;grid-template-columns:repeat(5,60px)}
+#menu.land{grid-template-columns:250px 540px;grid-template-areas:'t b' 'm b' 'o b';gap:4px 16px}#menu.land #title{grid-area:t}#menu.land #modes{grid-area:m;grid-template-columns:repeat(2,118px)}#menu.land #opts{grid-area:o}#menu.land #brd{grid-area:b}#menu.land #stages{left:18px;top:24px;grid-template-columns:repeat(5,46px)}#menu.land #stages .stage{margin-bottom:10px}
+#card.menu #btns button{height:54px}@media (orientation:portrait){#card.menu #btns{gap:6px}#card.menu #btns button{height:50px}}
+@media (orientation:landscape) and (max-height:480px){#card.menu{gap:4px}#card.menu #btns button{height:48px}}
+#card.end.mid{left:0;flex-direction:row;justify-content:center;align-items:center;padding:0;gap:18px}#card.end.mid #btns{flex-direction:column}@media (orientation:portrait){#card.end.mid{flex-direction:column}}@media (orientation:landscape){#card.end.mid #sum{width:min(40vw,72vh)}}
+@media (orientation:portrait){#card.end button{height:50px}}@media (orientation:landscape){#card.end button{height:44px}#card.stop button{width:min(29vw,270px)}}
+</style></head><body><canvas id="c"></canvas><canvas id="hud"></canvas><div id="flash"></div>
+<div id="card"><div id="menu" hidden><div id="title"></div><div id="modes"></div><div id="brd"><canvas id="board"></canvas><div id="stages"></div></div><div id="opts"><button id="easy"></button><button id="cpu"></button></div></div><div id="sum" hidden><canvas width="720" height="560"></canvas></div><div id="btns"><button id="touch" class="hot" disabled>LOADING</button><button id="cam" hidden>PLAY WITH CAMERA</button><button id="out" hidden>TO THE ARCADE</button></div></div>
+<script type="module" src="play.js"></script></body></html>

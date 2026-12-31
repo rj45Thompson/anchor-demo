@@ -1,0 +1,9 @@
+# Grab Night
+
+A claw machine you play for fun: no coins, no tries to buy, no luck draw. The rules decide every grab from where the claw stands and how calmly you carry.
+
+- `core.js` the claw, the toys, the made-up people (pure, seeded, fixed step). `camhand.js` one hand in front of the camera. `modes.js` ten nights, rush, two claws, today's wish, the shelf.
+- `view.js` the picture (the arcade's own cabinet, claw, prizes and hall), `friends.js` the faces on the signs, `menu.js` the first page, `play.js` the page.
+- Touch: slide over a toy, let go, then drag it slowly to the lit corner. Camera: the higher hand leads the claw, a quick drop sends it down. The body tracker does not see fingers, so closing the hand cannot work the claw.
+- Tests: `node grabnight/core.test.mjs`, `node grabnight/modes.test.mjs`, `PW=... node grabnight/tests/modes.browser.mjs out both clumsy`.
+- The lobby's own claw machine is `arcade/play3d/claw` and shares nothing with this page but the models.
