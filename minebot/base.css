@@ -111,3 +111,12 @@ body:has(#app.big) #cover.end #cEnd p{margin-left:auto;margin-right:auto;max-wid
 #fsPrompt,#fsBack{font-size:14px!important}
 #fsBack,#fsTab{left:max(6px,env(safe-area-inset-left))!important;top:max(4px,env(safe-area-inset-top))!important}
 body:has(#bsheet:not([hidden])) :is(#fsBack,#fsTab){visibility:hidden}
+/* copper lies idle: the yellow button that sends the robot for what is missing. It and the advice stand at the edge, on a plate, never over the fight */
+#send{position:absolute;left:max(6px,env(safe-area-inset-left));bottom:112px;z-index:3;width:300px;min-height:62px;border:9px solid transparent;border-image:url(ui/go.svg) 16 fill;color:#1b1230;font-size:20px;line-height:1.05;padding:0 4px;animation:beat 1s infinite}#send[hidden]{display:none}#send b{display:block}#send small{display:block;font-size:15px;font-weight:700;margin-top:3px}#send .o{width:16px;height:16px}#send u{text-decoration:none}
+#hint{left:max(6px,env(safe-area-inset-left));transform:none;bottom:112px;width:auto;max-width:330px;text-align:left;border:8px solid transparent;border-image:url(ui/panel.svg) 16 fill;padding:0 4px;text-shadow:none;font-size:17px;z-index:1}
+#app.intro #send,#app.big:has(#brain.open) #send,body:has(#cover:not([hidden])) #send{visibility:hidden}
+@media(max-height:520px) and (orientation:landscape){#send{top:178px;bottom:auto;width:196px;min-height:64px;font-size:16px;border-width:8px}#send small{font-size:14px}#hint{top:178px;bottom:auto;width:178px;max-width:178px;font-size:15px;line-height:1.12}#app.big.w1 #hint{top:auto;bottom:88px;width:auto;max-width:250px}}
+@media(orientation:portrait){#send{left:6px;bottom:calc(var(--barh,80px) + 64px);width:calc(100% - 12px);min-height:54px;font-size:19px}#hint{left:6px;right:6px;max-width:none;bottom:calc(var(--barh,80px) + 64px);font-size:16px;text-align:center}}
+/* the Captain is beaten: two ways on, side by side */
+#cover.choice #fix,#cover.choice #start{line-height:1.05;min-height:64px;width:100%;margin:4px 0}#cover.choice #fix{border-image-source:url(ui/btn.svg);color:#fff}#cover.choice #fix small,#cover.choice #start small{display:block;font-size:14px;font-weight:600;letter-spacing:0}
+@media(orientation:portrait){#cover.choice .card{display:flex;flex-direction:column}#cover.choice #start{order:1}#cover.choice #fix{order:2}#cover.choice .pair,#cover.choice #best{order:3}}

@@ -15,7 +15,7 @@ const off = (dx, dy) => ({x: BASE.x + dx, y: BASE.y + dy});
 /* ---------- the places ---------- */
 // rail = what the track there costs; hard = without the bigger drill it digs at this share of the speed
 export const LEVELS = [
-  {id: 'rust', name: 'RUST ROCK', goal: 'Hold the base for 12 waves', waves: 12, hp: 1, gap: 46, first: 36, sky: 0, fronts: [0, 1, 3, 2], start: {copper: 50, silver: 0, ruby: 0, core: 0},
+  {id: 'rust', name: 'RUST ROCK', goal: 'Beat the Captain in wave 6', win: 6, waves: 12, hp: 1, gap: 46, first: 36, sky: 0, fronts: [0, 1, 3, 2], start: {copper: 50, silver: 0, ruby: 0, core: 0},
     zones: {
       home: {name: 'Home field', line: 'Copper, close by', ...off(0, 0), r: 330, mix: [['copper', 1]], stock: 11, amt: [22, 24]},
       silver: {name: 'Silver Ridge', line: 'For traps, lamps, step 2', ...off(620, -300), r: 165, mix: [['silver', 0.85], ['copper', 0.15]], stock: 9, amt: [26, 26], rail: {copper: 22}},
@@ -23,7 +23,7 @@ export const LEVELS = [
       wreck: {name: 'The Old Freighter', line: 'Star cores for the dome', ...off(-560, 380), r: 120, mix: [['core', 1]], stock: 5, amt: [3, 1], once: true, hard: 0.35, rail: {copper: 20}},
       ruby: {name: 'Ruby Rift', line: 'Needs big drill', ...off(1130, 330), r: 185, mix: [['ruby', 0.9], ['silver', 0.1]], stock: 10, amt: [34, 26], hard: 0.4, rail: {copper: 30, silver: 14}},
     }},
-  {id: 'ice', name: 'NIGHT SIDE', goal: 'Lamps first: half of them are cloaked. 12 waves', waves: 12, hp: 1.25, gap: 48, first: 40, sky: 1, dark: true, sneak: 1, fronts: [2, 3, 1, 0], start: {copper: 54, silver: 10, ruby: 0, core: 0},
+  {id: 'ice', name: 'NIGHT SIDE', goal: 'Lamps first: half of them are cloaked', win: 6, waves: 12, hp: 0.87, gap: 48, first: 40, sky: 1, dark: true, sneak: 1, fronts: [2, 3, 1, 0], start: {copper: 54, silver: 10, ruby: 0, core: 0},
     zones: {
       home: {name: 'Home field', line: 'Copper, close by', ...off(0, 0), r: 330, mix: [['copper', 1]], stock: 11, amt: [22, 24]},
       silver: {name: 'Silver Ridge', line: 'For traps, lamps, step 2', ...off(-560, -250), r: 160, mix: [['silver', 0.85], ['copper', 0.15]], stock: 9, amt: [26, 26], rail: {copper: 22}},
@@ -38,8 +38,8 @@ export const BOUNDS = {x0: -780, x1: 1440, y0: -560, y1: 780};
 // one button each. A tap builds the next free place on the chosen side; when all its places are full the same button upgrades (step 2 silver, step 3 ruby).
 export const BUILD = {
   wall: {name: 'Wall', line: 'Holds them in the crossfire: guns hit harder there', slots: 1, r: 132, cost: [{copper: 14}, {copper: 26}, {copper: 34, silver: 14}], hp: [280, 620, 1700]},
-  gun: {name: 'Gun', line: 'Fast, one at a time. Armour shrugs it off', slots: 2, r: 104, cost: [{copper: 24}, {copper: 26, silver: 14}, {silver: 16, ruby: 18}], hp: [80, 130, 280], range: 190, dps: [17, 30, 76]},
-  mortar: {name: 'Mortar', line: 'Slow blast. Best on swarms and armour', slots: 1, r: 74, cost: [{copper: 22, silver: 16}, {copper: 22, silver: 26}, {silver: 22, ruby: 24}], hp: [90, 140, 210], range: 300, min: 45, dmg: [38, 64, 162], blast: 46, every: 2.5},
+  gun: {name: 'Gun', line: 'Fast, one at a time. Armour shrugs it off', slots: 2, r: 104, cost: [{copper: 24}, {copper: 26, silver: 14}, {silver: 16, ruby: 18}], hp: [80, 130, 280], range: 190, dps: [21, 38, 82]},
+  mortar: {name: 'Mortar', line: 'Slow blast. Best on swarms and armour', slots: 1, r: 74, cost: [{copper: 22, silver: 16}, {copper: 22, silver: 26}, {silver: 22, ruby: 24}], hp: [90, 140, 210], range: 300, min: 45, dmg: [36, 60, 160], blast: 46, every: 2.5},
   trap: {name: 'Coil trap', line: 'Slows and burns everything that crosses it', slots: 1, r: 160, cost: [{copper: 12, silver: 12}, {copper: 14, silver: 20}, {silver: 18, ruby: 16}], hp: [1, 1, 1], slow: [0.5, 0.42, 0.34], dps: [7, 12, 28], band: 28},
   lamp: {name: 'Lamp', line: 'Shows cloaked ones. Guns here hit harder', slots: 1, r: 126, cost: [{copper: 10, silver: 6}, {silver: 16, ruby: 6}], hp: [50, 110], boost: [1.15, 1.4], reach: 330},
 };
@@ -58,16 +58,19 @@ export const FOES = {
   boss: {name: 'The Captain', hp: 900, sp: 22, dps: 26, scrap: 30, gun: [0.5, 0.65, 0.85], blast: 0.55, boss: true, shell: 5.5, blow: 62},
 };
 // fronts open one at a time: f counts into the level's own order of sides
-const PLAN = [
-  [[0, {raider: 3}]], [[0, {raider: 5}]], [[0, {raider: 4, runner: 5}]], [[1, {raider: 4, armour: 2}]],
-  [[0, {raider: 5, armour: 1}], [1, {runner: 6}]], [[0, {boss: 1, raider: 5}]], [[1, {sneak: 6, raider: 5}], [2, {runner: 6}]], [[0, {ram: 3, armour: 3, raider: 4}], [2, {armour: 3, raider: 3}]],
+// the first six are one run: every kind but the cloaked and the rams is met, and the Captain ends it. Seven to twelve are for those who go on
+export const PLAN = [
+  [[0, {raider: 3}]], [[0, {raider: 7}]], [[0, {raider: 6, runner: 9}]], [[1, {raider: 7, armour: 3}], [0, {runner: 7}]], [[0, {raider: 7, armour: 4}], [1, {runner: 10, raider: 3}]], [[0, {boss: 1, raider: 7, armour: 4}], [1, {runner: 10, armour: 2}]],
+  [[1, {sneak: 6, raider: 5}], [2, {runner: 6}]], [[0, {ram: 3, armour: 3, raider: 4}], [2, {armour: 3, raider: 3}]],
   [[1, {runner: 14, sneak: 5}], [2, {ram: 2, sneak: 4}]], [[0, {armour: 6, raider: 5}], [1, {ram: 3, runner: 10}], [2, {sneak: 6}]], [[0, {armour: 6, ram: 3}], [1, {raider: 9}], [2, {runner: 14}], [3, {sneak: 6}]], [[1, {boss: 1, armour: 6, ram: 2}], [0, {boss: 1, runner: 12}], [3, {raider: 8, sneak: 5}]],
 ];
-export const planOf = (w, n) => (PLAN[n - 1] || PLAN[PLAN.length - 1]).map(([f, who]) => { const m = {...who}; if (LV(w).sneak && n > 1 && m.raider > 2) { const k = Math.floor(m.raider / 2); m.raider -= k; m.sneak = (m.sneak || 0) + k; } return {side: LV(w).fronts[f], who: m}; });
+export const planOf = (w, n) => (PLAN[n - 1] || PLAN[PLAN.length - 1]).map(([f, who]) => { const m = {...who}; if (LV(w).sneak && n > 2 && m.raider > 2) { const k = Math.floor(m.raider / 2); m.raider -= k; m.sneak = (m.sneak || 0) + k; } return {side: LV(w).fronts[f], who: m}; });
 // they come over the plain at a run and slow down where the fight is
 export const RUSH = {r: 330, x: 1.6};
-export const TUNE = {hpUp: 0.36, late: 0.24, dpsUp: 0.09, gunBite: 8, held: 4.2, domeFix: 1.5};
+export const TUNE = {boss: 1.6, boss2: 2.7, hpUp: 1.25, late: 0, dpsUp: 0.18, dpsLate: 0, gunBite: 8, held: 4.2, domeFix: 1.5};
 export const LV = (w) => LEVELS[w.big.level];
+// the last wave of this run: the Captain in wave 6 wins it; who goes on after that (goOn) plays to wave 12
+export const lastOf = (w) => (w.big.on ? LV(w).waves : LV(w).win);
 
 /* ---------- prices ---------- */
 export const afford = (w, c) => !!c && KINDS.every((k) => (w.big.stock[k] || 0) + 1e-6 >= (c[k] || 0));
@@ -76,12 +79,12 @@ export const missing = (w, c) => { const o = {}; for (const k in c || {}) { cons
 
 /* ---------- the shop on the ground: company perks bought with credit between runs ---------- */
 // what one step of each is worth. A normal player keeps enough credit for two or three steps a run, and holds Rust Rock after three to five runs (checks/base-campaign.mjs)
-export const KIT = {copper: 30, silver: 14, hull: 60, plate: 0.2, dig: 0.15, ammo: 0.25, price: 0.1};
+export const KIT = {copper: 30, silver: 14, hull: 60, plate: 0.2, dig: 0.15, ammo: 0.2, price: 0.1};
 export const PERKS = {
   crate: {name: 'Supply crate', line: '+30 copper and +14 silver at the start', price: [40, 90, 160]},
   hull: {name: 'Thicker plates', line: '+60 dome hull, all you build is 20% tougher', price: [50, 100, 170]},
   crew: {name: 'Better drill bits', line: 'Digs 15% faster', price: [50, 100, 170]},
-  ammo: {name: 'Hot ammo', line: 'Everything you build hits 25% harder', price: [60, 110, 180]},
+  ammo: {name: 'Hot ammo', line: 'Everything you build hits 20% harder', price: [60, 110, 180]},
   plan: {name: 'Good plans', line: 'Everything you build costs 10% less', price: [70, 120, 190]},
 };
 
@@ -130,11 +133,11 @@ export const frontOf = (w) => w.big.side ?? threat(w);
 export function threat(w) {
   const n = [0, 0, 0, 0]; for (const p of w.pirates) n[p.side] += p.max;
   const m = Math.max(...n); if (m > 0) return n.indexOf(m);
-  return w.wave < LV(w).waves ? planOf(w, w.wave + 1)[0].side : 0;
+  return w.wave < lastOf(w) ? planOf(w, w.wave + 1)[0].side : 0;
 }
 export function build(w, kind, side = frontOf(w)) {
   const n = nextOf(w, kind, side); if (!n || !afford(w, n.cost) || w.over) return null;
-  pay(w, n.cost); w.big.built++;
+  pay(w, n.cost); w.big.built++; paidFor(w, n.cost);
   if (kind === 'dome') { const was = w.big.max; w.big.dome = n.lvl; w.big.max = DOME.hp[n.lvl] + w.big.extra; w.base.hull += w.big.max - was; w.events.push({t: w.t, msg: 'The dome grows a layer.', built: {kind, side, lvl: n.lvl, x: BASE.x, y: BASE.y}}); return {kind, lvl: n.lvl}; }
   const p = spot(kind, side, n.slot), hp = Math.round(BUILD[kind].hp[n.lvl] * (1 + KIT.plate * (w.big.perks.hull || 0))), b = w.big.sides[side][kind][n.slot] || (w.big.sides[side][kind][n.slot] = {...p, kind, side, i: n.slot, born: w.t, cool: 0});
   b.lvl = n.lvl; b.max = hp; b.hp = hp; b.at = w.t;
@@ -174,7 +177,26 @@ export function rescue(w) {
   return out.filter((q) => q.secs >= LEAST).sort((a, b) => b.secs - a.secs);
 }
 export function layRail(w, z) { const R = LV(w).zones[z] && LV(w).zones[z].rail; if (!R || w.big.rails[z] || !afford(w, R)) return false; pay(w, R); w.big.rails[z] = {at: w.t}; w.events.push({t: w.t, msg: 'Rail laid to ' + LV(w).zones[z].name + '.', rail: z}); return true; }
-export function setSite(w, z) { if (z !== 'auto' && !LV(w).zones[z]) return false; w.big.site = z; for (const d of [w.drone, w.drone2]) if (d) d.rich = null; return true; }
+export function setSite(w, z) { if (z !== 'auto' && !LV(w).zones[z]) return false; w.big.site = z; w.big.errand = null; w.big.stuckT = 0; for (const d of [w.drone, w.drone2]) if (d) d.rich = null; return true; }
+
+/* ---------- copper lies idle and every step wants another ore ---------- */
+// stuck: nothing on the side that comes next can be paid, and what is missing is not copper. One button then sends the robot for it, and it stays there until a step that needs that ore is paid
+const FROM = {silver: 'silver', ruby: 'ruby', core: 'wreck'}, WANT = ['mortar', 'gun', 'wall', 'trap', 'lamp', 'dome'];
+export const STUCK = {secs: 15, first: 4, copper: 40};
+export function stuckOn(w) {
+  const g = w.big, S = g.stock; if (w.over || w.wave < 1 || g.errand || S.copper < STUCK.copper) return null;
+  const f = frontOf(w), open = g.open || WANT, next = WANT.filter((k) => open.includes(k)).map((k) => ({kind: k, n: nextOf(w, k, f)})).filter((q) => q.n); if (next.some((q) => afford(w, q.n.cost))) return null;
+  for (const ore of ['silver', 'ruby', 'core']) { const q = next.find((o) => { const m = missing(w, o.n.cost); return m[ore] && Object.keys(m).length === 1; }); if (!q || g.site === FROM[ore]) continue; const R = LV(w).zones[FROM[ore]].rail; return {kind: q.kind, side: f, lvl: q.n.lvl, ore, zone: FROM[ore], n: q.n.cost[ore], copper: q.n.cost.copper || 0, rail: !g.rails[FROM[ore]] && afford(w, R) && S.copper - R.copper >= (q.n.cost.copper || 0) ? R : null}; }
+  return null;
+}
+export function sendFor(w, q = stuckOn(w)) { if (!q) return false; if (q.rail && afford(w, q.rail)) layRail(w, q.zone); setSite(w, q.zone); w.big.errand = q; w.big.sent = (w.big.sent || 0) + 1; return true; }
+function paidFor(w, cost) { const e = w.big.errand; if (e && cost[e.ore]) { w.big.steps = (w.big.steps || 0) + 1; setSite(w, 'home'); w.events.push({t: w.t, msg: 'Paid. The robot digs at home again.', errandDone: e}); } }
+function errandStep(w, dt) {
+  const g = w.big; if ((g.lookT = (g.lookT || 0) - dt) > 0) return; g.lookT = 0.5; const e = g.errand;
+  if (e) { if (g.stock[e.ore] >= e.n && g.stock.copper + 1 < e.copper) setSite(w, 'home'); return; }   // the ore is there, now it is copper that is short
+  g.stuckT = stuckOn(w) ? (g.stuckT || 0) + 0.5 : 0;
+}
+export const canSend = (w) => ((w.big.stuckT || 0) >= (w.big.sent ? STUCK.secs : STUCK.first) ? stuckOn(w) : null);
 
 /* ---------- riding ---------- */
 export const RAILX = 3.2;
@@ -201,7 +223,7 @@ Object.assign(HOOK, {
   canBuild: (w) => gunFree(w) >= 0, canUpgrade: (w) => !!cheapUp(w),
   ruleBuild: (w) => { const s = gunFree(w); if (s >= 0) build(w, 'gun', s); }, ruleUpgrade: (w) => { const u = cheapUp(w); if (u) build(w, u.k, u.s); },
   openImprovements: (w) => Object.keys(BIGPRICE).filter((k) => !w.bot[k] && w.wave >= BIGFROM[k]),
-  canImprove: (w) => !!w.saving && !w.bot[w.saving] && !!BIGPRICE[w.saving] && afford(w, BIGPRICE[w.saving]), payImprove: (w, k) => pay(w, BIGPRICE[k]),
+  canImprove: (w) => !!w.saving && !w.bot[w.saving] && !!BIGPRICE[w.saving] && !(w.big.errand && BIGPRICE[w.saving][w.big.errand.ore]) && afford(w, BIGPRICE[w.saving]), payImprove: (w, k) => pay(w, BIGPRICE[k]),
   waveSoon: (w) => { const n = warnIn(w); return (n !== null && n < 3 && !w.pirates.length) || w.pirates.some((p) => dist(p, BASE) < 340); },
   hurt: (w) => damage(w) > 1,
   field: (w, d) => { const z = w.big.site; if (z === 'auto') return w.ore; const l = w.ore.filter((o) => o.zone === z); return l.length ? l : w.ore.filter((o) => o.zone === 'home'); },
@@ -214,13 +236,13 @@ Object.assign(HOOK, {
 
 /* ---------- waves ---------- */
 // seconds until the next wave lands (null when none is coming): it starts counting once the last one is beaten or its time is up
-export const warnIn = (w) => (w.wave < LV(w).waves ? Math.max(0, w.nextWave - w.t) : null);
+export const warnIn = (w) => (w.wave < lastOf(w) ? Math.max(0, w.nextWave - w.t) : null);
 function land(w) {
-  w.wave++; w.nextWave = w.t + LV(w).gap + Math.min(14, w.wave * 1.2); const n = w.wave, up = 1 + TUNE.hpUp * (n - 1) + TUNE.late * Math.max(0, n - 5);
+  w.wave++; w.nextWave = w.t + LV(w).gap + Math.min(14, w.wave * 1.2); const n = w.wave, up = 1 + TUNE.hpUp * (Math.min(n, 6) - 1) + TUNE.late * Math.max(0, n - 6);
   let count = 0; for (const {side, who} of planOf(w, n)) {
     const list = []; for (const k in who) for (let i = 0; i < who[k]; i++) list.push(k);
-    list.forEach((k, i) => { const F = FOES[k], a = side * 90 * deg + (w.rand() - 0.5) * 56 * deg, r = (k === 'boss' ? 560 : 540) + i * 13 + w.rand() * 40, hp = Math.round(F.hp * (k === 'boss' ? (n > 6 ? 3 : 1) : up) * LV(w).hp * EASE[w.big.ease || 0].hp);
-      w.pirates.push({...at(a, r), kind: k, side, hp, max: hp, sp: F.sp * (0.93 + w.rand() * 0.14), dps: F.dps * (1 + TUNE.dpsUp * (n - 1)) * EASE[w.big.ease || 0].dps, armour: k === 'armour', cloak: !!F.cloak, stun: 0, shell: k === 'boss' ? 4 : 0, lane: a, id: ++w.big.bossN}); count++; });
+    list.forEach((k, i) => { const F = FOES[k], a = side * 90 * deg + (w.rand() - 0.5) * 56 * deg, r = (k === 'boss' ? 560 : 540) + i * 13 + w.rand() * 40, hp = Math.round(F.hp * (k === 'boss' ? (n > 6 ? TUNE.boss2 : TUNE.boss) : up) * LV(w).hp * EASE[w.big.ease || 0].hp);
+      w.pirates.push({...at(a, r), kind: k, side, hp, max: hp, sp: F.sp * (0.93 + w.rand() * 0.14), dps: F.dps * (1 + TUNE.dpsUp * (Math.min(n, 6) - 1) + TUNE.dpsLate * Math.max(0, n - 6)) * EASE[w.big.ease || 0].dps, armour: k === 'armour', cloak: !!F.cloak, stun: 0, shell: k === 'boss' ? 4 : 0, lane: a, id: ++w.big.bossN}); count++; });
   }
   w.events.push({t: w.t, msg: 'Wave ' + n + ': ' + count + ' pirates from the ' + planOf(w, n).map((x) => SIDES[x.side].toLowerCase()).join(' and ') + '.', wave: n});
 }
@@ -230,14 +252,14 @@ const hitB = (w, b, n) => { if (b === w.base || b === BASE) { n = Math.min(n, w.
 
 function stepBig(w, rules, dt) {
   w.t += dt; w.events.length = 0; const g = w.big, L = LV(w);
-  const was = g.warned; if (w.wave < L.waves) {
+  const was = g.warned, LAST = lastOf(w); if (w.wave < LAST) {
     // a beaten wave brings the next one no sooner: the quiet time is the player's. A wave that is still fighting when the next is due holds it back for up to 16 s.
     if (w.pirates.length > 2 && w.nextWave - w.t < 12 && (g.held || 0) < 16) { w.nextWave += dt; g.held = (g.held || 0) + dt; }
     if (w.nextWave - w.t <= 12 && was !== w.wave + 1) { g.warned = w.wave + 1; w.events.push({t: w.t, msg: 'Pirates on the way.', warn: planOf(w, w.wave + 1)}); }
     if (w.t >= w.nextWave) { g.held = 0; land(w); }
   }
   { const v = w.big.max * (w.base.hull > w.big.max / 2 ? HOLD.whole : HOLD.half); g.room = Math.min(v, (g.room ?? v) + v * dt); }
-  g.pulse = Math.min(1, g.pulse + dt / PULSE.every);
+  g.pulse = Math.min(1, g.pulse + dt / PULSE.every); errandStep(w, dt);
   const drones = w.drone2 ? [w.drone, w.drone2] : [w.drone], main = w.drone, SPD = speedOf(w), MINE = mineOf(w), CAPW = capOf(w);
   for (const d of drones) { w.drone = d; drive(w, d, rules, dt, SPD, MINE, CAPW); } w.drone = main;
   const M = mul(w);
@@ -280,7 +302,7 @@ function stepBig(w, rules, dt) {
   // said once each time it falls that far; mending it above the line arms the warning again
   { const f = w.base.hull / g.max, a = f <= 0.25 ? 2 : f <= 0.5 ? 1 : 0; if (a > (g.alarm || 0) && f > 0) w.events.push({t: w.t, msg: 'The dome is at ' + (a > 1 ? 'a quarter.' : 'half.'), alarm: a}); if (a > (g.alarm || 0) || f > (g.alarm > 1 ? 0.33 : 0.58)) g.alarm = a; }
   if (w.base.hull <= 0) { w.base.hull = 0; w.over = 'lost'; w.events.push({t: w.t, msg: 'The dome is gone.'}); }
-  else if (w.wave >= L.waves && !w.pirates.length) { w.over = 'won'; w.events.push({t: w.t, msg: 'Rock held.'}); }
+  else if (w.wave >= LAST && !w.pirates.length) { w.over = 'won'; w.events.push({t: w.t, msg: 'Rock held.'}); }
   return w;
 }
 // the wall that stands in this pirate's way (cloaked ones climb over it)
@@ -288,7 +310,10 @@ function blocked(w, p) { if (FOES[p.kind].climbs) return null; const b = w.big.s
 
 /* ---------- what a run is worth, and what is kept ---------- */
 export const worth = (w) => Math.round(KINDS.reduce((a, k) => a + w.big.dug[k] * PAY[k], 0) * 0.12 + w.kills + (w.big.cleared || 0) * 20);
-export const keeps = (w) => Math.round(worth(w) * (w.over === 'won' ? 1.5 : 0.6));   // a lost run still pays: three fifths of it
+// a lost run still pays three fifths, a held rock half as much again. What comes after the first Captain is counted on its own and pays more; the win before it is safe
+export const RATE = {lost: 0.6, won: 1.5, onLost: 1.2, onWon: 2.5};
+export const keeps = (w) => Math.round((worth(w) - (w.big.banked || 0)) * (w.big.on ? (w.over === 'won' ? RATE.onWon : RATE.onLost) : w.over === 'won' ? RATE.won : RATE.lost));
+export function goOn(w) { if (w.over !== 'won' || w.big.on) return false; w.big.banked = worth(w); w.big.on = true; w.over = null; w.nextWave = Math.max(w.nextWave, w.t + 24); return true; }
 // a run waits between two waves: plain data in, the same world out
 export function pack(w) { const o = {}; for (const k in w) if (typeof w[k] !== 'function' && !['events', 'pirates', 'tgt', 'ore'].includes(k)) o[k] = w[k]; const c = JSON.parse(JSON.stringify(o, (k, v) => (k === 'rich' || k === 'fire' || k === 'bite' ? undefined : v))); c.ore = w.ore.map((q) => ({...q})); return c; }
 export function unpack(c) { try { const w = createBig(c.seed, c.big.level, c.big.perks, c.big.ease || 0), keep = {rand: rng((c.seed * 31 + Math.floor(c.t * 20)) >>> 0), ro: w.ro}; Object.assign(w, JSON.parse(JSON.stringify(c)), keep, {pirates: [], events: [], over: null}); w.big.shells = []; w.big.sparks = []; w.nextWave = Math.max(w.nextWave, w.t + 15); w.drone.rule = -1; return w; } catch (e) { return null; } }

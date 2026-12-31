@@ -172,7 +172,7 @@ button.go{color:#1b1230;border-image-source:url(ui/go.svg)}button.go:hover{borde
   <h2 id="cTitle">You can't fly it. You can only teach it.</h2>
   <div id="steps"><div><img data-art="rock" alt="">It mines and gets you paid</div><div><img data-art="pirate" alt="">Pirates come for your base</div><div><img data-art="turret" alt="">You teach it to fight back</div></div>
   <p id="cText" hidden></p>
-  <div id="rocks"><button type="button" id="rock0" class="go main"><img alt=""><span>RUST ROCK</span><small>Hold the base for 12 waves</small><i>PLAY</i></button><button type="button" id="rock1"><img alt=""><span>NIGHT SIDE</span><small>Half of them are cloaked</small><i>12 WAVES</i></button><button type="button" id="rockS"><img alt=""><span>SMALL ROCK</span><small>Short: you only write its rules</small><i>10 WAVES</i></button></div>
+  <div id="rocks"><button type="button" id="rock0" class="go main"><img alt=""><span>RUST ROCK</span><small>Beat the Captain in wave 6</small><i>PLAY</i></button><button type="button" id="rock1"><img alt=""><span>NIGHT SIDE</span><small>Half of them are cloaked</small><i>6 WAVES</i></button><button type="button" id="rockS"><img alt=""><span>SMALL ROCK</span><small>Short: you only write its rules</small><i>10 WAVES</i></button></div>
   <div class="pair"><button type="button" id="goon" hidden></button><button type="button" id="work" hidden></button></div>
   <div id="cEnd" hidden><img data-art="base" alt=""><div id="cBank" hidden></div><div id="cNums"></div><p id="cTip"></p><p id="cKeep" hidden></p></div>
   <button type="button" id="ease" hidden></button><button class="go" id="fix" hidden></button> <button class="go" id="start">START THE SHIFT</button><div class="pair"><button type="button" id="homeb" hidden>OTHER ROCKS</button><button type="button" id="sendlog" class="log" hidden>SEND MY GAME LOG</button></div><p id="best"></p>
@@ -334,7 +334,8 @@ function shiftSplit() {
 }
 function lesson() { return nextLesson(rules, w.wave); }
 function glowRow(a) { if (!$('#brain').classList.contains('open')) $('#rbtn')?.click(); const row = $('#rules').querySelector('.rule[data-i="' + rules.findIndex((r) => r.a === a) + '"]'); if (row) { row.classList.add('glow'); row.scrollIntoView?.({block: 'nearest'}); } }
-$('#fix').onclick = () => { if (pick != null) { ui.workshop(() => {}); return; } const l = lesson(); if (l) { applyLesson(rules, l); save(); drawRules(); glowRow(l.a); } begin(); };
+let choice = false;   // the Captain is beaten: GO ON or HOME
+$('#fix').onclick = () => { if (choice) { home(); return; } if (pick != null) { ui.workshop(() => {}); return; } const l = lesson(); if (l) { applyLesson(rules, l); save(); drawRules(); glowRow(l.a); } begin(); };
 function reset(nw) {
   w = nw; const lv = w.big ? w.big.level : null; if (view) { view.setWorld(lv); if (w.big) ui.enter(w); else if (ui) ui.leave(); fit(); if (view.big) view.big.snapTo?.(); }
   log = ''; endAt = 0; quiet = 0; track(); bits.length = floats.length = 0; shake = 0; LK.end(); $('#lookLbl').hidden = true;
@@ -356,12 +357,13 @@ function startCard() {
   if (!ui || running || !$('#cEnd').hidden) return; $('#cover').classList.add('pick'); $('#cTitle').textContent = "You can't fly it. You can only teach it.";
   // the three buttons stay the same elements, so a finger that is already down on one still lands on it
   const box = $('#rocks'), K = ui.keep, shown = icons || {}, card = (id, cls, img, name, line, foot, fn) => { const b = $('#' + id), im = b.querySelector('img'), put = (q, t) => { const e = b.querySelector(q); if (e.textContent !== t) e.textContent = t; }; if (!b.classList.contains('wait')) b.className = cls; if (img && im.getAttribute('src') !== img) im.src = img; put('span', name); put('small', line); if (!b.classList.contains('wait')) put('i', foot); b.onclick = fn; };
-  const top = K.wins[0] ? 1 : 0, rock = (i) => { const L = Big.LEVELS[i], ok = ui.open(i), b = K.best[i] || 0; card('rock' + i, (i === top ? 'go main' : ok ? '' : 'lock'), shown[i ? 'sneak' : 'base'], L.name, ok ? L.goal : 'Beat 8 waves on ' + Big.LEVELS[i - 1].name, K.wins[i] ? 'HELD x' + K.wins[i] : b ? 'BEST: WAVE ' + b : ok ? 'PLAY' : 'LOCKED', () => { if (ok) beginBig(i); }); };
+  const top = K.wins[0] ? 1 : 0, rock = (i) => { const L = Big.LEVELS[i], ok = ui.open(i), b = K.best[i] || 0; card('rock' + i, (i === top ? 'go main' : ok ? '' : 'lock'), shown[i ? 'sneak' : 'base'], L.name, ok ? L.goal : 'Beat the Captain on ' + Big.LEVELS[i - 1].name, K.wins[i] ? 'HELD x' + K.wins[i] : b ? 'BEST: WAVE ' + b : ok ? 'PLAY' : 'LOCKED', () => { if (ok) beginBig(i); }); };
   rock(0); rock(1); card('rockS', '', shown.rock, 'SMALL ROCK', 'Short: you only write its rules', best() ? 'BEST $' + best() : '10 WAVES', () => { pick = null; begin(); }); box.hidden = false;
   const gb = $('#goon'); gb.hidden = !K.snap; if (K.snap) gb.textContent = 'GO ON: ' + Big.LEVELS[K.snap.big.level].name + ', WAVE ' + K.snap.wave; const ws = $('#work'); ws.hidden = !K.runs; ws.textContent = 'WORKSHOP: ' + K.credit; const el = [0, 1].find((i) => K.ease[i]); easeRow(el ?? null, 0);
 }
-function home() { $('#cover').hidden = false; $('#cover').classList.remove('end'); $('#cEnd').hidden = true; $('#cText').hidden = true; $('#fix').hidden = true; $('#homeb').hidden = true; $('#sendlog').hidden = true; $('#cKeep').hidden = true; if (ui && w.big) ui.leave(); startCard(); }
-$('#start').onclick = begin; $('#cover').addEventListener('click', (e) => { if (ui && window.__ready && $('#cover').classList.contains('pick') && $('#cEnd').hidden && !ui.keep.runs && !e.target.closest('button')) beginBig(0); });   // a first visitor's tap beside the buttons starts the first rock too
+function goFurther() { if (!ui.further()) return; choice = false; $('#cover').classList.remove('end', 'choice'); $('#cEnd').hidden = true; endAt = 0; go(); banner('WAVE 7 IS NEXT', 'better pay to wave 12', true); }
+function home() { choice = false; $('#cover').classList.remove('choice'); $('#cover').hidden = false; $('#cover').classList.remove('end'); $('#cEnd').hidden = true; $('#cText').hidden = true; $('#fix').hidden = true; $('#homeb').hidden = true; $('#sendlog').hidden = true; $('#cKeep').hidden = true; if (ui && w.big) ui.leave(); startCard(); }
+$('#start').onclick = () => { if (choice) goFurther(); else begin(); }; $('#cover').addEventListener('click', (e) => { if (ui && window.__ready && $('#cover').classList.contains('pick') && $('#cEnd').hidden && !ui.keep.runs && !e.target.closest('button')) beginBig(0); });   // a first visitor's tap beside the buttons starts the first rock too
  $('#goon').onclick = () => { if (ui?.keep.snap) beginBig(0, ui.keep.snap); }; $('#work').onclick = () => ui.workshop(startCard); $('#homeb').onclick = home; $('#sendlog').onclick = () => LOG.send($('#sendlog'));
 function cover(title, text) {
   running = false; $('#cover').hidden = false; $('#sheet').hidden = true; $('#steps').hidden = true; $('#cTitle').textContent = title; $('#cText').hidden = false; $('#cText').textContent = text;
@@ -370,6 +372,7 @@ function cover(title, text) {
 }
 // the end card: the base, three numbers, one tip at most, one big AGAIN
 function endCard(won, tip) {
+  choice = false; $('#cover').classList.remove('choice');
   cover(won ? 'Contract complete' : 'Base lost', '');
   $('#ease').hidden = true; $('#cText').hidden = true; $('#cover').classList.add('end'); $('#cEnd').hidden = false;
   const nums = [['WAVE', Math.min(w.wave, WAVES) + '/' + WAVES], ['EARNED', '$' + Math.floor(w.earned)], ['PIRATES', String(w.kills)]];
@@ -384,8 +387,9 @@ function easeRow(lv, offer) {
   e.onclick = () => { ui.keep.ease[lv] = offer || 0; ui.save(); LOG.push(w.t, 'EASE ' + (offer || 0)); if (offer) beginBig(lv); else easeRow(lv, 0); };
 }
 function endBig() {
-  const r = ui.finish(); endCard(r.won, r.tip); easeRow(w.big.level, r.offer); if (!r.offer) $('#ease').hidden = true; $('#cTitle').textContent = r.won ? 'Rock held' : 'Dome lost at wave ' + w.wave; $('#cNums').replaceChildren(...r.nums.map(([k, v]) => { const d = document.createElement('div'), b = document.createElement('b'), i = document.createElement('i'); b.textContent = v; i.textContent = k; d.append(b, i); return d; }));
-  $('#cBank').hidden = true; const k = $('#cKeep'); k.hidden = false; k.innerHTML = '+' + r.pay + ' CREDIT<small>' + (r.won ? 'half as much again for holding it' : 'you keep three fifths of what the run was worth') + ', ' + ui.keep.credit + ' in all</small>'; $('#fix').hidden = false; $('#fix').textContent = 'WORKSHOP: ' + ui.keep.credit; $('#best').textContent = '';
+  const r = ui.finish(); endCard(r.won, r.tip); easeRow(w.big.level, r.offer); if (!r.offer) $('#ease').hidden = true; $('#cTitle').textContent = r.choice ? 'Rock held. The Captain is beaten' : r.won ? 'All 12 waves held' : 'Dome lost at wave ' + w.wave; $('#cNums').replaceChildren(...r.nums.map(([k, v]) => { const d = document.createElement('div'), b = document.createElement('b'), i = document.createElement('i'); b.textContent = v; i.textContent = k; d.append(b, i); return d; }));
+  $('#cBank').hidden = true; const k = $('#cKeep'); k.hidden = false; k.innerHTML = '+' + r.pay + ' CREDIT<small>' + (r.on ? (r.won ? 'waves 7 to 12, paid two and a half times' : 'waves 7 and up, paid better. Your win is safe') : r.won ? 'half as much again for holding it' : 'you keep three fifths of what the run was worth') + ', ' + ui.keep.credit + ' in all</small>'; $('#fix').hidden = false; $('#fix').textContent = 'WORKSHOP: ' + ui.keep.credit; $('#best').textContent = '';
+  if (r.choice) { choice = true; $('#cover').classList.add('choice'); $('#homeb').hidden = true; $('#fix').innerHTML = 'HOME<small>the win is yours</small>'; $('#start').innerHTML = 'GO ON<small>waves 7 to 12, better pay, two Captains</small>'; }
 }
 $('#best').textContent = best() ? 'Best score on this device: $' + best() : '';
 // a won shift is scored by what is left in the bank; a new best is a moment of its own

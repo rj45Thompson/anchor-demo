@@ -52,7 +52,7 @@ export function createBigView({scene, cam, glow, solid, lit, voxelMaterial, glow
   const sideM = add(new THREE.Mesh(new THREE.RingGeometry(3.98, 4.08, 40, 1, -Math.PI / 4 + 0.05, Math.PI / 2 - 0.1).rotateX(-Math.PI / 2), soft(0xffd166, 0.75))); sideM.position.set(BX, 0.03, BZ);
   /* rails */
   const railM = {slp: mesh(new THREE.BoxGeometry(0.1, 0.05, 0.5), new THREE.MeshLambertMaterial({color: 0x6a4a34}), 420), bar: mesh(new THREE.BoxGeometry(1, 0.05, 0.05), new THREE.MeshLambertMaterial({color: 0xb9c6e0}), 840), post: mesh(new THREE.BoxGeometry(0.07, 0.5, 0.07), new THREE.MeshLambertMaterial({color: 0x55607f}), 90), top: mesh(new THREE.BoxGeometry(0.11, 0.09, 0.11), new THREE.MeshBasicMaterial({color: 0x7df3ff, toneMapped: false}), 90)}, railAll = Object.values(railM);
-  let odd = false, oreN = false, oddT = 0, level = -1, railSig = 'x'; const made = {}, mem = new Map(), gunYaw = new Map(), camS = {x: BX, z: BZ, k: 0, kick: 0, sx: 0, sy: 0, f: 0, fx: 0, fz: 0};
+  let odd = false, oreN = false, oddT = 0, level = -1, railSig = 'x'; const made = {}, mem = new Map(), gunYaw = new Map(), camS = {x: BX, z: BZ, k: 0, kick: 0, sx: 0, sy: 0, f: 0, fx: 0, fz: 0, w: 0};
   function rails(w) {
     let sig = '', grow = false; for (const z in w.big.rails) { const a = Math.min(1, (w.t - w.big.rails[z].at) / 1.2); if (a < 1) grow = true; sig += z + a.toFixed(2); } if (sig === railSig) return; railSig = grow ? 'x' : sig;
     for (const m of railAll) m.count = 0;
@@ -103,7 +103,7 @@ export function createBigView({scene, cam, glow, solid, lit, voxelMaterial, glow
     return [0, 0, Math.sin(T * 1.6) * 0.07, Math.sin(T * 0.7) * 0.04, Math.sin(T * 1.1) * 0.08, Math.sin(T * 1.6) * 0.04 + (p.aim ? 0.1 : 0)];
   }
   /* a beaten pirate does not vanish: it goes down in its own way, lies there and sinks */
-  let fightS = -1, fightT = 0;
+  let fightS = -1, fightT = 0, lead = null;
   const falls = [], FALL = {raider: 1.1, runner: 0.95, armour: 1.6, sneak: 0.6, ram: 1.4, boss: 3.2};
   function fallen(dt) {
     for (let i = falls.length - 1; i >= 0; i--) {
@@ -131,10 +131,12 @@ export function createBigView({scene, cam, glow, solid, lit, voxelMaterial, glow
     for (const k of FOE_KINDS) flush(foes[k].s); flush(eyes);
   }
   const api = {
-    get on() { return root.visible; }, root, mode: 'robot', burst, camS, mem, slams: [], pops: [], introS: null, falls, fight: null, killS: null,
+    get on() { return root.visible; }, root, mode: 'robot', burst, camS, mem, slams: [], pops: [], introS: null, falls, fight: null, killS: null, wide: 0, foeR: (k) => foes[k].r,
     // where the picture goes in a fight: the side with the most of them near, and it stays there until another side is clearly worse
     lookAtFight(w) {
       const n = [0, 0, 0, 0], r = [0, 0, 0, 0], c = [0, 0, 0, 0]; for (const p of w.pirates) { const d = Math.hypot(p.x - BASE.x, p.y - BASE.y); if (d > 400) continue; const s = sideAt(p), v = d < 200 ? 2 : 1; n[s] += v; r[s] += d; c[s]++; }
+      // the Captain is the picture: whole, near the middle, wherever he walks and while he sinks
+      { let q = null, qd = 1e9; for (const p of w.pirates) if (p.kind === 'boss' && mem.has(p)) { const m = mem.get(p), d = Math.hypot(m.x - BX, m.z - BZ) - (p === lead ? 2 : 0); if (d < qd) { qd = d; q = m; lead = p; } } if (!q) q = falls.find((f) => f.kind === 'boss' && f.t < 2.2); api.wide = q ? 1 : 0; if (q) { const x = q.x - BX, z = q.z - BZ, d = Math.max(0.01, Math.hypot(x, z)), k = Math.max(0.55, (d - 1.1) / d); api.fight = [x * k, z * k]; fightS = -1; return; } }
       const top = n.indexOf(Math.max(...n)); if (!n[top]) { api.fight = null; fightS = -1; return; } if (fightS < 0 || !n[fightS] || (n[top] > n[fightS] * 1.6 && w.t > fightT)) { if (fightS !== top) fightT = w.t + 3; fightS = top; }
       const a = fightS * Math.PI / 2, d = Math.max(100, Math.min(190, r[fightS] / c[fightS] * 0.72)) * U; api.fight = [Math.cos(a) * d, Math.sin(a) * d];
     },
@@ -145,13 +147,13 @@ export function createBigView({scene, cam, glow, solid, lit, voxelMaterial, glow
     // two pictures: near the robot with the sky behind it, and the whole ring of the base from above. pan: the player drags the picture about
     camera(dt, rx, rz, sw, sh, low = 0) {
       if (api.introS) {   // low in front of the Captain, the ground at the lens, slowly round him
-        const {p, t} = api.introS, x = X(p.x), z = Z(p.y), a = Math.atan2(BZ - z, BX - x), up = sh > sw, d = (up ? 6.4 : 4.7) * (api.introS.near || 1), b = a + 0.5 - t * 0.09, sh2 = t > 0.62 ? 0.16 * Math.exp(-(t - 0.62) * 5) : 0, j = () => (Math.random() - 0.5) * sh2, m = [x + Math.cos(b) * d + j(), (0.95 + t * 0.12) * (api.introS.near || 1) + j(), z + Math.sin(b) * d + j(), x, (up ? 1.35 : 1.15) * (api.introS.near || 1), z];
+        const {p, t} = api.introS, x = X(p.x), z = Z(p.y), a = Math.atan2(BZ - z, BX - x), up = sh > sw, d = (up ? 8.2 : 6.6) * (api.introS.near || 1), b = a + 0.5 - t * 0.09, sh2 = t > 0.62 ? 0.16 * Math.exp(-(t - 0.62) * 5) : 0, j = () => (Math.random() - 0.5) * sh2, m = [x + Math.cos(b) * d + j(), (0.95 + t * 0.12) * (api.introS.near || 1) + j(), z + Math.sin(b) * d + j(), x, (up ? 1.35 : 1.15) * (api.introS.near || 1), z];
         cam.fov = up ? 58 : 46; cam.aspect = sw / sh; cam.position.set(m[0], m[1], m[2]); cam.lookAt(m[3], m[4], m[5]); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); return m; }
       const asp = sw / sh, up = asp < 1, want = api.mode === 'base' ? 1 : 0; camS.k += (want - camS.k) * (1 - Math.exp(-5.5 * dt)); const k = camS.k, e = k * k * (3 - 2 * k), f = 1 - Math.exp(-6 * dt), far = Math.hypot(rx - camS.x, rz - camS.z) > 9; camS.x += (rx - camS.x) * (far ? 1 : f); camS.z += (rz - camS.z) * (far ? 1 : f);
       const rob = up ? [camS.x, 5.6, camS.z + 7.4, camS.x, 0.6, camS.z - 0.6] : [camS.x, 4.0, camS.z + 6.6, camS.x, 0.9, camS.z - 1.2], bas = up ? [BX, 14.2, BZ + 9.2, BX, 0, BZ + 1.1] : [BX, 9.0, BZ + 7.4, BX, 0, BZ + 0.55];
       // while they are close the picture goes to the side where the fight is, near enough to see who is who; the last one of a wave gets it alone for a second
-      const F = api.fight, K = api.killS, ease = 1 - Math.exp(-3 * dt); camS.f += ((F ? 1 : 0) - camS.f) * ease; if (F) { camS.fx += (F[0] - camS.fx) * ease; camS.fz += (F[1] - camS.fz) * ease; } if (camS.f > 0.004) { const x = BX + camS.fx, z = BZ + camS.fz, c = up ? [x, 8.8, z + 5.9, x, 0, z + 0.7] : [x, 5.7, z + 5.1, x, 0, z + 0.35]; for (let i = 0; i < 6; i++) bas[i] += (c[i] - bas[i]) * camS.f; }
-      if (K) { K.t += dt; if (K.t > 1.5) api.killS = null; const u = Math.min(1, K.t / 0.22) * Math.min(1, Math.max(0, (1.5 - K.t) / 0.45)), v = u * u * (3 - 2 * u) * 0.8, c = up ? [K.x, 4.6, K.z + 4.4, K.x, 0.4, K.z] : [K.x, 2.7, K.z + 3.7, K.x, 0.45, K.z]; for (let i = 0; i < 6; i++) bas[i] += (c[i] - bas[i]) * v; }
+      const F = api.fight, K = api.killS, ease = 1 - Math.exp(-3 * dt); camS.w += (api.wide - camS.w) * ease; camS.f += ((F ? 1 : 0) - camS.f) * ease; if (F) { camS.fx += (F[0] - camS.fx) * ease; camS.fz += (F[1] - camS.fz) * ease; } if (camS.f > 0.004) { const x = BX + camS.fx, z = BZ + camS.fz, m = 1 + camS.w * (up ? 0.3 : 0.35), c = up ? [x, 8.8 * m, z + 5.9 * m, x, camS.w * 0.5, z + 0.7] : [x, 5.7 * m, z + 5.1 * m, x, camS.w * 0.6, z + 0.35]; for (let i = 0; i < 6; i++) bas[i] += (c[i] - bas[i]) * camS.f; }
+      if (K) { K.t += dt; if (K.t > 1.5) api.killS = null; const u = Math.min(1, K.t / 0.22) * Math.min(1, Math.max(0, (1.5 - K.t) / 0.45)), v = u * u * (3 - 2 * u) * 0.8, n = K.far || 1, c = up ? [K.x, 4.6 * n, K.z + 4.4 * n, K.x, 0.4 * n, K.z] : [K.x, 2.7 * n, K.z + 3.7 * n, K.x, 0.45 * n, K.z]; for (let i = 0; i < 6; i++) bas[i] += (c[i] - bas[i]) * v; }
       const m = rob.map((v, i) => v + (bas[i] - v) * e); if (camS.kick > 0.002) { m[0] += (Math.random() - 0.5) * camS.kick; m[1] += (Math.random() - 0.5) * camS.kick; camS.kick *= Math.exp(-9 * dt); }
       cam.fov = up ? 56 : 50; cam.aspect = asp; cam.position.set(m[0], m[1], m[2]); cam.lookAt(m[3], m[4], m[5]); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); return m;
     },
