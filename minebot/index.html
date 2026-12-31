@@ -142,6 +142,7 @@ button.go{color:#1b1230;border-image-source:url(ui/go.svg)}button.go:hover{borde
 #tell .row{margin-top:8px}#say{margin-top:8px;color:#9fb0e6;font-size:15px}
 .none{color:#ff9b9b;padding:8px}
 </style>
+<link rel="stylesheet" href="base.css">
 <script src="../gameui/touch.js" data-thumb="#speed,#pause,#snd,#add,#tellbtn"></script>
 <link rel="preload" href="fonts/ChakraPetch-700.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="fonts/ChakraPetch-500.woff2" as="font" type="font/woff2" crossorigin><style>@font-face{font-family:'Chakra Petch';font-weight:500;font-style:normal;font-display:block;src:url(fonts/ChakraPetch-500.woff2) format('woff2')}@font-face{font-family:'Chakra Petch';font-weight:700;font-style:normal;font-display:block;src:url(fonts/ChakraPetch-700.woff2) format('woff2')}</style></head>
 <body>
@@ -171,8 +172,10 @@ button.go{color:#1b1230;border-image-source:url(ui/go.svg)}button.go:hover{borde
   <h2 id="cTitle">You can't fly it. You can only teach it.</h2>
   <div id="steps"><div><img data-art="rock" alt="">It mines and gets you paid</div><div><img data-art="pirate" alt="">Pirates come for your base</div><div><img data-art="turret" alt="">You teach it to fight back</div></div>
   <p id="cText" hidden></p>
-  <div id="cEnd" hidden><img data-art="base" alt=""><div id="cBank" hidden></div><div id="cNums"></div><p id="cTip"></p></div>
-  <button class="go" id="fix" hidden></button> <button class="go" id="start">START THE SHIFT</button><p id="best"></p>
+  <div id="rocks" hidden></div>
+  <div class="pair"><button type="button" id="goon" hidden></button><button type="button" id="work" hidden></button></div>
+  <div id="cEnd" hidden><img data-art="base" alt=""><div id="cBank" hidden></div><div id="cNums"></div><p id="cTip"></p><p id="cKeep" hidden></p></div>
+  <button class="go" id="fix" hidden></button> <button class="go" id="start">START THE SHIFT</button><div class="pair"><button type="button" id="homeb" hidden>OTHER ROCKS</button><button type="button" id="sendlog" class="log" hidden>SEND MY GAME LOG</button></div><p id="best"></p>
 </div></div>
 <div id="sheet" hidden><div class="card">
   <div id="choose"><h3 id="sheetTitle"></h3><div id="opts"></div></div>
@@ -188,6 +191,9 @@ import * as Sprites from './sprites.js';
 import {W, H, BASE, CAP, WAVES, createWorld, step, STARTER, CONDITIONS, ACTIONS, parseWords, programRules, nextLesson, applyLesson, IMPROVE, SHOP, everythingBought, openImprovements, offerTwo, knows, ORES, save as saveFor, capOf} from './game.js';
 import {cue, tick, setMuted, isMuted} from './audio.js';
 import {createLook} from './look.js';
+import * as Big from './base.js';
+import {createBaseUi} from './ui-base.js';
+import {createPlayLog} from './playlog.js';
 const $ = (s) => document.querySelector(s), cv3 = $('#cv3'), cv = $('#cv'), g = cv.getContext('2d'), stage = $('#stage');
 const OLD = new URLSearchParams(location.search).has('oldlook'), PROF = new URLSearchParams(location.search).has('prof');
 let view = null;
@@ -200,19 +206,21 @@ function save() { try { localStorage.setItem('minebot-rules', JSON.stringify(rul
 
 // the pictures on the rule cards and the start card are the game's own models, once they are photographed
 let icons = null;
-const ICON = {MINE: 'rock', RICH: 'rock', SELL: 'base', SHOOT: 'pirate', FLEE: 'drone', REPAIR: 'base', BUILD: 'turret', UPGRADE: 'turret', IMPROVE: 'drone', IDLE: 'drone'};
-const SHORT_C = {can_improve: 'Improve money', always: 'Always', enemy_near: 'Pirate near', enemy_close: 'Pirate on me', hull_low: 'Hull low', base_hurt: 'Base hurt', cargo_full: 'Cargo full', cargo_some: 'Carrying ore', at_base: 'At base', can_build: 'Turret money', can_upgrade: 'Upgrade money'};
-const SHORT_A = {IMPROVE: 'Improve robot', MINE: 'Mine ore', RICH: 'Mine rich ore', SELL: 'Sell ore', SHOOT: 'Shoot', FLEE: 'Run home', REPAIR: 'Repair', BUILD: 'Build turret', UPGRADE: 'Upgrade', IDLE: 'Do nothing'};
+const LOG = createPlayLog();
+let ui = null, pick = null;   // the big rock's screens (ui-base.js), and what the last start was (null: the small rock, 0.. a big one)
+const ICON = {GUARD: 'base', MINE: 'rock', RICH: 'rock', SELL: 'base', SHOOT: 'pirate', FLEE: 'drone', REPAIR: 'base', BUILD: 'turret', UPGRADE: 'turret', IMPROVE: 'drone', IDLE: 'drone'};
+const SHORT_C = {can_improve: 'Improve money', always: 'Always', enemy_near: 'Pirate near', enemy_close: 'Pirate on me', hull_low: 'Hull low', base_hurt: 'Base hurt', cargo_full: 'Cargo full', cargo_some: 'Carrying ore', at_base: 'At base', can_build: 'Turret money', can_upgrade: 'Upgrade money', wave_soon: 'Wave landing'};
+const SHORT_A = {GUARD: 'Guard base', IMPROVE: 'Improve robot', MINE: 'Mine ore', RICH: 'Mine rich ore', SELL: 'Sell ore', SHOOT: 'Shoot', FLEE: 'Run home', REPAIR: 'Repair', BUILD: 'Build turret', UPGRADE: 'Upgrade', IDLE: 'Do nothing'};
 function dress() { if (!icons) return; document.querySelectorAll('img[data-art]').forEach((im) => { const u = icons[im.dataset.art]; if (im.getAttribute('src') !== u) im.src = u; }); }
 Sprites.load().then(() => { if (view) return; const a = Sprites.ready(); icons = {rock: a.rocks[2].toDataURL(), base: a.base.toDataURL(), turret: a.turret.toDataURL(), pirate: a.pirate[0].toDataURL(), drone: a.drone[0].toDataURL()}; dress(); })
   .catch((e) => console.warn('minebot: the models did not load, the plain shapes stay', e));
 
 /* ---------------- the brain: rules as cards, choices as big plates ---------------- */
-const ONE_C = {can_improve: 'Saving', always: 'Always', enemy_near: 'Pirate', enemy_close: 'Pirate!', hull_low: 'Hurt', base_hurt: 'Base hit', cargo_full: 'Full', cargo_some: 'Ore', at_base: 'Home', can_build: 'Money', can_upgrade: 'Money+'};
-const ONE_A = {IMPROVE: 'Improve', MINE: 'Mine', RICH: 'Rich ore', SELL: 'Sell', SHOOT: 'Shoot', FLEE: 'Run', REPAIR: 'Fix', BUILD: 'Build', UPGRADE: 'Upgrade', IDLE: 'Rest'};
-const BADGE = {gem: ['<path d="M46 34L58 44L46 60L34 44Z" fill="#ff2f66" stroke="#ffd6e2"/>', '#ffd6e2'], cross: ['<circle cx="32" cy="32" r="20"/><path d="M32 4V16M32 48V60M4 32H16M48 32H60"/>', '#ff5a4a'], crack: ['<path d="M8 56L26 36L20 30L40 12L34 24L56 6"/>', '#ff5a4a'], arrow: ['<path d="M4 54H54M40 40L54 54L40 64"/>', '#57f287'], coin: ['<circle cx="47" cy="47" r="12" fill="#ffd166" stroke="#7a5a10"/>', '#7a5a10'], up: ['<path d="M47 60V34M35 44L47 32L59 44"/>', '#57f287'], plus: ['<path d="M47 34V60M34 47H60"/>', '#57f287'], full: ['<path d="M6 58H58M6 46H58"/>', '#ffd166'], bang: ['<path d="M52 8V32"/><circle cx="52" cy="44" r="3" fill="#ff5a4a"/>', '#ff5a4a'], dot: ['<circle cx="32" cy="32" r="26" stroke-dasharray="7 7"/>', '#7df3ff'], zzz: ['<path d="M34 8H54L34 28H54"/>', '#9fb0ff'], drill: ['<path d="M42 30L58 38L42 46Z"/>', '#ff8a2a']};
-const SPEC = {c: {can_improve: ['drone', 'coin'], always: ['drone'], enemy_near: ['pirate'], enemy_close: ['pirate', 'bang'], hull_low: ['drone', 'crack'], base_hurt: ['base', 'crack'], cargo_full: ['rock', 'full'], cargo_some: ['rock'], at_base: ['base', 'dot'], can_build: ['turret', 'coin'], can_upgrade: ['turret', 'up']},
-  a: {IMPROVE: ['drone', 'up'], MINE: ['rock', 'drill'], RICH: ['rock', 'gem'], SELL: ['base', 'coin'], SHOOT: ['pirate', 'cross'], FLEE: ['base', 'arrow'], REPAIR: ['base', 'plus'], BUILD: ['turret', 'coin'], UPGRADE: ['turret', 'up'], IDLE: ['drone', 'zzz']}};
+const ONE_C = {wave_soon: 'Wave', can_improve: 'Saving', always: 'Always', enemy_near: 'Pirate', enemy_close: 'Pirate!', hull_low: 'Hurt', base_hurt: 'Base hit', cargo_full: 'Full', cargo_some: 'Ore', at_base: 'Home', can_build: 'Money', can_upgrade: 'Money+'};
+const ONE_A = {GUARD: 'Guard', IMPROVE: 'Improve', MINE: 'Mine', RICH: 'Rich ore', SELL: 'Sell', SHOOT: 'Shoot', FLEE: 'Run', REPAIR: 'Fix', BUILD: 'Build', UPGRADE: 'Upgrade', IDLE: 'Rest'};
+const BADGE = {shield: ['<path d="M46 30L60 35V46C60 54 54 60 46 63C38 60 32 54 32 46V35Z" fill="#1a5a8a" stroke="#7df3ff"/>', '#7df3ff'], clock: ['<circle cx="46" cy="46" r="14" fill="#3a0f16"/><path d="M46 38V46L52 50"/>', '#ff8a6a'], rings: ['<circle cx="32" cy="34" r="14"/><circle cx="32" cy="34" r="25" stroke-dasharray="16 8"/>', '#7df3ff'], gem: ['<path d="M46 34L58 44L46 60L34 44Z" fill="#ff2f66" stroke="#ffd6e2"/>', '#ffd6e2'], cross: ['<circle cx="32" cy="32" r="20"/><path d="M32 4V16M32 48V60M4 32H16M48 32H60"/>', '#ff5a4a'], crack: ['<path d="M8 56L26 36L20 30L40 12L34 24L56 6"/>', '#ff5a4a'], arrow: ['<path d="M4 54H54M40 40L54 54L40 64"/>', '#57f287'], coin: ['<circle cx="47" cy="47" r="12" fill="#ffd166" stroke="#7a5a10"/>', '#7a5a10'], up: ['<path d="M47 60V34M35 44L47 32L59 44"/>', '#57f287'], plus: ['<path d="M47 34V60M34 47H60"/>', '#57f287'], full: ['<path d="M6 58H58M6 46H58"/>', '#ffd166'], bang: ['<path d="M52 8V32"/><circle cx="52" cy="44" r="3" fill="#ff5a4a"/>', '#ff5a4a'], dot: ['<circle cx="32" cy="32" r="26" stroke-dasharray="7 7"/>', '#7df3ff'], zzz: ['<path d="M34 8H54L34 28H54"/>', '#9fb0ff'], drill: ['<path d="M42 30L58 38L42 46Z"/>', '#ff8a2a']};
+const SPEC = {c: {wave_soon: ['pirate', 'clock'], can_improve: ['drone', 'coin'], always: ['drone'], enemy_near: ['pirate'], enemy_close: ['pirate', 'bang'], hull_low: ['drone', 'crack'], base_hurt: ['base', 'crack'], cargo_full: ['rock', 'full'], cargo_some: ['rock'], at_base: ['base', 'dot'], can_build: ['turret', 'coin'], can_upgrade: ['turret', 'up']},
+  a: {GUARD: ['base', 'shield'], IMPROVE: ['drone', 'up'], MINE: ['rock', 'drill'], RICH: ['rock', 'gem'], SELL: ['base', 'coin'], PULSE: ['base', 'rings'], SHOOT: ['pirate', 'cross'], FLEE: ['base', 'arrow'], REPAIR: ['base', 'plus'], BUILD: ['turret', 'coin'], UPGRADE: ['turret', 'up'], IDLE: ['drone', 'zzz']}};
 let pics = null;
 const loadImg = (u) => new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = u; });
 async function buildPics() {
@@ -223,7 +231,7 @@ async function buildPics() {
     if (badge) { const [inner, col] = BADGE[badge]; const im = await loadImg('data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><g fill="none" stroke="${col}" stroke-width="6" stroke-linecap="square">${inner}</g></svg>`)); if (im) x.drawImage(im, 0, 0, 128, 128); }
     out[kind + ':' + key] = c.toDataURL();
   }
-  pics = out; drawRules();
+  pics = out; drawRules(); if (ui) { ui.setIcons({...icons, fix: out['a:REPAIR'], pulse: out['a:PULSE']}); startCard(); }
 }
 const pic = (kind, key) => (pics && pics[kind + ':' + key]) || '';
 function drawRules() {
@@ -251,7 +259,10 @@ $('#prog').onclick = () => { const r = parseWords($('#words').value); if (!r.len
 $('#speed').onclick = () => { speed = speed === 1 ? 2 : speed === 2 ? 4 : 1; $('#speed').textContent = 'x' + speed; };
 const sndLabel = () => { $('#snd').textContent = isMuted() ? 'SOUND OFF' : 'SOUND'; $('#snd').setAttribute('aria-pressed', String(!isMuted())); };
 $('#snd').onclick = () => { setMuted(!isMuted()); sndLabel(); }; sndLabel(); addEventListener('keydown', (e) => { if (e.code === 'KeyM') setTimeout(sndLabel, 0); });
-$('#pause').onclick = () => { if (w.over || !$('#cover').hidden) return; running = !running; $('#pause').textContent = running ? 'PAUSE' : 'PLAY'; };
+const setRun = (on) => { running = on; $('#pause').textContent = on ? 'PAUSE' : 'PLAY'; };
+$('#pause').onclick = () => { if (w.over || !$('#cover').hidden) return; setRun(!running); if (!running && ui) ui.pauseCard(() => setRun(true), stopHere); };
+// leaving in the middle: a big rock keeps the run as it was after the last wave that was beaten
+function stopHere() { setRun(false); if (w.big) { ui.snap(); LOG.push(w.t, 'STOPPED'); } home(); }
 
 // with more rules than fit, the list follows the rule that is firing; a finger or wheel on the list takes it back for a while
 let handsOff = 0;
@@ -264,9 +275,13 @@ function keepInView(row) {
 /* ---------------- what the game offers to teach, at the moment it matters ---------------- */
 const has = (a) => rules.some((r) => r.a === a);
 const stuffed = () => w.drone.cargo >= capOf(w) - 1e-6 && !has('SELL');
+let dullT = 0, dullWas = 0;   // how long the robot has earned nothing while nothing attacks (its rules leave it standing, or walking round in circles)
+function dull(dt) { const n = w.drone.cargo + (w.big ? Big.KINDS.reduce((a, k) => a + w.big.dug[k], 0) : w.sold || 0); if (n > dullWas + 1e-6 || n < dullWas - 1e-6 || w.pirates.length) dullT = 0; else dullT += dt * (w.drone.act === 'IDLE' ? 2 : 1); dullWas = n; }
 function offer() {
   if (!running || w.over) return null;
+  if (dullT > 14 && !stuffed()) return {c: 'always', a: 'MINE', why: w.drone.act === 'IDLE' ? 'It stands there: none of its rules fits right now.' : 'It brings nothing home. It needs a rule for when nothing else is up.', say: 'Teach it to always mine'};
   if (w.pirates.length && !has('SHOOT')) return {c: 'enemy_near', a: 'SHOOT', why: 'Pirates! Your drone has no idea what to do about them.', say: 'Teach it to shoot'};
+  if (w.big) return offerBig();
   if (stuffed()) return {c: 'cargo_full', a: 'SELL', why: 'Its cargo is full and no rule tells it to sell the ore.', say: 'Teach it to sell'};
   if (performance.now() < quiet) return null;
   if (w.pirates.length && w.turrets.length && w.pirates.some((p) => p.armour) && !has('UPGRADE')) return {c: 'can_upgrade', a: 'UPGRADE', why: 'Armour! Your turrets barely scratch these. Upgraded ones ($70 each) cut straight through.', say: 'Teach it to upgrade'};
@@ -277,13 +292,23 @@ function offer() {
   if (w.wave >= 2 && w.drone.hull < 45 && !has('FLEE') && !has('REPAIR')) return {c: 'hull_low', a: 'FLEE', why: 'It is getting wrecked and it has not occurred to it to leave.', say: 'Teach it to run home'};
   return null;
 }
+// on the big rock the player builds; the cards teach what the robot should do about it
+function offerBig() {
+  if (stuffed()) return {c: 'cargo_full', a: 'SELL', why: 'Its cargo is full and no rule tells it to bring the ore home.', say: 'Teach it to unload'};
+  if (performance.now() < quiet) return null;
+  if (w.drone.hull < 45 && !has('FLEE') && !has('REPAIR')) return {c: 'hull_low', a: 'REPAIR', why: 'It is getting wrecked and it has not occurred to it to leave.', say: 'Teach it to repair'};
+  if (w.wave >= 1 && !w.pirates.length && !w.saving && openImprovements(w).length) return {c: 'can_improve', a: 'IMPROVE', choices: openImprovements(w).slice(0, 2), why: 'Your robot can be improved. Pick what it saves for:', say: ''};
+  if (w.wave >= 2 && w.pirates.length && !has('GUARD')) return {c: 'wave_soon', a: 'GUARD', why: 'A wave lands and it goes on digging. At home it hits hard and mends your walls.', say: 'Teach it to guard'};
+  return null;
+}
 function learn(c, a) {
   const at = rules.findIndex((r) => r.c === 'always'), dig = a === 'RICH' ? rules.findIndex((r) => r.a === 'MINE') : -1;
   if (dig >= 0) { rules[dig].a = 'RICH'; save(); drawRules(); return; }   // the rich-ore rule takes the place of the plain mining rule
-  rules.splice(a === 'SHOOT' || a === 'FLEE' || at < 0 ? 0 : at, 0, {c, a}); save(); drawRules();
+  const sell = rules.findIndex((r) => r.a === 'SELL'); dullT = 0;
+  rules.splice(a === 'SHOOT' || a === 'FLEE' || at < 0 ? 0 : a === 'GUARD' && sell >= 0 ? sell : at, 0, {c, a}); save(); drawRules();
   if (a === 'UPGRADE') { if (!$('#brain').classList.contains('open')) $('#rbtn')?.click(); const row = $('#rules').querySelector('.rule[data-i="' + rules.findIndex((r) => r.a === 'UPGRADE') + '"]'); if (row) { row.classList.add('glow'); row.scrollIntoView?.({block: 'nearest'}); } }
 }
-const pickLabel = (k) => IMPROVE[k].name + ' $' + IMPROVE[k].price + '<small>' + IMPROVE[k].line + '</small>', cardKey = (o) => o && o.a + (o.choices ? o.choices.join() : '');
+const pickLabel = (k) => w.big ? IMPROVE[k].name + '<small>' + ui.costHtml(Big.BIGPRICE[k]) + ' ' + ({drill: 'Digs twice as fast, ruby too', scan: 'Knows the rich rocks'}[k] || IMPROVE[k].line) + '</small>' : IMPROVE[k].name + ' $' + IMPROVE[k].price + '<small>' + IMPROVE[k].line + '</small>', cardKey = (o) => o && o.a + (o.choices ? o.choices.join() : '');
 const chosen = (k) => { if (!saveFor(w, k)) return; if (!rules.some((r) => r.a === 'IMPROVE')) learn('can_improve', 'IMPROVE'); quiet = performance.now() + 7000; banner('SAVING FOR', IMPROVE[k].name, true); };
 $('#teachgo2').onclick = () => chosen($('#teachgo2').dataset.pick);
 $('#teachgo').onclick = () => { const o = offered; if (o && o.choices) { chosen($('#teachgo').dataset.pick); return; } if (!o || rules.some((r) => r.a === o.a)) return; learn(o.c, o.a); quiet = performance.now() + 7000; banner('LESSON LEARNED', ACTIONS[o.a], true); };
@@ -302,13 +327,33 @@ function shiftSplit() {
 }
 function lesson() { return nextLesson(rules, w.wave); }
 function glowRow(a) { if (!$('#brain').classList.contains('open')) $('#rbtn')?.click(); const row = $('#rules').querySelector('.rule[data-i="' + rules.findIndex((r) => r.a === a) + '"]'); if (row) { row.classList.add('glow'); row.scrollIntoView?.({block: 'nearest'}); } }
-$('#fix').onclick = () => { const l = lesson(); if (l) { applyLesson(rules, l); save(); drawRules(); glowRow(l.a); } begin(); };
-function begin() {
-  w = createWorld(Date.now() % 100000); if (!best()) w.nextWave = 7;   // a first shift meets its pirates fast
-  log = ''; running = true; endAt = 0; quiet = 0; track(); bits.length = floats.length = 0; shake = 0;
-  $('#cover').hidden = true; $('#sheet').hidden = true; $('#pause').textContent = 'PAUSE'; banner('SHIFT ONE', 'mine. sell. survive ' + WAVES + ' waves', true);
+$('#fix').onclick = () => { if (pick != null) { ui.workshop(() => {}); return; } const l = lesson(); if (l) { applyLesson(rules, l); save(); drawRules(); glowRow(l.a); } begin(); };
+function reset(nw) {
+  w = nw; const lv = w.big ? w.big.level : null; if (view) { view.setWorld(lv); if (w.big) ui.enter(w); else if (ui) ui.leave(); fit(); if (view.big) view.big.snapTo?.(); }
+  log = ''; endAt = 0; quiet = 0; track(); bits.length = floats.length = 0; shake = 0; LK.end(); $('#lookLbl').hidden = true;
 }
-$('#start').onclick = begin;
+function begin(e) {
+  if (pick != null && ui) { beginBig(pick); return; }
+  reset(createWorld(Date.now() % 100000)); if (!best()) w.nextWave = 7;   // a first shift meets its pirates fast
+  LOG.push(0, 'START small rock'); go();
+  banner('SHIFT ONE', 'mine. sell. survive ' + WAVES + ' waves', true);
+}
+function go() { running = true; $('#cover').hidden = true; $('#cover').classList.remove('pick'); $('#sheet').hidden = true; $('#pause').textContent = 'PAUSE'; }
+function beginBig(lv, kept) {
+  const nw = kept ? Big.unpack(kept) : Big.createBig(Date.now() % 100000, lv, ui.keep.perks); if (!nw) { ui.keep.snap = null; beginBig(lv); return; }
+  pick = nw.big.level; reset(nw); LOG.push(w.t, (kept ? 'GO ON ' : 'START ') + Big.LV(w).name + ' wave ' + w.wave + ' rules ' + rules.map((r) => r.c + ':' + r.a).join(' ')); go();
+  banner(Big.LV(w).name, kept ? 'after wave ' + w.wave : Big.LV(w).goal, true);
+}
+// the start card: two big rocks to hold and the small one to learn on
+function startCard() {
+  if (!ui || running || !$('#cEnd').hidden) return; $('#cover').classList.add('pick'); $('#cTitle').textContent = "You can't fly it. You can only teach it.";
+  const box = $('#rocks'), K = ui.keep, card = (cls, img, name, line, foot, fn, id) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.id = id; b.innerHTML = `<img alt="" src="${img || ''}"><span>${name}</span><small>${line}</small><i>${foot}</i>`; b.onclick = fn; return b; };
+  const shown = icons || {}, rock = (i) => { const L = Big.LEVELS[i], ok = ui.open(i), b = K.best[i] || 0; return card(ok ? (i === 0 && !K.wins[0] || i === 1 && K.wins[0] ? 'go' : '') : 'lock', shown[i ? 'sneak' : 'base'], L.name, ok ? L.goal : 'Beat 8 waves on ' + Big.LEVELS[i - 1].name, K.wins[i] ? 'HELD x' + K.wins[i] : b ? 'BEST: WAVE ' + b : ok ? 'BIG ROCK' : 'LOCKED', () => { if (ok) beginBig(i); }, 'rock' + i); };
+  box.replaceChildren(rock(0), rock(1), card('', shown.rock, 'SMALL ROCK', 'A short shift: you only write its rules', best() ? 'BEST $' + best() : '10 WAVES', () => { pick = null; begin(); }, 'rockS')); box.hidden = false;
+  const gb = $('#goon'); gb.hidden = !K.snap; if (K.snap) gb.textContent = 'GO ON: ' + Big.LEVELS[K.snap.big.level].name + ', WAVE ' + K.snap.wave; const ws = $('#work'); ws.hidden = !K.runs; ws.textContent = 'WORKSHOP: ' + K.credit;
+}
+function home() { $('#cover').hidden = false; $('#cover').classList.remove('end'); $('#cEnd').hidden = true; $('#cText').hidden = true; $('#fix').hidden = true; $('#homeb').hidden = true; $('#sendlog').hidden = true; $('#cKeep').hidden = true; if (ui && w.big) ui.leave(); startCard(); }
+$('#start').onclick = begin; $('#goon').onclick = () => { if (ui?.keep.snap) beginBig(0, ui.keep.snap); }; $('#work').onclick = () => ui.workshop(startCard); $('#homeb').onclick = home; $('#sendlog').onclick = () => LOG.send($('#sendlog'));
 function cover(title, text) {
   running = false; $('#cover').hidden = false; $('#sheet').hidden = true; $('#steps').hidden = true; $('#cTitle').textContent = title; $('#cText').hidden = false; $('#cText').textContent = text;
   $('#start').textContent = 'ANOTHER SHIFT'; $('#best').textContent = 'Best score on this device: $' + best();
@@ -321,7 +366,11 @@ function endCard(won, tip) {
   const nums = [['WAVE', Math.min(w.wave, WAVES) + '/' + WAVES], ['EARNED', '$' + Math.floor(w.earned)], ['PIRATES', String(w.kills)]];
   $('#cNums').replaceChildren(...nums.map(([k, v]) => { const d = document.createElement('div'); const b = document.createElement('b'); b.textContent = v; const i = document.createElement('i'); i.textContent = k; d.append(b, i); return d; }));
   $('#cTip').textContent = tip || ''; $('#cTip').hidden = !tip;
-  $('#start').textContent = 'AGAIN';
+  $('#start').textContent = 'AGAIN'; $('#sendlog').hidden = false; $('#homeb').hidden = !ui; $('#rocks').hidden = true; $('#goon').hidden = $('#work').hidden = true; $('#cKeep').hidden = true; $('#cover').classList.remove('pick');
+}
+function endBig() {
+  const r = ui.finish(); endCard(r.won, r.tip); $('#cTitle').textContent = r.won ? 'Rock held' : 'Dome lost at wave ' + w.wave; $('#cNums').replaceChildren(...r.nums.map(([k, v]) => { const d = document.createElement('div'), b = document.createElement('b'), i = document.createElement('i'); b.textContent = v; i.textContent = k; d.append(b, i); return d; }));
+  $('#cBank').hidden = true; const k = $('#cKeep'); k.hidden = false; k.innerHTML = '+' + r.pay + ' CREDIT<small>' + (r.won ? 'half as much again for holding it' : 'you keep three fifths of what the run was worth') + ', ' + ui.keep.credit + ' in all</small>'; $('#fix').hidden = false; $('#fix').textContent = 'WORKSHOP: ' + ui.keep.credit; $('#best').textContent = '';
 }
 $('#best').textContent = best() ? 'Best score on this device: $' + best() : '';
 // a won shift is scored by what is left in the bank; a new best is a moment of its own
@@ -344,7 +393,7 @@ let sw = 0, sh = 0, dpr = 1, k = 1, ox = 0, oy = 0, rot = false;
 function fit() {
   sw = stage.clientWidth; sh = stage.clientHeight; dpr = Math.min(2, devicePixelRatio || 1);
   cv.width = Math.round(sw * dpr); cv.height = Math.round(sh * dpr);
-  if (view) { rot = sh > sw * 1.08; view.resize(sw, sh, dpr, rot); k = view.pxPerUnit(); if (fx) fxSize(); return; }
+  if (view) { rot = !w.big && sh > sw * 1.08; view.resize(sw, sh, dpr, rot); k = view.pxPerUnit(); if (fx) fxSize(); return; }
   const b = $('#brain').getBoundingClientRect(), up = matchMedia('(orientation:portrait)').matches;
   const x1 = up ? sw : sw - b.width, y1 = up ? sh - b.height : sh;
   rot = y1 > x1 * 1.08;
@@ -355,13 +404,13 @@ function fit() {
 const at = (x, y) => view ? view.project(x, y, 0.12) : (rot ? [ox - (y - H / 2) * k, oy + (x - W / 2) * k] : [ox + (x - W / 2) * k, oy + (y - H / 2) * k]);
 
 /* ---------------- effects from the shared library (vfx/lib), over the field ---------------- */
-let fx = null, fxR = null, fxS = null, fxC = null;
+let fxT = null, fx = null, fxR = null, fxS = null, fxC = null;
 function fxSize() { if (fxR) { fxR.setPixelRatio(Math.min(1.5, dpr)); fxR.setSize(sw, sh, false); } Object.assign(fxC, {left: 0, right: sw, top: sh, bottom: 0}); fxC.updateProjectionMatrix(); }
 (async () => {
   try {
     const [T, {loadFx}] = await Promise.all([import('three'), import('../vfx/lib/fx.js')]);
     if (!view) { fxR = new T.WebGLRenderer({canvas: $('#fx'), antialias: false}); fxR.setClearColor(0x000000, 1); } else $('#fx').hidden = true;   // in the 3D look the effects are drawn by the main renderer
-    fxS = new T.Scene(); fxC = new T.OrthographicCamera(0, 1, 1, 0, -2000, 2000); fxC.position.z = 500; if (view) view.setOverlay(fxS, fxC);
+    fxT = T; fxS = new T.Scene(); fxC = new T.OrthographicCamera(0, 1, 1, 0, -2000, 2000); fxC.position.z = 500; if (view) view.setOverlay(fxS, fxC);
     fx = await loadFx(T, fxS, ['fire', 'impact', 'reward', 'shock']); fxSize();
     if (view) { for (const n of ['explosion', 'explosion-small', 'discharge', 'pickup', 'levelup', 'muzzle', 'sparks']) { try { fx.play(n, {position: {x: -9999, y: -9999, z: 0}, scale: 0.1}); } catch (e) {} } fxHot = performance.now() + 400; }   // compile every effect behind the cover card
   } catch (e) { fx = null; $('#fx').hidden = true; console.warn('minebot: no effects', e); }
@@ -369,7 +418,9 @@ function fxSize() { if (fxR) { fxR.setPixelRatio(Math.min(1.5, dpr)); fxR.setSiz
 let fxHot = 0;
 let fxEvery = 0;
 function boom(name, x, y, size) { cue(name); if (view && view.quality >= 2 && (name === 'muzzle' || name === 'sparks') && (fxEvery++ & 1)) return;   // slow phone: the rapid gun effects come every other time, the sound stays
-  fxHot = performance.now() + 2800; if (!fx) return; const p = at(x, y); try { fx.play(name, {position: {x: p[0], y: sh - p[1], z: 0}, scale: size * k / 2}); } catch (e) {} }
+  fxHot = performance.now() + 2800; if (!fx) return; const p = at(x, y); try { const o = {position: {x: p[0], y: sh - p[1], z: 0}, scale: size * k / 2};
+    if (w.big) { const m = new fxT.Matrix4(); o.follow = {matrixWorld: m, updateWorldMatrix() { const q = at(x, y); m.makeTranslation(q[0], sh - q[1], 0); }}; o.follow.updateWorldMatrix(); }   // the big rock's camera moves: an effect stays where it happened
+    fx.play(name, o); } catch (e) {} }
 
 /* ---------------- juice: what changed since the last frame becomes motion ---------------- */
 const bits = [], floats = [];
@@ -385,6 +436,8 @@ function float(text, x, y, color, size = 26) {
   floats.push({text, x, y, color, size, t: 0, w: Math.min(1.3, 0.65 * floats.filter((q) => q.t < 0.6 || q.w > 0).length)}); }   // texts that arrive together come one after another, not on top of each other
 const ORE_INK = {copper: '#ffb347', silver: '#dff1ff', ruby: '#ff6f95'};
 function watch(dt) {
+  if (running) dull(dt);
+  if (w.big) { ui.watch(dt, running); tick(w, !$('#cover').hidden, running); return; }
   const d = w.drone, seen = new Map();
   for (const p of w.pirates) {
     const was = prev.p.get(p);
@@ -458,6 +511,7 @@ function draw(dt, now) {
   if (shake > 0.3) { const sx = (Math.random() - 0.5) * shake, sy = (Math.random() - 0.5) * shake; g.translate(sx, sy); if (view) cv3.style.transform = `translate(${sx}px,${sy}px)`; shake *= Math.exp(-7 * dt); } else if (view && cv3.style.transform) cv3.style.transform = '';
   if (!view && ground.naturalWidth) { const p = at(W / 2, H / 2), s = 820 * k; g.save(); g.translate(p[0], p[1]); g.rotate((rot ? Math.PI / 2 : 0) + Math.sin(now / 23000) * 0.06);
     g.drawImage(ground, -s / 2, -s / 2, s, s); g.restore(); }
+  if (w.big) { ui.draw(g, dt, now, sw, sh); return; }
   const art = Sprites.ready(), d = w.drone;
   for (let i = 0; i < w.ore.length; i++) { const o = w.ore[i];
     if (view) continue;
@@ -516,17 +570,18 @@ function draw(dt, now) {
 }
 
 /* ---------------- the numbers, and what it is doing now ---------------- */
-const DOING = {MINE: 'MINING', SELL: 'SELLING', SHOOT: 'FIGHTING', FLEE: 'RUNNING HOME', REPAIR: 'REPAIRING', BUILD: 'BUILDING', UPGRADE: 'UPGRADING', IDLE: 'DOING NOTHING'};
+const DOING = {GUARD: 'GUARDING', RICH: 'MINING', IMPROVE: 'IMPROVING', MINE: 'MINING', SELL: 'SELLING', SHOOT: 'FIGHTING', FLEE: 'RUNNING HOME', REPAIR: 'REPAIRING', BUILD: 'BUILDING', UPGRADE: 'UPGRADING', IDLE: 'DOING NOTHING'};
 const put = (el, t) => { if (el._t !== t) { el._t = t; el.textContent = t; } };
 const E = new Map(), $c = (q) => { let e = E.get(q); if (!e) { e = $(q); E.set(q, e); } return e; };
 let lastRule = -2, lastOffer = null;
 function hud() {
   const d = w.drone, t = Math.max(0, w.nextWave - w.t), bar = (id, v, low) => { const u = $c(id), q = Math.round(Math.max(0, Math.min(1, v)) * 100), l = !!low; if (u._q !== q) { u._q = q; u.style.transform = `scaleX(${q / 100})`; } if (u._l !== l) { u._l = l; u.parentNode.classList.toggle('low', l); } };
   if (view) { const sp = $c('#speed'), pz = $c('#pause'), sn = $c('#snd'), rb = $c('#rbtn'), o1 = $c('#brain').classList.contains('open') ? 1 : 0, m1 = isMuted() ? 1 : 0, r1 = running ? 'run' : 'stop'; if (sp._sp !== speed) { sp._sp = speed; sp.dataset.sp = speed; } if (pz._s !== r1) { pz._s = r1; pz.dataset.s = r1; } if (sn._m !== m1) { sn._m = m1; sn.dataset.m = m1; } if (rb._o !== o1) { rb._o = o1; rb.dataset.o = o1; } }
-  { const sc = everythingBought(w), mc = $c('#sMoney').closest('.stat'); if (mc.classList.contains('score') !== sc) mc.classList.toggle('score', sc); put($c('#sMoney'), '$' + Math.floor(w.money)); put($c('#sScore'), sc ? 'SCORE' + (best() ? ' · BEST ' + best().toLocaleString('en-US') : '') : ''); } put($c('#sWave'), w.wave + '/' + WAVES); put($c('#sNext'), w.wave < WAVES && running ? 'next in ' + Math.ceil(t) + 's' : '');
-  put($c('#sCargo'), Math.round(d.cargo) + '/' + capOf(w)); bar('#bCargo', d.cargo / capOf(w));
+  if (w.big) ui.hud(now, running, capOf(w)); else { const sc = everythingBought(w), mc = $c('#sMoney').closest('.stat'); if (mc.classList.contains('score') !== sc) mc.classList.toggle('score', sc); put($c('#sMoney'), '$' + Math.floor(w.money)); put($c('#sScore'), sc ? 'SCORE' + (best() ? ' · BEST ' + best().toLocaleString('en-US') : '') : ''); } put($c('#sWave'), w.wave + '/' + WAVES); put($c('#sNext'), w.wave < WAVES && running ? 'next in ' + Math.ceil(t) + 's' : '');
+  if (!w.big) { put($c('#sCargo'), Math.round(d.cargo) + '/' + capOf(w)); bar('#bCargo', d.cargo / capOf(w));
   put($c('#sDrone'), String(Math.max(0, Math.round(d.hull)))); bar('#bDrone', d.hull / 100, d.hull < 40);
   put($c('#sBase'), String(Math.max(0, Math.round(w.base.hull)))); bar('#bBase', w.base.hull / 100, w.base.hull < 40);
+  }
   const o = offer();
   if (cardKey(o) !== cardKey(offered)) { offered = o; $('#teach').classList.toggle('two', !!(o && o.choices && o.choices[1])); offeredAt = performance.now(); if (o) { if (icons) $('#teachimg').src = icons[ICON[o.a]] || ''; $('#teach span').textContent = o.why; if (o.choices) $('#teachgo').innerHTML = pickLabel(o.choices[0]); else $('#teachgo').textContent = o.say; $('#teachgo').dataset.pick = o.choices ? o.choices[0] : ''; const g2 = $('#teachgo2'); g2.hidden = !(o.choices && o.choices[1]); if (o.choices && o.choices[1]) { g2.innerHTML = pickLabel(o.choices[1]); g2.dataset.pick = o.choices[1]; } } }
   const tg = $c('#teach'); if (tg.hidden !== !o) tg.hidden = !o;
@@ -554,6 +609,7 @@ function endLook() { if (LK.holding()) { $('#rules').scrollTop = awayScroll; han
 function lookCheck(dt) {
   if (!view) return;
   LK.check(w, running); const d = LK.take(!$('#sheet').hidden || fingerDown, dt); if (!d) return;
+  if (w.big && view.big.mode === 'base') { LK.end(); return; }   // while the base is watched a purchase does not take the picture away
   view.setLook(d.fn, d.h, d.mask, d.wid, d.face, d.bias, d);
   const L = $('#lookLbl'); L.querySelector('b').textContent = d.name; L.querySelector('span').textContent = d.line; L.hidden = false; { const st = $('#stage').getBoundingClientRect(), hu = $('#hud').getBoundingClientRect(), lb = L.getBoundingClientRect(); d.cy = Math.max(0.2, Math.min(0.5, ((hu.bottom + lb.top) / 2 - st.top) / st.height)); }   /* the middle of the free part between the HUD and the caption */
   awayScroll = $('#rules').scrollTop; $('#app').classList.add('away');   // the rules panel slides out of the way, exactly as it is, and comes back after
@@ -561,12 +617,12 @@ function lookCheck(dt) {
 $('#app').addEventListener('pointerdown', () => { if (LK.holding()) endLook(); }, true);
 function frame(now) {
   const tWork = performance.now(); requestAnimationFrame(frame); const dt = Math.min(0.1, (now - last) / 1000); last = now;
-  const held = !$('#sheet').hidden;   // the shift waits while the words box or a picker is open
+  const held = !$('#sheet').hidden || !!(ui && ui.held); LOG.tick(w.t, dt);   // the shift waits while the words box or a picker is open
   if (held) offeredAt += dt * 1000;
-  if (running && !w.over && !held && !LK.holding()) {
+  if (running && !w.over && !held && !LK.holding() && !(w.big && ui.frozen)) {
     // the first seconds of an offer run in slow motion, so there is time to read it and press
     const slow = offered && offered.a === 'SHOOT' && now - offeredAt < 6000 ? 0.35 : 1;
-    acc += dt * speed * slow; while (acc >= 0.05) { acc -= 0.05; step(w, rules); for (const e of w.events) log = e.msg; if (w.over) break; }
+    acc += dt * speed * slow; while (acc >= 0.05) { acc -= 0.05; step(w, rules); for (const e of w.events) { if (e.msg) log = e.msg; if (w.big) ui.event(e); else if (e.msg) LOG.push(w.t, e.msg); } if (w.over) break; }
   }
   if (LK.holding()) $('#rules').scrollTop = awayScroll;   // the list does not wander while the panel is away
   if (LK.holding() && !window.__lookHold && !LK.tick(dt)) endLook();   // __lookHold: a test freezes the look so a slow machine can still take its picture
@@ -574,6 +630,7 @@ function frame(now) {
   watch(dt);
   if (w.over && running) {
     if (!endAt) endAt = now + 1700;   // the last second plays before the card
+    else if (now >= endAt && w.big) { endAt = 0; endBig(); }
     else if (now >= endAt) {
       const banked = Math.floor(w.money), prevBest = best(), record = w.over === 'won' && banked > prevBest; if (record) try { localStorage.setItem('minebot-banked', banked); } catch { /* storage blocked */ }
       const l = w.over === 'won' ? null : lesson();
@@ -601,14 +658,16 @@ if (view) {
   const rb = document.createElement('button'); rb.type = 'button'; rb.id = 'rbtn'; rb.textContent = 'RULES'; rb.setAttribute('aria-label', 'rule cards'); $('#brain header').append(rb);
   const brain = $('#brain'), flip = (on) => { brain.classList.toggle('open', on === undefined ? !brain.classList.contains('open') : on); rb.textContent = brain.classList.contains('open') ? 'CLOSE' : 'RULES'; setTimeout(fit, 0); };
   flipFn = flip; rb.onclick = () => { autoFolded = false; flip(); };
-  $('#app').addEventListener('pointerdown', (e) => { if (!$('#cover').hidden || !$('#sheet').hidden || e.target.closest('#brain,#teach,button')) return; const p = view.botScreen(), r = stage.getBoundingClientRect(), dx = e.clientX - r.left - p[0], dy = e.clientY - r.top - p[1]; if (Math.hypot(dx, dy) < Math.max(44, 30 * k)) { flip(); handsOff = 0; } else if (brain.classList.contains('open')) flip(false); });
+  $('#app').addEventListener('pointerdown', (e) => { if (!$('#cover').hidden || !$('#sheet').hidden || e.target.closest('#brain,#teach,#bsheet,button')) return; const p = view.botScreen(), r = stage.getBoundingClientRect(), dx = e.clientX - r.left - p[0], dy = e.clientY - r.top - p[1]; if (w.big && view.big && view.big.mode === 'base') { if (brain.classList.contains('open')) flip(false); else ui.tapField(e.clientX - r.left, e.clientY - r.top); return; } if (Math.hypot(dx, dy) < Math.max(44, 30 * k)) { flip(); handsOff = 0; } else if (brain.classList.contains('open')) flip(false); });
+  ui = createBaseUi({view, cue, boom, banner, at, beam, log: LOG, k: () => k, running: () => running});
+  view.setWorld(0); w = Big.createBig(7, 0); w.nextWave = 1e9;   // behind the start card: the big rock
   try { view.warm(); } catch (e) { console.warn('minebot: warm-up skipped', e); }
   try { icons = view.icons(); dress(); buildPics(); } catch (e) { console.warn('minebot: no card pictures', e); }
   window.__view = view;
 }
 new ResizeObserver(fit).observe(stage);
 fit(); drawRules(); requestAnimationFrame(frame);
-window.__minebot = {get art() { return Sprites.ready(); }, get w() { return w; }, get rules() { return rules; }, get fx() { return fx; }, get floats() { return floats; }, get view() { return view; }, get look() { return LK.current; }, redraw() { drawRules(); }, begin};
+window.__minebot = {get art() { return Sprites.ready(); }, get w() { return w; }, get rules() { return rules; }, get fx() { return fx; }, get floats() { return floats; }, get view() { return view; }, get look() { return LK.current; }, get ui() { return ui; }, Big, beginBig, beginSmall() { pick = null; begin(); }, log: LOG, redraw() { drawRules(); }, begin};
 </script>
 </body>
 </html>

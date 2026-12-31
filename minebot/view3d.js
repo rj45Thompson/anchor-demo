@@ -2,6 +2,7 @@
 // The rules (game.js) stay in world units (640 x 400); this file only draws them. createView(canvas) -> view; index.html calls view.update(world, dt, now, running) every frame.
 import * as THREE from 'three';
 import { Vox, voxelMaterial } from '../kit/voxel.js';
+import { createBigView } from './view-base.js';
 
 const FW = 640, FH = 400, U = 0.0185;                      // world units -> 3D units
 const Z_AXIS = new THREE.Vector3(0, 0, 1);
@@ -120,6 +121,8 @@ export function createView(canvas, opts = {}) {
     const sp = []; for (let i = 0; i < 260; i++) { const a = hash(i, 9) * 6.283, e = 0.03 + hash(i, 8) * 0.9, r = 120; sp.push(Math.cos(a) * r * Math.cos(e), Math.sin(e) * r * 0.9 + 4, -Math.abs(Math.sin(a)) * r * Math.cos(e) - 20); }
     const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3)); scene.add(new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xffffff, size: 1.6, sizeAttenuation: false, fog: false, transparent: true, opacity: 0.85 }))); }
 
+  let big = null, smallG = null;   // the small rock's ground is made when it is first played; the big rock (view-base.js) has its own
+  function makeSmall() { if (smallG) return; smallG = new THREE.Group(); scene.add(smallG);
   /* ground: blocky terrain, flat under the field, hills and craters beyond */
   { const C = 0.3, NX = 130, NZ = 150, X0 = -65, Z0 = -112;
     const flat = (x, z) => { const t = Math.min(1, Math.max(0, Math.max(Math.abs(x) / 7.4, Math.abs(z) / 7.2) - 1) / 1.1); return t * t; };
@@ -133,13 +136,14 @@ export function createView(canvas, opts = {}) {
     for (let ix = 0; ix < NX; ix++) for (let iz = izN0; iz < NZ; iz++) { const h = hh(ix, iz), top = cols[Math.min(2, Math.floor((vnoise(ix * 0.05, iz * 0.05, 2) * 0.75 + vnoise(ix * 0.16, iz * 0.16, 6) * 0.35) * 2.2))]; for (let y = h - 2; y <= h; y++) ground.set(ix, y, iz, y === h ? top : dark);
       if (veins.has(ix + ',' + iz) && h <= 1) { ground.clear(ix, h, iz); ore.set(ix, h, iz, hash(ix, iz, 5) > 0.45 ? 0x0d8ce6 : 0xf08c05); } }
     { const far = new Vox(), C2 = C * 2; for (let ix = 0; ix < NX / 2; ix++) for (let iz = 0; iz < Math.ceil(izN0 / 2); iz++) { const h = Math.round(hh(ix * 2, iz * 2) / 2), top = cols[Math.min(2, Math.floor((vnoise(ix * 0.1, iz * 0.1, 2) * 0.75 + vnoise(ix * 0.32, iz * 0.32, 6) * 0.35) * 2.2))]; for (let y = h - 2; y <= h; y++) far.set(ix, y, iz, y === h ? top : dark); }
-      const fm = solid(far, C2, 13, 0.025); fm.position.set(X0 * C, -C2 * 0.5 - C * 0.5, Z0 * C); fm.userData.grp = 'terrain'; fm.updateMatrix(); fm.matrixAutoUpdate = false; scene.add(fm); }
-    const gm = solid(ground, C, 11, 0.025); gm.position.set(X0 * C, -C, Z0 * C); gm.userData.grp = 'terrain'; gm.updateMatrix(); gm.matrixAutoUpdate = false; scene.add(gm); const om = lit(ore, C, 12); om.userData.grp = 'terrain'; om.position.copy(gm.position); om.updateMatrix(); om.matrixAutoUpdate = false; scene.add(om);
+      const fm = solid(far, C2, 13, 0.025); fm.position.set(X0 * C, -C2 * 0.5 - C * 0.5, Z0 * C); fm.userData.grp = 'terrain'; fm.updateMatrix(); fm.matrixAutoUpdate = false; smallG.add(fm); }
+    const gm = solid(ground, C, 11, 0.025); gm.position.set(X0 * C, -C, Z0 * C); gm.userData.grp = 'terrain'; gm.updateMatrix(); gm.matrixAutoUpdate = false; smallG.add(gm); const om = lit(ore, C, 12); om.userData.grp = 'terrain'; om.position.copy(gm.position); om.updateMatrix(); om.matrixAutoUpdate = false; smallG.add(om);
     const crs = new Vox(); const crystal = (x, z, h, a, b) => { const bx = Math.round(x / 0.1), bz = Math.round(z / 0.1); for (let y = 0; y < h; y++) { const w = Math.max(0, Math.round((h - y) / 4)); crs.box(bx - w, y, bz - w, bx + w, y, bz + w, y % 3 === 0 ? b : a); } };
     crystal(-8.4, 4.8, 18, 0x0d8ce6, 0x66d9ff); crystal(-7.7, 5.1, 10, 0x0a74d0, 0x4cc8ff); crystal(8.6, 5.2, 14, 0xf08c05, 0xffd24d); crystal(9.3, 4.8, 8, 0xe07a00, 0xffc030);
-    { const cm = lit(crs, 0.1, 22); cm.userData.grp = 'terrain'; cm.updateMatrix(); cm.matrixAutoUpdate = false; scene.add(cm); } glow(-8.3, 0.9, 4.9, 0x1fb8e8, 3, 0.4); glow(8.7, 0.7, 5.2, 0xe89a20, 2.6, 0.3); }
+    { const cm = lit(crs, 0.1, 22); cm.userData.grp = 'terrain'; cm.updateMatrix(); cm.matrixAutoUpdate = false; smallG.add(cm); } glow(-8.3, 0.9, 4.9, 0x1fb8e8, 3, 0.4, smallG); glow(8.7, 0.7, 5.2, 0xe89a20, 2.6, 0.3, smallG); }
 
-  { const bo = new Vox(); for (let i = 0; i < 90; i++) { const x = (hash(i, 31) - 0.5) * 17, z = (hash(i, 32) - 0.5) * 14; if (Math.abs(x) < 2.6 && Math.abs(z) < 2.2) continue; const sz = 1 + ((hash(i, 33) * 2) | 0), bx = Math.round(x / 0.1), bz = Math.round(z / 0.1); bo.box(bx, 0, bz, bx + sz, sz - 1 + (hash(i, 34) > 0.6 ? 1 : 0), bz + sz, [0x7a5a6a, 0x946a5a, 0x6a4c60][i % 3]); } const bm = solid(bo, 0.1, 21, 0.09); bm.castShadow = false; bm.userData.grp = 'terrain'; bm.updateMatrix(); bm.matrixAutoUpdate = false; scene.add(bm); }
+  { const bo = new Vox(); for (let i = 0; i < 90; i++) { const x = (hash(i, 31) - 0.5) * 17, z = (hash(i, 32) - 0.5) * 14; if (Math.abs(x) < 2.6 && Math.abs(z) < 2.2) continue; const sz = 1 + ((hash(i, 33) * 2) | 0), bx = Math.round(x / 0.1), bz = Math.round(z / 0.1); bo.box(bx, 0, bz, bx + sz, sz - 1 + (hash(i, 34) > 0.6 ? 1 : 0), bz + sz, [0x7a5a6a, 0x946a5a, 0x6a4c60][i % 3]); } const bm = solid(bo, 0.1, 21, 0.09); bm.castShadow = false; bm.userData.grp = 'terrain'; bm.updateMatrix(); bm.matrixAutoUpdate = false; smallG.add(bm); }
+  }
   /* home base, turrets, ore, pirates, the bot: groups made on demand */
   const baseG = new THREE.Group(); { const [v, L] = domeVox(); baseG.add(solid(v, 0.12, 81, 0.03), lit(L, 0.12, 82)); baseG.scale.setScalar(0.62); glow(0, 0.9, 1.4, 0xffe6a0, 2.4, 0.45, baseG); scene.add(baseG); }
   const baseLight = new THREE.PointLight(0xffd9a0, 2.6, 6); scene.add(baseLight);
@@ -156,7 +160,7 @@ export function createView(canvas, opts = {}) {
   const turBaseOff = new THREE.Matrix4().makeTranslation(-3.5 * 0.09, 0, -3.5 * 0.09), turHeadOff = new THREE.Matrix4().makeTranslation(-2.5 * 0.09, 0, -2.5 * 0.09);
   const mats = { pirate: null };
   // soft round shadows under everything that stands on the ground: one instanced draw, used when the real shadow map is switched off on a slow phone
-  const blobs = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: radial([[0, 'rgba(0,0,0,.6)'], [0.55, 'rgba(0,0,0,.32)'], [1, 'rgba(0,0,0,0)']]), transparent: true, depthWrite: false, fog: false }), 32);
+  const blobs = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: radial([[0, 'rgba(0,0,0,.6)'], [0.55, 'rgba(0,0,0,.32)'], [1, 'rgba(0,0,0,0)']]), transparent: true, depthWrite: false, fog: false }), 64);
   blobs.frustumCulled = false; blobs.count = 0; blobs.visible = false; blobs.renderOrder = 1; scene.add(blobs); const blobD = new THREE.Object3D();
   const mk = (parts, size, seed) => { const g = new THREE.Group(); for (const [v, kind] of parts) { const m = kind === 'lit' ? lit(v, size, seed) : solid(v, size, seed); g.add(m); } return g; };
 
@@ -201,7 +205,7 @@ export function createView(canvas, opts = {}) {
     drop = mkSign((g) => { g.fillStyle = '#6fd8ff'; g.strokeStyle = '#06101f'; g.lineWidth = 7; g.beginPath(); g.moveTo(48, 10); g.bezierCurveTo(78, 46, 76, 80, 48, 84); g.bezierCurveTo(20, 80, 18, 46, 48, 10); g.fill(); g.stroke(); g.fillStyle = '#ffffffcc'; g.beginPath(); g.ellipse(38, 56, 5, 10, 0.4, 0, 7); g.fill(); });
     signsRef.zzz = zzz; signsRef.bang = bang; signsRef.drop = drop;
     return (mood, T) => { const p = bot.root.position, bob = Math.sin(T * 5) * 0.04; zzz.visible = mood === 'tired'; bang.visible = mood === 'scared'; drop.visible = mood === 'scared';
-      zzz.position.set(p.x + 0.55, p.y + 2.05 + bob + (Math.sin(T * 1.5) * 0.06), p.z); bang.position.set(p.x - 0.25, p.y + 2.15 + bob, p.z); drop.position.set(p.x + 0.5, p.y + 1.75 - ((T * 1.4) % 1) * 0.25, p.z); drop.material.opacity = 1 - ((T * 1.4) % 1) * 0.6; }; })();
+      const q = bot.root.scale.x / BOT.SC; zzz.position.set(p.x + 0.55 * q, p.y + 2.05 * q + bob + (Math.sin(T * 1.5) * 0.06), p.z); bang.position.set(p.x - 0.25 * q, p.y + 2.15 * q + bob, p.z); drop.position.set(p.x + 0.5 * q, p.y + (1.75 - ((T * 1.4) % 1) * 0.25) * q, p.z); drop.material.opacity = 1 - ((T * 1.4) % 1) * 0.6; }; })();
   // dust: ten puffs in ONE points draw (rgba per puff), instead of ten sprites
   bot.root.traverse((o) => { if (o.material && o.material.fog !== undefined) o.material.fog = false; }); baseG.traverse((o) => { if (o.material && o.material.fog !== undefined) o.material.fog = false; });
   for (const row of oreInst) for (const m of row) m.material.fog = false;
@@ -212,12 +216,14 @@ export function createView(canvas, opts = {}) {
 
   /* camera framing: low enough to see the horizon and the planet, high enough to read the whole field */
   function frame() {
+    if (big && big.on) { const m = big.camera(bigDt, bot.root.position.x, bot.root.position.z, sw, sh); bigDt = 0; nTgt.set(m[3], m[4], m[5]); planetG.position.set(cam.position.x + 9, 14, cam.position.z - 60); planetG.scale.setScalar(6.2); return; }
     const asp = sw / sh;
     if (rot) { cam.fov = 68; cam.position.set(0, 5.0, 9.0 + follow.z); cam.lookAt(0, -0.3, follow.z + 0.6); planetG.position.set(3, 11.5, -52); planetG.scale.setScalar(6.0); }
     else { cam.fov = 50; cam.position.set(follow.x, 2.8, 8.4 * Math.min(1, 2.1 / asp) + 0.3); cam.lookAt(follow.x, 1.55, 0); planetG.position.set(9, 13.2, -52); planetG.scale.setScalar(6.2); }
     cam.aspect = asp; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); nTgt.set(rot ? 0 : follow.x, rot ? -0.3 : 1.55, rot ? follow.z + 0.6 : 0);
   }
   // the look: after a purchase the camera eases to the new thing until it fills about a third of the picture height, then back
+  let bigDt = 0;
   let lookFn = null, lookH = 1.5, lookHide = 0, lookWid = 2.4, lookFace = null, lookBias = 0, lookExtra = null, lookAz = 0, lookAzSet = false, lookSolo = null, hidden = false, hiddenDome = false, lk = 0, lastQ = { x: 0, y: 0 }; const nTgt = new THREE.Vector3(), lkP = new THREE.Vector3(), lkT = new THREE.Vector3();
   const partGlow = new Map();
   const partAim = (part) => { const bx = partBoxOf(part); return bx.isEmpty() ? null : bx.getCenter(new THREE.Vector3()); };   // the middle of the new part's own box
@@ -263,13 +269,13 @@ export function createView(canvas, opts = {}) {
     resize(w, h, dpr, r) { sw = w; sh = h; rot = r; dprIn = dpr; this.setQuality(ql); },
     get quality() { return ql; },
     setQuality(n) { ql = n; sun.castShadow = n < 2; blobs.visible = n >= 2; R.setPixelRatio(Math.min(dprIn, [1.75, 1.25, 1.25, 1, 0.75][n])); R.setSize(sw, sh, false); frame(); },
-    project(x, y, hgt = 0) { tmp.copy(pos(x, y, hgt)).project(cam); return [(tmp.x + 1) / 2 * sw, (1 - tmp.y) / 2 * sh]; },
-    pxPerUnit() { const a = this.project(FW / 2, FH / 2), b = this.project(FW / 2 + 40, FH / 2); return Math.max(0.4, Math.hypot(a[0] - b[0], a[1] - b[1]) / 40); },
+    project(x, y, hgt = 0) { tmp.copy(pos(x, y, hgt)).project(cam); return [(tmp.x + 1) / 2 * sw, (1 - tmp.y) / 2 * sh, tmp.z > 1 ? -1 : 1]; },
+    pxPerUnit() { if (big && big.on) return Math.max(0.5, Math.min(1.5, sh / 560)); const a = this.project(FW / 2, FH / 2), b = this.project(FW / 2 + 40, FH / 2); return Math.max(0.4, Math.hypot(a[0] - b[0], a[1] - b[1]) / 40); },
     botScreen() { const p = bot.root.position, v = new THREE.Vector3(p.x, p.y + 0.6, p.z).project(cam); return [(v.x + 1) / 2 * sw, (1 - v.y) / 2 * sh]; },
     lampScreen() { bot.lamp.getWorldPosition(tmp); tmp.project(cam); return [(tmp.x + 1) / 2 * sw, (1 - tmp.y) / 2 * sh]; },
     tipScreen() { bot.tip.getWorldPosition(tmp); tmp.project(cam); return [(tmp.x + 1) / 2 * sw, (1 - tmp.y) / 2 * sh]; },
     setOverlay(sc, c) { ovS = sc; ovC = c; }, overlayOn: false,
-    headScreen() { const q = bot.root.position; tmp.set(q.x, q.y + 3.0 * (BOT.SC / 0.85) * 0.95, q.z).project(cam); return [(tmp.x + 1) / 2 * sw, (1 - tmp.y) / 2 * sh]; },
+    headScreen() { const q = bot.root.position; tmp.set(q.x, q.y + 3.0 * (bot.root.scale.x / 0.85) * 0.95, q.z).project(cam); return [(tmp.x + 1) / 2 * sw, (1 - tmp.y) / 2 * sh]; },
     setLook(fn, h, hideMask, wid, face, bias, extra) { lookFn = fn; lookH = h || 1.5; if (fn) { lookHide = hideMask || 0; lookWid = wid || 2.4; lookFace = face || null; lookBias = bias || 0; lookExtra = extra || null; lookAzSet = false; lookAz = 0; } },
     get looking() { return lk > 0.5 && !!lookFn; },
     lookProbe() { const q = lastQ, p = pos(q.x, q.y), v = new THREE.Vector3(p.x, lookH * 0.5, p.z).project(cam); return { k: +lk.toFixed(2), sx: +((v.x + 1) / 2).toFixed(3), sy: +((1 - v.y) / 2).toFixed(3), botShown: bot.root.visible, bot2Shown: !!(bot2 && bot2.visible), turretsShown: lookSolo === null ? 'all' : lookSolo === 'all' ? 'none' : 'target only' }; },
@@ -299,6 +305,14 @@ export function createView(canvas, opts = {}) {
     dispose() { R.dispose(); },
   };
 
+  // which rock is shown: null = the small one, 0.. = a big one (base.js LEVELS)
+  view.setWorld = function (li) {
+    const on = li != null; if (on && !big) big = createBigView({ scene, cam, glow, solid, lit, voxelMaterial, glowTex, oreGeo: (k) => oreInst[1][ORE_KINDS.indexOf(k)].geometry });
+    if (!on) makeSmall(); if (smallG) smallG.visible = !on; if (big) big.show(on); view.big = on ? big : null;
+    const L = on ? big.make(li) : null; scene.fog.color.setHex(L ? L.fog : 0x2a2250); scene.fog.density = L ? L.fogD : 0.03; sun.intensity = L ? L.sun : 2.5; scene.backgroundIntensity = L ? L.bg : 1;
+    bot.root.scale.setScalar(on ? 0.44 : BOT.SC); baseG.scale.setScalar(on ? 0.6 : 0.62); st.x = null; rot = on ? false : rot; if (!on) { sun.position.set(-4.5, 9, 9); sun.target.position.set(0, 0, 0); fx0 = 99; }
+    for (const s of Object.values(signsRef)) s.scale.set(on ? 0.4 : 0.55, on ? 0.4 : 0.55, 1); dustPts.material.size = on ? 0.6 : 1; sparks.scale.setScalar(1); frame();
+  };
   /* ---------- per frame ---------- */
   const st = { x: null, z: 0, yaw: 0, ph: 0, mine: 0, spin: 0, blink: 3, blinkT: 0, a: 0.3, c: 0.2, pup: 0.28, hurt: 0, last: 0, speed: 0, look: new THREE.Vector3(1, 0, 0), dustT: 0, cargo: -1 };
   const smooth = (cur, to, dt, k) => cur + (to - cur) * (1 - Math.exp(-k * dt));
@@ -323,14 +337,15 @@ export function createView(canvas, opts = {}) {
     const sweep = sn ? (T - scanS.at) * 260 : 0, reach = 260 + 90 * sn; if (sn) { scanRing.visible = sweep < reach; if (scanRing.visible) { const c = pos(scanS.x, scanS.y); scanRing.position.set(c.x, 0.12, c.z); scanRing.scale.setScalar(Math.max(0.01, sweep * U)); scanRing.material.opacity = 0.75 * (1 - sweep / reach); } }
     // -- ore: instanced meshes (size class x kind); a rock nobody has looked into is a plain grey one
     oreCount.fill(0);
-    for (const o of w.ore) { const cls = o.amt < 27 ? 0 : o.amt < 36 ? 1 : 2, known = o.seen || (w.bot.scan && (!scanS.first || Math.hypot(o.x - scanS.x, o.y - scanS.y) < sweep)), col = known ? ORE_KINDS.indexOf(o.kind || 'copper') : 3, idx = cls * 4 + col, m = oreInst[cls][col], n = oreCount[idx]; if (n >= 24) continue; oreCount[idx]++;
+    const NONE = [], isBig = !!(big && big.on);
+    for (const o of isBig ? NONE : w.ore) { const cls = o.amt < 27 ? 0 : o.amt < 36 ? 1 : 2, known = o.seen || (w.bot.scan && (!scanS.first || Math.hypot(o.x - scanS.x, o.y - scanS.y) < sweep)), col = known ? ORE_KINDS.indexOf(o.kind || 'copper') : 3, idx = cls * 4 + col, m = oreInst[cls][col], n = oreCount[idx]; if (n >= 24) continue; oreCount[idx]++;
       if (rot) oreDummy.position.set(-(o.y - FH / 2) * U, 0.02 + Math.sin(T * 1.2 + o.x) * 0.015, (o.x - FW / 2) * U); else oreDummy.position.set((o.x - FW / 2) * U, 0.02 + Math.sin(T * 1.2 + o.x) * 0.015, (o.y - FH / 2) * U);
       oreDummy.rotation.y = o.x; { const age = o.found == null ? 9 : w.t - o.found; oreDummy.scale.setScalar((0.7 + o.amt / 60) * (age < 0.5 ? 0.2 + 2.2 * age + 0.6 * Math.sin(age * 6.283) : 1)); } oreDummy.updateMatrix(); m.setMatrixAt(n, oreDummy.matrix); }
     for (let c = 0; c < 3; c++) for (let k2 = 0; k2 < 4; k2++) { const m = oreInst[c][k2]; m.count = oreCount[c * 4 + k2]; if (m.count) m.instanceMatrix.needsUpdate = true; }
     // -- pirates and turrets: every figure of a kind is one instance of one mesh (4 + 6 draws, however many there are)
     for (const pp of pirParts) { pp.mS.count = 0; pp.mL.count = 0; }
     const ps = new Set(w.pirates);
-    for (const p of w.pirates) {
+    for (const p of isBig ? NONE : w.pirates) {
       let g = pirMap.get(p); const pp0 = pos(p.x, p.y);
       if (!g) { g = { px: pp0.x, pz: pp0.z, ry: 0, arm: p.armour ? 1 : 0 }; pirMap.set(p, g); }
       const target = Math.hypot(p.x - d.x, p.y - d.y) < Math.hypot(p.x - BASE.x, p.y - BASE.y) - 10 ? d : BASE, tp = pos(target.x, target.y);
@@ -359,7 +374,7 @@ export function createView(canvas, opts = {}) {
     for (const tv of turParts) if (tv.base.count) { tv.base.instanceMatrix.needsUpdate = true; tv.head.instanceMatrix.needsUpdate = true; tv.lit.instanceMatrix.needsUpdate = true; }
     for (const t of turMap.keys()) if (!ts.has(t)) turMap.delete(t);
     // -- base
-    const bp = pos(BASE.x, BASE.y); baseG.position.set(bp.x, 0.0, bp.z - 0.95); baseLight.position.set(bp.x, 1.2, bp.z + 1.2);
+    const bp = pos(BASE.x, BASE.y); baseG.position.set(bp.x, 0.0, isBig ? bp.z : bp.z - 0.95); baseLight.position.set(bp.x, 1.2, bp.z + 1.2);
     // -- the bot
     const dp = pos(d.x, d.y);
     if (st.x == null) { st.x = dp.x; st.z = dp.z; }
@@ -430,16 +445,19 @@ export function createView(canvas, opts = {}) {
     dust.forEach((dd, i) => { if (dd.t <= 0.6) { dd.t += dt; dd.p.addScaledVector(dd.v, dt); } const a = dd.t > 0.6 ? 0 : 0.55 * (1 - dd.t / 0.6); dustPos[i * 3] = dd.p.x; dustPos[i * 3 + 1] = dd.p.y; dustPos[i * 3 + 2] = dd.p.z; dustCol[i * 4] = 0.9; dustCol[i * 4 + 1] = 0.76; dustCol[i * 4 + 2] = 0.66; dustCol[i * 4 + 3] = a; });
     dustGeo.attributes.position.needsUpdate = true; dustGeo.attributes.color.needsUpdate = true;
     // sparks at the drill tip while mining
-    sparks.visible = st.mine > 0.5; if (sparks.visible) { bot.tip.getWorldPosition(sparks.position); sparks.rotation.y += dt * 9; sparks.scale.setScalar(0.7 + Math.random() * 0.5); }
+    sparks.visible = st.mine > 0.5; if (sparks.visible) { bot.tip.getWorldPosition(sparks.position); sparks.rotation.y += dt * 9; sparks.scale.setScalar((0.7 + Math.random() * 0.5) * (isBig ? 0.6 : 1)); }
     if (rot) follow.z += (Math.max(-3.2, Math.min(3.2, st.z * 0.6)) - follow.z) * (1 - Math.exp(-1.6 * dt)); else follow.x += (Math.max(-2.6, Math.min(2.6, st.x * 0.45)) - follow.x) * (1 - Math.exp(-1.6 * dt));
     if (blobs.visible) {   // soft shadows: the bot, the pirates and the turrets
-      let n = 0; const put = (x, z, sx, sz) => { if (n >= 32) return; blobD.position.set(x, 0.025, z); blobD.scale.set(sx, 1, sz); blobD.updateMatrix(); blobs.setMatrixAt(n++, blobD.matrix); };
-      put(st.x, st.z, 2.1, 1.8);
+      let n = 0; const put = (x, z, sx, sz) => { if (n >= 64) return; blobD.position.set(x, 0.025, z); blobD.scale.set(sx, 1, sz); blobD.updateMatrix(); blobs.setMatrixAt(n++, blobD.matrix); };
+      put(st.x, st.z, isBig ? 1.15 : 2.1, isBig ? 1 : 1.8);
+      if (isBig) big.shadows(put, w);
       for (const g of pirMap.values()) put(g.px, g.pz, 1.15, 0.9);
       for (const g of turMap.values()) put(g.x, g.z, 1.0, 1.0);
       blobs.count = n; blobs.instanceMatrix.needsUpdate = true;
     }
-    if (lookFn || lk > 0) lookStep(dt); else if (Math.abs(follow.x - fx0) + Math.abs(follow.z - fz0) > 0.004) { fx0 = follow.x; fz0 = follow.z; frame(); }
+    bigDt = dt;
+    if (isBig) { big.update(w, dt, T); const [fx2, fz2] = big.focus(), sx = Math.round(fx2 * 2) / 2, sz = Math.round(fz2 * 2) / 2; sun.position.set(sx - 4.5, 9, sz + 9); sun.target.position.set(sx, 0, sz); }
+    if (lookFn || lk > 0) lookStep(dt); else if (isBig) frame(); else if (Math.abs(follow.x - fx0) + Math.abs(follow.z - fz0) > 0.004) { fx0 = follow.x; fz0 = follow.z; frame(); }
   };
 
   /* ---------- pictures of his own cast, for the rule cards ---------- */
@@ -454,6 +472,7 @@ export function createView(canvas, opts = {}) {
     { const [v, L] = pirateVox(false), g = mk([[v], [L, 'lit']], 0.1, 4); out.pirate = shot(g, 0.5, 2.0, 0.45); }
     { const [v, h, L] = turretVox(false), g = new THREE.Group(); g.add(solid(v, 0.09, 31)); const hm = solid(h, 0.09, 32); hm.position.set(0, 0.3, 0); g.add(hm, lit(L, 0.09, 33)); out.turret = shot(g, 0.6, 2.2, 0.4); }
     { const [v, L] = domeVox(), g = new THREE.Group(); g.add(solid(v, 0.12, 81), lit(L, 0.12, 82)); out.base = shot(g, 0.3, 2.0, 0.25); }
+    if (big) Object.assign(out, big.icons(shot));
     { const g = new THREE.Group(); const mA = new THREE.Mesh(oreInst[2][0].geometry, oreInst[2][0].material), mB = new THREE.Mesh(oreInst[1][1].geometry, oreInst[1][1].material); mB.position.x = 0.35; g.add(mA, mB); out.rock = shot(g, 0.4, 2.2, 0.5); }
     rt.dispose(); return out;
   };
@@ -463,7 +482,7 @@ export function createView(canvas, opts = {}) {
     for (const arm of [false, true]) { const [v, L] = pirateVox(arm); add(mk([[v], [L, 'lit']], 0.1, 4)); }
     for (const up of [0, 1, 2]) { const [v, h, L] = turretVox(up); const g = new THREE.Group(); g.add(solid(v, 0.09, 31), solid(h, 0.09, 32), lit(L, 0.09, 33)); add(g); }
     for (const sg of [signsRef.zzz, signsRef.bang, signsRef.drop]) if (sg) { sg.visible = true; sg.position.set(0, -50, 0); }
-    R.compile(scene, cam); R.render(scene, cam);
+    const undo = big ? big.warm() : null; R.compile(scene, cam); R.render(scene, cam); if (undo) undo();
     for (const o of tmpObjs) scene.remove(o); for (const sg of [signsRef.zzz, signsRef.bang, signsRef.drop]) if (sg) sg.visible = false;
   };
   view.dbg = { enemies: true };   // measuring only: hide a group and read the frame time

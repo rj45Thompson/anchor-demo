@@ -15,11 +15,12 @@ export const CONDITIONS = {
   cargo_full: 'my cargo is full',
   cargo_some: 'I am carrying ore',
   at_base: 'I am at the base',
+  wave_soon: 'a wave is landing',
   can_build: 'I can afford a turret',
   can_upgrade: 'I can afford a turret upgrade',
   can_improve: 'I can afford the robot improvement I am saving for',
 };
-export const ACTIONS = {MINE: 'mine the nearest ore', RICH: 'mine the richest ore my scanner sees', SELL: 'sell my ore at the base', SHOOT: 'shoot the nearest pirate', FLEE: 'run to the base', REPAIR: 'repair at the base', BUILD: 'build a turret', UPGRADE: 'upgrade a turret', IMPROVE: 'improve my robot', IDLE: 'do nothing'};
+export const ACTIONS = {MINE: 'mine the nearest ore', RICH: 'mine the richest ore my scanner sees', SELL: 'sell my ore at the base', SHOOT: 'shoot the nearest pirate', GUARD: 'guard the base', FLEE: 'run to the base', REPAIR: 'repair at the base', BUILD: 'build a turret', UPGRADE: 'upgrade a turret', IMPROVE: 'improve my robot', IDLE: 'do nothing'};
 // the robot's own upgrades: the player picks which open one it saves for (one card, two choices)
 export const IMPROVE = {
   drill: {name: 'Bigger drill', line: 'Digs faster, better ore', price: 80, from: 3},
@@ -32,8 +33,11 @@ export const IMPROVE = {
 };
 // the ore: copper lies near the base, silver further out, ruby out where the pirates come from. pay = how much more a load of it is worth
 export const ORES = {copper: {name: 'Copper', pay: 1, stock: 6, back: 0.6, near: 120, deep: 170}, silver: {name: 'Silver', pay: 1.6, stock: 3, back: 0.12, near: 165, deep: 185}, ruby: {name: 'Ruby', pay: 2.4, stock: 2, back: 0.05, near: 230, deep: 120}};
+// the big rock (base.js) plugs its own building, travel and storing in here; without it nothing below changes
+export const HOOK = {};
+export const PAY = {copper: 1, silver: 1.6, ruby: 2.4, core: 6};
 export const knows = (w, o) => !!(o.seen || w.bot.scan);   // is it plain to see what this rock holds? a dug rock shows it, the scanner shows them all
-export const openImprovements = (w) => Object.keys(IMPROVE).filter((k) => !w.bot[k] && w.wave >= IMPROVE[k].from && (!IMPROVE[k].needs || w.bot[IMPROVE[k].needs]));
+export const openImprovements = (w) => w.big ? HOOK.openImprovements(w) : Object.keys(IMPROVE).filter((k) => !w.bot[k] && w.wave >= IMPROVE[k].from && (!IMPROVE[k].needs || w.bot[IMPROVE[k].needs]));
 // the card shows two: the next scanner beside the next part for the robot
 export const offerTwo = (w) => { const o = openImprovements(w), s = o.find((k) => IMPROVE[k].scan), r = o.filter((k) => !IMPROVE[k].scan); return s ? [r[0], s].filter(Boolean) : r.slice(0, 2); };
 export const capOf = (w) => CAP + (w.bot.cargo ? 14 : 0);
@@ -42,7 +46,7 @@ export const speedOf = (w) => 140 * (w.bot.tracks ? 210 / 140 : 1);
 export function save(w, k) { if (IMPROVE[k] && openImprovements(w).includes(k)) { w.saving = k; return true; } return false; }
 // the next turret step: every turret gets the first ($70) before any gets the second ($400, a double barrel). One UPGRADE rule serves both.
 export function nextStep(w) { let t = null; for (const u of w.turrets) if ((u.lvl || 0) < 2 && (!t || (u.lvl || 0) < (t.lvl || 0))) t = u; return t ? {tu: t, cost: (t.lvl || 0) ? T.elite : T.upgrade} : null; }
-const canImprove = (w) => !!w.saving && !w.bot[w.saving] && openImprovements(w).includes(w.saving) && w.money >= IMPROVE[w.saving].price;
+const canImprove = (w) => w.big ? HOOK.canImprove(w) : !!w.saving && !w.bot[w.saving] && openImprovements(w).includes(w.saving) && w.money >= IMPROVE[w.saving].price;
 export const STARTER = [{c: 'enemy_near', a: 'SHOOT'}, {c: 'hull_low', a: 'REPAIR'}, {c: 'cargo_full', a: 'SELL'}, {c: 'always', a: 'MINE'}];   // good enough to reach wave 5 untouched; the game teaches the rest (build, upgrade, improve)
 
 const T = {drone: {hull: 100, cap: CAP, speed: 140, range: 105, dps: 30}, mine: 5.5, sellRate: 12, orePrice: 12, repairRate: 18, repairCost: 0.4, turret: 60, turrets: 4, elite: 400, eliteDps: 1.9, eliteRange: 165, turretRange: 120, turretDps: 26,
@@ -73,9 +77,9 @@ function findHidden(w, dt) {
   const open = (w.bot.deep ? 4 : 0) + (w.bot.far ? 4 : 0), have = w.ore.filter((o) => o.need).length;
   if (open && have < open && w.ro() < dt * 0.12) { bury(w); }
 }
-const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-const nearest = (from, list) => list.reduce((b, o) => (!b || dist(from, o) < dist(from, b) ? o : b), null);
-const say = (w, msg) => w.events.push({t: w.t, msg});
+export const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+export const nearest = (from, list) => list.reduce((b, o) => (!b || dist(from, o) < dist(from, b) ? o : b), null);
+export const say = (w, msg) => w.events.push({t: w.t, msg});
 
 export function holds(w, c) {
   const d = w.drone, p = nearest(d, w.pirates);
@@ -87,9 +91,10 @@ export function holds(w, c) {
     case 'base_hurt': return w.base.hull < 60;
     case 'cargo_full': return d.cargo >= capOf(w);
     case 'cargo_some': return d.cargo > 0;
-    case 'at_base': return dist(d, BASE) < DOCK + 6;
-    case 'can_build': return w.money >= T.turret && w.turrets.length < T.turrets;
-    case 'can_upgrade': { const n = nextStep(w); return !!n && w.money >= n.cost; }
+    case 'at_base': return dist(d, BASE) < dockOf(w) + 6;
+    case 'wave_soon': return w.big ? HOOK.waveSoon(w) : w.wave < WAVES && w.nextWave - w.t < 6;
+    case 'can_build': return w.big ? HOOK.canBuild(w) : w.money >= T.turret && w.turrets.length < T.turrets;
+    case 'can_upgrade': if (w.big) return HOOK.canUpgrade(w); { const n = nextStep(w); return !!n && w.money >= n.cost; }
     case 'can_improve': return canImprove(w);
     default: return false;
   }
@@ -100,11 +105,12 @@ export function doable(w, a) {
   switch (a) {
     case 'RICH':
     case 'MINE': return d.cargo < capOf(w) && w.ore.length > 0;
+    case 'GUARD': return w.pirates.length > 0 || holds(w, 'wave_soon');
     case 'SELL': return d.cargo > 0;
     case 'SHOOT': return w.pirates.length > 0;
-    case 'REPAIR': return d.hull < T.drone.hull || w.base.hull < 100;
-    case 'BUILD': return w.money >= T.turret && w.turrets.length < T.turrets;
-    case 'UPGRADE': { const n = nextStep(w); return !!n && w.money >= n.cost; }
+    case 'REPAIR': return d.hull < T.drone.hull || (w.big ? HOOK.hurt(w) : w.base.hull < 100);
+    case 'BUILD': return w.big ? HOOK.canBuild(w) : w.money >= T.turret && w.turrets.length < T.turrets;
+    case 'UPGRADE': if (w.big) return HOOK.canUpgrade(w); { const n = nextStep(w); return !!n && w.money >= n.cost; }
     case 'IMPROVE': return canImprove(w);
     case 'FLEE': return true;   // at home it stays (and mends) while its rule holds
     default: return true;
@@ -117,62 +123,70 @@ export function decide(w, rules) {
   if (w.drone.selling && w.drone.cargo > 0 && (at < 0 || rules[at].a === 'MINE' || rules[at].a === 'RICH')) { const k = rules.findIndex((r) => r.a === 'SELL'); if (k >= 0) return k; }
   return at;
 }
-const go = (d, to, dt, speed = 140) => { const k = dist(d, to); if (k < 1) return true; const s = Math.min(k, speed * dt); d.x += (to.x - d.x) / k * s; d.y += (to.y - d.y) / k * s; return k - s < 1; };
-const DOCK = BASE.r + 10;      // B57: the drone docks at the dome's edge, never inside it
+export const go = (d, to, dt, speed = 140) => { const k = dist(d, to); if (k < 1) return true; const s = Math.min(k, speed * dt); d.x += (to.x - d.x) / k * s; d.y += (to.y - d.y) / k * s; return k - s < 1; };
+export const DOCK = BASE.r + 10, BIGDOCK = 66, dockOf = (w) => (w && w.big ? BIGDOCK : DOCK);      // B57: the drone docks at the dome's edge, never inside it
 export const DOCKWAIT = 0.3;      // B57: docking at the dome's edge is a shorter walk than the old walk to its centre: the drone spends the saved time at the dock (it turns to the dome, work lights on) so the shift keeps its old pace
-const goHome = (d, dt, speed) => { const k = dist(d, BASE), ux = k ? (d.x - BASE.x) / k : 1, uy = k ? (d.y - BASE.y) / k : 0; return go(d, {x: BASE.x + ux * DOCK, y: BASE.y + uy * DOCK}, dt, speed); };
+const goHome = (d, dt, speed, w) => { if (w && w.big && dist(d, BASE) > BIGDOCK + 90) return HOOK.travel(w, d, BASE, dt, speed); const k = dist(d, BASE), ux = k ? (d.x - BASE.x) / k : 1, uy = k ? (d.y - BASE.y) / k : 0; return go(d, {x: BASE.x + ux * dockOf(w), y: BASE.y + uy * dockOf(w)}, dt, speed); };
 
 // the best rock for this trip: what the free room would be worth, over the time it takes to get there, dig and carry it home
 function richest(w, d, list, SPD, MINE, CAPW) {
   const room = Math.max(0.5, CAPW - d.cargo); let b = null, bs = -1;
-  for (const o of list) { const m = Math.min(room, o.amt), s = m * ORES[o.kind || 'copper'].pay / ((dist(d, o) + dist(o, BASE)) / SPD + m / MINE + 1); if (s > bs) { bs = s; b = o; } }
+  for (const o of list) { const m = Math.min(room, o.amt), s = m * PAY[o.kind || 'copper'] / ((dist(d, o) + dist(o, BASE)) / SPD + m / MINE + 1); if (s > bs) { bs = s; b = o; } }
   return b;
 }
 // one drone follows its first doable rule (w.drone is swapped to it, so every rule reads the right one)
-function drive(w, d, rules, dt, SPD, MINE, CAPW) {
-  d.fire = null;
+export function drive(w, d, rules, dt, SPD, MINE, CAPW) {
+  const DK = dockOf(w); d.fire = null;
   const i = decide(w, rules); d.rule = i; d.act = i < 0 ? 'IDLE' : rules[i].a;
   (w.spent || (w.spent = {}))[d.act] = (w.spent[d.act] || 0) + dt;   // for the end card: what the shift was spent on
-  const home = dist(d, BASE) < DOCK + 6;
+  const home = dist(d, BASE) < DK + 6;
   const baseAct = d.act === 'SELL' || d.act === 'REPAIR' || d.act === 'BUILD' || d.act === 'UPGRADE' || d.act === 'IMPROVE';
   if (!(baseAct && home)) { d.dockT = null; d.dockOk = false; d.docking = false; }
-  else if (!d.dockOk) { if (d.dockT == null) d.dockT = DOCKWAIT; d.dockT -= dt; if (d.dockT > 0) { d.docking = true; goHome(d, dt, SPD); return; } d.dockOk = true; d.docking = false; }
+  else if (!d.dockOk) { if (d.dockT == null) d.dockT = DOCKWAIT; d.dockT -= dt; if (d.dockT > 0) { d.docking = true; goHome(d, dt, SPD, w); return; } d.dockOk = true; d.docking = false; }
   if (d.act === 'MINE' || d.act === 'RICH') {
     // two drones keep to their own ore: each skips the one the other is working on
     const t = w.tgt || (w.tgt = {}), mine = d.second ? 'b' : 'a', other = d.second ? 'a' : 'b';
-    const list = w.drone2 && w.ore.length > 1 ? w.ore.filter((x) => x !== t[other]) : w.ore;
+    const all = w.big ? HOOK.field(w, d) : w.ore, list = w.drone2 && all.length > 1 ? all.filter((x) => x !== t[other]) : all;
     const o = d.act === 'RICH' && w.bot.scan ? (d.rich && list.includes(d.rich) ? d.rich : (d.rich = richest(w, d, list, SPD, MINE, CAPW))) : nearest(d, list); t[mine] = o;
-    if (o && go(d, o, dt, SPD)) { const m = Math.min(MINE * dt, o.amt, CAPW - d.cargo); o.amt -= m; d.cargo += m; d.load = (d.load || 0) + m * ORES[o.kind || 'copper'].pay; if (!o.seen) o.seen = true; if (o.amt <= 0.01) w.ore.splice(w.ore.indexOf(o), 1); }
+    if (o && (w.big ? HOOK.travel(w, d, o, dt, SPD) : go(d, o, dt, SPD))) { const m = Math.min(MINE * (w.big ? HOOK.digRate(w, o) : 1) * dt, o.amt, CAPW - d.cargo); o.amt -= m; d.cargo += m; d.load = (d.load || 0) + m * PAY[o.kind || 'copper']; if (w.big) { d.hold = d.hold || {}; d.hold[o.kind] = (d.hold[o.kind] || 0) + m; } if (!o.seen) o.seen = true; if (o.amt <= 0.01) w.ore.splice(w.ore.indexOf(o), 1); }
   } else if (d.act === 'SELL') {
-    if (goHome(d, dt, SPD) || home) { const m = Math.min(d.cargo, T.sellRate * dt), worth = d.cargo > 1e-9 ? m * (d.load == null ? 1 : d.load / d.cargo) : 0; d.cargo -= m; d.load = Math.max(0, (d.load || 0) - worth); d.rich = null; d.selling = d.cargo > 1e-6; { const pr = T.orePrice * (w.bot.drill ? 1.2 : 1); w.money += worth * pr; w.earned += worth * pr; w.paid = (w.paid || 0) + worth * pr; } w.sold += m; }
-  } else if (d.act === 'FLEE') { goHome(d, dt, SPD * 1.25); if (dist(d, BASE) <= DOCK + 6) d.hull = Math.min(T.drone.hull, d.hull + 4 * dt); }   // at home it mends slowly, so running home is never a dead end (review 12-25, MINE-2)
+    if (goHome(d, dt, SPD, w) || home) { const m = Math.min(d.cargo, T.sellRate * (w.big ? 2 : 1) * dt), worth = d.cargo > 1e-9 ? m * (d.load == null ? 1 : d.load / d.cargo) : 0; d.cargo -= m; d.load = Math.max(0, (d.load || 0) - worth); d.rich = null; d.selling = d.cargo > 1e-6; if (w.big) HOOK.store(w, d, m); else { const pr = T.orePrice * (w.bot.drill ? 1.2 : 1); w.money += worth * pr; w.earned += worth * pr; w.paid = (w.paid || 0) + worth * pr; } w.sold += m; }
+  } else if (d.act === 'FLEE') { goHome(d, dt, SPD * 1.25, w); if (dist(d, BASE) <= DK + 6) d.hull = Math.min(T.drone.hull, d.hull + 4 * dt); }   // at home it mends slowly, so running home is never a dead end (review 12-25, MINE-2)
   else if (d.act === 'REPAIR') {
-    if (goHome(d, dt, SPD) || home) {
+    if (goHome(d, dt, SPD, w) || home) {
+      if (w.big) { HOOK.mend(w, d, dt); return; }
       const dh = Math.min(T.repairRate * dt, T.drone.hull - d.hull); const cost = dh * T.repairCost;
       if (dh > 0 && w.money >= cost) { d.hull += dh; w.money -= cost; } else if (w.base.hull < 100) { w.base.hull = Math.min(100, w.base.hull + T.repairRate * dt * 0.5); }
     }
   } else if (d.act === 'BUILD') {
-    if (goHome(d, dt, SPD) || home) {
+    if (goHome(d, dt, SPD, w) || home) {
+      if (w.big) { HOOK.ruleBuild(w); return; }
       const a = w.turrets.length * 1.57 + 0.8; w.money -= T.turret;
       w.turrets.push({x: BASE.x + Math.cos(a) * 46, y: BASE.y + Math.sin(a) * 46}); say(w, 'Turret #' + w.turrets.length + ' online. It has opinions about pirates.');
     }
   } else if (d.act === 'UPGRADE') {
-    if (goHome(d, dt, SPD) || home) {
+    if (goHome(d, dt, SPD, w) || home) {
+      if (w.big) { HOOK.ruleUpgrade(w); return; }
       const n = nextStep(w);
       if (n && w.money >= n.cost) { const tu = n.tu; tu.lvl = (tu.lvl || 0) + 1; tu.up = true; w.money -= n.cost;
         say(w, 'Turret #' + (w.turrets.indexOf(tu) + 1) + (tu.lvl > 1 ? ' has a double barrel now. It has very strong opinions.' : ' upgraded. It now has stronger opinions.')); }
     }
   } else if (d.act === 'IMPROVE') {
-    if (goHome(d, dt, SPD) || home) {
-      const k = w.saving; if (k && canImprove(w)) { w.money -= IMPROVE[k].price; w.bot[k] = true; if (k === 'second' && !w.drone2) w.drone2 = {x: BASE.x - 30, y: BASE.y, hull: T.drone.hull, cargo: 0, load: 0, second: true, act: 'IDLE', rule: -1, fire: null}; w.saving = null; w.improved = (w.improved || 0) + 1; w.lastImprove = IMPROVE[k].name.toUpperCase(); w.events.push({t: w.t, msg: IMPROVE[k].name + ' fitted. ' + IMPROVE[k].line + '.', improve: k}); }
+    if (goHome(d, dt, SPD, w) || home) {
+      const k = w.saving; if (k && canImprove(w)) { if (w.big) HOOK.payImprove(w, k); else w.money -= IMPROVE[k].price; w.bot[k] = true; if (k === 'second' && !w.drone2) w.drone2 = {x: BASE.x - 30, y: BASE.y, hull: T.drone.hull, cargo: 0, load: 0, second: true, act: 'IDLE', rule: -1, fire: null}; w.saving = null; w.improved = (w.improved || 0) + 1; w.lastImprove = IMPROVE[k].name.toUpperCase(); w.events.push({t: w.t, msg: IMPROVE[k].name + ' fitted. ' + IMPROVE[k].line + '.', improve: k}); }
     }
+  } else if (d.act === 'GUARD') {   // stands on the side the wave comes from and shoots whoever comes in range
+    const spot = w.big ? HOOK.guardSpot(w, d) : {x: BASE.x + 60, y: BASE.y}, p = nearest(d, w.pirates);
+    if (w.big && dist(d, spot) > 200) HOOK.travel(w, d, spot, dt, SPD); else go(d, spot, dt, SPD);
+    if (p && !p.cloak && dist(d, p) < T.drone.range * 1.45) { p.hp -= T.drone.dps * (w.big ? 2.6 : 1) * (w.big ? HOOK.shot(w, p) : 1) * dt; d.fire = {x: p.x, y: p.y}; } else if (w.big && dist(d, spot) < 30) HOOK.mend(w, d, dt);   // nobody in range: it mends what is broken
   } else if (d.act === 'SHOOT') {
     const p = nearest(d, w.pirates);
-    if (p) { if (dist(d, p) > T.drone.range * 0.9) go(d, p, dt, SPD); else { p.hp -= T.drone.dps * dt; d.fire = {x: p.x, y: p.y}; } }
-  }  { const k = dist(d, BASE); if (k < DOCK - 4) { const ux = k ? (d.x - BASE.x) / k : 1, uy = k ? (d.y - BASE.y) / k : 0; d.x = BASE.x + ux * (DOCK - 4); d.y = BASE.y + uy * (DOCK - 4); } }      // fighting or turning on the spot never puts it inside the dome
+    if (p) { if (dist(d, p) > T.drone.range * 0.9) go(d, p, dt, SPD); else { p.hp -= T.drone.dps * (w.big ? HOOK.shot(w, p) : 1) * dt; d.fire = {x: p.x, y: p.y}; } }
+  }  { const k = dist(d, BASE); if (k < DK - 4) { const ux = k ? (d.x - BASE.x) / k : 1, uy = k ? (d.y - BASE.y) / k : 0; d.x = BASE.x + ux * (DK - 4); d.y = BASE.y + uy * (DK - 4); } }      // fighting or turning on the spot never puts it inside the dome
 }
 export function step(w, rules, dt = 0.05) {
   if (w.over) return w;
+  if (w.big) return HOOK.step(w, rules, dt);
   w.t += dt; w.events.length = 0;
   const SPD = speedOf(w), MINE = mineOf(w), CAPW = capOf(w);
   if (w.t >= w.nextWave && w.wave < WAVES) {
@@ -214,8 +228,8 @@ export function step(w, rules, dt = 0.05) {
 /* ------------------------------------------------------------------------------------------ plain words -> rules
    Stand-in for the LLM coach (it is the same job: sentences in, a rule list out, to be read and edited by the player). */
 const ACT = [[/\b(improve|better (drill|tracks|cargo)|bigger drill|faster tracks)\w*|\bupgrade (my |the )?(robot|drone|drill|tracks)/, 'IMPROVE'], [/\bupgrade\w*/, 'UPGRADE'], [/\b(sell|deliver|haul|unload|drop ?off|cash ?in)\b/, 'SELL'], [/\b(repair|fix|heal|patch)\b/, 'REPAIR'], [/\b(build|turret|tower|buy|defen[cs]e)\b/, 'BUILD'],
-  [/\b(flee|run|retreat|hide|escape|bail|head home|go home|return)\b/, 'FLEE'], [/\b(shoot|fight|attack|kill|fire|blast|destroy|zap)\b/, 'SHOOT'], [/\b(mine|dig|collect|gather|drill|grab)\b/, 'MINE']];
-const COND = [[/\b(on top|touching|very close|right next|adjacent|point.?blank)\b/, 'enemy_close'], [/\b(low (on )?(health|hull)|hurt|damaged|below half|dying|wounded|almost dead)\b/, 'hull_low'],
+  [/\b(guard|protect|hold the (base|line))\b/, 'GUARD'], [/\b(flee|run|retreat|hide|escape|bail|head home|go home|return)\b/, 'FLEE'], [/\b(shoot|fight|attack|kill|fire|blast|destroy|zap)\b/, 'SHOOT'], [/\b(mine|dig|collect|gather|drill|grab)\b/, 'MINE']];
+const COND = [[/\bwave\b.*\b(soon|coming|about|lands?|near)\b|\bbefore (a|the) wave\b/, 'wave_soon'], [/\b(on top|touching|very close|right next|adjacent|point.?blank)\b/, 'enemy_close'], [/\b(low (on )?(health|hull)|hurt|damaged|below half|dying|wounded|almost dead)\b/, 'hull_low'],
   [/\bbase\b.*\b(hurt|damaged|attack|under|low)\b|\bwhen the base\b/, 'base_hurt'], [/\b(full|loaded|packed|is full)\b/, 'cargo_full'], [/\b(carrying|have ore|got ore|holding)\b/, 'cargo_some'],
   [/\b(afford|rich|have money|enough money|cash|can buy)\b/, 'can_build'], [/\b(at (the )?base|at home|docked|home)\b/, 'at_base'], [/\b(pirate|enemy|enemies|attack|danger|threat|nearby|near|close|incoming|raid)\w*/, 'enemy_near']];
 // "shoot pirates and mine rocks" is two orders, "when I am hurt and a pirate is near, run" is one: cut at "and" only between two different actions

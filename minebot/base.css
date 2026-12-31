@@ -1,0 +1,64 @@
+/* The big rock's own screens: stores and wave on top, the build bar below, the map, the start card with its rocks. Same frames and buttons as the rest of the game (ui/*.svg). */
+.o{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.22em;background:center/contain no-repeat;margin-right:1px}
+.o.copper{background-image:var(--ic-copper)}.o.silver{background-image:var(--ic-silver)}.o.ruby{background-image:var(--ic-ruby)}.o.core{background-image:var(--ic-core)}
+#app.big #hud,#app.big #now{display:none}
+#bhud{position:absolute;left:0;right:0;top:0;display:flex;gap:5px;align-items:center;justify-content:center;padding:6px 6px 0 106px;pointer-events:none}
+#bhud .stat{min-height:44px}#bhud .wave{min-width:92px;text-align:center;border-image-source:url(ui/panel.svg)}#bhud .wave b{font-size:18px}#bhud .wave small{font-size:12px;color:#9fb0e6;display:block!important}
+#bhud .wave.soon small{color:#ffb0a8;font-weight:700}#bhud .wave.soon{filter:drop-shadow(0 0 7px #ff5a63)}
+#stores{gap:9px;padding:0 5px 0 3px}#stores span{display:flex;align-items:center;min-width:0;flex:none;font-size:19px;color:#fff;font-variant-numeric:tabular-nums}#stores .o{width:25px;height:25px;margin-right:2px;vertical-align:0}#stores span.pop{animation:pop .35s}#stores span.short{color:#ff8a80;animation:pop .3s 2}
+@media(orientation:portrait){#bhud{flex-wrap:wrap;padding:12px 5px 0 96px;gap:4px;justify-content:flex-start}#bhud .stat{flex:1 1 60px}#bhud #stores{flex:1 1 100%;order:3;margin-left:-91px;justify-content:space-around}#bhud .bs{flex:1 1 74px}#bhud .bs img{width:27px;height:27px}#bhud .bs b{font-size:17px}#bhud .wave{min-width:84px;order:-1}#bhud .wave b{font-size:17px}#bhud .cargo{display:none}}
+@media(max-height:520px) and (orientation:landscape){#bhud{padding-top:4px}#bhud .stat{min-height:38px}#stores span{font-size:16px}#stores .o{width:20px;height:20px}#bhud .wave b{font-size:16px}#bhud .wave small{font-size:11px;line-height:1}}
+/* the build bar: one picture button for each thing */
+#bbar{position:absolute;left:max(6px,env(safe-area-inset-left));bottom:max(6px,env(safe-area-inset-bottom));display:flex;gap:4px;z-index:2}
+#bbar[hidden],#bhud[hidden],#mini[hidden]{display:none!important}
+#bbar button{position:relative;width:74px;height:82px;padding:0;border-width:8px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;letter-spacing:0;line-height:1;overflow:visible}
+#bbar button img{width:40px;height:38px;object-fit:contain;margin-top:-4px;pointer-events:none}
+#bbar button b{font-size:12px;font-weight:700;letter-spacing:.02em}
+#bbar button em{font-style:normal;font-size:13px;font-weight:700;display:flex;gap:4px;align-items:center;justify-content:center;margin-top:2px;white-space:nowrap}
+#bbar button em .o{width:14px;height:14px;margin:0}#bbar button em u{text-decoration:none;display:inline-flex;align-items:center;gap:1px}#bbar button em u.no{color:#ff8a80}
+#bbar button.can{border-image-source:url(ui/can.svg)}#bbar button.cant img{filter:saturate(.35) brightness(.62)}#bbar button.cant b{color:#98a2c4}
+#bbar button.done em{color:#57f287}#bbar button.tip{animation:tip .9s infinite}@keyframes tip{50%{filter:brightness(1.5) drop-shadow(0 0 9px #ffd166)}}
+#bbar button.no{animation:nope .28s}@keyframes nope{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+#bbar button .pips{position:absolute;top:-5px;right:-3px;display:flex;gap:2px}#bbar button .pips i{width:7px;height:7px;background:#1a1f42;border:1px solid #04050b}#bbar button .pips i.s1{background:#39e75f}#bbar button .pips i.s2{background:#ffd166}#bbar button .pips i.s3{background:#ff5a8a}#bbar button .pips i.x{background:#ff3a3a}
+#bbar #bPulse.ready{border-image-source:url(ui/go.svg);color:#1b1230;animation:beat 1s infinite}#bbar #bPulse em{width:44px;height:7px;background:#1a1f42;display:block;overflow:hidden}#bbar #bPulse em i{display:block;height:100%;background:#7df3ff;transform-origin:0 50%}
+#bbar #bFix.need{border-image-source:url(ui/can.svg)}
+.place u,#teach u,.pick u{text-decoration:none}#teach .o{width:16px;height:16px}
+@media(orientation:portrait){#bbar{right:6px;left:6px;display:grid;grid-template-columns:repeat(4,1fr);gap:4px}#bbar button{width:auto;height:74px}#bbar button img{width:38px;height:34px}#app.big #brain{bottom:166px!important}#app.big #brain.open{bottom:0!important}}
+@media(max-height:520px) and (orientation:landscape){#bbar{gap:2px}#bbar button{width:62px;height:70px;border-width:6px}#bbar button img{width:36px;height:32px;margin-top:-3px}#bbar button b{font-size:11px}#bbar button em{font-size:12px;margin-top:1px}}
+@media(min-width:1000px){#bbar button{width:86px;height:94px}#bbar button img{width:52px;height:48px}#bbar button b{font-size:13px}#bbar button em{font-size:15px}#bbar button em .o{width:17px;height:17px}}
+/* the small map, always there; it shows home, the places, and where they come from */
+#mini{position:absolute;left:max(6px,env(safe-area-inset-left));top:62px;width:150px;height:94px;border-width:7px;padding:0;z-index:2;border-image:url(ui/panel.svg) 16 fill}
+#mini canvas{position:absolute;inset:-3px;width:calc(100% + 6px);height:calc(100% + 6px);pointer-events:none}
+#cambtn{position:absolute;left:max(6px,env(safe-area-inset-left));top:160px;width:150px;height:44px;border-width:7px;font-size:13px;display:flex;align-items:center;justify-content:center;gap:6px;z-index:2;padding:0}#cambtn img{width:28px;height:28px;object-fit:contain}
+@media(orientation:portrait){#mini{top:122px;width:118px;height:76px}#cambtn{top:202px;font-size:12px;width:118px}}
+@media(max-height:520px) and (orientation:landscape){#mini{top:52px;width:118px;height:74px}#cambtn{top:130px;width:118px}}
+#hint{position:absolute;left:50%;transform:translateX(-50%);bottom:104px;max-width:min(430px,calc(100% - 24px));text-align:center;pointer-events:none;font-size:17px;line-height:1.2;color:#ffe7b0;text-shadow:0 2px 0 #000,0 0 10px #000,0 0 3px #000}
+#hint:empty,#app.big:has(#teach:not([hidden])) #hint{display:none}#app:has(#cover.pick:not([hidden])) #hud,#app:has(#cover:not([hidden])) #hint,#app:has(#cover:not([hidden])) #teach{visibility:hidden}@media(orientation:portrait){#hint{bottom:222px;font-size:16px}}@media(max-height:520px) and (orientation:landscape){#hint{bottom:82px;font-size:15px}}@media(min-width:1000px){#hint{bottom:112px;font-size:19px}}
+#app.big #teach{bottom:112px}@media(orientation:portrait){#app.big #teach{bottom:222px}}@media(max-height:520px) and (orientation:landscape){#app.big #teach{bottom:80px}}
+#app.big:has(#brain.open) #bbar,#app.big:has(#brain.open) #hint{visibility:hidden}
+@media(min-width:1000px){#app.big:has(#brain.open) #bbar{visibility:visible}}
+#app.big #banner{top:64px;right:0;font-size:clamp(30px,10cqmin,64px)}
+@media(orientation:portrait){#app.big #banner{top:210px}}@media(max-height:520px) and (orientation:landscape){#app.big #banner{top:46px;font-size:30px}}
+/* cards: the map, the pause card, the workshop */
+#bsheet{position:fixed;inset:0;display:grid;place-items:center;padding:8px;z-index:6;background:#04050cd9}#bsheet[hidden]{display:none}
+#bsheet .card{width:min(860px,100%);text-align:left}#bsheet .card h3{margin:0 0 8px;font-size:20px;letter-spacing:.08em;color:#7df3ff}
+#bsheet .card.slim{width:min(440px,100%);text-align:center}#bsheet .card.slim button{display:block;width:100%;margin-top:8px;min-height:52px}
+#mapcols{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:10px}@media(orientation:portrait){#mapcols{grid-template-columns:1fr}}
+#bigmap{width:100%;aspect-ratio:1.66;display:block;touch-action:manipulation;cursor:pointer}
+#places{display:flex;flex-direction:column;gap:5px}.place{display:grid;grid-template-columns:34px minmax(0,1fr) auto auto;gap:6px;align-items:center;border:7px solid transparent;border-image:url(ui/panel.svg) 16 fill;padding:0 2px}.place.on{border-image-source:url(ui/rule-on.svg)}
+.place img{width:34px;height:34px;object-fit:contain}.place b{display:block;font-size:16px;color:#ffe08a;line-height:1.05}.place small{display:block;font-size:12.5px;color:#cfd9ff;line-height:1.1;font-weight:500}
+.place button{min-width:62px;min-height:44px;border-width:7px;font-size:14px;padding:0 2px;letter-spacing:0;line-height:1.05}.place button small{color:inherit;font-weight:700}
+@media(max-height:520px) and (orientation:landscape){#bsheet .card h3{font-size:15px;margin-bottom:4px}.place{border-width:5px}.place b{font-size:14px}.place small{font-size:11.5px}.place img{width:26px;height:26px}.place{grid-template-columns:26px minmax(0,1fr) auto auto}#places{gap:2px}.place button{min-height:40px}}
+#bclose{margin-top:8px;width:100%}
+/* the start card's rocks */
+#rocks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0 6px}#rocks button{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:146px;padding:0 2px;border-width:10px;letter-spacing:.02em;font-size:16px;line-height:1.05}
+#rocks button img{width:100%;height:78px;object-fit:contain}#rocks button small{font-size:12.5px;font-weight:500;letter-spacing:0;line-height:1.12}#rocks button i{font-style:normal;font-size:12px;font-weight:700}
+#rocks button:not(.go) small{color:#cfd9ff}#rocks button:not(.go) i{color:#ffd166}#rocks button.lock{border-image-source:url(ui/btn-off.svg);color:#8c93ab}#rocks button.lock img{filter:brightness(.4) saturate(.3)}
+#cover .pair{display:flex;gap:8px;justify-content:center}#cover .pair button{flex:1;min-height:48px;font-size:16px}
+#cover.pick .card{width:min(620px,100%)}#cover.pick #steps,#cover.pick #start,#cover.pick #cText{display:none}
+@media(max-height:520px){#rocks{margin:4px 0}#rocks button{min-height:112px;border-width:8px;font-size:14px}#rocks button img{height:52px}#rocks button small{font-size:11.5px}#cover .pair button{min-height:44px;font-size:14px}#cover.pick h1{font-size:12px}#cover.pick h2{font-size:21px;margin:2px 0}}
+@media(orientation:portrait){#rocks{gap:4px}#rocks button{border-width:8px;font-size:15px;min-height:176px}#rocks button small{font-size:12px}}
+.perk{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;margin-top:6px}.perk b{display:block;color:#ffe08a;font-size:17px}.perk small{display:block;font-size:13.5px;color:#cfd9ff;font-weight:500}.perk button{width:auto!important;margin:0!important;min-width:96px;min-height:48px!important;font-size:16px}
+.perk .st{display:inline-block;width:12px;height:8px;margin-right:3px;background:#1a1f42}.perk .st.on{background:#ffd166}
+#cKeep{margin:4px 0 8px;font-size:18px;color:#ffd166}#cKeep small{display:block;font-size:14px;color:#cfd9ff}
+#cover .log,#bsheet .log{font-size:14px;min-height:44px}
