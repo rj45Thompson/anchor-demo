@@ -318,7 +318,7 @@ export function enterArea(g, id, x) {
   });
   g.objects = A.objects.map(([kind, ox, oz]) => ({id: g.nextId++, kind, x: ox, z: oz, hp: OBJECT_KINDS[kind].hp}));
   // whoever you have beaten here stays beaten
-  g.coins = []; g.flying = []; g.spawned = A.boss && !g.beaten.includes(A.boss) ? Math.min(A.total, g.progress[id] || 0) : 0; g.spawnT = A.boss && !g.beaten.includes(A.boss) ? 3 : 1.6; g.bossOut = false;
+  g.coins = []; g.flying = []; g.spawned = A.boss && !g.beaten.includes(A.boss) ? Math.min(A.total, g.progress[id] || 0) : 0; if (mustClear(g)) { const k = g.progress[id] || 0; g.spawned = g.progress[id] = k < LESSONS || g.short ? Math.min(k, LESSONS - 1) : k < LESSONS + A.groups ? LESSONS : LESSONS + A.groups; }   /* not won yet: a man taught is taught, and the group he fell to comes again whole */ g.spawnT = A.boss && !g.beaten.includes(A.boss) ? 3 : 1.6; g.bossOut = false;
   g.events.push({type: 'area', id});
 }
 
@@ -327,7 +327,9 @@ export function enterArea(g, id, x) {
 export const DOOR_IN = 0.8, DOOR_DARK = 0.3, DOOR_OUT = 0.55, DOOR_INSET = 1.4;
 export const doorX = (id, side) => side > 0 ? AREAS[id].length - DOOR_INSET : DOOR_INSET;
 export function doorsOf(id) { const A = AREAS[id], out = []; if (A.left) out.push({side: -1, to: A.left, x: doorX(id, -1)}); if (A.right) out.push({side: 1, to: A.right, x: doorX(id, 1)}); return out; }
-export function doorShut(g, d) { return !areaOpen(g, d.to) || !!g.lock || (!!g.bossOut && g.fighters.some((f) => KINDS[f.kind].boss && f.state !== 'ko')); }
+// A new game's first street is won before it is left: both shutters stay down until it has been cleared once (all thirteen men), and after that for good, also after a knock-out. Saves that were already past it are not held back.
+export const mustClear = (g) => !g.versus && !!AREAS[g.area]?.groups && !(g.beaten.length || g.progress.cleared || g.progress.spin >= AREAS.spin.total || g.progress.yards || g.progress.market);
+export function doorShut(g, d) { return !areaOpen(g, d.to) || !!g.shutBy || mustClear(g) || !!g.lock || (!!g.bossOut && g.fighters.some((f) => KINDS[f.kind].boss && f.state !== 'ko')); }
 function startDoor(g, id, d) { g.door = {to: d.to, side: d.side, t: 0, switched: false, fromX: d.x}; g.events.push({type: 'door', phase: 'open', x: d.x, side: d.side, id}); }
 function doorStep(g, dt, inputs) {
   const D = g.door; D.t += dt; const A = AREAS[g.area];
@@ -1227,6 +1229,7 @@ function spawnStep(g, dt) {
     const f = sendWay(g, GROUPS[n % GROUPS.length], clamp(far + side * 10, -1, A.length + 1)); f.group = true; f.flank = side; f.slot = 9; g.groupSide = side; g.spawnT = g.spawned === tot(g, A) ? 8 : 0.3;
     return;
   }
+  if (A.groups && !g.versus && !g.beaten.length && g.spawned >= tot(g, A)) return;   // the first street is won: quiet for the shops and the doors
   const cap = cleared && A.boss ? 1 : Math.min(A.max, 1 + Math.floor(g.spawned / 3));   // one at a time, then pairs, then the crowd
   if (alive >= cap || g.spawnT > 0 || (!cleared && g.spawned >= tot(g, A))) return;
   const draw = A.gang[Math.floor(rand(g) * A.gang.length)], kind = A.order?.[g.spawned] || draw;   // the first street brings one of each before it mixes them
@@ -1290,6 +1293,8 @@ export function step(g, dt, inputs) {
     if (Math.min(...g.players.filter((p) => !p.away).map((p) => p.t)) > 2) { g.over = true; g.events.push({type: 'over'}); }
   }
   // walking into a door takes everyone to the next street
+  if (g.area === 'spin' && !g.versus && !g.progress.cleared && g.spawned && streetCleared(g)) g.progress.cleared = 1;
+  if (mustClear(g) && [1, 2, LESSONS, LESSONS + AREAS.spin.groups].includes(g.progress.spin) && !g.fighters.some((f) => f.team === 1 && f.state !== 'ko')) g.entryMoney = g.money;   // the street goes on from here after a knock-out or a loaded save, so what he has picked up so far is his
   const A = AREAS[g.area];
   const up = g.players.filter((p) => p.state !== 'ko');
   if (up.length && !g.door) {
@@ -1300,7 +1305,7 @@ export function step(g, dt, inputs) {
       if (!lead || A.groups && foeNear(g, lead, 4)) continue;   // a step back in a fight does not take him out of the street
       if (!shut && od[key] < 1.0) continue;
       if (!areaOpen(g, d.to)) { if (!g.lockedSaid || g.t - g.lockedSaid > 3) { g.lockedSaid = g.t; g.events.push({type: 'locked', id: d.to}); } }
-      else if (doorShut(g, d)) { if (!g.shutSaid || g.t - g.shutSaid > 1.5) { g.shutSaid = g.t; g.events.push({type: 'shutter', x: d.x, side: d.side, rattle: true}); } }
+      else if (doorShut(g, d)) { if (!g.shutSaid || g.t - g.shutSaid > 1.5) { g.shutSaid = g.t; g.events.push({type: 'shutter', x: d.x, side: d.side, rattle: true, why: g.fighters.some((f) => f.team === 1 && f.state !== 'ko') ? 'Fight first' : 'More coming'}); } }
       else startDoor(g, g.area, d);
     }
   }
@@ -1323,4 +1328,5 @@ export function revive(g) {
   g.money -= Math.floor(g.money / 3);
   for (const p of g.players) { p.hp = maxHp(p); p.limbs = freshLimbs(p); p.state = 'idle'; p.t = 0; p.hold = null; p.held = null; p.move = null; p.y = 0; p.vx = p.vy = p.vz = 0; p.takeoff = 0; p.landT = 0; p.buffer = null; p.comboT = 0; p.inv = 1; p.grey = 0; p.aimSide = 0; }   // nothing from the last fight (a jump, a buffered press) carries into the next
   enterArea(g, 'spin', AREAS.spin.rest);
+  if (!mustClear(g) && !g.beaten.length) g.spawned = tot(g);   // the street is won: he walks straight back to where he fell
 }

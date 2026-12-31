@@ -1,6 +1,7 @@
 // Suds & Thunder: online co-op for two, no server of our own. Trystero finds the other browser over public relays and connects the two by WebRTC.
 // The host's browser runs the game. The guest sends what they are pressing and draws what the host sends back.
 // Imported only when someone opens the Online menu, so the game never waits on the CDN.
+import {mustClear} from './core.js';
 const TRYSTERO = 'https://cdn.jsdelivr.net/npm/trystero@0.26.0/+esm';
 // three busy public relays instead of the library's long default list (one dead relay used to leave the host waiting for ever)
 const RELAYS = ['wss://relay.damus.io', 'wss://nos.lol', 'wss://relay.primal.net'];
@@ -60,7 +61,7 @@ export async function openRoom(code, host, h) {
 
 // what the guest needs to draw the game
 export function encode(g, events, mode) {
-  return {a: g.area, m: g.money, b: g.beaten, vs: g.versus || null, lk: g.lock, md: mode, ev: events,
+  return {a: g.area, m: g.money, b: g.beaten, sb: mustClear(g) ? 1 : 0, vs: g.versus || null, lk: g.lock, md: mode, ev: events,
     f: g.fighters.map((f) => ({id: f.id, kind: f.kind, look: f.look, team: f.team, player: f.player, x: f.x, y: f.y, z: f.z, vx: f.vx, face: f.face, state: f.state, t: f.t, move: f.move,
       hp: f.hp, grey: f.grey, away: f.away, max: f.max, flash: f.flash, inv: f.inv, open: f.open, stagger: f.stagger, hold: f.hold, held: f.held, limbs: f.limbs, struck: f.struck, stats: f.stats, moves: f.moves, special: f.special})),
     o: g.objects, fl: g.flying, c: g.coins};
@@ -68,7 +69,7 @@ export function encode(g, events, mode) {
 // puts a snapshot into the guest's copy of the game. Fighters already on screen keep their place and are eased to the new one by ease().
 export function decode(g, s) {
   const had = new Map(g.area === s.a ? g.fighters.map((f) => [f.id, f]) : []);
-  g.area = s.a; g.money = s.m; g.beaten = s.b; g.versus = s.vs; g.lock = s.lk;
+  g.area = s.a; g.money = s.m; g.beaten = s.b; g.shutBy = !!s.sb; g.versus = s.vs; g.lock = s.lk;
   g.fighters = s.f.map((n) => {
     const f = had.get(n.id);
     if (!f) return {...n, to: {x: n.x, y: n.y, z: n.z}};

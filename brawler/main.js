@@ -168,9 +168,11 @@ for (const b of document.querySelectorAll('#strikes [data-move], #pads [data-mov
   zone.addEventListener('lostpointercapture', up); addEventListener('blur', release); addEventListener('pagehide', release); document.addEventListener('visibilitychange', release);
   for (const b of document.querySelectorAll('#pads .pad')) {
     const a = b.dataset.pad;
-    b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); touch.down.add(a); touch.tapped.add(a); b.classList.add('down'); });
-    const off = () => { touch.down.delete(a); b.classList.remove('down'); };
-    b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off);
+    const on = new Set();   // the fingers on this button
+    b.addEventListener('pointerdown', (e) => { e.preventDefault(); on.clear(); on.add(e.pointerId); b.setPointerCapture(e.pointerId); touch.down.add(a); touch.tapped.add(a); b.classList.add('down'); });
+    const off = (e) => { if (!on.delete(e.pointerId)) return; touch.down.delete(a); b.classList.remove('down'); };
+    for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, off);
+    addEventListener('pointerup', off, true); addEventListener('pointercancel', off, true);   // the button was hidden under the finger (a panel opened): the finger still lets go
   }
 }
 
@@ -902,6 +904,7 @@ function handle(events) {
     if (e.type === 'quip') say(e.text, e.id, e.x, e.z);
     if (e.type === 'boss') { banner(C.KINDS[e.kind].name); if (BOSS_LINE[e.kind]) trail(BOSS_LINE[e.kind]); }
     if (e.type === 'boss-down') { banner(C.KINDS[e.kind].name + ' is down. You feel tougher'); if (CLUES[e.kind]) trail('You found ' + CLUES[e.kind][1][0].toLowerCase() + CLUES[e.kind][1].slice(1)); writeSave(); }
+    if (e.type === 'shutter' && e.why) banner(e.why);
     if (e.type === 'locked') banner('Locked. Beat all three gang leaders first');
     if (e.type === 'tired') banner('Too hurt for that. Eat something');
     if (e.type === 'limb' && e.player >= 0) banner(`${C.KINDS[e.kind].name} lost ${e.limb.startsWith('arm') ? 'an arm' : 'a leg'}. Eat something or see Nana`);

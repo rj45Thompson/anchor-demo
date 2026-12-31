@@ -198,7 +198,7 @@ const hold = (f) => { f.frozen = true; };
   for (const id of ids) { const A = C.AREAS[id];
     if (A.right) check(C.AREAS[A.right].left === id, `${id} -> ${A.right} and back again`);
     if (A.left) check(C.AREAS[A.left].right === id, `${id} <- ${A.left} and back again`); }
-  const g = C.newGame(); g.spawnT = 1e9;
+  const g = C.newGame(); g.spawnT = 1e9; g.progress.cleared = 1;   // the first street is won: before that its doors are shut (door.test.mjs)
   g.players[0].x = C.AREAS.spin.length - 1;
   run(g, 1.5, {x: 1}); check(g.area === 'market', 'walking off the right of Spin Street is Flourside Market');
   C.enterArea(g, 'ledger', C.AREAS.ledger.length - 1); g.spawnT = 1e9;
@@ -276,7 +276,7 @@ for (const area of ['yards', 'market', 'ledger', 'tower']) {
 
 // a knocked-out partner gets up when the other one reaches the next street
 for (const [who, from, x, dir, to] of [[1, 'spin', C.AREAS.spin.length - 1, 1, 'market'], [0, 'market', 1, -1, 'spin']]) {
-  const g = C.newGame(); C.addPlayer(g, 'dez'); C.enterArea(g, from, 20); g.spawnT = 1e9;
+  const g = C.newGame(); g.progress.cleared = 1; C.addPlayer(g, 'dez'); C.enterArea(g, from, 20); g.spawnT = 1e9;
   const out = g.players[who], up = g.players[1 - who];
   out.inv = 0; out.hold = {kind: 'pipe', hp: 3}; C.damage(g, out, 1e6, 1, 3, false, null);
   for (let i = 0; i < 90; i++) C.step(g, DT, [{}, {}]);

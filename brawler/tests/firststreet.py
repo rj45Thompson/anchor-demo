@@ -29,7 +29,7 @@ with sync_playwright() as pw:
             if pad: global_pts[2] = R[pad][:2]
             pts = lambda d: [{'x': x, 'y': y, 'id': i} for i, (x, y) in d.items()]
             new = [i for i in global_pts if i not in prev]; gone = [i for i in prev if i not in global_pts]
-            if gone: cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': pts({i: p for i, p in prev.items() if i not in gone})})
+            if gone: cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': pts({i: p for i, p in prev.items() if i in gone})})   # the lifted ones are listed
             if new:
                 if 1 in new and stick: cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': pts({**{i: p for i, p in prev.items() if i not in gone}, 1: tuple(R['stick'][:2])})})
                 cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart' if new != [1] else 'touchMove', 'touchPoints': pts(global_pts)})
