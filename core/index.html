@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script src="../arcade/fit.js" data-page></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The shared core: tools my browser games are built from</title>
+<meta name="description" content="One entry per tool: what it does, which games use it and how to call it. Motion capture, physics, effects, phone controllers, camera play, loading, saves and sound, with a live panel.">
+<meta property="og:title" content="The shared core: tools my browser games are built from">
+<meta property="og:description" content="One entry per tool: what it does, which games use it and how to call it. Motion capture, physics, effects, phone controllers, camera play, loading, saves and sound, with a live panel.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://rj45thompson.github.io/anchor-demo/core/">
+<meta property="og:image" content="https://rj45thompson.github.io/anchor-demo/thumbs/core.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../toolkit/doc.css">
+<script type="importmap">{"imports":{"three":"../volley/vendor/build/three.module.min.js"}}</script>
+</head>
+<body>
+<header class="u2-head"><div class="u2-in"><a class="u2-brand" href="#top">Shared core</a><span class="u2-tag">the tools my browser games are built from</span><nav class="u2-nav" aria-label="Documents"><a href="../toolkit/">Porting toolkit</a><a href="../u2ue/">u2ue manual</a><a href="../core/" aria-current="page">Shared core</a><a href="../">All projects</a></nav></div></header>
+<div class="shell" id="top"><nav class="toc" aria-label="Contents"><div class="brand" data-sub="Tools for browser games">Shared core</div>
+<div class="part">Start</div>
+<a href="#README">What this is</a>
+<a href="#live">Live panel</a>
+<div class="part">Tools</div>
+<a href="#bodies">Motion and bodies</a>
+<a href="#hits">Hits and effects</a>
+<a href="#players">Players and controls</a>
+<a href="#frame">The frame round a game</a>
+<a href="#audio">Sound</a>
+<a href="#worlds">Worlds and testing</a>
+<div class="part">More</div>
+<a href="#rules">How a tool gets in</a>
+</nav><main>
+<section id="README"><h1>The shared core</h1>
+<p class="lead">The browser games on this site are built from one set of small tools. A tool does one job, knows nothing about any single game, and is fixed in one place for all of them. This page lists the main ones: what each does, which games use it, and how to call it.</p>
+<p>They are plain JavaScript modules with no build step. The 3D library, three.js, is handed in by the game, so a tool works with the version that game already has. “Used by” was counted from the code on 30 December 2026 and names games whose own files load the tool.</p>
+<h2>I need</h2>
+<div class="table-wrap"><table><thead><tr><th>Need</th><th>Take</th></tr></thead><tbody>
+<tr><td>People who walk, fight and fall</td><td><a href="#anim">Motion library</a>, <a href="#ragdoll">ragdoll</a></td></tr>
+<tr><td>Feet on stairs, a hand on a door</td><td><a href="#ik">Feet and hands</a></td></tr>
+<tr><td>A cape, a flag, braids</td><td><a href="#cloth">Cloth and strands</a></td></tr>
+<tr><td>A hit with weight</td><td><a href="#punch">Punch</a>, <a href="#fx">effects</a></td></tr>
+<tr><td>Rock that breaks where it is hit</td><td><a href="#carve">Rock that can be cut</a></td></tr>
+<tr><td>Friends joining with their phones</td><td><a href="#phonepad">PhonePad</a></td></tr>
+<tr><td>Play by moving in front of the camera</td><td><a href="#camera-play">Camera play</a></td></tr>
+<tr><td>A menu, seats, a countdown, results</td><td><a href="#kit">The kit</a></td></tr>
+<tr><td>A loading bar with a real percent</td><td><a href="#loading">Loading</a></td></tr>
+<tr><td>Sound that is silent when muted</td><td><a href="#sound">Sound</a>, <a href="#mute">mute</a></td></tr>
+</tbody></table></div>
+</section>
+<section id="live"><h2>Live: three tools and one fighter</h2>
+<p>This runs on this page, in your browser. The fighter stands in a captured guard. Tap his head, chest, belly, shoulder or leg.</p>
+<div class="live" id="stage"><p id="liveMsg" role="status">Loads when you scroll here.</p></div>
+<div class="ctl" role="group" aria-label="How hard"><button type="button" data-p="0.35" aria-pressed="false">Light</button><button type="button" data-p="0.8" aria-pressed="true">Hard</button><button type="button" data-p="1" data-ko aria-pressed="false">Knock out</button></div>
+<p>The <a href="#anim">motion library</a> plays the guard, gives the struck part to physics and stands him up again. <a href="#punch">Punch</a> turns one number, the power, into the freeze and the camera kick. The <a href="#fx">effect library</a> draws the sparks. The panel stops when it is off the screen.</p>
+<p class="hook-meta">Motion capture: ACCAD Open Motion Project, The Ohio State University (CC BY 3.0); CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu, NSF EIA-0196217).</p>
+</section>
+<section id="bodies"><h2>Motion and bodies</h2>
+<div class="tool" id="anim"><h3>Motion library</h3>
+<p class="path"><code>anim/anim.js</code> <code>anim/life.js</code> <code>anim/state.js</code></p>
+<p>Motion capture on any rigged character. It fits each clip to the character’s own bones, changes from one clip to the next without a jump, hands a struck part to physics while the rest keeps moving, and drops the whole body for a knockout. Small habits (breathing, a glance, leaning into speed) run on top.</p>
+<dl><dt>Used by</dt><dd>Suds &amp; Thunder, OG Tower Defense, Don’t Move</dd><dt>See it</dt><dd><a href="../anim/demo/">Two fighters, live</a>, <a href="https://github.com/rj45Thompson/anchor-demo/blob/main/anim/README.md" rel="noopener">Notes</a></dd></dl>
+<pre><code>import { loadClips, clipUrl, Actor } from '../anim/anim.js';
+const clips = await loadClips(clipUrl('fight'), clipUrl('move'));
+const fighter = new Actor(THREE, root, clips);
+fighter.play('guard');
+fighter.hit({ part: 'head', dir: { x: 0, y: 0, z: 1 }, power: 0.8 });
+fighter.update(dt);   // every frame</code></pre></div>
+<div class="tool" id="ragdoll"><h3>Ragdoll</h3>
+<p class="path"><code>core/ragdoll/ragdoll.js</code> <code>core/ragdoll/human.js</code></p>
+<p>A fifteen-point human body in plain maths. The joints have limits, and the same start always gives the same fall, so a fall can be tested without a browser.</p>
+<dl><dt>Used by</dt><dd>Suds &amp; Thunder</dd></dl>
+<pre><code>import { HUMAN, posePoints } from '../core/ragdoll/human.js';   // the body as data
+import { Ragdoll } from '../core/ragdoll/ragdoll.js';           // the fall</code></pre></div>
+<div class="tool" id="ik"><h3>Feet and hands in the right place</h3>
+<p class="path"><code>core/ik/ik.js</code> <code>core/ik/three.js</code> <code>core/ik/turn.js</code></p>
+<p>Puts each foot on the real ground, on a slope or a stair, and lowers the hips when one foot stands lower. A hand can reach for a handle or a glass. Turning on the spot is done with steps.</p>
+<dl><dt>Used by</dt><dd>Juke Box Legend</dd><dt>See it</dt><dd><a href="ik/demo.html">A walk up seven steps</a>, <a href="https://github.com/rj45Thompson/anchor-demo/blob/main/core/ik/README.md" rel="noopener">Notes</a></dd></dl>
+<pre><code>import { FigureIK, reachHand } from '../core/ik/three.js';
+const feet = new FigureIK(THREE, root, (x, z) =&gt; groundHeight(x, z));
+feet.update(dt, floorY);
+reachHand(THREE, root, 'Right', [x, y, z], 0.8);</code></pre></div>
+<div class="tool" id="facing"><h3>One owner for direction</h3>
+<p class="path"><code>core/facing/face.js</code> <code>core/facing/draw.js</code></p>
+<p>One function decides which way a fighter faces and one turns the drawn body. It was made after a bug that could leave a fighter drawn backwards after getting up.</p>
+<dl><dt>Used by</dt><dd>Suds &amp; Thunder</dd><dt>See it</dt><dd><a href="https://github.com/rj45Thompson/anchor-demo/blob/main/core/facing/README.md" rel="noopener">Notes</a></dd></dl>
+<pre><code>import { face } from '../core/facing/face.js';
+import { drawFacing } from '../core/facing/draw.js';
+face(fighter, -1, 'walks left');
+drawFacing(root, state, targetYaw, seconds);</code></pre></div>
+<div class="tool" id="cloth"><h3>Cloth and strands</h3>
+<p class="path"><code>core/cloth/cloth.js</code> <code>core/cloth/strands.js</code> <code>core/cloth/three.js</code></p>
+<p>A small spring cloth for capes, flags and nets, and hanging strands for braids, ropes and bead curtains. Both are pushed aside by the body under them.</p>
+<dl><dt>Used by</dt><dd><span class="none">No game yet. Built and tested, waiting for its first one.</span></dd><dt>See it</dt><dd><a href="cloth/demo.html">Flag, cape and net</a>, <a href="cloth/strands-demo.html">Strands</a>, <a href="https://github.com/rj45Thompson/anchor-demo/blob/main/core/cloth/README.md" rel="noopener">Notes</a></dd></dl>
+<pre><code>import { Cloth } from '../core/cloth/cloth.js';
+import { makeClothMesh } from '../core/cloth/three.js';
+const cape = new Cloth({ cols: 12, rows: 16, width: 0.6, height: 0.9, origin: [0, 1.5, 0], seed: 7 });
+const mesh = makeClothMesh(THREE, cape, material);</code></pre></div>
+<div class="tool" id="crowd"><h3>Foes who take turns</h3>
+<p class="path"><code>core/crowd/crowd.js</code></p>
+<p>Gives each foe a place in a ring round the hero and says who may attack now, so attacks do not land all at once. Foes keep their place while the hero moves a little.</p>
+<dl><dt>Used by</dt><dd><span class="none">No game yet. Built and tested, waiting for its first one.</span></dd><dt>See it</dt><dd><a href="crowd/demo.html">Seen from above</a>, <a href="https://github.com/rj45Thompson/anchor-demo/blob/main/core/crowd/README.md" rel="noopener">Notes</a></dd></dl>
+<pre><code>import { Crowd } from '../core/crowd/crowd.js';
+const crowd = new Crowd({ ring: 1.4, maxAttackers: 1, gap: 0.6 });
+crowd.update(dt, hero, foes);
+const o = crowd.of(foe.id);   // stand at o.x, o.z; attack if o.mayAttack</code></pre></div>
+
+</section>
+<section id="hits"><h2>Hits and effects</h2>
+<div class="tool" id="punch"><h3>Punch</h3>
+<p class="path"><code>core/punch/punch.js</code></p>
+<p>One call for a hit that can be felt: a short freeze, a camera kick, sparks, a number and the phone’s buzz, all weighed by how hard the hit was.</p>
+<dl><dt>Used by</dt><dd><span class="none">No game yet. Built and tested, waiting for its first one.</span></dd><dt>See it</dt><dd><a href="punch/demo.html">In 2D</a>, <a href="punch/demo3d.html">In 3D</a>, <a href="https://github.com/rj45Thompson/anchor-demo/blob/main/core/punch/README.md" rel="noopener">Notes</a></dd></dl>
+<pre><code>import { createPunch } from '../core/punch/punch.js';
+const punch = createPunch({ impact, fx });
+punch({ point: [x, y, z], power: 0.8, dir: { x: 0, y: 0, z: -1 } });</code></pre></div>
+<div class="tool" id="fx"><h3>Effect library</h3>
+<p class="path"><code>vfx/lib/fx.js</code></p>
+<p>Twenty-eight effects in six families: fire, impact, shock, magic, reward and pixel. A phone gets half-size pictures and fewer particles. The artists of the original effect packs are named in the credits.</p>
+<dl><dt>Used by</dt><dd>Bakudan Bash, Suds &amp; Thunder, D-Day, Drag Race, Minebot, Smashed TV, Saltwater Slam, the arcade hall</dd><dt>See it</dt><dd><a href="../vfx/lib/demo/">All 28 effects</a>, <a href="https://github.com/rj45Thompson/anchor-demo/blob/main/vfx/lib/CREDITS.md" rel="noopener">Credits</a></dd></dl>
+<pre><code>import { loadFx } from '../vfx/lib/fx.js';
+const fx = await loadFx(THREE, scene, ['fire', 'impact']);
+fx.play('explosion', { position: p, scale: 4 });
+fx.update(dt, camera);   // every frame</code></pre></div>
+<div class="tool" id="shuriken"><h3>Particle player</h3>
+<p class="path"><code>vfx/shuriken.js</code></p>
+<p>The player under the effect library. It understands Unity’s particle settings, and a script beside it reads a Unity effect file and writes the data it plays.</p>
+<dl><dt>Used by</dt><dd>Every game that uses the effect library</dd><dt>See it</dt><dd><a href="../vfx/">Two samples</a>, <a href="https://github.com/rj45Thompson/anchor-demo/blob/main/vfx/README.md" rel="noopener">Notes</a></dd></dl>
+<pre><code>import { Shuriken } from '../vfx/shuriken.js';
+const vfx = new Shuriken(THREE, { parent: scene });
+await vfx.load('boom', new URL('../vfx/effects/explosion.json', import.meta.url));
+vfx.play('boom', { position: p, scale: 2 });</code></pre></div>
+<div class="tool" id="carve"><h3>Rock that can be cut</h3>
+<p class="path"><code>core/carve/carve.js</code> <code>core/carve/mesh.js</code> <code>core/carve/three.js</code></p>
+<p>A rock made of small cubes. A hit makes a hole where it lands, loose pieces fall off, chips fly and gems inside show. The same seed gives the same rock on every device.</p>
+<dl><dt>Used by</dt><dd><span class="none">No game yet. Built and tested, waiting for its first one.</span></dd><dt>See it</dt><dd><a href="carve/demo.html">Cut a rock</a>, <a href="https://github.com/rj45Thompson/anchor-demo/blob/main/core/carve/README.md" rel="noopener">Notes</a></dd></dl>
+<pre><code>import { makeRock, Rock } from '../core/carve/carve.js';
+const rock = makeRock({ seed: 7, size: 24, radius: 9, gems: 6 });
+const res = rock.apply(Rock.encodeHit(rock.seq + 1, x8, y8, z8, r8));
+// res.removed, res.pieces, res.exposed</code></pre></div>
+
+</section>
+<section id="players"><h2>Players and controls</h2>
+<div class="tool" id="phonepad"><h3>PhonePad: phones as controllers</h3>
+<p class="path"><code>gameui/relay-url.js</code> <code>phonepad/</code></p>
+<p>Players scan a code and their phone’s browser becomes a gamepad for the game on the big screen. Nothing is installed. The games take the address from one file.</p>
+<dl><dt>Used by</dt><dd>Tidewall, OG Tower Defense, Juke Box Legend, Suds &amp; Thunder, D-Day, Party Games, Pop Stack, Gem Brawl, Air Hockey, Drag Race</dd><dt>See it</dt><dd><a href="../phonepad/">Try it with your phone</a></dd></dl>
+<pre><code>import { PHONEPAD_RELAY } from '../gameui/relay-url.js';
+const { PhonePad } = await import(`${PHONEPAD_RELAY}/phonepad-host.js`);
+const phones = await PhonePad.start({ relay: PHONEPAD_RELAY, layout: 'pad', seats: 4 });</code></pre></div>
+<div class="tool" id="camera-play"><h3>Camera play</h3>
+<p class="path"><code>gameui/camsetup.js</code> <code>core/motion/motion.js</code></p>
+<p>Prop the phone up, stand back and play with your body, one to four people. The setup finds the players and gives each one a lane. The motion part turns poses into throws, swings, jumps, squats and leans, measured in the player’s own shoulder widths, so a child counts as much as an adult. The camera picture stays on the device.</p>
+<dl><dt>Used by</dt><dd>Ring Roll, Rim Riot, Whomp Hollow, Grab Night, Air Hockey, Beach Keeper, Coconuts</dd><dt>See it</dt><dd><a href="motion/look.html">Made-up people going through the moves</a>, <a href="https://github.com/rj45Thompson/anchor-demo/blob/main/core/motion/README.md" rel="noopener">Notes</a></dd></dl>
+<pre><code>import { CamSetup } from '../gameui/camsetup.js';
+import { Motion } from '../core/motion/motion.js';
+new CamSetup({ players: 4, onReady(hub, lock) { /* start */ } }).open();
+const m = new Motion({ kinds: ['throw', 'jump'], n: 4 });
+for (const e of m.read(hub, now)) if (e.phase === 'peak') act(e);</code></pre></div>
+<div class="tool" id="pad"><h3>Touch stick and buttons</h3>
+<p class="path"><code>kit/pad.js</code> <code>kit/input.js</code> <code>gameui/touch.js</code></p>
+<p>A thumb stick with six buttons for a phone, in the sizes found with Suds &amp; Thunder. Two buttons pressed together count as a third. A lost finger or a switch to another app can let go of everything, so nobody keeps running. <code>touch.js</code> places a game’s own controls clear of the screen edges.</p>
+<dl><dt>Used by</dt><dd><code>touch.js</code>: Suds &amp; Thunder, Juke Box Legend, Minebot, OG Tower Defense, Smashed TV. The stick is ready for the next game</dd><dt>See it</dt><dd><a href="../kit/demo/pad.html">The pad</a></dd></dl>
+<pre><code>import { createPad } from '../kit/pad.js';
+const pad = createPad({ art });
+const { x, y, punch, kick, jump } = pad.read();</code></pre></div>
+<div class="tool" id="challenge"><h3>Challenge a friend</h3>
+<p class="path"><code>gameui/challenge.js</code></p>
+<p>Puts the game, its seed and the score to beat into a link. No server, no login, no name.</p>
+<dl><dt>Used by</dt><dd>Word Wheel, Pop Stack, Gem Brawl, Cairn</dd></dl>
+<pre><code>import { encode, decode } from '../gameui/challenge.js';
+const token = encode({ g: 'mygame', s: seed, p: score });   // goes into the link after #c=
+const dare = decode(token);</code></pre></div>
+
+</section>
+<section id="frame"><h2>The frame round a game</h2>
+<div class="tool" id="kit"><h3>The kit</h3>
+<p class="path"><code>kit/index.js</code> <code>kit/game.js</code> <code>kit/match.js</code></p>
+<p>Everything round the rules of a small game: menu, seats, computer rivals, countdown, pause, results, play again. The rules are one file that also runs without a browser, so test matches are played by the real game.</p>
+<dl><dt>Used by</dt><dd>Fruit Sumo, Wobble Tower</dd><dt>See it</dt><dd><a href="../kit/demo/">The demo game</a>, <a href="https://github.com/rj45Thompson/anchor-demo/blob/main/kit/README.md" rel="noopener">Notes</a></dd></dl>
+<pre><code>import { createGame } from '../kit/index.js';
+createGame({ id, title, rules, controls, audio, view: { draw(g, state, ctx) {} }, help: 'one line', art });</code></pre></div>
+<div class="tool" id="loading"><h3>Loading</h3>
+<p class="path"><code>core/loading/loading.js</code></p>
+<p>A loading screen whose percent comes from real steps. It never runs backwards, reaches 100 only when the game answers to a tap, and says in plain words when a download failed.</p>
+<dl><dt>Used by</dt><dd>Party Games, Saltwater Slam</dd><dt>See it</dt><dd><a href="https://github.com/rj45Thompson/anchor-demo/blob/main/core/loading/README.md" rel="noopener">Notes</a></dd></dl>
+<pre><code>import { Loading } from '../core/loading/loading.js';
+const L = Loading.show({ steps: [{ id: 'files', weight: 6 }, { id: 'models', weight: 3 }] });
+L.progress('files', 0.4);  L.done('models');  L.ready();</code></pre></div>
+<div class="tool" id="leave"><h3>Leaving</h3>
+<p class="path"><code>core/leave/leave.js</code></p>
+<p>Leaving a game stops its loop and sound and gives the graphics memory back, so a family can go from game to game in one tab. Back and Forward only pause it.</p>
+<dl><dt>Used by</dt><dd>Ring Roll, Rim Riot, Whomp Hollow, Air Hockey, Grab Night, Wobble Tower, the arcade hall</dd><dt>See it</dt><dd><a href="https://github.com/rj45Thompson/anchor-demo/blob/main/core/leave/README.md" rel="noopener">Notes</a></dd></dl>
+<pre><code>import { leaving } from '../core/leave/leave.js';
+const out = leaving({ renderer, sounds, stop });
+out.raf(frame);   // instead of requestAnimationFrame</code></pre></div>
+<div class="tool" id="quality"><h3>Picture quality by measured speed</h3>
+<p class="path"><code>core/quality/quality.js</code></p>
+<p>Times the real frames and steps the picture down or up, one level at a time, then remembers the device. The game decides what a level means.</p>
+<dl><dt>Used by</dt><dd>D-Day</dd><dt>See it</dt><dd><a href="https://github.com/rj45Thompson/anchor-demo/blob/main/core/quality/README.md" rel="noopener">Notes</a></dd></dl>
+<pre><code>import { createQuality } from '../core/quality/quality.js';
+const q = createQuality({ levels: 4, key: 'mygame-quality', store: localStorage });
+const level = q.frame(ms, playing);</code></pre></div>
+<div class="tool" id="save"><h3>Saves that cannot stop a game</h3>
+<p class="path"><code>core/save/save.js</code> <code>gameui/safestore.js</code></p>
+<p>Reading or writing never throws. One broken entry does not take the others with it, old versions are upgraded step by step, and old saves are read and never deleted.</p>
+<dl><dt>Used by</dt><dd>Gem Brawl. The smaller <code>safestore.js</code>: Ring Roll, Rim Riot, Whomp Hollow, Beach Keeper, Coconuts, Doom Mods</dd><dt>See it</dt><dd><a href="https://github.com/rj45Thompson/anchor-demo/blob/main/core/save/README.md" rel="noopener">Notes</a></dd></dl>
+<pre><code>import { createStore } from '../core/save/save.js';
+const store = createStore({ ns: 'mygame', version: 2 });
+store.set('best', 120);
+store.get('best', 0);</code></pre></div>
+<div class="tool" id="camkit"><h3>Camera rules</h3>
+<p class="path"><code>camkit/camkit.js</code></p>
+<p>Smooth following that is the same at 30, 60 and 120 frames a second, shake with a limit that calms down for people who ask for less motion, and a view that opens up on an upright phone.</p>
+<dl><dt>Used by</dt><dd>Air Hockey, Bakudan Bash, Suds &amp; Thunder, D-Day, Party Games, Don’t Move, Smashed TV, Boss Ripper, Saltwater Slam, Whomp Hollow</dd></dl>
+<pre><code>import { damp, shake } from '../camkit/camkit.js';
+cam.x = damp(cam.x, hero.x, 6, dt);
+const [dx, dy, dz] = shake(amount, 0.2);</code></pre></div>
+<div class="tool" id="fit"><h3>Every phone screen</h3>
+<p class="path"><code>arcade/fit.js</code></p>
+<p>One script tag that makes a page fill the screen, keeps clear of the notch and brings the way back to the arcade.</p>
+<dl><dt>Used by</dt><dd>Most pages on this site, this one too</dd></dl>
+<pre><code>&lt;script src="../arcade/fit.js"&gt;&lt;/script&gt;</code></pre></div>
+
+</section>
+<section id="audio"><h2>Sound</h2>
+<div class="tool" id="sound"><h3>Sound events</h3>
+<p class="path"><code>audio/sound.js</code></p>
+<p>Named sounds with several recorded takes each, so the same take is never heard twice running. Sounds in 3D space, loops that fade into each other, and a bed that dips under a loud moment.</p>
+<dl><dt>Used by</dt><dd>Bakudan Bash, Minebot, Party Games, Word Wheel, Don’t Move, Smashed TV, Saltwater Slam, Wobble Tower, Ring Roll, Rim Riot, Whomp Hollow, Grab Night, Beach Keeper, Coconuts, Tide Pals</dd></dl>
+<pre><code>import { Sound } from '../audio/sound.js';
+const snd = new Sound(new URL('./sfx/', import.meta.url));
+snd.play('cut');
+snd.play('door', { at: [x, y, z], delay: 0.3 });
+snd.loop('room', 'room.calm');</code></pre></div>
+<div class="tool" id="mute"><h3>One mute, and quiet in the background</h3>
+<p class="path"><code>audio/mute.js</code> <code>audio/hidden.js</code></p>
+<p>One sound switch for every game, and silence when the tab is hidden or the phone is locked. Two script tags in the page’s head.</p>
+<dl><dt>Used by</dt><dd>Mute: Air Hockey, Bakudan Bash, Suds &amp; Thunder, D-Day, Juke Box Legend, Minebot, Pop Stack, Gem Brawl, Word Wheel, Tidewall, Saltwater Slam and others</dd></dl>
+<pre><code>&lt;script src="../audio/hidden.js"&gt;&lt;/script&gt;
+&lt;script src="../audio/mute.js"&gt;&lt;/script&gt;</code></pre></div>
+<div class="tool" id="pitch"><h3>Pitch</h3>
+<p class="path"><code>core/pitch/pitch.js</code></p>
+<p>Finds the note that is sung or played.</p>
+<dl><dt>Used by</dt><dd>Juke Box Legend, Chord Trainer</dd></dl>
+<pre><code>import { detectPitch, noteName, hzToMidi } from '../core/pitch/pitch.js';
+const heard = detectPitch(samples, sampleRate);</code></pre></div>
+
+</section>
+<section id="worlds"><h2>Worlds and testing</h2>
+<div class="tool" id="fans"><h3>A crowd that watches</h3>
+<p class="path"><code>kit/fans.js</code></p>
+<p>Little block people, no two alike, in one draw call. They follow the play with their heads, and a cheer runs through them person by person.</p>
+<dl><dt>Used by</dt><dd>Saltwater Slam, Party Games, Wobble Tower, Tide Pals, Beach Keeper, Coconuts</dd></dl>
+<pre><code>import { makeFans } from '../kit/fans.js';
+const fans = makeFans(THREE, spots);
+scene.add(fans.mesh);
+fans.tick(t, dt, cheer, ball);</code></pre></div>
+<div class="tool" id="voxel"><h3>Block shapes</h3>
+<p class="path"><code>kit/voxel.js</code></p>
+<p>Small coloured cubes merged into one mesh, with shade in the corners.</p>
+<dl><dt>Used by</dt><dd>Minebot, Wobble Tower, Coconuts</dd></dl>
+<pre><code>import { Vox, voxelMaterial } from '../kit/voxel.js';
+const v = new Vox();
+v.box(0, 0, 0, 15, 10, 15, 0xc98a4a);
+const mesh = new THREE.Mesh(v.geometry({ size: 0.125 }), voxelMaterial());</code></pre></div>
+<div class="tool" id="toyworld"><h3>A toy world behind a board</h3>
+<p class="path"><code>gameui/toyworld.js</code></p>
+<p>Hills with a windmill, or a castle court, built in code without pictures and in several moods. It fills the view behind a puzzle on any screen.</p>
+<dl><dt>Used by</dt><dd>Word Wheel, Pop Stack, Gem Brawl</dd><dt>See it</dt><dd><a href="../gameui/toyworld-demo.html">The worlds</a></dd></dl>
+<pre><code>import { createToyWorld } from '../../gameui/toyworld.js';
+const world = createToyWorld(THREE, scene, { kind: 'hillside', mood: 0 });
+world.fit(camera);  world.update(seconds);</code></pre></div>
+<div class="tool" id="sim"><h3>Games played by bots</h3>
+<p class="path"><code>kit/sim.js</code> <code>kit/rng.js</code></p>
+<p>Plays a game’s rules without a browser, as often as you like, and counts wins, ties and games that get stuck. The random numbers are seeded, so a strange match can be played again.</p>
+<dl><dt>Used by</dt><dd>The games made with the kit, in their tests</dd></dl>
+<pre><code>import { playMany } from '../kit/sim.js';
+const report = playMany(rules, 1000);</code></pre></div>
+
+</section>
+<section id="rules"><h2>How a tool gets in</h2>
+<ul><li>It moves here when a second game needs it, not before.</li>
+<li>No game words inside. Everything special is passed in.</li>
+<li>A test that runs in Node sits next to it where the job can be tested without a screen.</li>
+<li>If it holds sound, memory or a loop, it can give them back.</li>
+<li>The old address stays as a one-line forward, so nothing breaks.</li></ul>
+<p>A few tools were built ahead of their first game. Their entries say so. The rules for starting a game are in <a href="https://github.com/rj45Thompson/anchor-demo/blob/main/core/NEW_GAME.md" rel="noopener">Starting a new game</a>.</p>
+<p>The rules, clips and fighters of one of these games have also been moved to Unreal, and the plan is to bring better motion back as clips this library can play. That is <a href="../toolkit/#roundtrip">the round trip</a>.</p>
+</section>
+</main></div>
+<script type="module">
+// The live panel: anim (motion and physics), punch (the weight of a hit) and vfx (sparks) on one fighter. Nothing is fetched before the panel is near the screen.
+const stage = document.getElementById('stage'), msg = document.getElementById('liveMsg');
+let power = 0.8, ko = false, started = false, seen = false, wake = () => {};
+for (const b of document.querySelectorAll('.ctl button')) b.onclick = () => {
+  power = +b.dataset.p; ko = 'ko' in b.dataset;
+  for (const o of document.querySelectorAll('.ctl button')) o.setAttribute('aria-pressed', o === b);
+};
+new IntersectionObserver((es) => {
+  seen = es[es.length - 1].isIntersecting;
+  if (seen && !started) { started = true; msg.textContent = 'Loading the fighter.'; start().catch((err) => { console.warn(err); msg.textContent = 'The live panel could not start in this browser.'; }); }
+  if (seen) wake();
+}, { rootMargin: '80px' }).observe(stage);
+
+async function start() {
+  const [T, { GLTFLoader }, { MeshoptDecoder }, { loadClips, Actor, createImpact }, { createPunch }, { loadFx }] = await Promise.all([
+    import('three'), import('../volley/vendor/jsm/loaders/GLTFLoader.js'), import('../volley/vendor/jsm/libs/meshopt_decoder.module.js'),
+    import('../anim/anim.js'), import('./punch/punch.js'), import('../vfx/lib/fx.js')]);
+  const small = matchMedia('(pointer: coarse)').matches;
+  const r = new T.WebGLRenderer({ antialias: true, powerPreference: 'low-power' });
+  r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.2; r.shadowMap.enabled = true;
+  const scene = new T.Scene(); scene.background = new T.Color(0x0d1118); scene.fog = new T.Fog(0x0d1118, 5, 11);
+  const cam = new T.PerspectiveCamera(32, 1, 0.1, 30);
+  const key = new T.SpotLight(0xffe2bd, 90, 14, 0.6, 0.6, 1.6); key.position.set(1.8, 4.2, 3); key.target.position.set(0, 0.8, 0);
+  key.castShadow = true; key.shadow.mapSize.setScalar(small ? 512 : 1024); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02;
+  const cool = new T.DirectionalLight(0x5f9dff, 2.4), warm = new T.DirectionalLight(0xff8a4a, 1.6); cool.position.set(-3, 2.4, -3); warm.position.set(3, 1.6, -3);
+  scene.add(key, key.target, cool, warm, new T.HemisphereLight(0xa9b8d4, 0x20190f, 1.1));
+  const floor = new T.Mesh(new T.CircleGeometry(9, 64), new T.MeshStandardMaterial({ color: 0x272c35, roughness: 0.8 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+  const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
+  const [clips, gltf, fx] = await Promise.all([loadClips(new URL('docs/live-clips.json', document.baseURI)), loader.loadAsync('../brawler/models/suit.glb'), loadFx(T, scene, ['impact'])]);
+  gltf.scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+  const root = new T.Group(); root.add(gltf.scene); scene.add(root); root.updateMatrixWorld(true);
+  const man = new Actor(T, root, clips), impact = createImpact(), punch = createPunch({ impact, fx });
+  root.scale.setScalar(0.84 / man.size);
+  root.rotation.y = 0.35; root.updateMatrixWorld(true); man.play('guard', { speed: 0.9 }); man.update(0);
+  r.domElement.setAttribute('role', 'img'); r.domElement.setAttribute('aria-label', 'A fighter on guard. Tap him to hit him.'); stage.prepend(r.domElement);
+
+  const fit = () => { const w = stage.clientWidth, h = stage.clientHeight; r.setPixelRatio(Math.min(devicePixelRatio, small ? 1.5 : 2)); r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); };
+  new ResizeObserver(fit).observe(stage); fit();
+
+  const SPOTS = { head: 'Head', body: 'Spine2', gut: 'Spine', shoulder_l: 'LeftArm', shoulder_r: 'RightArm', leg_l: 'LeftLeg', leg_r: 'RightLeg' };
+  const NAMES = { head: 'Head', body: 'Chest', gut: 'Belly', shoulder_l: 'Left shoulder', shoulder_r: 'Right shoulder', leg_l: 'Left leg', leg_r: 'Right leg' };
+  const v = new T.Vector3(), look = new T.Vector3(0, 0.9, 0), hips = new T.Vector3();
+  let down = 0, away = false, far = 4;
+  const slide = new T.Vector3();
+  function strike(part, side) {   // side: -1 tapped on his left in the picture, 1 on the right; the blow comes in from there
+    man.where(SPOTS[part], v); if (part === 'head') v.y += 0.08;
+    const dir = cam.getWorldDirection(new T.Vector3()); dir.y = 0; dir.normalize();
+    dir.set(dir.x * 0.45 + dir.z * side, 0, dir.z * 0.45 - dir.x * side).normalize();
+    punch({ point: [v.x - dir.x * 0.16, v.y, v.z - dir.z * 0.16], power, dir });
+    if (ko && man.state !== 'ragdoll') { man.knockout({ part: part === 'head' ? 'jaw' : part, dir, power: 1 }); down = 0; away = false; } else { man.hit({ part, dir, power }); slide.copy(dir).multiplyScalar(0.9 * power); away = true; }
+    msg.textContent = `${NAMES[part]}, power ${power}`;
+  }
+  r.domElement.addEventListener('click', (e) => {
+    const b = r.domElement.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top; let best = null, near = 1e9;
+    for (const [part, bone] of Object.entries(SPOTS)) { man.where(bone, v).project(cam); const d = Math.hypot((v.x + 1) / 2 * b.width - x, (1 - v.y) / 2 * b.height - y); if (d < near) { near = d; best = part; } }
+    if (near < b.height * 0.2) { man.where('Hips', v).project(cam); strike(best, x < (v.x + 1) / 2 * b.width ? -1 : 1); }
+  });
+
+  let last = 0, on = false;
+  function frame(now) {
+    if (!seen || document.hidden) { on = false; return; }
+    requestAnimationFrame(frame);
+    const real = Math.max(0, Math.min((now - last) / 1000, 0.05)), dt = impact.step(real); last = now;
+    man.update(dt); fx.update(real, cam);
+    if (man.state === 'ragdoll') { down += dt; if (down > 2.6) man.getUp({ onEnd: () => { man.play('guard', { fade: 0.4, speed: 0.9 }); away = true; } }); }
+    else if (slide.lengthSq() > 1e-4) { root.position.addScaledVector(slide, dt); slide.multiplyScalar(Math.exp(-dt * 7)); }
+    else if (away) {   // back to his spot, facing the reader
+      const k = 1 - Math.exp(-real * 2.2), a = root.rotation.setFromQuaternion(root.quaternion, 'YXZ').y, d = Math.atan2(Math.sin(0.35 - a), Math.cos(0.35 - a));
+      root.position.multiplyScalar(1 - k); root.rotation.set(0, a + d * k, 0, 'YXZ'); if (root.position.length() < 0.01 && Math.abs(d) < 0.01) away = false;
+    }
+    const lying = man.state === 'ragdoll', narrow = cam.aspect < 0.9;
+    man.where('Hips', hips); man.where('Head', v); v.set(lying ? (hips.x * 0.6 + v.x * 0.4) : hips.x * 0.8, lying ? 0.55 : 0.88, hips.z * 0.5);
+    far += ((narrow ? (lying ? 5.6 : 4.1) : 3.9) - far) * (1 - Math.exp(-real * 3)); look.lerp(v, 1 - Math.exp(-real * 3));
+    cam.position.set(look.x + 0.5, 1.25, look.z + far); cam.lookAt(look);
+    impact.apply(cam); r.render(scene, cam); impact.release(cam);
+  }
+  wake = () => { if (!on && !document.hidden) { on = true; last = performance.now(); requestAnimationFrame(frame); } };
+  document.addEventListener('visibilitychange', () => { if (seen) wake(); });
+  msg.textContent = 'Tap him.'; stage.dataset.ready = '1'; wake();
+}
+</script>
+</body>
+</html>

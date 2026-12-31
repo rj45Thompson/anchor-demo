@@ -1,7 +1,7 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>toy world demo</title>
 <script type="importmap">{"imports":{"three":"../puzzle/shared/vendor/build/three.module.min.js","three/addons/":"../puzzle/shared/vendor/jsm/"}}</script>
 <style>html,body{margin:0;height:100%;overflow:hidden;background:#000}canvas{width:100%;height:100%;display:block}#t{position:fixed;left:8px;top:6px;color:#fff;font:13px system-ui;text-shadow:0 1px 2px #000}a{color:#9cf}</style></head>
-<body><canvas id="c"></canvas><div id="t"><a href="?kind=hillside">hillside</a> <a href="?kind=arena">arena</a> <a href="?kind=hillside&old=1">old</a></div>
+<body><!--home-link--><a href="../" title="All projects: back to the front page" style="position:fixed;z-index:2147483000;top:max(10px,env(safe-area-inset-top,0px));right:max(10px,env(safe-area-inset-right,0px));padding:7px 12px;border-radius:999px;background:rgba(18,20,26,.84);border:1px solid rgba(255,255,255,.28);color:#fff;font:600 13px/1.2 system-ui,-apple-system,Segoe UI,sans-serif;text-decoration:none;letter-spacing:.01em;box-shadow:0 2px 10px rgba(0,0,0,.3)">&larr; All projects</a><!--/home-link--><canvas id="c"></canvas><div id="t"><a href="?kind=hillside">hillside</a> <a href="?kind=arena">arena</a> <a href="?kind=hillside&old=1">old</a></div>
 <script type="module">
 import { T, createStage } from '../puzzle/shared/stage.js';
 import { createToyWorld } from './toyworld.js';

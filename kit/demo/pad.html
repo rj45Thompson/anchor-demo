@@ -1,5 +1,5 @@
 <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>Kit pad demo</title>
-<body style="margin:0;background:#1a140e;color:#fff2a0;font:16px Impact,sans-serif"><pre id="o" style="margin:12px"></pre>
+<body style="margin:0;background:#1a140e;color:#fff2a0;font:16px Impact,sans-serif"><!--home-link--><a href="../../" title="All projects: back to the front page" style="position:fixed;z-index:2147483000;top:max(10px,env(safe-area-inset-top,0px));right:max(10px,env(safe-area-inset-right,0px));padding:7px 12px;border-radius:999px;background:rgba(18,20,26,.84);border:1px solid rgba(255,255,255,.28);color:#fff;font:600 13px/1.2 system-ui,-apple-system,Segoe UI,sans-serif;text-decoration:none;letter-spacing:.01em;box-shadow:0 2px 10px rgba(0,0,0,.3)">&larr; All projects</a><!--/home-link--><pre id="o" style="margin:12px"></pre>
 <script type="module">
 import { createPad } from '../pad.js'; const pad = createPad(); window.__pad = pad; let last = {};
 (function f() { const r = pad.read(); for (const k of Object.keys(r)) if (r[k] === true || (typeof r[k] === 'number' && r[k] !== 0)) last[k] = r[k]; document.getElementById('o').textContent = JSON.stringify(r) + '\nlast: ' + JSON.stringify(last); window.__last = last; requestAnimationFrame(f); })();

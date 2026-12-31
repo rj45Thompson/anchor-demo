@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script src="../arcade/fit.js" data-page></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Porting toolkit: Unity to Unreal, and web to Unreal and back</title>
+<meta name="description" content="What my porting tools do and what they have proved. u2ue moves a Unity game to Unreal Engine 5. The round trip takes a web game to Unreal, raises its look and motion, and is being built to bring the better parts back.">
+<meta property="og:title" content="Porting toolkit: Unity to Unreal, and web to Unreal and back">
+<meta property="og:description" content="What my porting tools do and what they have proved. u2ue moves a Unity game to Unreal Engine 5. The round trip takes a web game to Unreal, raises its look and motion, and is being built to bring the better parts back.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://rj45thompson.github.io/anchor-demo/toolkit/">
+<meta property="og:image" content="https://rj45thompson.github.io/anchor-demo/thumbs/toolkit.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../toolkit/doc.css">
+</head>
+<body>
+<header class="u2-head"><div class="u2-in"><a class="u2-brand" href="#top">Porting toolkit</a><span class="u2-tag">Unity to Unreal, and web to Unreal and back</span><nav class="u2-nav" aria-label="Documents"><a href="../toolkit/" aria-current="page">Porting toolkit</a><a href="../u2ue/">u2ue manual</a><a href="../core/">Shared core</a><a href="../">All projects</a></nav></div></header>
+<div class="shell" id="top"><nav class="toc" aria-label="Contents"><div class="brand" data-sub="What the tools do and what is proved">Porting toolkit</div>
+<div class="part">The two tools</div>
+<a href="#README">At a glance</a>
+<a href="#u2ue">u2ue: Unity to Unreal</a>
+<div class="part">The round trip</div>
+<a href="#roundtrip">Web to Unreal and back</a>
+<a href="#census">1. The list of rules</a>
+<a href="#rules">2. Rules proven by replay</a>
+<a href="#assets">3. Models, motion, sound</a>
+<a href="#look">4. Look and motion</a>
+<a href="#workshop">The motion workshop</a>
+<a href="#roundtrip-results">Results so far</a>
+<a href="#keep">What comes back</a>
+<div class="part">More</div>
+<a href="#links">Related pages</a>
+</nav><main>
+<section id="README"><h1>The porting toolkit</h1>
+<p class="lead">Two tools that move a game between engines and check that it is still the same game. u2ue takes a Unity game to Unreal Engine 5. The round trip takes one of my web games to Unreal, raises its look and motion there, and is being built to bring the better parts back to the browser.</p>
+<div class="table-wrap"><table><thead><tr><th></th><th>u2ue</th><th>The round trip</th></tr></thead><tbody>
+<tr><td>From, to</td><td>Unity to Unreal Engine 5</td><td>Web game (three.js) to Unreal Engine 5.7, then back to the web</td></tr>
+<tr><td>The rules</td><td>One plain C# model that both engines run</td><td>A plain C++ copy of the JavaScript rules, with no engine code in it</td></tr>
+<tr><td>The proof</td><td>383 game-rule results compared across Unity, .NET and Unreal</td><td>Recorded games played again on both copies, the whole state compared at every step</td></tr>
+<tr><td>Tried on</td><td>A turn-based tactics game, 95,665 lines of game C#</td><td>Suds &amp; Thunder, my street brawler</td></tr>
+<tr><td>State</td><td>In use. <a href="../u2ue/#manual">The manual</a> is public, the package is not released yet</td><td>The way out works. The way back is being built now</td></tr>
+</tbody></table></div>
+<p>Why both ways: Unreal gives a PC version better light, materials and physics than a browser has time for. Much of that can be worked out once and saved, as a movement clip or a baked light, and playing a saved result costs a phone very little.</p></section>
+<section id="u2ue"><h2>u2ue: Unity to Unreal</h2>
+<p>u2ue is one command line, <code>py -m u2ue</code>. It reads a Unity project as text, with no editor running, and converts what is not game logic: particle effects, scenes, UI, materials and audio. The game’s logic is ported by a language model that follows the toolkit’s written procedure, and a reviewer reads a generated UML model instead of a diff.</p>
+<h3>What it does</h3>
+<div class="table-wrap"><table><thead><tr><th>Part</th><th>What it does</th></tr></thead><tbody>
+<tr><td>Price</td><td><code>u2ue estimate</code> prices a port before it starts, with a low and a high figure and how sure it is.</td></tr>
+<tr><td>Effects</td><td>Unity’s particle effects become Niagara effects. What cannot be carried over is named, emitter by emitter, with the reason.</td></tr>
+<tr><td>Measuring</td><td>Where Unity’s behaviour has to be matched exactly, a probe measures it in Unity.</td></tr>
+<tr><td>Rules</td><td>The rules run on .NET, on Unity’s own Mono and in Unreal, and the answers are compared bit by bit.</td></tr>
+<tr><td>Checks</td><td>Every check must refuse a fault planted on purpose before its pass counts.</td></tr>
+</tbody></table></div>
+<h3>What it measured on the first game</h3>
+<div class="hook-tiles"><div class="hook-tile"><b>92.4 %</b><span>of the particle emitters Unity draws are drawn in Unreal</span><i>7,810 of 8,451</i></div><div class="hook-tile"><b>383 / 383</b><span>game-rule results agree across Unity, .NET and Unreal</span><i>348 to the bit, 35 within one ULP</i></div><div class="hook-tile"><b>99.97 %</b><span>of 26,973 per-frame checks on the built effects hold</span><i>26 checks, 8 red, each named</i></div></div>
+<p class="hook-meta">Recorded 18 October 2026. The command behind each figure is on <a href="../u2ue/#overview">u2ue’s own page</a>. A ULP is the smallest step between two floating-point numbers.</p>
+<h3>What it does not do</h3>
+<ul><li>Port the logic by itself. It gives the method, the runtime and the checks; a model or a person moves the code.</li><li>Animation and physics. The first game had neither, so no tool is claimed.</li><li>Install as a finished package. It has been used on one full port and has priced a second game.</li></ul>
+<p>Read on: <a href="../u2ue/#porting-to-unreal-in-a-nutshell">a port in a nutshell</a>, <a href="../u2ue/#4-tutorial-a-first-port-step-by-step">the tutorial</a>, <a href="../u2ue/#what-a-port-costs">what a port costs</a>, and <a href="../blueprint/">Blueprint View</a>, which is built on it.</p>
+</section>
+<section id="roundtrip"><h2>The round trip: web to Unreal and back</h2>
+<p>The first game to make the trip is <a href="../arcade/?at=brawler">Suds &amp; Thunder</a>, a street brawler in the browser. The rules, fighters, captured motion and recorded sounds go out. Only what Unreal made better is meant to come back.</p>
+<ol class="steps">
+<li><i>1</i><b>List the rules</b>A script reads the web game’s tables and writes down every move, fighter, street, shop and rule, and whether it is ported.</li>
+<li><i>2</i><b>Copy them to C++</b>Plain C++ with no engine in it, checked by replaying recorded games on both copies.</li>
+<li><i>3</i><b>Take the assets over</b>The same fighters, captured clips and recordings, converted by script.</li>
+<li><i>4</i><b>Raise look and motion</b>Light, wet streets, shadows, planted feet, blows that land when the rules say so.</li>
+<li><i>5</i><b>Bake</b>Clips, light and meshes are saved in formats the web game already loads.</li>
+<li><i>6</i><b>Keep or drop</b>A piece stays in the web game only if the picture is better and the frame is not slower.</li>
+</ol>
+<p>Steps 1 to 4 are done for this game. Steps 5 and 6 are <a href="#roundtrip-results">in progress</a>.</p>
+</section>
+<section id="census"><h2>Step 1: a list of what has to move</h2>
+<p>A port goes wrong in the parts nobody wrote down. So the first script loads the web game’s own rules file, writes its tables out as data (moves, fighters, streets, goods, shops) and makes a list with two columns: is the rule checked, and can it be seen in Unreal.</p>
+<p>The list for Suds &amp; Thunder has 60 rows of rules. At its last run 56 were checked against the web game, 3 were left out because the web game has them switched off, and 1 was missing: online play.</p>
+<p>“Checked” is not typed in by hand. The script reads it from the log of the last replay.</p>
+</section>
+<section id="rules"><h2>Step 2: the same rules, proven by replay</h2>
+<p>The rules are about 1,000 lines of plain C++: no Unreal headers, no memory allocation, the same units and the same seeded random numbers as the web game. A recorded game is a list of the buttons pressed, sixty times a second. Both copies play it, and the whole state is compared after every step.</p>
+<div class="table-wrap"><table><thead><tr><th>Check</th><th>Size</th><th>Result</th></tr></thead><tbody>
+<tr><td>25 whole games</td><td>301,592 steps</td><td>0 different</td></tr>
+<tr><td>36 single fights</td><td>each from start to end</td><td>0 different</td></tr>
+<tr><td>400 long stories, played by an autopilot from street to street</td><td>16,075,631 steps</td><td>0 different</td></tr>
+<tr><td>10 faults planted in the copy, one at a time</td><td>small ones, such as 6.4 changed to 6.5</td><td>10 of 10 caught</td></tr>
+</tbody></table></div>
+<p>“Different” means off by more than one part in a billion (1e-9). The largest gap seen in the whole games was 7.5e-15.</p>
+<p>Two limits. One line of the rules changed during the long run: most of the stories ran before it and the last forty after it. The fights and whole games were run again with the new line. And the web game’s rules have moved on since 25 December, so the C++ copy has to catch up before the next Unreal build.</p>
+<p>The replays need no Unreal and take about three seconds a story. That makes them useful to the web game too: they show how hard each street is for a scripted player whenever the balance changes.</p>
+</section>
+<section id="assets"><h2>Step 3: models, motion and sound</h2>
+<p>The fighters are the ones from the web game, at a higher triangle count: 80,000 for two of them, 60,000 for one, about 40,000 for the other eight. The captured clips go through the web game’s own retargeting code, so a jab in Unreal is the jab from the browser. The recorded warning sounds keep their file, volume and speed.</p>
+<p>The clips come from open motion capture databases. <a href="https://github.com/rj45Thompson/anchor-demo/blob/main/anim/CREDITS.md" rel="noopener">Their credits</a> are with the motion library.</p>
+</section>
+<section id="look"><h2>Step 4: look and motion in Unreal</h2>
+<p>The pictures show the same moments in both versions. The first two pairs come from one recorded fight, stopped at the same step.</p>
+<figure class="pair"><div><span>Unreal</span><img src="img/kick-unreal.webp" width="960" height="540" loading="lazy" alt="A kick lands in front of the laundry, in the Unreal version"></div><div><span>Web</span><img src="img/kick-web.webp" width="960" height="540" loading="lazy" alt="A kick lands in front of the laundry, in the web version"></div><figcaption>Step 303 of the recorded fight.</figcaption></figure>
+<figure class="pair"><div><span>Unreal</span><img src="img/fall-unreal.webp" width="960" height="540" loading="lazy" alt="The butcher is thrown back through the rain, in the Unreal version"></div><div><span>Web</span><img src="img/fall-web.webp" width="960" height="540" loading="lazy" alt="The butcher is thrown back through the rain, in the web version"></div><figcaption>Step 110 of the same fight.</figcaption></figure>
+<figure class="pair"><div><span>Unreal</span><img src="img/cole-unreal.webp" width="960" height="540" loading="lazy" alt="Big Cole’s kick on Ledger Row, in the Unreal version"></div><div><span>Web</span><img src="img/cole-web.webp" width="960" height="540" loading="lazy" alt="Big Cole’s kick on Ledger Row, in the web version"></div><figcaption>Big Cole’s kick, 0.467 s after it starts. All 17 blows of the street leaders were laid side by side like this.</figcaption></figure>
+<p class="hook-meta">Pictures of 24 and 25 December 2026. The web game has changed since.</p>
+<h3>What was raised</h3>
+<ul><li><b>Light and ground.</b> Neon edge light from both sides of the street, and wet paving that reflects the signs.</li>
+<li><b>Feet.</b> A planted foot stays where it is while the body moves over it.</li>
+<li><b>Blows.</b> The strike point of the clip lands within one frame of the contact in the rules, and every ordinary blow draws the shoulder back within 0.12 s, so it can be read.</li>
+<li><b>Speed.</b> A Windows test build ran five streets and four leaders without a crash at 4.9 ms a frame on average, at 1920 by 1080 on my PC. The longest frame was 18.0 ms.</li></ul>
+<figure class="one"><img src="img/meatrow.webp" width="960" height="540" loading="lazy" alt="Mother Iron on Meat Row, pink neon reflected in the wet street, Suds getting up"><figcaption>Meat Row in the Unreal version.</figcaption></figure>
+<p>What the Unreal version still lacks: online play, two of its rooms (placeholder walls), and a test on a second PC. It is not released.</p>
+</section>
+<section id="workshop"><h2>The motion workshop</h2>
+<p>This is the tool for the way back. It is an Unreal program without a window: it reads a list of takes, plays captured clips on a fighter, hits the body with real physics, writes down every bone and quits. It draws no picture.</p>
+<h3>A take</h3>
+<p>A take is a few lines of data. This one stands a fighter on guard and strikes the head after a tenth of a second:</p>
+<pre><code>{ "name": "head_front", "fighter": "mags", "seconds": 1.2, "physics": 1,
+  "clips":  [{ "t": 0, "clip": "guard", "loop": true }],
+  "joints": [[0,1], [0.1,1], [0.12,0.12], [0.3,0.2], [0.8,1]],
+  "hips":   [[0,1], [0.1,1], [0.12,0.5], [0.7,1]],
+  "feet":   [[0,1]],
+  "hits":   [{ "t": 0.1, "body": "Head", "v": [-420,60,60], "w": [0,0,0] }] }</code></pre>
+<div class="table-wrap"><table><thead><tr><th>Field</th><th>What it sets</th></tr></thead><tbody>
+<tr><td><code>clips</code></td><td>Which captured clip plays from when, at what speed, with what fade.</td></tr>
+<tr><td><code>joints</code></td><td>How strongly the muscles pull toward the clip, over time. 1 is full strength. Here they drop to 0.12 at the hit and come back.</td></tr>
+<tr><td><code>hips</code> <code>feet</code> <code>chest</code></td><td>How firmly these parts are held to where the clip has them. At 0 they are free.</td></tr>
+<tr><td><code>hits</code></td><td>When, on which part, how fast and with how much spin.</td></tr>
+</tbody></table></div>
+<h3>How it works</h3>
+<ol><li><b>A body from the fighter’s own bones.</b> Sixteen capsules with weights set part by part, and fifteen joints with limits like a person’s: a knee bends one way only, a neck turns further than it tips. It is sized from the rig, so every fighter gets the same quality of body.</li>
+<li><b>Two copies.</b> One only plays the clip. The other is moved by physics and pulled toward the first by springs, in the joints and at the hips, feet and chest. A hit pushes the second one away, and the springs bring it back.</li>
+<li><b>Small steps.</b> Physics runs 240 steps a second. Every fourth step is written down, so a take has 60 frames a second, each with 20 bones, the place of the hips and the distance from the clip.</li>
+<li><b>Back to the web’s format.</b> A script turns each take into the clip format the <a href="../core/#anim">motion library</a> already loads. Distances are stored in leg lengths, so a take recorded on one fighter can be played on another. The script also prints how far the body went from the clip, how fast the head moved and the lowest joint, and draws the take as stick figures.</li></ol>
+<p>To the browser such a take is an ordinary clip. The physics has already been done.</p>
+<div class="open" id="roundtrip-results"><p class="tagline">In progress</p><h3>Results of the way back</h3>
+<!-- LEAD: fill in here and keep the id. Which clips, light and meshes went back, the picture before and after, the frame time before and after, and what was dropped. -->
+<p>Not proven yet. The workshop has played its first four test takes from start to end: a jab, a guard held by physics, a hit to the head and a fall. None of its clips is in the web game so far. What is kept, what is dropped and the frame time before and after will be listed here.</p></div>
+</section>
+<section id="keep"><h2>The rule for what comes back</h2>
+<p>A better version in Unreal is not a reason to ship it to a phone. A piece goes into the web game only when both are true:</p>
+<ul><li>the picture or the movement is better when the two are looked at side by side, and</li><li>the frame is not slower, measured on the same scene.</li></ul>
+<p>If one of them fails, the web game keeps what it had.</p>
+<div class="table-wrap"><table><thead><tr><th>Candidate</th><th>How it would come back</th><th>In the browser</th></tr></thead><tbody>
+<tr><td>Hit reactions and falls</td><td>Recorded clips from the workshop</td><td>One more clip</td></tr>
+<tr><td>Street light</td><td>Baked into the street’s textures</td><td>A texture instead of extra lights</td></tr>
+<tr><td>Meshes</td><td>Reduced copies, with the detail kept in the textures</td><td>Fewer triangles</td></tr>
+</tbody></table></div>
+<p class="hook-meta">This is the plan, not a result. The results go in <a href="#roundtrip-results">the section above</a>.</p>
+</section>
+<section id="links"><h2>Related pages</h2>
+<ul><li><a href="../u2ue/">u2ue</a>: what it measured, and the whole manual.</li>
+<li><a href="../core/">The shared core</a>: the tools my web games are built from, with a live panel.</li>
+<li><a href="../anim/demo/">The motion library, live</a>: captured fighting moves with physics.</li>
+<li><a href="../arcade/?at=brawler">Suds &amp; Thunder</a>: the web version, playable.</li>
+<li><a href="../blueprint/">Blueprint View</a>: Unreal Blueprints read as code.</li></ul>
+</section>
+</main></div>
+</body>
+</html>

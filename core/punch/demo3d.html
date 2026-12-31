@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>core/punch demo (3D)</title>
 <script type="importmap">{"imports":{"three":"../../volley/vendor/build/three.module.min.js"}}</script>
 <style>html,body{margin:0;height:100%;background:#12161d;color:#dfe8ee;font:14px system-ui,sans-serif;overflow:hidden;touch-action:none}#bar{position:fixed;left:10px;top:8px;text-shadow:0 1px 2px #000;line-height:1.6}a{color:#9fd0ff;cursor:pointer;border-bottom:1px dotted #9fd0ff;margin-right:12px}</style></head>
-<body><div id="bar"><b>core/punch 3D</b> tap the cube: <a data-p="0.25">jab</a><a data-p="0.6">punch</a><a data-p="1">finisher</a> <span id="info"></span><br><a href="demo.html">the 2D version</a></div>
+<body><!--home-link--><a href="../../" title="All projects: back to the front page" style="position:fixed;z-index:2147483000;top:max(10px,env(safe-area-inset-top,0px));right:max(10px,env(safe-area-inset-right,0px));padding:7px 12px;border-radius:999px;background:rgba(18,20,26,.84);border:1px solid rgba(255,255,255,.28);color:#fff;font:600 13px/1.2 system-ui,-apple-system,Segoe UI,sans-serif;text-decoration:none;letter-spacing:.01em;box-shadow:0 2px 10px rgba(0,0,0,.3)">&larr; All projects</a><!--/home-link--><div id="bar"><b>core/punch 3D</b> tap the cube: <a data-p="0.25">jab</a><a data-p="0.6">punch</a><a data-p="1">finisher</a> <span id="info"></span><br><a href="demo.html">the 2D version</a></div>
 <script type="module">
 import * as THREE from 'three';
 import {createImpact} from '../../anim/anim.js';
