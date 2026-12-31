@@ -84,6 +84,7 @@ export class Zones {
           mat.onBeforeCompile = (shader) => { shader.uniforms.uTime = this.time; wetten(shader, true); };
           mat.customProgramCacheKey = () => 'zone';
         }
+        if (part === 'ceil') mat.color.setScalar(0.7);   // the ceiling is never what you look at
         const geo = part === 'wall' ? new THREE.PlaneGeometry(CELL, WALL_H + 0.04, this.max ? 96 : 40, this.max ? 72 : 30).translate(0, WALL_H / 2, 0.36)
           : new THREE.PlaneGeometry(CELL, CELL, this.max ? 64 : 24, this.max ? 64 : 24);
         if (part === 'floor') geo.rotateX(-Math.PI / 2).translate(0, -0.012, 0);
