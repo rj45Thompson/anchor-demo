@@ -204,7 +204,7 @@ function usedKey(code) {
   const el = $(`#keyhints [data-hint="${h[0]}"]`); if (el) { el.classList.add('used'); setTimeout(() => { el.remove(); if (!$('#keyhints').children.length) $('#keyhints').hidden = true; }, 1300); }
 }
 function resume() {
-  if (g) applyChain();
+  if (g) { applyChain(); g.easy = EASY(); }
   mode = 'play'; $('#screen').hidden = true; if (!$('#keyhints').children.length && !$('#keyhints').dataset.built) { $('#keyhints').dataset.built = 1; buildHints(); } $('#keyhints').style.display = view.close ? 'none' : ''; $('#touch').hidden = !touchy; $('#hud').hidden = false;
   document.activeElement?.blur?.();
   held.clear();
@@ -433,18 +433,21 @@ function showCount(save) {
   if ($('#p2')) $('#p2').onclick = () => (save ? begin(2, save) : newStory(2));
   $('#back').onclick = () => showTitle(true);
 }
+const EASY = () => localStorage.getItem('suds.fights') === 'easy';
 function showOptions() {
   panel(`<h2>Options</h2><div class="rows">
       <button class="plate lg" id="how">Controls and how to play</button>
       <button class="plate lg" id="mute">Sound: ${A.isMuted() ? 'off' : 'on'}</button>
       <button class="plate lg" id="chain">Combo builder<small>Choose what one punch button chains</small></button>
       <button class="plate lg" id="layout">Buttons: ${ARCADE ? 'arcade six' : 'classic two'}<small>${ARCADE ? 'Light, medium, heavy punch and kick' : 'One punch, one kick'}</small></button>
+      <button class="plate lg" id="fights">Fights: ${EASY() ? 'easy' : 'normal'}<small>${EASY() ? 'More time to block, softer blows' : 'Only the right answer opens them'}</small></button>
       <button class="plate lg" id="phones">Phones as pads</button>
       <button class="plate" id="back">Back</button></div>`, 'menu2');
   $('#layout').onclick = () => { localStorage.setItem('suds.layout', ARCADE ? 'classic' : 'arcade'); location.reload(); };
   $('#how').onclick = () => showHow(showOptions);
   $('#mute').onclick = () => { A.toggleMute?.(); showOptions(); };
   $('#chain').onclick = () => showChain();
+  $('#fights').onclick = () => { localStorage.setItem('suds.fights', EASY() ? 'normal' : 'easy'); if (g) g.easy = EASY(); showOptions(); };
   $('#phones').onclick = showPhones;
   $('#back').onclick = () => showTitle(true);
 }
@@ -677,11 +680,13 @@ function showPause() {
       <button class="plate red" id="back">Back to it</button>
       ${g.players.length === 1 && !g.versus && couch() ? '<button class="plate" id="join">Player 2 joins</button>' : ''}
       <div class="two"><button class="plate" id="how">How to play</button><button class="plate" id="mute">Sound: ${A.isMuted() ? 'off' : 'on'}</button></div>
+      ${g.versus ? '' : `<button class="plate" id="fights">Fights: ${EASY() ? 'easy' : 'normal'}</button>`}
       <button class="plate" id="quit">Quit to title</button>
     </div>`, 'wide menu2');
   $('#back').onclick = resume;
   if ($('#join')) $('#join').onclick = () => { joinIn(); buildBars(); resume(); };
   $('#how').onclick = () => showHow(showPause);
+  if ($('#fights')) $('#fights').onclick = () => { localStorage.setItem('suds.fights', EASY() ? 'normal' : 'easy'); g.easy = EASY(); $('#fights').textContent = 'Fights: ' + (g.easy ? 'easy' : 'normal'); };
   $('#mute').onclick = () => { $('#mute').textContent = 'Sound: ' + (A.toggleMute() ? 'off' : 'on'); };
   $('#quit').onclick = () => askLeave(() => { keepRun(); toTitle(); }, showPause);
 }
@@ -834,6 +839,7 @@ let padUse = false, padPause = false, padSeen = false;
 const STEPS = [['move', 'Drag the stick to move', 'WASD to move'], ['hit', 'Tap LP or LK to hit', 'J to hit'], ['block', 'Hold the shield to block', 'L to block'], ['grab', 'Tap the hand to grab', 'I to grab'], ['special', 'Tap the lightning for your special', 'U for your special']];
 let helpDone = new Set(savedList('suds.help')), helpMove = 0, helpShown = {}, helpStage = 0, helpArea = null;
 const helpTick = (step) => { if (helpDone.has(step)) return; helpDone.add(step); localStorage.setItem('suds.help', JSON.stringify([...helpDone])); };
+const ASK = {block: 'BLOCK', grab: 'GRAB', dodge: 'STEP ASIDE', held: 'THROW HIM', open: 'HIT HIM'}; let answerId = null, answerT = 0;
 const firstHelp = new FirstHelp(), lessonEv = []; let lesson = null;
 function litPlates() {
   const p = g.players[0]; if (!p || mode !== 'play') return;
@@ -851,7 +857,7 @@ function helpLine(dt) {
   if (g.area !== helpArea) { if (helpArea && helpStage < 1) { helpStage++; helpShown = {}; } helpArea = g.area; }   // each line is up for 6 s, and once more after the next street
   let next = on && !lesson && STEPS.find(([k]) => !helpDone.has(k));
   if (next) { helpShown[next[0]] = (helpShown[next[0]] || 0) + dt; if (helpShown[next[0]] > 3) next = null; }
-  if (zoneHintT > 0 && !lesson) { el.textContent = 'FULL. HIT THE LIGHTNING.'; el.classList.add('on'); } else if (lesson) { const t = lesson.text[touchy ? 0 : 1]; if (el.textContent !== t) el.textContent = t; el.classList.add('on'); } else { el.textContent = next ? (touchy ? next[1] : next[2]) : ''; el.classList.toggle('on', !!next); }
+  if (zoneHintT > 0 && !lesson) { el.textContent = 'FULL. HIT THE LIGHTNING.'; el.classList.add('on'); } else if (lesson) { const w = lesson.text[touchy ? 0 : 1], t = touchy || !ARCADE ? w : w.replace('Hold L', 'Hold Shift').replace('Press I', 'Press G');   /* the six-button keyboard has other keys */ if (el.textContent !== t) el.textContent = t; el.classList.add('on'); } else { el.textContent = next ? (touchy ? next[1] : next[2]) : ''; el.classList.toggle('on', !!next); }
   zoneHud(dt);
 }
 let zoneHintT = 0, zoneHinted = false, comboNameT = 0;
@@ -901,6 +907,8 @@ function handle(events) {
     if (e.type === 'limb' && e.player >= 0) banner(`${C.KINDS[e.kind].name} lost ${e.limb.startsWith('arm') ? 'an arm' : 'a leg'}. Eat something or see Nana`);
     if (e.type === 'won') { wonPending = performance.now() + 2600; }   // the ending shows 2.6 s later, however the player was occupied (a pause or another tab no longer loses it)
     if (e.type === 'parry') banner('Counter');
+    if (e.type === 'open' && e.way === 'dodge') A.prop('parry');
+    if (e.type === 'big') banner('Big blow');
     if (e.type === 'ko' && (C.KINDS[e.kind].boss || g.versus)) { slowT = 1.5; banner('K.O.'); }
     if (e.type === 'pickup' && !grabKnown) { grabKnown = true; localStorage.setItem('suds.grabTip', '1'); }
     // the counter is the best move in the game: said once, the first time someone blocks without timing it
@@ -937,7 +945,7 @@ function hud(dt) {
   const mine = net?.role === 'guest' ? g.players.slice(1) : g.players;
   document.body.classList.toggle('danger', mode === 'play' && mine.some((p) => p.state !== 'ko' && !p.away && p.hp < C.maxHp(p) * 0.25));
   if (mode === 'play' && inRun() && net?.role !== 'guest') { const sig = g.area + ':' + (g.lock ? 1 : 0) + ':' + (C.streetCleared(g) ? 1 : 0) + ':' + g.money + ':' + (g.players[0]?.gear?.length || 0); if (sig !== autoSig) { const fresh = autoSig !== ''; autoSig = sig; if (fresh && (!g.lock || g.area !== autoArea)) writeSave(); autoArea = g.area; } } else autoSig = '';   // autosave: on entering a street, when a street is cleared (the lock ends), whenever the purse or the gear changes: a reload keeps the run
-    { const cleared = g.area === 'spin' && g.spawned >= (g.short ? Math.min(3, C.AREAS.spin.total) : C.AREAS.spin.total) && !g.fighters.some((f) => f.team === 1 && f.state !== 'ko');   // Spin Street has no fence: it is cleared when its last foe is down
+    { const cleared = g.area === 'spin' && g.spawned >= C.tot(g) && !g.fighters.some((f) => f.team === 1 && f.state !== 'ko');   // Spin Street has no fence: it is cleared when its last foe is down
     if (cleared && !prevLock && globalThis.__SHOP && !g.versus && mode === 'play') { shopHintT = 9; shopHintGo = true; }   // the last fight here is over and there may be coins: the pointer to Mick's door
     prevLock = cleared;
     const h = $('#shopHint'), p0 = g.players[0]; // after the last fight on Spin Street, with coins in the purse: a pointer to Mick's door for a few seconds (never blocks)
@@ -985,7 +993,14 @@ function hud(dt) {
       el.classList.toggle('hard', C.warnHard(f));
       el.style.left = at.x + 'px'; el.style.top = Math.max(64, at.y) + 'px';
     });
-    { const rs = warns.filter((e) => !e.hidden).map((e) => e.getBoundingClientRect()); for (const sy of document.querySelectorAll('.say')) { const r = sy.getBoundingClientRect(); sy.style.visibility = rs.some((m) => m.right > r.left && m.left < r.right && m.bottom > r.top && m.top < r.bottom) ? 'hidden' : ''; } }   // a bubble never lies under the mark of a blow that is coming: the mark wins
+    {   // in a group only the man who strikes next says what he asks for (one word over his head, never two)
+      const me = g.players[net?.role === 'guest' ? 1 : 0], el = $('#answer'), many = mode === 'play' && !g.versus && !g.zone && me && me.state !== 'ko' && (me.held != null || g.fighters.some((f) => f.open > 0) || g.easy || g.fighters.filter((f) => f.team === 1 && C.wayNow(g, f) && f.state !== 'ko').length > 1);
+      answerT -= dt; const was = answerId != null && g.fighters.find((f) => f.id === answerId && !['ko', 'down', 'held'].includes(f.state)), pay = many && C.nextMan(g, me), next = !many ? null : was && answerT > 0 && !(pay?.open > 0 || pay?.state === 'held') ? was : pay;
+      if (next?.id !== answerId) { answerId = next?.id ?? null; answerT = 0.4; }
+      el.hidden = !next;
+      if (next) { const w = C.wayNow(g, next), ask = next.id === me.held ? 'held' : next.open > 0 ? 'open' : w === 'grab' && next.state === 'attack' ? 'block' : w, left = ask === 'open' ? 1 - next.t / next.stagger : ask === 'held' ? (me.holdT ?? 1.8) / 1.8 : 0, at = view.screen(next.x, next.y + 2.3 * C.KINDS[next.kind].size, next.z), high = C.warnLive(next) ? 34 : 0; el.textContent = ASK[ask]; el.className = left ? 'pays' : w; el.style.setProperty('--left', Math.round(left * 100) + '%'); el.style.left = Math.max(48, Math.min(VP.w - 48, at.x)) + 'px'; el.style.top = Math.max(84, at.y - high) + 'px'; }
+    }
+    { const rs = [...warns, $('#answer')].filter((e) => !e.hidden).map((e) => e.getBoundingClientRect()); for (const sy of document.querySelectorAll('.say')) { const r = sy.getBoundingClientRect(); sy.style.visibility = rs.some((m) => m.right > r.left && m.left < r.right && m.bottom > r.top && m.top < r.bottom) ? 'hidden' : ''; } }   // a bubble never lies under the mark of a blow that is coming: the mark wins
   }
   { const bm = $('#behindMark'); if (behind && performance.now() < behind.until) { const q = g.players.find((x) => x.id === behind.id); if (q) { const sp = view.screen(q.x + behind.side * 1.0, 0.1, q.z); bm.style.left = (sp.x - 22) + 'px'; bm.style.top = (sp.y - 22) + 'px'; } } else if (bm.classList.contains('on')) { bm.classList.remove('on'); behind = null; } }   // the arrow sits at the hero's ring on the side of the threat
   const inShop = mode === 'play' && g.area === 'oddshop' && !!globalThis.__SHOP; document.body.classList.toggle('shopmode', inShop); shopOn = inShop; if (!inShop) { shopGoal = null; shopWas = false; }

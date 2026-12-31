@@ -20,10 +20,10 @@ let low = 0, bags = 0, min = 1e9, sum = 0, rich = 0;
 for (let s = 1; s <= RUNS; s++) {
   const g = C.newGame({seed: s * 7919}), p = g.players[0]; C.enterArea(g, 'spin', 4); p.hp = 1e9;
   let t = 0, done = null, bagSeen = false, at = null;
-  for (; t < 200; t += DT) {
+  for (; t < 400; t += DT) {   // thirteen men now
     const inp = bot(g, p, t); if (p.x < 3 || p.x > C.AREAS.spin.length - 3) inp.x = Math.sign(C.AREAS.spin.length / 2 - p.x) * 0.6;
     if (done != null) { const c = g.coins.filter((q) => q.value).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0]; if (c) { inp.x = Math.sign(c.x - p.x) * 0.9; inp.z = Math.sign(c.z - p.z) * 0.5; delete inp.punch; } }
-    C.step(g, DT, [inp]);
+    p.hp = 1e9; C.step(g, DT, [inp]);   // food cuts his health back to the bar: this bot only counts money
     if (g.coins.some((c) => c.bag)) bagSeen = true;
     if (done == null && g.spawned >= C.AREAS.spin.total && !g.fighters.some((f) => f.team === 1 && f.state !== 'ko')) at = g.money + g.coins.reduce((a, c) => a + (c.value || 0), 0);
     if (done == null && g.spawned >= C.AREAS.spin.total && !g.fighters.some((f) => f.team === 1 && f.state !== 'ko')) done = t;

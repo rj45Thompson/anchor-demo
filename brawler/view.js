@@ -1,6 +1,7 @@
 // Suds & Thunder: the drawing. Fighters are chunky toy puppets built in code, cel-shaded with an ink outline; the town is built the same way.
 import {GRAV, lieTime, KINDS, MOVES, moveOf, moveFor, wearStage, AREAS, DEPTH, OBJECT_KINDS, GOODS, maxHp, doorsOf, doorList, doorShut, DOOR_IN, DOOR_DARK} from './core.js';
 import {FoeLight} from './foelight.js';
+import {standStep, blowStart, blowClock} from './stands.js';
 import {shake as camShake, damp} from '../camkit/camkit.js';
 import {LOOKS, STUFFING, BLOW_HEIGHT, blowSize, knock, voxelsFor, objectVoxels, exposed} from './voxel.js';
 import {Debris} from './debris.js';
@@ -134,7 +135,7 @@ function reflect(model) {
 }
 
 function buildPuppet(kind, cast, clips) {
-  const root = new T.Group(), model = T.SkeletonUtils.clone(cast[kind]), turn = new T.Group(), gangU = {value: new T.Vector4(1, 1, 1, 1)}, gangG = {value: new T.Vector4(0, 0, 0, 1)};
+  const root = new T.Group(), model = T.SkeletonUtils.clone(cast[kind]), turn = new T.Group(), gangU = {value: new T.Vector4(1, 1, 1, 1)}, gangG = {value: new T.Vector4(0, 0, 0, 1)}, backU = {colour: {value: new T.Vector4(0, 0, 0, 0)}, dir: {value: new T.Vector3(0, 1, 0)}, look: {value: new T.Vector2(1, 0)}};
   turn.rotation.y = OWN[kind] ? 0 : Math.PI / 2;   // the game's fighters face +X: the Tripo models already do, the older ones face +Z
   turn.add(model); root.add(turn);
   const mats = [];
@@ -143,16 +144,16 @@ function buildPuppet(kind, cast, clips) {
     o.frustumCulled = false; o.castShadow = true;
     o.material = o.material.clone(); mats.push(o.material);   // its own, so a hit can flash it alone
     const m = o.material, gu = gangU, gg = gangG; m.onBeforeCompile = (sh) => {   // grey cloth takes the gang colour (skin and anything with colour stays); in the zone a cyan edge
-      sh.uniforms.uGang = gu; sh.uniforms.uGlow = gg; sh.uniforms.uRimK = RIMK; sh.uniforms.uNew = NEWLOOK;
-      sh.fragmentShader = 'uniform vec4 uGang; uniform vec4 uGlow; uniform float uRimK; uniform float uNew;\n' + sh.fragmentShader
+      sh.uniforms.uGang = gu; sh.uniforms.uGlow = gg; sh.uniforms.uRimK = RIMK; sh.uniforms.uNew = NEWLOOK; sh.uniforms.uBack = backU.colour; sh.uniforms.uBackDir = backU.dir; sh.uniforms.uLook = backU.look;
+      sh.fragmentShader = 'uniform vec4 uGang; uniform vec4 uGlow; uniform float uRimK; uniform float uNew; uniform vec4 uBack; uniform vec3 uBackDir; uniform vec2 uLook;\n' + sh.fragmentShader
         .replace('#include <map_fragment>', '#include <map_fragment>\n{ float mx = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), mn = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)); float lum = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)); float gr = (1.0 - smoothstep(0.05, 0.12, mx - mn)) * (1.0 - smoothstep(0.78, 0.95, lum)); ' + (kind === 'pigeon' ? 'gr = max(gr, smoothstep(0.0, 0.04, diffuseColor.g - diffuseColor.r) * (1.0 - smoothstep(0.55, 0.8, mx)));' : '') + 'float nw = step(1.01, uGlow.w); vec3 mulv = diffuseColor.rgb * uGang.xyz; vec3 dyed = uGang.xyz * clamp(lum * 1.7 + 0.1, 0.0, 1.0); diffuseColor.rgb = mix(diffuseColor.rgb, mix(mulv, dyed, nw), gr);   /* only the butcher has the new dye; the others keep the multiply */ diffuseColor.rgb *= uGlow.w; { float dl = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)); diffuseColor.rgb = mix(vec3(dl), diffuseColor.rgb, 1.0 + (uGlow.w - 1.0) * 0.6); }   /* a dye, not a multiply: the cloth\'s light and dark (folds, highlights) stay */ diffuseColor.rgb = pow(diffuseColor.rgb, vec3(1.0 + 0.3 * uNew)); }')
-        .replace('#include <dithering_fragment>', '{ vec3 nn = normalize(vNormal); float rm = pow(1.0 - clamp(dot(nn, normalize(vViewPosition)), 0.0, 1.0), mix(4.5, 6.0, uNew)); gl_FragColor.rgb += uGlow.xyz * rm;   /* the gang colour only in the edge light */ gl_FragColor.rgb += vec3(0.1, 0.85, 1.0) * rm * (uRimK * 1.4 + uNew * 0.4) * uGang.w;   /* a narrow cool rim */  gl_FragColor.rgb += uNew * diffuseColor.rgb * pow(max(dot(nn, normalize(vec3(0.75, 0.25, 0.6))), 0.0), 2.4) * vec3(0.95, 0.25, 0.8) * 0.6; /* the pink-violet of the neon side */ }\n#include <dithering_fragment>');
+        .replace('#include <dithering_fragment>', '{ gl_FragColor.rgb *= uLook.x;   /* a beaten man is darker than the ones who still stand */ vec3 nn = normalize(vNormal); float rm = pow(1.0 - clamp(dot(nn, normalize(vViewPosition)), 0.0, 1.0), mix(4.5, 6.0, uNew)); gl_FragColor.rgb += uGlow.xyz * rm;   /* the gang colour only in the edge light */ gl_FragColor.rgb += vec3(0.1, 0.85, 1.0) * rm * (uRimK * 1.4 + uNew * 0.4) * uGang.w;   /* a narrow cool rim */  gl_FragColor.rgb += uNew * diffuseColor.rgb * pow(max(dot(nn, normalize(vec3(0.75, 0.25, 0.6))), 0.0), 2.4) * vec3(0.95, 0.25, 0.8) * 0.6; /* the pink-violet of the neon side */ if (uBack.w > 0.0) { float fr = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 1.8); float hi = -vViewPosition.y - uBackDir.z; gl_FragColor.rgb += uBack.rgb * uBack.w * fr * smoothstep(0.05, 0.95, dot(normal.xy, uBackDir.xy)) * mix(0.1, 0.8, smoothstep(0.1, 1.1, hi)); } /* the back light of a foe (foelight.js) on his folds */ if (uLook.y > 0.0) gl_FragColor.rgb += vec3(1.0, 0.85, 0.68) * uLook.y * pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 1.6);   /* a hit lights his edge, not the whole body */ }\n#include <dithering_fragment>');
     };
     m.customProgramCacheKey = () => 'fighter-' + (kind === 'pigeon' ? 'hood' : 'std');   // one program per kind (the hood rule is compiled into the pigeon's shader only)
   });
   const actor = new Actor(T, root, clips, {turn: false});   // no second smoothing: core/facing/draw.js owns the turn
   if (kind === 'mags') actor.armOut = 0.26;   // RJ 12-18: her arms went through her chest and bib
-  const p = {root, actor, mats, kind, mirror: reflect(model), scale: 0.84 / actor.size * (BUILD[kind] || 1), holding: null, held: null, was: null, clip: null, stateT: 0, gangU, gangG};
+  const p = {root, actor, mats, kind, mirror: reflect(model), scale: 0.84 / actor.size * (BUILD[kind] || 1), holding: null, held: null, was: null, clip: null, stateT: 0, gangU, gangG, backU};
   p.mirror.forEach((m) => mats.push(m.material));
   const sh = new T.Mesh(geo('shadow', () => new T.CircleGeometry(0.55, 24)), new T.MeshBasicMaterial({color: 0x000000, transparent: true, opacity: 0.4, depthWrite: false}));
   sh.rotation.x = -Math.PI / 2; sh.position.y = 0.02; sh.scale.setScalar(1 / p.scale); root.add(sh); p.shadow = sh;
@@ -171,7 +172,7 @@ function gearModel(file, size, fix) {   // size: the longest side in metres; fix
   }).catch(() => {});
   return h;
 }
-const _kq = new T.Quaternion();
+const _kq = new T.Quaternion(), _bv = new T.Vector3();
 function syncGear(p, f) {
   const key = (f.gear || []).join(','); if (p.gearKey === key) return; p.gearKey = key;
   for (const o of p.gearObjs || []) o.parent?.remove(o); p.gearObjs = [];
@@ -274,7 +275,7 @@ function withHit(base, p, dt) {
 }
 const solidKind = (kind) => (KINDS[kind]?.hp || 0) >= 54 || !!KINDS[kind]?.boss || (KINDS[kind]?.size || 1) >= 1.3;
 let heroDown = false;   // nobody left to fight this moment: the gang has time
-function animate(p, f, dt) {
+function animate(p, f, dt, g) {
   const a = p.actor, s = f.state;
   // the GUARD BREAKER: an orange glow builds on the foe through the wind-up (its own pose, and a colour you can see from across the street)
   { const on = s === 'attack' && f.move === 'breaker' && f.t < moveFor(f).a + 0.15;
@@ -310,16 +311,21 @@ function animate(p, f, dt) {
     if (fresh || p.was !== 'attack') {
       const m = moveFor(f);
       p.kickN = (p.kickN || 0) + (f.move === 'kick' ? 1 : 0);   // the roundhouse and the left-leg kick take turns, so a run of kicks is not one pose
-      { const cn = f.move === 'kick' && p.kickN % 2 ? 'kick_left' : STRIKES[f.move]; a.play(cn, {from: (LEAD[cn] || 0) * 0.85, hitIn: Math.max(0.05, m.a - f.t), fade: ['jab', 'cross', 'body'].includes(f.move) ? 0.045 : 0.05}); }   // the capture stands still for a moment before the body moves: start after it, and blend in quickly: the blow shows within 50 ms of the press
+      { const cn = f.move === 'kick' && p.kickN % 2 ? 'kick_left' : STRIKES[f.move]; p.blow = blowStart(a.play(cn, {from: (LEAD[cn] || 0) * 0.85, hitIn: Math.max(0.05, m.a - f.t), fade: ['jab', 'cross', 'body'].includes(f.move) ? 0.045 : 0.05}), f, m.a); }   // the capture stands still for a moment before the body moves: start after it, and blend in quickly: the blow shows within 50 ms of the press
       p.clip = null; if (p.sm) p.sm.state = null;
     }
   } else if (s === 'held' && p.heave > 0 && a.state !== 'ragdoll') {
     if (p.clip !== 'heave') { if (a.layered) a.stopLayer(); p.guard = null; a.play('fall_upper', {fade: 0.12, speed: 0.9}); p.clip = 'heave'; if (p.sm) p.sm.state = null; }
+  } else if (s === 'hurt' && f.open > 0 && a.state !== 'ragdoll' && !a.reacting && a.clips.r_gut_h) {   // the right answer: he reels, bent over, for as long as it pays
+    if (p.clip !== 'open') { if (a.layered) a.stopLayer(); p.guard = null; p.openTr = a.play('r_gut_h', {from: 0.42, speed: 0, fade: 0.12}); p.clip = 'open'; if (p.sm) p.sm.state = null; }
+    p.openTr.t = 0.445 + 0.05 * Math.sin(f.t * 7); a.footLock = false;
+  } else if (a.state !== 'ragdoll' && standStep(p, f, g, dt, maxHp(f))) {   // nobody near: he stands in his own way
+    a.footLock = false;
   } else if (a.state !== 'ragdoll') {
     // the state machine (anim/state.js, graph in anim/graphs/fighter.json) owns the legs; arms ride on top as a layer (walk while punching, block while moving)
     const sp = Math.hypot(f.vx, f.vz), moving = sp > 0.4;
     const mode = (s === 'walk' || (moving && (s === 'block' || s === 'attack'))) ? 'walk' : s === 'block' ? 'block' : s === 'jump' ? 'jump' : s === 'hurt' ? 'hurt' : 'idle';
-    if (s === 'attack' && (fresh || !p.layer)) { const m = moveFor(f); p.layer = a.playLayer(STRIKES[f.move], {from: (LEAD[STRIKES[f.move]] || 0) * 0.85, hitIn: Math.max(0.05, m.a - f.t), fade: 0.05}); }
+    if (s === 'attack' && (fresh || !p.layer)) { const m = moveFor(f); p.layer = a.playLayer(STRIKES[f.move], {from: (LEAD[STRIKES[f.move]] || 0) * 0.85, hitIn: Math.max(0.05, m.a - f.t), fade: 0.05}); p.blow = blowStart(p.layer, f, m.a); }
     else if (s === 'block' && moving && !p.guard) { p.guard = a.playLayer('block_high', {hold: true, fade: 0.1}); p.guardName = 'block_high'; }
     else if (FOE_FISTS_UP && f.team === 1 && f.player < 0 && f.guardUp && !p.noGuard && !(f.boxing && sp < 1.9) && s === 'walk' && moving && !p.guard) { p.guard = a.playLayer('advance', {hold: true, fade: 0.3}); p.guardName = 'advance'; }   // foes run with their fists up (the recorded boxing guard rides on the arms): the run capture's arms hang at the belt
     if (s !== 'attack' && p.layer) { p.layer = null; }
@@ -342,6 +348,7 @@ function animate(p, f, dt) {
     p.clip = p.sm.state; a.footLock = p.clip === 'loco' && !(p.turnD > 0.45);   // no pinned feet while the body is turning more than ~25 degrees: the pins fought the turn and brought the feet together at the reversal (grader 12-24)
     }
   } else if (['idle', 'walk'].includes(s) || (s === 'hurt' && f.zh)) { a.reset(); p.clip = null; if (p.sm) p.sm.state = null; }
+  if (s !== 'attack') p.blow = null; else blowClock(p.blow, f, dt);
   p.was = s;
   a.update(dt);
   calmArms(p, f, dt);
@@ -862,7 +869,7 @@ function weather(g, wallT, W, from, span, lamps, PX, indoors) {
   const ringTex = canvasTexture(64, 64, (c) => { c.strokeStyle = 'rgba(210,225,255,0.9)'; c.lineWidth = 3; c.beginPath(); c.arc(32, 32, 27, 0, 7); c.stroke(); });
   const ringB = new QuadBatch(Math.max(1, nRing), ringTex, T.AdditiveBlending, 3);
   g.add(addB.mesh, norB.mesh, ringB.mesh);
-  const lampList = [];
+  const lampList = g.userData.lampList = [];
   for (const x of copies) {
     const m = new T.Mesh(new T.PlaneGeometry(W, 3.4), wet);
     m.position.set(x + W / 2, -0.28 - 1.7, -0.43);
@@ -1217,6 +1224,8 @@ export class View {
       }
       if (e.type === 'slam' && this.fx) this.fx.play('dust', {position: new T.Vector3(e.x, 0.3, e.z), scale: 1.5});
       if (e.type === 'hit') { if (!this.fx && !g.zone) this.spark(e.x, e.y, e.z, e.heavy); this.shake = Math.max(this.shake, e.counter ? 0.3 : e.heavy ? 0.22 : 0.09); }
+      if (e.type === 'open') { if (this.fx) this.fx.play('sparks', {position: new T.Vector3(e.x, 1.4, e.z + 0.35), scale: 1.5}); else this.spark(e.x, 1.4, e.z, true, 0xffc93c); this.shake = Math.max(this.shake, 0.14); }
+      if (e.type === 'big') this.shake = Math.max(this.shake, 0.34);
       if (e.type === 'block') { this.spark(e.x, e.y, e.z, false, 0x9be7ff); }
       if (e.type === 'hit' && g.zone) this.splash(e);   // every blow in the zone: a water sheet from the contact point in the blow's direction, a thin shock line, drops hanging in the air
       if (e.type === 'ring') this.ring(e.x, 1.1, e.z, 0xcfefff, 0.6);
@@ -1255,7 +1264,7 @@ export class View {
       if (p.heave > 0) { const k = p.heave * p.heave * (3 - 2 * p.heave); p.root.position.y += 0.6 * k; p.root.position.x += 0.28 * k * f.face; }
       if (f.state === 'ko' && p.fallQ?.rise === 'rise_back') p.root.position.x += 0.585 * 0.84 * size * f.face * Math.min(1, p.fallQ.t / p.fallQ.land);   // the clip lies half a leg behind the feet, for the get-up; a last blow has none, so the body lies where the rules (and the phone's camera) have it
       p.root.scale.setScalar(p.scale * size);
-      animate(p, f, g.hitstop > 0 ? 0 : dt * (g.zone ? (f.player >= 0 ? 0.7 : 0.25) : 1));   // THE ZONE: the world at a quarter speed, Suds at 0.7
+      animate(p, f, g.hitstop > 0 ? 0 : dt * (g.zone ? (f.player >= 0 ? 0.7 : 0.25) : 1), g);   // THE ZONE: the world at a quarter speed, Suds at 0.7
       if (p.fallQ?.landed && !p.fallQ.dust) { p.fallQ.dust = true; if (f.state === 'down') { this.shake = Math.max(this.shake, 0.08); this.fx?.play('dust', {position: new T.Vector3(f.x, 0.25, f.z), scale: 0.65}); } }   // the ground takes the body (a last blow has its own thud)
       this.yawFor(g, f, p, dt); this.checkFacing(f, p); if (f.player >= 0) syncGear(p, f);
       if (CORE_FALL) { if ((f.state === 'down' || f.state === 'ko') && p.actor.state === 'ragdoll') { p.root.updateMatrixWorld(true); (p.fall ||= new CoreFall(T, p.root, {x: f.vx || 0, y: Math.max(1.5, f.vy || 0), z: f.vz || 0}, {g: 18})).update(g.hitstop > 0 ? 0 : dt); } else if (p.fall) { if (p.fall.blending) p.fall.blend(g.hitstop > 0 ? 0 : dt); else p.fall = null; } }
@@ -1283,15 +1292,15 @@ export class View {
       }
       if (f.flash > 0.11 && !p.flashOn) { p.flashOn = true; p.flashLeft = 2 / 60; } else if (f.flash <= 0) p.flashOn = false;
       p.flashLeft = Math.max(0, (p.flashLeft || 0) - Math.max(dt, 1 / 120));   // the pale tint lasts two frames, not the whole hit-stop
-      const fl = p.flashLeft > 0 ? 0.75 : 0;
+      { const L = p.backU.look.value; L.y = p.flashLeft > 0 ? 1.1 : 0; L.x += ((f.team === 1 && f.state === 'ko' ? 0.42 : 1) - L.x) * Math.min(1, dt * 6); }
       const lift = LOOK_OLD ? (f.team === 1 ? 0.05 : 0.03) : (f.team === 1 ? 0.011 : 0.01);   // a little self-light, foes a touch lighter
       const gc = f.team === 1 && globalThis.__ZONE ? GANG[f.kind] : null;   // each gang has a jacket colour and a rim glow of it, so friend and foe read at phone size
       if (gc) p.gangU.value.set(...gc.jacket, 1.0); else p.gangU.value.set(1, 1, 1, f.team === 0 ? 1.2 : 1.0);   // every foe has the thin edge light (outline contrast at least 25% on every street, foecontrast.py)   // the cyan edge is thinner on the foes: Suds is found at once
       const zg = 0;
-      for (const m of p.mats) m.emissive?.setRGB(zg * 0.5 + lift + fl * 0.35 + (gc && !NEW_COLOUR[f.kind] ? gc.rim[0] * 0.12 : 0), lift + fl * 0.12 + (gc && !NEW_COLOUR[f.kind] ? gc.rim[1] * 0.12 : 0), lift * 1.2 + zg + fl * 0.1 + (gc && !NEW_COLOUR[f.kind] ? gc.rim[2] * 0.12 : 0));   /* emissive is the small self-light only; the gang colour lives in the edge light (uGlow) */
+      for (const m of p.mats) m.emissive?.setRGB(zg * 0.5 + lift + (gc && !NEW_COLOUR[f.kind] ? gc.rim[0] * 0.12 : 0), lift + (gc && !NEW_COLOUR[f.kind] ? gc.rim[1] * 0.12 : 0), lift * 1.2 + zg + (gc && !NEW_COLOUR[f.kind] ? gc.rim[2] * 0.12 : 0));   /* emissive is the small self-light only; the gang colour lives in the edge light (uGlow) */
       { const nc = f.team === 1 && NEW_COLOUR[f.kind]; p.gangG.value.set(gc && nc ? gc.rim[0] * GANG_GLOW : 0, gc && nc ? gc.rim[1] * GANG_GLOW : 0, gc && nc ? gc.rim[2] * GANG_GLOW : 0, nc ? FOE_GAIN : 1); }
       p.root.visible = !(f.state === 'ko' && f.t > 1.5 && f.team === 1 && Math.floor(time * 12) % 2) && !(g.door && f.player >= 0 && !g.door.switched && g.door.t > DOOR_IN * 0.7);   // a hero is never hidden: after a door or a getup he pulses light instead (RJ 12-23: "Suds is missing")
-      if (EDGE && f.team === 1 && f.player < 0) (this.foeLight ||= new FoeLight(this.r, this.scene, puff())).set(p, f.kind, size, !f.away && !['down', 'ko', 'getup'].includes(f.state));
+      if (EDGE && f.team === 1 && f.player < 0) (this.foeLight ||= new FoeLight(this.r, this.scene, puff())).set(p, f.kind, size, !f.away && !['down', 'ko', 'getup'].includes(f.state), this.area.group.userData.lampList, f.open > 0 ? f.t + 0.01 : 0), p.backU.dir.value.z = _bv.set(p.root.position.x, p.root.position.y, p.root.position.z).applyMatrix4(this.cam.matrixWorldInverse).y;
       if (f.team === 0 && f.inv > 0 && f.state !== 'getup') { const pu = 0.18 * (0.5 + 0.5 * Math.sin(time * 22)); for (const m of p.mats) m.emissive?.setRGB(lift + pu, lift + pu, lift * 1.2 + pu); }
     }
     for (const [id, p] of this.puppets) if (!seen.has(id)) { (this.foeLight?.drop(p), dropPuppet(this.scene, p)); this.puppets.delete(id); }
@@ -1448,14 +1457,17 @@ export class View {
        free field (sideways 22-62% of the width, upright 25-75%); a little look-ahead in his walking direction. The hard limit is applied after the camera is placed (below), so he is never outside it. */
     // upright, while a knocked-out body flies and lies: Suds may stand further to the edge, so the fall is seen (eased in and out)
     const koNear = tall && this.touch && ps.length === 1 && g.fighters.some((o) => o.team !== ps[0].team && !o.away && ((o.state === 'ko' && o.t < 1.6) || (o.state === 'down' && this.puppets.get(o.id)?.fallQ)) && Math.abs(o.x - ps[0].x) < 5); this.koEase = damp(this.koEase || 0, koNear ? 1 : 0, koNear ? 7 : 2.5, dt);
-    this.free = tall ? [0.25 - 0.14 * this.koEase, 0.75 + 0.14 * this.koEase] : [0.22, 0.62];
+    // a group: with three or more standing men within 6 m the camera backs off until they are in the picture
+    const pack = ps.length === 1 && !g.versus && !this.close ? g.fighters.filter((o) => o.team !== ps[0].team && !o.away && o.state !== 'ko' && Math.abs(o.x - ps[0].x) < 6) : [], group = pack.length > 2;
+    this.free = !this.touch ? [0.08, 0.92] : tall ? [0.25 - 0.14 * this.koEase, 0.75 + 0.14 * this.koEase] : [0.22, 0.62];
     // a knock-out, a heavy hit and last words (rank 4 and under) are framed here too: the director's shot looked half way to the body without standing back, and on an upright phone the body fell outside the picture
-    if (this.touch && (!this.shot || this.shot.rank <= 4) && !this.close && ps.length === 1) {
+    if ((this.touch || group) && (!this.shot || this.shot.rank <= 4) && !this.close && ps.length === 1) {
       const p0 = ps[0]; let lo = p0.x, hi = p0.x, near = null, bd = 1e9;
       // B84/B85: the target is the middle of Suds and everyone who is acting within 6 m: attacking, hit, down, getting up, held (a body flying out of the picture stays in it), or heading in for a blow / within 2.6 m
       for (const o of g.fighters) { if (o.team === p0.team || o.away) continue; const dd = Math.abs(o.x - p0.x); if (o.state !== 'ko' || o.t < 2.5) if (['attack', 'hurt', 'down', 'getup', 'held', 'ko'].includes(o.state) ? dd < 6 : (dd < 2.6 || (o.goal && dd < 4))) { const q = this.puppets.get(o.id)?.fallQ, bx = o.x - (o.state === 'down' && q?.rise === 'rise_back' ? 0.75 * o.face : 0); /* the made fall lies behind the feet */ lo = Math.min(lo, bx); hi = Math.max(hi, bx); if (dd < bd) { bd = dd; near = o; } } }
+      if (group) for (const o of pack) { lo = Math.min(lo, o.x); hi = Math.max(hi, o.x); }
       const ahead = Math.max(-1, Math.min(1, (p0.vx || 0) * 0.22)), h0 = halfW / (this.tz || 1), freeM = (this.free[1] - this.free[0]) * 2 * h0, spanM = hi - lo + 1.4;
-      const needZ = Math.max(1, Math.min(koNear ? (hi - lo > 3.6 ? 1.65 : 1.45) : 1.35, spanM / freeM)); this.tz = damp(this.tz || 1, needZ, needZ > (this.tz || 1) ? 5 : 1.5, dt);
+      const needZ = Math.max(1, Math.min(group ? (tall ? 1.9 : 1.6) : koNear ? (hi - lo > 3.6 ? 1.65 : 1.45) : 1.35, spanM / freeM)); this.tz = damp(this.tz || 1, needZ, needZ > (this.tz || 1) ? 5 : 1.5, dt);
       let fx = (lo + hi) / 2; fx = p0.x + Math.max(-0.9 * halfW, Math.min(0.9 * halfW, fx - p0.x)) + (hi - lo < 0.01 ? ahead : 0);
       focus = fx + (0.5 - (this.free[0] + this.free[1]) / 2) * 2 * halfW;
     } else if (this.tz) this.tz = damp(this.tz, 1, 3, dt);

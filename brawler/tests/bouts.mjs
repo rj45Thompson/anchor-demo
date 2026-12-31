@@ -27,6 +27,7 @@ function bout(seed, smart) {
       if (!targets.length || Math.min(...targets.map((o) => Math.abs(o.x - a.x))) < 0.3 || ['charge', 'slam', 'throw', 'jumpkick'].includes(a.move)) continue;
       const o = targets.sort((x, y) => Math.abs(x.x - a.x) - Math.abs(y.x - a.x))[0];
       if (targets.length > 1 && Math.sign(targets[0].x - a.x) !== Math.sign(targets[1].x - a.x) && Math.abs(Math.abs(targets[0].x - a.x) - Math.abs(targets[1].x - a.x)) < 0.15) continue;   // two foes the same distance on both sides: either way is right
+      if (a === p && Math.sign(inp.x || 0) === a.face && targets.some((q) => Math.sign(q.x - a.x) === a.face)) continue;   // men on both sides (Spin Street's groups): the stick points at one of them and he goes for that one
       blows++; byMove[a.move] = (byMove[a.move] || 0) + 1;
       if (Math.sign(o.x - a.x) !== a.face) bad.push(`[${g.fighters.filter((q)=>q.team!==a.team&&q.state!=='ko').map((q)=>q.state+'@'+(q.x-a.x).toFixed(2)+'/'+(q.z-a.z).toFixed(2)).join(' ')}] ${a.kind || 'player'} ${a.move} face ${a.face} target at dx ${(o.x - a.x).toFixed(2)} (seed ${seed})`);
     }

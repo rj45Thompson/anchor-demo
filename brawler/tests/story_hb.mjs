@@ -16,7 +16,7 @@ export function dump(g) {
   for (const q of g.objects) o.push(q.id, OBJ.indexOf(q.kind), q.x, q.z, q.hp);
   for (const q of g.coins) o.push(q.id, q.x, q.y, q.z, q.vx, q.vy, q.vz, q.value, N(q.heal), q.t);
   for (const q of g.flying) o.push(q.id, OBJ.indexOf(q.kind), q.x, q.y, q.z, q.vx, q.vy, q.hp);
-  const n = EV.map(() => 0); for (const e of g.events) { const i = EV.indexOf(e.type); if (i < 0) throw new Error('event ' + e.type); n[i]++; } o.push(...n); return o;
+  const n = EV.map(() => 0); for (const e of g.events) { if (e.type === 'open' || e.type === 'big') continue; const i = EV.indexOf(e.type); if (i < 0) throw new Error('event ' + e.type); n[i]++; } o.push(...n); return o;
 }
 const fr = Math.fround, F60 = fr(1 / 60), seed = 7000 + +SEED, g = C.newGame({ seed, area: 'spin', x: 3, versus: false }), log = [], rows = [], P = () => g.players[0], lines = [];
 const row = () => rows.push(Float64Array.from(dump(g))), op = (k, a = 0, b = 0, c = 0) => { let ret = 0; g.events = []; if (k === 0) ret = { ok: 2, poor: 0, known: 1 }[C.buy(g, P(), 'odd', C.SHOPS.odd.items[c].id)]; if (k === 1) C.rest(g); if (k === 2) C.revive(g); if (k === 3) C.enterArea(g, AREA[a], b); log.push(['op', k, a, b, c, ret]); row(); return ret; };

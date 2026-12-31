@@ -37,7 +37,7 @@ for (const kind of kinds) for (const np of [1, 2, 3, 4]) {
         const away_ = !g.door && !recent && want !== 0 && p.face !== want && (p.state !== 'attack' || p.t < 0.05);
         const stand = ['idle', 'block', 'walk'].includes(p.state);
         if (process.env.DBG && seed === +process.env.DBG && stand && away_ && S.run === 0) console.log('streak start t', t.toFixed(2), 'player', i, p.state, 'face', p.face, 'inp', JSON.stringify(inp), 'aimSide', p.aimSide, 'held', p.held, 'hold', !!p.hold, 'all', g.fighters.filter((f) => f !== p).map((f) => (f.team === 1 ? 'E' : 'P') + (f.x - p.x).toFixed(2) + '/' + (f.z - p.z).toFixed(2) + ' ' + f.state).join(' | '));
-        if (stand && away_) { S.run += DT; S.longest = Math.max(S.longest, S.run); } else S.run = 0;
+        if (stand && away_) { if (!(g.hitstop > 0)) S.run += DT;   /* the picture stands still in a hit-stop: nobody can turn then */ S.longest = Math.max(S.longest, S.run); } else S.run = 0;
         const atk = p.state === 'attack' && p.move !== 'jumpkick'; if (atk && !S.prev) { blows++; if (away_) { away++; if (process.env.DBG && seed === +process.env.DBG) console.log('away blow', i, p.move, 'face', p.face, 'inp', JSON.stringify(inp), 'reach', reach.map((f) => (f.x - p.x).toFixed(2) + '/' + (f.z - p.z).toFixed(2) + ' ' + f.state).join(' | '), 'mode', S.mode); } } S.prev = atk;
         if (S.longest > worst) { worst = S.longest; wseed = seed; }
       });

@@ -1,5 +1,5 @@
 # The whole first street with real touches, upright and on its side: walk in, meet the Rat, the Enforcer and the Butcher one after the other, answer each the way the game says, walk past the doors with a foe near.
-#   py -3 brawler/tests/firststreet.py <out folder>        sheet.png (stills), numbers, exit 1 if something is missing
+#   py -3 brawler/tests/firststreet.py <out folder> [whole: with the two groups of five]        sheet.png (stills), numbers, exit 1 if something is missing
 import http.server, functools, io, os, socket, sys, threading
 from PIL import Image, ImageDraw
 from playwright.sync_api import sync_playwright
@@ -9,10 +9,10 @@ class Q(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 with socket.socket() as s: s.bind(('127.0.0.1', 0)); PORT = s.getsockname()[1]
 threading.Thread(target=http.server.ThreadingHTTPServer(('127.0.0.1', PORT), functools.partial(Q, directory=ROOT)).serve_forever, daemon=True).start()
-STATE = """() => { const g = __suds.g, C = __suds.core, p = g.players[0], f = g.fighters.find((o) => o.team === 1 && o.state !== 'ko'), vis = (e) => !!e && !e.hidden && e.offsetParent !== null || (e && getComputedStyle(e).position === 'fixed' && !e.hidden && getComputedStyle(e).display !== 'none'); const pr = document.querySelector('#prompt'), hl = document.querySelector('#helpline');
+STATE = """() => { const g = __suds.g, C = __suds.core, p = g.players[0], f = g.fighters.filter((o) => o.team === 1 && o.state !== 'ko').sort((a, b) => { const w = (o) => Math.abs(o.x - p.x) + Math.abs(o.z - p.z) - (o.state === 'held' ? 20 : 0) - (o.state === 'attack' && Math.abs(o.x - p.x) < 2.6 && o.t < (C.moveFor(o)?.b || 0) ? 9 : 0) - (o.open > 0 ? 3 : 0) + (['down', 'getup'].includes(o.state) ? 4 : 0); return w(a) - w(b); })[0], vis = (e) => !!e && !e.hidden && e.offsetParent !== null || (e && getComputedStyle(e).position === 'fixed' && !e.hidden && getComputedStyle(e).display !== 'none'); const pr = document.querySelector('#prompt'), hl = document.querySelector('#helpline');
   const box = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.right, r.top, r.bottom]; };
-  return {t: g.t, hp: p.hp, x: p.x, z: p.z, face: p.face, st: p.state, held: p.held != null, sp: g.spawned, near: C.foeNear(g, p), wouldPlate: !!C.placeAt(g, p) || g.objects.some((o) => Math.hypot(o.x - p.x, (o.z - p.z) * 1.2) < 1.15), plate: vis(pr) ? pr.textContent : '', help: hl.classList.contains('on') ? hl.textContent : '', hb: box(hl), lit: [...document.querySelectorAll('#pads .lit, #stick.lit')].map((e) => e.dataset.pad || e.id), f: f && {id: f.id, kind: f.kind, x: f.x, z: f.z, st: f.state, mv: f.move, t: f.t, a: f.move ? C.moveFor(f)?.a : 0, b: f.move ? C.moveFor(f)?.b : 0, stag: f.stagger > 0, hp: f.hp}}; }"""
-bad = 0; tiles = {}
+  return {t: g.t, hp: p.hp, x: p.x, z: p.z, face: p.face, st: p.state, held: p.held != null, sp: g.spawned, men: g.fighters.filter((o) => o.team === 1 && o.state !== 'ko').length, open: g.fighters.some((o) => o.open > 0), near: C.foeNear(g, p), wouldPlate: !!C.placeAt(g, p) || g.objects.some((o) => Math.hypot(o.x - p.x, (o.z - p.z) * 1.2) < 1.15), plate: vis(pr) ? pr.textContent : '', help: hl.classList.contains('on') ? hl.textContent : '', hb: box(hl), lit: [...document.querySelectorAll('#pads .lit, #stick.lit')].map((e) => e.dataset.pad || e.id), f: f && {id: f.id, kind: f.kind, x: f.x, z: f.z, st: f.state, mv: f.move, t: f.t, a: f.move ? C.moveFor(f)?.a : 0, b: f.move ? C.moveFor(f)?.b : 0, stag: f.stagger > 0, hp: f.hp}}; }"""
+bad = 0; tiles = {}; WHOLE = 'whole' in sys.argv; groups = False
 def check(c, what):
     global bad; bad += not c; print(('ok   ' if c else 'FAIL ') + what)
 with sync_playwright() as pw:
@@ -48,8 +48,12 @@ with sync_playwright() as pw:
             elif s['plate']: plateFree.add(s['plate']); shot('plate, nobody near')
             if f and f['id'] not in seen: seen[f['id']] = f['kind']
             if f and s['help'] and s['lit'] and abs(f['x'] - s['x']) < 4.5: words.setdefault(f['kind'], (s['help'], s['lit'])); shot(f"{f['kind']} words"); hb = s['hb']; (hb[0] < 0 or hb[1] > W) and check(False, f'words outside the picture {hb}')
-            if s['sp'] >= 3 and not f and done is None: done = now
-            if (done is not None and now > done + 5) or now > 150: break
+            if s['sp'] >= 3 and not f and done is None: done = now; WHOLE or page.evaluate("() => { __suds.g.spawned = __suds.core.AREAS.spin.total; __suds.g.spawnT = 1e9; }")   # the lessons are what is looked at here; the groups after them: groups.test.mjs
+            if WHOLE and done is not None:   # the two groups of five, by touch
+                if s['st'] == 'ko' or (s['sp'] >= 13 and not f) or now > 300: groups = s['st'] != 'ko' and s['sp'] >= 13 and not f; break
+                if s['men'] >= 4: shot('a group')
+                if s['men'] >= 3 and s['open']: shot('the answer pays')
+            elif (done is not None and now > done + 5) or now > 150: break
             stick = None; pad = None
             if f:
                 dx, dz = f['x'] - s['x'], f['z'] - s['z']; d = 1 if dx > 0 else -1; att = f['st'] == 'attack'; coming = att and .1 < f['t'] < f['b']; opened = f['stag'] or att and f['t'] >= f['b'] or f['st'] == 'hurt'; close = abs(dx) < 1.24 and abs(dz) < .55
@@ -72,7 +76,7 @@ with sync_playwright() as pw:
             touches(stick, pad); page.wait_for_timeout(30)
             if pad in ('punch', 'grab'): touches(stick, None)
         touches(None, None); print(shape, 'steps', frames, 'secs', round(now), 'done', done and round(done), 'health lost', round(lost), 'foes', list(seen.values())[:4], 'words', words, 'plates with a foe near', platesNear, '(the old rule:', would, ') plates alone', plateFree, 'errors', errs[:3])
-        check(list(seen.values())[:3] == ['pigeon', 'presser', 'baker'], f'{shape}: rat, enforcer, butcher'); check(done is not None, f'{shape}: all three beaten by touch'); check(set(words) >= {'pigeon', 'presser', 'baker'}, f'{shape}: each had his words and a lit control'); check(platesNear == 0 and would > 0, f'{shape}: no plate with a foe near'); check(bool(plateFree), f'{shape}: a plate when alone'); check(not errs, f'{shape}: no page errors'); check(lost < 60, f'{shape}: answered right, the street costs less than half a bar')
+        check(list(seen.values())[:3] == ['pigeon', 'presser', 'baker'], f'{shape}: rat, enforcer, butcher'); check(done is not None, f'{shape}: all three beaten by touch'); check(set(words) >= {'pigeon', 'presser', 'baker'}, f'{shape}: each had his words and a lit control'); check(platesNear == 0 and would > 0, f'{shape}: no plate with a foe near'); check(bool(plateFree), f'{shape}: a plate when alone'); check(not errs, f'{shape}: no page errors'); WHOLE and check(groups, f'{shape}: both groups beaten by touch, after {now:.0f} s with {hp:.0f} health left'); check(WHOLE or lost < 60, f'{shape}: answered right, the street costs less than half a bar')
         tiles[shape] = shots; ctx.close()
     b.close()
 for shape, sh in tiles.items():

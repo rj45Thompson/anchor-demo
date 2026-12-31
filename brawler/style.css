@@ -324,6 +324,10 @@ kbd { display: inline-block; min-width: 26px; padding: 3px 7px 4px; text-align: 
 /* the help line: one slim sentence at the bottom, the next step not yet done; never takes a tap */
 #helpline { position: fixed; left: 50%; bottom: 8px; transform: translateX(-50%); z-index: 5; pointer-events: none; max-width: 34vw; padding: 3px 12px 4px; text-align: center; font-family: "Chakra Petch", sans-serif; font-weight: 700; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: #e9ecf8; background: rgba(8, 8, 14, .62); border-bottom: 2px solid #ff2d6f; opacity: 0; transition: opacity .3s; }
 #helpline.on { opacity: 1; }
+#answer { position: fixed; z-index: 5; pointer-events: none; transform: translate(-50%, -100%); padding: 1px 7px 2px; font-family: "Chakra Petch", sans-serif; font-size: 15px; font-weight: 700; letter-spacing: .06em; white-space: nowrap; background: #0a0a10; color: #ffdb57; border-bottom: 2px solid currentColor; }
+#answer.grab { color: #94ccff; } #answer.dodge { color: #ff9e4d; }
+#answer.pays { background: #ffc93c; color: #0a0a10; border-bottom: 0; padding-bottom: 5px; } #answer.pays::after { content: ''; position: absolute; left: 0; bottom: 0; height: 3px; width: var(--left); background: #0a0a10; }
+#answer[hidden], body.zone #answer { display: none; }
 @media (pointer: fine) { #helpline { max-width: 60vw; font-size: 14px; } }
 
 /* the white "just lost" part of a bar: it stays a moment after a blow and then drains */
