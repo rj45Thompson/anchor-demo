@@ -3,6 +3,9 @@ import {L, D, NET, G, BALL_R, DT, TEAMS, newMatch, step, award, whenAt, claimant
 import {stinger, play as sfx, wake, soundOn, setSound, musicIsOn, setMusic, setTune} from './audio.js';
 import * as world from './world.js';
 import {savedHero} from './hero.js';
+import { createPunch } from '../core/punch/punch.js';
+import { First, Hand } from '../core/first/first.js';
+import { Ease } from './ease.js';
 import { Loading } from '../core/loading/loading.js';
 import { endSign, clearEnd } from '../puzzle/shared/endscene.js';
 const project = world.project;
@@ -274,9 +277,27 @@ function startMatch(c) {
   call = null; padOwner = {};
   m.venue = c.cup ? [0, 1, 2, 3, 3][cup.round] : 0;
   versus = c.cup ? {t: 0} : null;
+  first.start(); ease = mode === 'solo' && !first.known ? new Ease() : null; autoSeen = 0;
   did = {touches: 0, jumps: 0, out: 0, dives: 0, calls: 0};
   for (const p of m.players) p.skill = mode === 'versus' ? [0.45, 0.6, 0.75][Math.max(0, LEVELS.findIndex((l) => l.label === c.label))] : p.team ? c.skill : 0.78;   // versus: the level sets how good BOTH computer partners are, always alike
   fx.length = 0; trail.length = 0; line = ''; lineT = 0; screen = 'play'; focus = 0;
+}
+
+// ---------- the feel of a hit and the first minute (core/punch, core/first): picture, buzz and pace; ease.js is the help in a first match ----------
+const punch = createPunch({seed: 7, juice: {shake: (px) => { shake = Math.max(shake, px * 0.027); }, pop: (s, x, y, o) => { if (!CLEAN) fx.push({px: x, py: y, t: 0, life: 0.95, word: s, col: o.color, size: 0.9}); }}});
+/** One hit at a place on the court; the buzz is only for the person who holds this kid. */
+function slam(e, power, text, col) {
+  const at = project(e.x ?? 0, e.y ?? 1, e.z ?? 0), mine = e.who === (m.me || 0) && m.players[e.who].human !== null, r = punch({x: at[0], y: at[1], power, text, color: col, vib: mine || text ? undefined : false});
+  if (power >= 0.3) stop = Math.max(stop, Math.min(0.09, r.stop));
+}
+const first = new First({key: 'volley', idle: 3, wins: 8}), hand = new Hand({size: 60});
+let ease = null, autoSeen = 0;
+const comes = () => m && m.phase === 'rally' && claimant(m, 0) === 0 && !(m.poss === 0 && m.last === 0) && (whenAt(m.ball, m.touches === 2 && m.poss === 0 ? 3.9 : 2) || {t: 9}).t < 1.1;
+// a new player gets the finger on the red buoy at the moment a press is right: at their serve, and when the ring closes
+function showFirst(dt) {
+  if (!m || !ease || screen !== 'play' || versus) { hand.show(null); return; }
+  first.tick(dt); const p = m.players[0], b = m.ball, now = m.phase === 'serve' ? m.server === 0 && (b.held || (b.vy < 0 && b.y < 3)) : comes() && canReach(p, b, 1.2) >= 0, B = padLayout().hit;
+  hand.show(touchy && now && (first.show || (m.phase === 'serve' && !first.done && m.phaseT > 1.5)) ? {kind: 'tap', at: [B.x - B.r * 0.1, B.y + B.r * 0.35]} : null, dt);
 }
 
 function word(str, x, y, z, col, size = 0.8) { if (CLEAN) return; fx.push({x, y, z, t: 0, life: 0.95, word: str, col, size}); }
@@ -285,29 +306,31 @@ function takeEvents() {
   if (net && net.host && net.out) net.out.push(...m.events);
   for (const e of m.events) {
     if (did) tally(e);
+    if (ease && e.who === 0 && ['serve', 'bump', 'dig', 'set', 'spike', 'super', 'free', 'block'].includes(e.type)) { if (ease.auto === autoSeen) first.win(); autoSeen = ease.auto; }
+    if (ease && e.type === 'point' && e.team === 1 && e.why !== 'out') first.miss('late');
     const p = e.who !== undefined ? m.players[e.who] : null;
     switch (e.type) {
       case 'toss': case 'jump': sfx(e.type); break;
       case 'dive': sfx('dive'); world.effect('dust', p.x, 0.2, p.z, 0.9); break;
-      case 'serve': if (e.type === 'serve') trail.length = 0; break;
-      case 'bump': sfx('bump'); world.effect('sparks', e.x, e.y, e.z, 0.55); word(e.bowled ? 'OOF!' : 'PLOK!', e.x, e.y + 0.9, e.z, e.bowled ? 'coral' : 'white', 0.55); break;
-      case 'free': sfx('free'); world.effect('sparks', e.x, e.y, e.z, 0.55); break;
+      case 'serve': trail.length = 0; if (e.who !== undefined) slam(e, 0.3); break;
+      case 'bump': sfx('bump'); slam(e, e.bowled ? 0.45 : 0.15); world.effect('sparks', e.x, e.y, e.z, 0.55); word(e.bowled ? 'OOF!' : 'PLOK!', e.x, e.y + 0.9, e.z, e.bowled ? 'coral' : 'white', 0.55); break;
+      case 'free': sfx('free'); slam(e, 0.2); world.effect('sparks', e.x, e.y, e.z, 0.55); break;
       case 'set':
-        sfx('set'); world.effect(e.perfect ? 'stars' : 'sparks', e.x, e.y, e.z, e.perfect ? 0.8 : 0.45);
+        sfx('set'); slam(e, e.perfect ? 0.3 : 0.12); world.effect(e.perfect ? 'stars' : 'sparks', e.x, e.y, e.z, e.perfect ? 0.8 : 0.45);
         if (e.perfect) { sfx('perfect'); word('PERFECT!', e.x, e.y + 1, e.z, 'gold', 0.75); }
         else word('NICE!', e.x, e.y + 1, e.z, 'aqua', 0.6);
         break;
-      case 'dig': sfx('dig'); world.effect('dust', e.x, 0.3, e.z, 1); say('dig'); break;
-      case 'shank': sfx('shank'); world.effect('sparks', e.x, e.y, e.z, 0.6); word('SHANK!', e.x, e.y + 1, e.z, 'coral', 0.7); break;
-      case 'crush': sfx('crush'); shake = 0.5; stop = 0.06; world.punch(0.8); world.effect('dust', e.x, 0.3, e.z, 1.5); world.effect('stars', e.x, e.y, e.z, 0.9); say('crush'); break;
-      case 'spike': sfx('spike'); shake = 0.25; stop = 0.04; world.punch(0.45); world.effect('sparks', e.x, e.y, e.z, 1); word('SMASH!', e.x, e.y + 0.9, e.z, 'white', 0.8); break;
-      case 'super': sfx('super'); sfx('roar'); shake = 0.7; flash = 0.9; stop = 0.06; world.punch(1); cheer = Math.max(cheer, 3); superT = 0.5; slowT = 0.5; world.push(1); for (const [dx, dz, s] of [[0, 0, 3.0], [-0.9, 0.5, 2.2], [0.9, -0.5, 2.2], [0, 1.1, 1.8]]) world.effect('dust', e.x + dx, 0.15, e.z + dz, s); world.effect('explosion-small', e.x, e.y, e.z, 1.8); word('SUPER SLAM!', e.x, e.y + 1.1, e.z, 'gold', 1.25); say('super'); break;
-      case 'block': sfx('block'); shake = 0.3; stop = 0.05; world.punch(0.55); cheer = Math.max(cheer, 1.5); world.effect('sparks', e.x, e.y, e.z, 0.9); word('BLOCK!', e.x, e.y + 0.9, e.z, 'aqua', 0.9); say('block'); break;
+      case 'dig': sfx('dig'); slam(e, 0.45); world.effect('dust', e.x, 0.3, e.z, 1); say('dig'); break;
+      case 'shank': sfx('shank'); slam(e, 0.4); world.effect('sparks', e.x, e.y, e.z, 0.6); word('SHANK!', e.x, e.y + 1, e.z, 'coral', 0.7); break;
+      case 'crush': sfx('crush'); slam(e, 0.8); world.punch(0.8); world.effect('dust', e.x, 0.3, e.z, 1.5); world.effect('stars', e.x, e.y, e.z, 0.9); say('crush'); break;
+      case 'spike': sfx('spike'); slam(e, 0.6); world.punch(0.45); world.effect('sparks', e.x, e.y, e.z, 1); word('SMASH!', e.x, e.y + 0.9, e.z, 'white', 0.8); break;
+      case 'super': sfx('super'); sfx('roar'); slam(e, 1); flash = 0.9; world.punch(1); cheer = Math.max(cheer, 3); superT = 0.5; slowT = 0.5; world.push(1); for (const [dx, dz, s] of [[0, 0, 3.0], [-0.9, 0.5, 2.2], [0.9, -0.5, 2.2], [0, 1.1, 1.8]]) world.effect('dust', e.x + dx, 0.15, e.z + dz, s); world.effect('explosion-small', e.x, e.y, e.z, 1.8); word('SUPER SLAM!', e.x, e.y + 1.1, e.z, 'gold', 1.25); say('super'); break;
+      case 'block': sfx('block'); slam(e, 0.65); world.punch(0.55); cheer = Math.max(cheer, 1.5); world.effect('sparks', e.x, e.y, e.z, 0.9); word('BLOCK!', e.x, e.y + 0.9, e.z, 'aqua', 0.9); say('block'); break;
       case 'net': sfx('net'); break;
       case 'mine': sfx('ui'); word('MINE!', e.x, 3, e.z, 'gold', 0.7); break;
       case 'land': sfx('land'); if (!e.inside) sfx('ohh'); world.effect('dust', e.x, 0.2, e.z, e.sup ? 1.8 : 1); if (e.sup) shake = 0.6; break;
       case 'point': if (cfg && cfg.cup && m.winner === 0 && !m.cupSaved) { m.cupSaved = true; saveCup({team: cup.team, round: cup.round + 1}); }   // saved the moment the last point lands, not 2 s later at the result sign
-        sfx('point'); cheer = 2; streakBanner(e.team); say(e.rally > 14 ? 'long' : e.why); call = {team: e.team, t: 0}; break;
+        sfx('point'); slam({x: m.ball.x, y: 1.2, z: m.ball.z}, 0.5, '+1', e.team === (m.players[m.me || 0].team) ? 'gold' : 'coral'); cheer = 2; streakBanner(e.team); say(e.rally > 14 ? 'long' : e.why); call = {team: e.team, t: 0}; break;
       case 'over':
         sfx('over'); screen = 'over'; focus = 0; cheer = 6; showEndSign();
         stinger(mode === 'versus' || m.winner === m.players[m.me || 0].team ? 'win' : 'lose');
@@ -383,6 +406,7 @@ cv.addEventListener('pointerdown', (e) => {
     return;
   }
   if (versus) { if (versus.t > 0.35) versus = null; return; }
+  first.touch();
   const P = padLayout();
   if (Math.hypot(x - P.pause.x, y - P.pause.y) < P.pause.r * 1.25) { open('pause'); sfx('ui'); return; }
   if (e.pointerType === 'mouse') { if (e.button === 2) press[0].b = true; else press[0].a = true; return; }
@@ -721,7 +745,7 @@ function drawFx(dt) {
     const a = 1 - f.t / f.life, pop = Math.min(1, f.t * 9), size = S * f.size * (0.6 + 0.4 * pop);
     const half = textW(f.word, size) / 2 + 6;
     g.globalAlpha = Math.min(1, a * 2.5);
-    const [wx, wy] = project(f.x, f.y + f.t * 0.9, f.z);
+    const [wx, wy] = f.px !== undefined ? [f.px, f.py - f.t * S * 0.9] : project(f.x, f.y + f.t * 0.9, f.z);
     const cx = Math.min(W - half, Math.max(half, wx)), under = cx - half < hudBox.r + 6;   /* over the score plate: drop below it */
     const fy = Math.max(under ? hudBox.b + size * 0.7 : size, wy); hudBox.wordY = fy; hudBox.wordL = cx - half;
     text(f.word, cx, fy, size, f.col);
@@ -841,19 +865,20 @@ function frame(now) {
   else if (screen === 'play' || screen === 'over' || (online && screen === 'pause')) {
     // a super slam flies in slow motion until somebody meets it or it lands
     if (stop > 0) { stop -= dt; acc = 0; }   // hit-stop: the world holds still for a few frames on a big hit
-    else acc += dt * (window.__slamSpeed || 1) * (slowT > 0 ? 0.18 : m.ball.sup && m.phase === 'rally' ? 0.45 : 1);
-    let first = true;
+    else acc += dt * (window.__slamSpeed || 1) * (slowT > 0 ? 0.18 : m.ball.sup && m.phase === 'rally' ? 0.45 : 1) * (ease ? first.slow(comes()) : 1);
+    let firstStep = true;
     while (acc >= DT) {
       const inp = humanInputs(pads);
       if (online && net.friends) for (const f of net.friends.values()) {   // each friend's kid gets that friend's presses
-        inp[f.slot] = {...f.input, a: first && f.input.a, b: first && f.input.b};
-        if (first) f.input.a = f.input.b = false;
+        inp[f.slot] = {...f.input, a: firstStep && f.input.a, b: firstStep && f.input.b};
+        if (firstStep) f.input.a = f.input.b = false;
       }
-      if (!first) inp[0].a = inp[0].b = false;
-      if (!first && !online) for (const q of inp) q.a = q.b = false;
+      if (!firstStep) inp[0].a = inp[0].b = false;
+      if (!firstStep && !online) for (const q of inp) q.a = q.b = false;
       if (superPlan >= 0) { const q = m.players[superPlan]; inp[q.human === null ? 0 : q.human] = {mx: 1, mz: 0, a: true, b: false}; if (m.ball.sup || m.phase !== 'rally') superPlan = -1; }   /* superRally: the press that meets the ball */
-      if (first) clearPresses();
-      first = false;
+      if (firstStep) clearPresses();
+      firstStep = false;
+      if (ease) inp[0] = ease.help(m, inp[0]);
       step(m, inp);
       const pt = m.events.find((e) => e.type === 'point');
       if (pt) m.wonBy = pt.team;
@@ -885,7 +910,7 @@ function frame(now) {
   if (superT > 0) { const bar = H * 0.1 * Math.sin(Math.min(1, superT / 0.5) * Math.PI / 2); g.fillStyle = '#000'; g.fillRect(0, 0, W, bar); g.fillRect(0, H - bar, W, bar); }   // super slam: cinema bars
   if (flash > 0) { g.fillStyle = `rgba(255,240,190,${flash * 0.5})`; g.fillRect(0, 0, W, H); }
   if (m && screen !== 'over' && !CLEAN) drawHud();
-  drawMenus();
+  drawMenus(); showFirst(dt);
   if (versus && m && screen === 'play') drawVersus(dt);
   requestAnimationFrame(frame);
 }
