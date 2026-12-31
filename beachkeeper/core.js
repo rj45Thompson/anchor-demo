@@ -163,7 +163,7 @@ export function botHands(S, L) {
   if (live.length) {
     const first = live[0];
     if (seen(first)) { const R = ringAt(first, t - 0.12);
-      if (!bot.err || bot.err.id !== first.id) bot.err = { id: first.id, ex: gauss(S.rng) * sg, ey: gauss(S.rng) * sg, lazy: S.rng() < (1 - k) * 0.4 };
+      if (!bot.err || bot.err.id !== first.id) bot.err = { id: first.id, ex: gauss(S.rng) * sg, ey: gauss(S.rng) * sg, lazy: S.rng() < (1 - k) * 0.4 }; if (first.soft) bot.err = { id: first.id, ex: 0, ey: 0, lazy: false };
       if (!bot.err.lazy) {
         if (first.kind === 'heavy') { targets[0] = { x: R.x - 0.28 + bot.err.ex, y: R.y + bot.err.ey }; targets[1] = { x: R.x + 0.28 + bot.err.ex, y: R.y + bot.err.ey }; }
         else {

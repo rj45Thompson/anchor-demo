@@ -19,7 +19,7 @@ const SHOT = { plain: { f: 1, run: 0.95 }, smash: { f: 0.82, run: 0.8 }, heavy: 
 /** One ball on its way: thrower `sp`, his shot, the place (tx, ty), when he hits it and how long it flies. */
 export function launch(S, L, o) {
   const T = o.flight, x0 = SPIKER_X[o.sp] + (o.dx || 0), kind = o.kind || (o.shot === 'heavy' ? 'heavy' : 'normal');
-  const b = { id: ++S.nextId, lane: L.i, kind, shot: o.shot, spiker: o.sp, x0, y0: SPIKE_Y, vx: (o.tx - x0) / T, vy: (o.ty - SPIKE_Y) / T + 4.9 * T, wind: 0, tx: o.tx, ty: o.ty, hitAt: o.hitAt, flight: T, feint: false, runAt: o.hitAt - o.run, state: 'run', best: 9, touched: false, perfect: false, bend: o.bend || 0, fx: o.fx ?? o.tx, fy: o.fy ?? o.ty, hide: !!o.hide, showAt: o.showAt ?? o.hitAt - o.run, who: o.who, mood: o.mood || 0 };
+  const b = { id: ++S.nextId, lane: L.i, kind, shot: o.shot, spiker: o.sp, x0, y0: SPIKE_Y, vx: (o.tx - x0) / T, vy: (o.ty - SPIKE_Y) / T + 4.9 * T, wind: 0, tx: o.tx, ty: o.ty, hitAt: o.hitAt, flight: T, feint: false, runAt: o.hitAt - o.run, state: 'run', best: 9, touched: false, perfect: false, bend: o.bend || 0, fx: o.fx ?? o.tx, fy: o.fy ?? o.ty, hide: !!o.hide, showAt: o.showAt ?? o.hitAt - o.run, who: o.who, mood: o.mood || 0, soft: !!o.soft };
   L.balls.push(b); L.thrown++; if (kind === 'heavy') L.heavyThrown++; S.events.push({ type: 'run', lane: L.i, ball: b }); return b;
 }
 
@@ -34,11 +34,12 @@ function generator(who, dial) {
       const here = R.who.map((w, i) => i).filter((i) => R.who[i] && L.spikers[i].out <= t && !(R.rest[i] > t));
       if (!here.length) { L.nextAt = t + 0.25; return; }
       if (L.balls.filter((b) => !b.touched && b.state !== 'done').length >= d.air) { L.nextAt = t + 0.12; return; }
+      const M = R.must, want = M && (R.sent || 0) < Math.ceil((M.n + 1) * (R.fired + 1) / M.of), last = M && M.n - (R.sent || 0) >= R.left(S), bo = M?.what === 'heavy' ? R.who.indexOf('bo') : -1; if (last && bo >= 0 && !here.includes(bo)) { L.nextAt = t + 0.25; return; }   // what the star or the wish asks for has to come: spread over the round, one more than needed
       let sp = here[(rng() * here.length) | 0]; if (sp === R.lastSp && R.row >= 2 && here.length > 1) sp = here[(here.indexOf(sp) + 1) % here.length];
-      if (R.again >= 0 && here.includes(R.again)) sp = R.again; R.again = -1; R.row = sp === R.lastSp ? R.row + 1 : 1; R.lastSp = sp;
+      if (R.again >= 0 && here.includes(R.again)) sp = R.again; R.again = -1; if (want && here.includes(bo)) sp = bo; R.row = sp === R.lastSp ? R.row + 1 : 1; R.lastSp = sp;
       const w = R.who[sp], n = (R.count[w] = (R.count[w] || 0) + 1), mood = R.mood[w] || 0; let shot = CAST[w].shot;
       if (w === 'pip' && n % 3 === 0) shot = 'plain'; if (w === 'cap' && (n % 2 || R.left?.(S) < 2)) shot = 'plain';
-      const gold = d.gold && shot === 'plain' && t - R.lastGold > 9 && rng() < d.gold; if (gold) R.lastGold = t;
+      const due = want && M.what === 'golden'; if (due) shot = 'plain'; const gold = due || d.gold && shot === 'plain' && t - R.lastGold > 9 && rng() < d.gold; if (gold) R.lastGold = t; if (M && (gold ? 'golden' : shot) === M.what) R.sent = (R.sent || 0) + 1;
       const q = SHOT[shot], flight = Math.max(0.8, d.base * q.f * (w === 'ray' ? 1 - 0.07 * mood : 1)), run = q.run * (d.run || 1), least = shot === 'heavy' ? 1.15 : d.least || 0.75;
       const arrive = Math.max(t + run + flight, L.lastArrive + least), gap = arrive - L.lastArrive;
       const spot = (g, off) => { let x = 0, y = 1, ok = false; for (let k = 0; k < 40 && !ok; k++) { x = (rng() * 2 - 1) * d.amp; y = gold ? lerp(1.75, 1.9, rng()) : shot === 'smash' ? lerp(d.yLo, lerp(d.yLo, d.yHi, 0.6), rng()) : shot === 'heavy' ? lerp(Math.max(0.95, d.yLo), Math.min(1.6, d.yHi), rng()) : shot === 'lob' ? lerp(1.0, d.yHi, rng()) : lerp(d.yLo, d.yHi, rng()); ok = reachable(L.lastX, L.lastY, x, y, g) && (!off || Math.hypot(x - off.x, y - off.y) >= 1.0); }
@@ -80,7 +81,7 @@ export const done = (L, [what, n]) => ({ throws: L.throws, perfect: L.perfect, c
 /** easy: slower, a bigger hand, fewer catches asked. help 0..2: grows after lost tries at the same stage, so nobody is stuck. */
 export function ladder(i, { easy = false, help = 0 } = {}) {
   const s = STAGES[i], u = i / (STAGES.length - 1), slow = (easy ? 1.22 : 1) * (1 + 0.07 * help), d = { base: lerp(1.6, 1.1, u) * slow, gap: lerp(1.95, 1.2, u) * (easy ? 1.12 : 1), amp: lerp(0.75, 1.3, u) * (easy ? 0.9 : 1), yLo: Math.max(easy || help ? 0.77 : 0, lerp(0.8, 0.64, u)), yHi: lerp(1.4, 1.75, u), air: easy ? 2 : 3, gold: s.goal[0] === 'golden' ? 0.6 : i > 3 ? 0.12 : 0, least: easy ? 0.95 : 0.75, run: easy ? 1.1 : 1 };
-  const R = generator(s.who, () => d); R.left = () => s.balls - R.fired;
+  const R = generator(s.who, () => d); R.left = () => s.balls - R.fired; R.must = { what: s.goal[0], n: s.goal[1], of: s.balls };
   return Object.assign(R, { mode: 'ladder', stage: i, balls: s.balls, win: Math.max(3, s.win - (easy ? Math.ceil(s.win * 0.2) : 0) - help), two: s.two - (easy ? 1 : 0), goal: s.goal, grip: (easy ? 1.3 : 1) * (1 + 0.06 * help), more: () => R.fired < s.balls,
     after(S, L, b, saved) { if (saved && b.kind === 'golden') L.goldSaved = (L.goldSaved || 0) + 1; },
     stars: (L) => { const a = L.saves >= R.win; return [a, L.saves >= R.two, a && done(L, s.goal)]; } });
@@ -107,7 +108,7 @@ const EASIER = { saves: 10, combo: 5, throws: 1, perfect: 2, heavy: 4 };   // th
 export function todays(day, easy = false) { const r = mulberry32(day), deck = WHO.map((w) => [r(), w]).sort((a, b) => a[0] - b[0]).map((x) => x[1]), wish = WISH[(r() * WISH.length) | 0], who = deck.slice(0, 3); const need = { heavy: 'bo', throws: 'ray' }[wish[0]]; if (need && !who.includes(need)) who[1] = need; return { day, who, wish: easy ? [wish[0], EASIER[wish[0]]] : wish, balls: easy && wish[0] === 'throws' ? 20 : 14 }; }
 /** help 0..2: tries already lost today; each makes the balls 7 % slower and the hand 6 % larger. */
 export function today(day, { easy = false, help = 0 } = {}) {
-  const T = todays(day, easy), k = (easy ? 1.22 : 1) * (1 + 0.07 * help), d = { base: 1.4 * k, gap: 1.6 * (easy ? 1.12 : 1), amp: easy ? 0.9 : 1.05, yLo: 0.77, yHi: 1.6, air: 3, gold: 0.15, least: easy ? 0.95 : 0.8 }, R = generator(T.who, () => d); R.left = () => T.balls - R.fired;
+  const T = todays(day, easy), k = (easy ? 1.22 : 1) * (1 + 0.07 * help), d = { base: 1.4 * k, gap: 1.6 * (easy ? 1.12 : 1), amp: easy ? 0.9 : 1.05, yLo: 0.77, yHi: 1.6, air: 3, gold: 0.15, least: easy ? 0.95 : 0.8 }, R = generator(T.who, () => d); R.left = () => T.balls - R.fired; R.must = { what: T.wish[0], n: T.wish[1], of: T.balls };
   return Object.assign(R, { mode: 'today', balls: T.balls, goal: T.wish, grip: (easy ? 1.3 : 1) * (1 + 0.06 * help), more: () => R.fired < T.balls, stars: (L) => [done(L, T.wish)] });
 }
 
@@ -122,12 +123,12 @@ export function shootout({ cpu = false, easy = false, seed = 1 } = {}) {
     dress(S) { const L = S.lanes[0]; if (cpu) { L.kind = R.keeper === 1 ? 'bot' : 'human'; L.skill = easy ? 0.4 : 0.5; } L.grip = easy && R.keeper === 0 ? 1.25 : 1; },
     /** The thrower's word: thrower sp aims at ax (-1 left .. 1 right), ay (0 low .. 1 high) of the goal. */
     shoot(S, sp, ax, ay, soft = false) {
-      if (R.phase !== 'aim' || !R.who[sp]) return false; const L = S.lanes[0], shot = soft ? 'plain' : CAST[R.who[sp]].shot, q = SHOT[shot], flight = (soft ? 1.7 : 1.12) * q.f * (easy && R.keeper === 0 ? 1.15 : 1), hitAt = S.t + q.run * 0.9, tx = clamp(ax, -1, 1) * 1.25, ty = lerp(shot === 'heavy' ? 0.95 : 0.66, 1.7, clamp(ay, 0, 1)), s = tx > 0 ? 1 : -1;
-      launch(S, L, { sp, who: R.who[sp], shot, run: q.run * 0.9, hitAt, flight, tx, ty, hide: !soft, showAt: soft ? S.t : shot === 'fake' ? hitAt - 0.45 : shot === 'lob' ? hitAt + 0.45 * flight : hitAt, bend: -s * 0.85, fx: clamp(-tx - s * 0.2, -1.2, 1.2), fy: clamp(2.35 - ty, 0.75, 1.65) });
+      if (R.phase !== 'aim' || !R.who[sp]) return false; const L = S.lanes[0], shot = soft ? 'plain' : CAST[R.who[sp]].shot, q = SHOT[shot], flight = (soft ? 1.7 : 1.12) * q.f * (easy && R.keeper === 0 ? 1.15 : 1), hitAt = S.t + q.run * 0.9, at = S.lanes[0].hands[S.lanes[0].hands[0].y > S.lanes[0].hands[1].y ? 0 : 1], tx = soft ? clamp(at.x, -0.6, 0.6) : clamp(ax, -1, 1) * 1.25, ty = soft ? clamp(at.y, 0.8, 1.2) : lerp(shot === 'heavy' ? 0.95 : 0.66, 1.7, clamp(ay, 0, 1)), s = tx > 0 ? 1 : -1;
+      launch(S, L, { sp, who: R.who[sp], shot, run: q.run * 0.9, hitAt, flight, tx, ty, hide: !soft, showAt: soft ? S.t : shot === 'fake' ? hitAt - 0.45 : shot === 'lob' ? hitAt + 0.45 * flight : hitAt, soft, bend: -s * 0.85, fx: clamp(-tx - s * 0.2, -1.2, 1.2), fy: clamp(2.35 - ty, 0.75, 1.65) });
       R.phase = 'ball'; R.n++; return true;
     },
     tick(S, L, t) {
-      if (R.phase === 'aim') { if (cpu && R.thrower === 1) { R.plan ||= { at: t + 0.9 + S.rng() * 0.8, sp: (S.rng() * 3) | 0, x: S.rng() * 2 - 1, y: S.rng() }; if (t >= R.plan.at) { R.shoot(S, R.plan.sp, R.plan.x, R.plan.y); R.plan = null; } } else if (t - R.since > THINK) R.shoot(S, 1, S.rng() * 0.4 - 0.2, 0.45, true); }   // who thinks too long throws a soft one
+      if (R.phase === 'aim') { if (cpu && R.thrower === 1) { R.plan ||= { at: t + 0.9 + S.rng() * 0.8, sp: (S.rng() * 3) | 0, x: S.rng() * 2 - 1, y: S.rng() }; if (t >= R.plan.at) { R.shoot(S, R.plan.sp, R.plan.x, R.plan.y); R.plan = null; } } else if (t - R.since > THINK) R.shoot(S, 1, 0, 0.45, true); }   // who thinks too long throws a soft one, straight at the keeper
       else if (R.phase === 'wait' && t >= R.go) { R.phase = 'aim'; R.since = t; R.dress(S); S.events.push({ type: 'aim', who: R.thrower }); }
     },
     settled(S, L, b, saved) {
