@@ -27,3 +27,7 @@ Metres on the field: x -1.5..1.5, y 0.1..2 up; times in seconds of `R.t`, points
 - `R.halves[]` for 1 s after a cut: `type`, `x`, `y`, `line` (angle of the cut, radians), `turn` (angle of the thing then), `t`.
 - `R.wave` 0..3, `R.calm` true = nothing in the air, `R.score[who]`, `R.streak[who]`, ink while `R.t - R.ink[who] < INK`, `R.missed[who]` = `{ S, line, got }` for the end.
 - Events of `R.update(dt)`: wave, shape, cut, push (splash, `p` points), stroke (`n`, `p`, `all` = whole shape), air, coin, mine, prick, chest, gold, over (`score`, `missed`).
+
+## The first minute (play.js, touch only; rules.js knows nothing of it)
+- Until somebody has drawn two lines (`core/first`, remembered on the phone): their strokes need no rest before them, the clock runs at half speed while a shape stands (9 s a round at the most), a finger shows the line. Afterwards all this is gone for good; three failures in a row bring the finger back, and three dull strokes or missed shapes one short order.
+- Hits go through `core/punch`: still picture, shake, number (+1 for a push, X3 +12 for a line), buzz.
