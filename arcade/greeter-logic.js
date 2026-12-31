@@ -30,7 +30,7 @@ export const GAMES = {
   doom:       {mood: ['scary'], solo: 1, friends: 0, phone: 0, line: 'The 1993 shooter, on keyboard. Violent.'},
   quake:      {mood: ['scary'], solo: 1, friends: 0, phone: 0, line: 'The 1996 shooter in its own stone room. Violent.'},
   ringroll:   {mood: ['funny'], solo: 1, friends: 1, phone: 1, line: 'Skee-ball with your own hands in front of the camera. Up to four players.'},
-  whomp:      {mood: ['funny'], solo: 1, friends: 1, phone: 1, line: 'Whack moles with your hands. Up to four players side by side.'},
+  whomp:      {mood: ['funny'], solo: 1, friends: 1, phone: 1, line: 'Whomp moles with your hands. Up to four players side by side.'},
   grabnight:  {mood: ['funny'], solo: 1, friends: 1, phone: 1, line: 'A claw machine night: grab prizes, steal them from your friends.'},
   rimriot:    {mood: ['funny'], solo: 1, friends: 1, phone: 1, line: 'Shoot hoops with your hands in front of the camera. Up to four players.'},
   airhockey:  {mood: ['funny', 'any'], solo: 1, friends: 1, phone: 1, line: 'Air hockey for up to four. Bots fill the empty seats.'},

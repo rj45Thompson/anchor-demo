@@ -1,4 +1,4 @@
-// Whack a mole. Up to four times a round a golden mole comes up: 50 points, and it is gone sooner. START, then tap the moles as they pop up out of the Tripo cabinet's six holes. They come faster as the clock runs down.
+// Mole Bonk. Up to four times a round a golden mole comes up: 50 points, and it is gone sooner. START, then tap the moles as they pop up out of the Tripo cabinet's six holes. They come faster as the clock runs down.
 import {T, model, stage, button, beep, jingle, say, best, ready, loop, loader, clip, padKeys, padLeave} from '../common.js'; import {intro} from '../../../gameui/intro.js'; import {roundEnd} from '../../../gameui/roundend.js';
 import {inHall} from '../arcadehall.js';
 const {r, scene, cam} = stage({fov: 40}); r.localClippingEnabled = true;
@@ -30,7 +30,7 @@ const skin = (h, on) => { h.gold = on; h.o.traverse((n) => { if (n.userData.skin
 const fly = (mat, h, n, size, v) => { for (let i = 0; i < n; i++) { const s = new T.Sprite(mat); s.scale.setScalar(size); s.position.set(h.x + (Math.random() - 0.5) * 0.3, h.top + 0.06 + Math.random() * 0.34, h.z + 0.14); s.renderOrder = 9; scene.add(s); stars.push({s, t: 0, size, v: new T.Vector3((Math.random() - 0.5) * v, v * (0.3 + Math.random() * 0.6), 0)}); } };
 let state = 'idle', time = 40, score = 0, combo = 0, next = 0, shake = 0;
 const $ = (s) => document.querySelector(s);
-let againT = 0; const hint = intro(scene, {name: 'WHACK A MOLE', line: 'TAP THE MOLES!', best: best('whack', 0), to: '../../../whomp/index.html', toName: 'WHOMP HOLLOW\n1-4 PLAYERS OR CAMERA', board: {wood: true}}), tA = new T.Vector3(0, H, -0.2), tB = new T.Vector3(0, H * 0.5, 0.55), tC = new T.Vector3();
+let againT = 0; const hint = intro(scene, {name: 'MOLE BONK', line: 'TAP THE MOLES!', best: best('whack', 0), to: '../../../whomp/index.html', toName: 'WHOMP HOLLOW\n1-4 PLAYERS OR CAMERA', board: {wood: true}}), tA = new T.Vector3(0, H, -0.2), tB = new T.Vector3(0, H * 0.5, 0.55), tC = new T.Vector3();
 const start = () => { if (state === 'play') return; clearTimeout(againT); RE.close(); hint.done(); due = [33, 24, 15, 7].map((t) => t + Math.random() * 3 - 1.5); for (const h of holes) { h.up = false; h.hit = 0; skin(h, false); } state = 'play'; document.body.classList.add('live'); time = 40; score = 0; combo = 0; next = 0.4; $('#score').textContent = '0'; go.hidden = true; say('BONK THEM!', 1200); jingle(); }, go = button('#go', start, 'Space');
 // the very first tap starts the round and is the first hit: the mole of the hole you tapped is up at once
 function first(h) { start(); if (h) { h.up = true; h.k = 1; h.t = 1; bonk(h); } }

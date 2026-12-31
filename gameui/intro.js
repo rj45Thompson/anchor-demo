@@ -1,4 +1,4 @@
-// The first look at a hall machine (Hoops, Skee Ball, Whack a Mole): the title board, one short line and the moving finger of title.js over the running machine. There is no PLAY:
+// The first look at a hall machine (Hoops, Skee Ball, Mole Bonk): the title board, one short line and the moving finger of title.js over the running machine. There is no PLAY:
 // the first swipe or tap in the scene is already the first throw or hit. MORE leads to the same game for more players and with the camera. AGAIN never brings it back.
 //   const IN = intro(scene, { name, line, best, to, toName, board: {...title.js colours} });
 //   every frame, camera placed: if (IN.frame(cam, top, low, ms, base)) IN.hand(...)     base: the machine's own picture shift in px     IN.done() on the first throw

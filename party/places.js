@@ -102,7 +102,7 @@ export const PLACES = {
       put('blue', -w - 1.1, -D + 0.9, 2.2, 0.4); put('red', w + 1.2, -D + 1.1, 2, 1.2); put('blue', w + 1.5, 2.6, 1.5, 2.4); put('red', -w - 1.3, 3, 1.3, 0.2); put('treasure', S.pt ? 0 : -w * 0.26, -D - 2.3, 1.7, 0, 0.9); put('barrel', w * 0.32, -D - 2.2, 1.4, 1, 0.9);
       return fans(seats); } },
 
-  // WHACK-A-MOLE ARENA: a clearing in the mushroom wood
+  // MOLE BONK: a clearing in the mushroom wood
   forest: { mood: { sky: ['#4f9a8a', '#8fc8a0', '#d8e8a8'], hemi: [0xeaf6d0, 0x5a7a4a, 1.4], sun: [0xfff0b8, 2.2], fog: 0x6fa888 }, sign: [0x6e4a2a, 0x9ccf5a],
     models: { pine: U('ogtd/assets/models/low/pine-trees.glb'), stump: U('whomp/models/stump-and-log.glb'), bushes: U('ogtd/assets/models/low/bushes-and-mushrooms.glb'), rocks: U('ogtd/assets/models/low/maze-rocks.glb') },
     build({ T, S, root, D, LW, rnd, ctex, put, fans }) {

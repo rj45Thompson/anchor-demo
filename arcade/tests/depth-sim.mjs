@@ -1,4 +1,4 @@
-// The one thing extra per machine, played on the shipped code with a fake clock: Hoops' gliding hoop, Skee Ball's glowing ring, Whack a Mole's golden mole. node arcade/tests/depth-sim.mjs
+// The one thing extra per machine, played on the shipped code with a fake clock: Hoops' gliding hoop, Skee Ball's glowing ring, Mole Bonk's golden mole. node arcade/tests/depth-sim.mjs
 import { spawnSync } from 'node:child_process';
 if (!process.argv[2]) { let bad = 0; for (const g of ['hoops', 'skee', 'whack']) { const r = spawnSync(process.execPath, [import.meta.filename, g], { encoding: 'utf8' }); process.stdout.write(r.stdout); if (r.status) { bad++; console.log(r.stderr.slice(-900)); } } console.log(bad ? bad + ' FAILED' : 'depth-sim ok'); process.exit(bad ? 1 : 0); }
 const { start, run, $, key } = await import('./hall-kit.mjs'); let bad = 0; const ok = (v, ...x) => { if (!v) bad++; console.log(v ? 'ok  ' : 'FAIL', process.argv[2], ...x); }, N = () => Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(6.2832 * Math.random());

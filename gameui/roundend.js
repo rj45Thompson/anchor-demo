@@ -1,4 +1,4 @@
-// The end of a round at a hall machine (Hoops, Skee Ball, Whack a Mole): the same scene as in Ring Roll (endstage.js): you on the podium, paper from the roof, the sign with the stars, NEW BEST, PLAY AGAIN.
+// The end of a round at a hall machine (Hoops, Skee Ball, Mole Bonk): the same scene as in Ring Roll (endstage.js): you on the podium, paper from the roof, the sign with the stars, NEW BEST, PLAY AGAIN.
 // It is fetched after the machine runs, so the start stays as quick as it was. Not there yet, or never: the machine's own line and PLAY AGAIN do.
 //   const RE = roundEnd(scene, loader, { r, cam, go, base: '../../../', color, ball: () => mesh, stars: [20, 40], to, toName, free: () => no throw is under way, tone: (freq) => beep, wide: how much of the height the group fills sideways });
 //   RE.open(score, best, fresh)     every frame, camera placed: RE.tick(ms)     RE.close() when a round starts

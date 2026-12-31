@@ -1,4 +1,4 @@
-// real Chrome, real touch, 390x844, 360x640, 844x390: the title over Hoops, Skee Ball, Whack a Mole. The first swipe or tap starts the round and counts; AGAIN brings no title; MORE leads to the camera game; nothing overlaps.
+// real Chrome, real touch, 390x844, 360x640, 844x390: the title over Hoops, Skee Ball, Mole Bonk. The first swipe or tap starts the round and counts; AGAIN brings no title; MORE leads to the camera game; nothing overlaps.
 //   node arcade/tests/machine-title.mjs [before|after] [game]   before = the last commit's files; sheets in tests/out/mtitle-<which>-<game>.png
 import { serve, sleep } from 'file:///C:/Users/r_jay/.claude/games-polish/burndown-tools/lib.mjs'; import fs, { globSync } from 'node:fs'; import path from 'node:path'; import { pathToFileURL } from 'node:url'; import { execFileSync } from 'node:child_process';
 const { chromium } = await import(pathToFileURL(globSync('D:/code/*/.opus-tools/agi_proto/starfighter/node_modules/playwright-core')[0] + '/index.mjs').href);

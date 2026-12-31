@@ -1,4 +1,4 @@
-// Hoops, Skee Ball, Whack a Mole: the end of a game and starting the next (review 107, 108, 165), on the shipped machines. node arcade/tests/machines-end.mjs
+// Hoops, Skee Ball, Mole Bonk: the end of a game and starting the next (review 107, 108, 165), on the shipped machines. node arcade/tests/machines-end.mjs
 import { spawnSync } from 'node:child_process';
 if (!process.argv[2]) { let bad = 0; for (const a of [['buzzer', '60'], ['buzzer', '60', 'control'], ['keys', 'hoops'], ['keys', 'skee'], ['whack'], ['whack', 'control'], ['tie', 'hoops'], ['tie', 'skee'], ['tie', 'whack']]) { const r = spawnSync(process.execPath, [import.meta.filename, ...a], { encoding: 'utf8' }); for (const l of r.stdout.split('\n')) if (/^\s*(FAIL|PASS|ok)/.test(l)) console.log(a.join(' ') + ': ' + l.trim()); if (/^\s*FAIL/m.test(r.stdout) || r.status || !/PASS|ok/.test(r.stdout)) { bad++; if (r.status) console.log(r.stderr.slice(-500)); } } console.log(bad ? bad + ' FAILED' : 'machines-end ok'); process.exit(bad ? 1 : 0); }
 const { start, run, $, store, pointer, key } = await import('./hall-kit.mjs'); const what = process.argv[2]; process.argv.splice(2, 1);

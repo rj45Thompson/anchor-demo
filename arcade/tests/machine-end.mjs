@@ -1,4 +1,4 @@
-// real Chrome, real touch: a whole round of Hoops, Skee Ball, Whack a Mole through the graders' hook (?test=1), then the round end: podium, sign with stars, NEW BEST, MORE, PLAY AGAIN (no title). And without endstage.js the machine still goes on.
+// real Chrome, real touch: a whole round of Hoops, Skee Ball, Mole Bonk through the graders' hook (?test=1), then the round end: podium, sign with stars, NEW BEST, MORE, PLAY AGAIN (no title). And without endstage.js the machine still goes on.
 //   node arcade/tests/machine-end.mjs [before|after] [game]     before = origin/main's files; sheets in tests/out/mend-<which>-<game>.png
 import { serve, sleep } from 'file:///C:/Users/r_jay/.claude/games-polish/burndown-tools/lib.mjs'; import fs, { globSync } from 'node:fs'; import path from 'node:path'; import { pathToFileURL } from 'node:url'; import { execFileSync } from 'node:child_process';
 const { chromium } = await import(pathToFileURL(globSync('D:/code/*/.opus-tools/agi_proto/starfighter/node_modules/playwright-core')[0] + '/index.mjs').href);
