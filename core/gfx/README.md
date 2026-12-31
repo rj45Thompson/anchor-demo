@@ -35,6 +35,8 @@ post.outputColorTransform = false; post.outputNode = up.output;
 
 Everything has `dispose()`. Settings are uniforms: change `.value` at any time (`wet.wet`, `wet.puddles`, `rain.amount`, `water.uniforms.clear`, `rays.density`).
 
+A camera that looks down on a board from outside the rain (Tidewall, Bakudan Bash): `makeRain(K, { over: { x, z, wide, deep, high, crown, bright, thick, long } })` keeps the rain over the board instead of round the camera. `water.js` looks flat from straight above an even floor: give it a floor with banks and hollows (`bomber/pier.js`).
+
 ## Limits
 - `wet.js`: one flat floor at one height; the mirror pass draws the scene a second time, so its price is the price of your scene. Weak device: `mirror: 0.33, every: 2`, or `mirror: 0` (lamps still shine on the wet ground, no reflections).
 - `rays.js`: sun or spot light with a shadow, not point lights. With `logarithmicDepthBuffer` pass `logDepth: true`, sun only.

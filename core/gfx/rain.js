@@ -7,13 +7,16 @@ import { hashes } from './noise.js';
 export const dropCounts = (full, q) => { const k = Math.max(0, Math.min(1, q)); return { near: Math.round(full.near * k), far: Math.round(full.far * k), splash: Math.round(full.splash * k) }; };
 
 // K = { THREE, TSL } (three/webgpu and three/tsl). lamps: up to 8 of { x, y, z, color, reach, power }. roof(xz) -> node with the height that keeps the rain off.
-export function makeRain(K, { near = 5000, far = 7000, splash = 900, wind = [1.6, 0.6], fall = 11.5, floor = 0, roof = null, lamps = [], sky = 0x6b7690, seed = 1 } = {}) {
+// over: for a camera that looks down on a board from outside the rain. { x, z, wide, deep, high, crown, bright, thick, long }: the rain stands round that place and not round the camera; crown = size of a splash in metres, bright = how strongly a drop is seen, thick and long = times its size (1). x, z, wide and deep may be uniforms.
+export function makeRain(K, { near = 5000, far = 7000, splash = 900, wind = [1.6, 0.6], fall = 11.5, floor = 0, roof = null, lamps = [], sky = 0x6b7690, seed = 1, over = null } = {}) {
   const { THREE, TSL } = K, { hash12 } = hashes(K), full = { near, far, splash };
   const { Fn, instanceIndex, positionGeometry, cameraPosition, varyingProperty, vec2, vec3, float, fract, mix, smoothstep, step, normalize, cross, length, max, abs, uniform } = TSL;
   const time = uniform(0), amount = uniform(1), camVel = uniform(new THREE.Vector3()), skyCol = uniform(new THREE.Color(sky));
   const L = lamps.slice(0, 8).map((l) => ({ at: uniform(new THREE.Vector3(l.x, l.y, l.z)), col: uniform(new THREE.Color(l.color).multiplyScalar(l.power ?? 1)), reach: l.reach ?? 8 }));
   const lit = (p) => { let c = vec3(skyCol).mul(0.3); for (const l of L) { const k = float(1).sub(length(p.sub(l.at)).div(l.reach)).max(0); c = c.add(vec3(l.col).mul(k.mul(k))); } return c; };
   const cover = (xz) => roof ? max(roof(xz), float(floor)) : float(floor);
+  const spot = over ? vec3(over.x ?? 0, floor + over.high / 2, over.z ?? 0) : cameraPosition, bright = over?.bright ?? 1;
+  const inside = (p, a, b) => smoothstep(a, b, length(p.sub(spot).xz.div(vec2(over.wide, over.deep))));   // fades towards an oval edge, so the box is never seen
   const group = new THREE.Group(); group.name = 'rain';
 
   const quads = (count, material, order) => {
@@ -26,13 +29,13 @@ export function makeRain(K, { near = 5000, far = 7000, splash = 900, wind = [1.6
     const m = glow(), vA = varyingProperty('float', 'vDropA'), vC = varyingProperty('vec3', 'vDropC'), vX = varyingProperty('float', 'vDropX');
     m.positionNode = Fn(() => {
       const id = float(instanceIndex), s = float(sd), h = vec3(hash12(vec2(id, s)), hash12(vec2(id.add(17.1), s)), hash12(vec2(id.mul(1.37), s.add(3))));
-      const vel = vec3(wind[0], -fall, wind[1]).mul(mix(float(0.85), float(1.15), hash12(vec2(id, 9.3)))), size = vec3(box, height, box);
+      const vel = vec3(wind[0], -fall, wind[1]).mul(mix(float(0.85), float(1.15), hash12(vec2(id, 9.3)))), size = over ? vec3(over.wide, over.high, over.deep) : vec3(box, height, box);
       // a fixed place in the world that falls and drifts, folded into the box round the camera
-      const rel = h.mul(size).add(vel.mul(time)).sub(cameraPosition), p = cameraPosition.add(fract(rel.div(size).add(0.5)).sub(0.5).mul(size)).toVar();
-      const seenVel = vel.sub(camVel.mul(0.85)), axis = normalize(seenVel), len = length(seenVel).mul(0.034).clamp(0.2, 2.2);
+      const rel = h.mul(size).add(vel.mul(time)).sub(spot), p = spot.add(fract(rel.div(size).add(0.5)).sub(0.5).mul(size)).toVar();
+      const seenVel = vel.sub(camVel.mul(0.85)), axis = normalize(seenVel), len = length(seenVel).mul(0.034 * (over?.long ?? 1)).clamp(0.2, 2.2);
       const to = p.sub(cameraPosition), dist = length(to).max(1e-3), side = normalize(cross(axis, to.div(dist)));
-      const w = max(float(width), dist.mul(0.0011));   // never thinner than about a pixel; as it widens it dims
-      vA.assign(float(alpha).mul(float(width).div(w)).mul(smoothstep(0.6, 2.5, dist)).mul(smoothstep(box * 0.5, box * 0.28, length(to.xz))).mul(step(cover(p.xz), p.y)).mul(amount));
+      const w = max(float(width), dist.mul(0.0011 * (over?.thick ?? 1)));   // never thinner than about a pixel; as it widens it dims
+      vA.assign(float(alpha).mul(float(width).div(w)).mul(smoothstep(0.6, 2.5, dist)).mul(over ? inside(p, 0.5, 0.3).mul(bright) : smoothstep(box * 0.5, box * 0.28, length(to.xz))).mul(step(cover(p.xz), p.y)).mul(amount));
       vC.assign(lit(p)); vX.assign(positionGeometry.x);
       return p.add(axis.mul(positionGeometry.y.mul(len))).add(side.mul(positionGeometry.x.mul(w)));
     })();
@@ -45,9 +48,9 @@ export function makeRain(K, { near = 5000, far = 7000, splash = 900, wind = [1.6
     const m = glow(), vA = varyingProperty('float', 'vCrownA'), vC = varyingProperty('vec3', 'vCrownC'), vP = varyingProperty('vec2', 'vCrownP'), box = 26;
     m.positionNode = Fn(() => {
       const id = float(instanceIndex), t = time.div(0.55).add(hash12(vec2(id, 5.3))), turn = t.floor(), life = fract(t);
-      const xz = cameraPosition.xz.add(vec2(hash12(vec2(id, turn)), hash12(vec2(turn, id.add(3.3)))).sub(0.5).mul(box)), y = cover(xz).add(0.02), p = vec3(xz.x, y, xz.y);
-      const s = smoothstep(0, 0.18, life).mul(0.15).add(0.02), to = cameraPosition.sub(p), right = normalize(vec3(to.z, 0, to.x.negate()));
-      vA.assign(step(life, 0.3).mul(float(1).sub(smoothstep(0.05, 0.3, life))).mul(smoothstep(box * 0.5, box * 0.2, length(to))).mul(amount).mul(0.55));
+      const xz = spot.xz.add(vec2(hash12(vec2(id, turn)), hash12(vec2(turn, id.add(3.3)))).sub(0.5).mul(over ? vec2(over.wide, over.deep) : box)), y = cover(xz).add(0.02), p = vec3(xz.x, y, xz.y);
+      const s = smoothstep(0, 0.18, life).mul(over?.crown ?? 0.15).add(0.02), to = cameraPosition.sub(p), right = normalize(vec3(to.z, 0, to.x.negate()));
+      vA.assign(step(life, 0.3).mul(float(1).sub(smoothstep(0.05, 0.3, life))).mul(over ? inside(p, 0.5, 0.35).mul(bright) : smoothstep(box * 0.5, box * 0.2, length(to))).mul(amount).mul(0.55));
       vC.assign(lit(p).mul(1.4)); vP.assign(positionGeometry.xy.add(0.5));
       return p.add(right.mul(positionGeometry.x.mul(s))).add(vec3(0, positionGeometry.y.add(0.5).mul(s).mul(0.7), 0));
     })();
