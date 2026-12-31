@@ -34,6 +34,8 @@ export async function createView() {
   V.screen = (p) => { v2.copy(p).project(cam); return [(v2.x + 1) / 2 * innerWidth, (1 - v2.y) / 2 * innerHeight]; };
   /** The glass fills the picture; k 0..1: the first page stands a little further back and shows the sign. */
   let back = 1; V.back = 1; const frame = (dt) => { back = lerp(back, V.back, 1 - Math.exp(-dt * 4)); const por = innerWidth < innerHeight, t = Math.tan(cam.fov * Math.PI / 360), need = por ? 0.405 / (t * cam.aspect) : 0.46 / t, D = need + 0.33 + back * (por ? 0.55 : 0.35), y = FLOOR + lerp(0.2, 0.33, back); const s = V.shake; cam.position.set(Math.sin(s * 40) * s * 0.01, y + D * 0.58, D * 0.86); cam.lookAt(0, y - (por ? 0.03 : 0.02), 0); };
+  /** A phone that cannot keep up gets a softer picture, not a slower game. */
+  let slow = 0; V.pace = (raw) => { if (raw > 0.2) return; slow += ((raw > 0.022 ? 1 : 0) - slow) * 0.012; const p = r.getPixelRatio(); if (slow > 0.6 && p > 0.8) { r.setPixelRatio(Math.max(0.8, p * 0.75)); r.setSize(innerWidth, innerHeight, false); if (p < 1.3) r.shadowMap.autoUpdate = false; slow = 0; } };
   let game = null;
   V.draw = (G, dt, events = []) => {
     if (G !== game) { game = G; for (const o of V.toys.values()) scene.remove(o); V.toys.clear(); V.sparks.length = 0; } if (V.sign.lights !== !!V.menu) V.sign.show(V.sign.lights = !!V.menu);

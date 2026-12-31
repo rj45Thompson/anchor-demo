@@ -86,7 +86,7 @@ function tell(e) {
 }
 const lead = () => { const c = G.claws[0]; if (hud.said === 'x') return; const w = c.state === 'carry' ? (hub ? 'BRING IT TO THE LIGHT. SLOWLY!' : 'DRAG IT TO THE LIGHT. SLOWLY!') : G.torch ? 'THE WATCHMAN! TOYS PLAY DEAD!' : M.T[0].n === 0 && G.t > 1.2 && c.state === 'aim' ? (hub ? 'HOVER, THEN DROP YOUR HAND!' : 'SLIDE OVER A TOY, THEN LET GO!') : null; if (w !== hud.said && G.t > 1) { if (M.T[0].n < 1 || G.torch || hud.said) hud.banner(M.T[0].n < 1 || G.torch ? w : null, G.torch ? 'aqua' : 'gold'); hud.said = w; } };
 function frame(now) {
-  const dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now; const ev = [], halt = window.__gn.still;
+  const dt = Math.min(0.05, (now - last) / 1000 || 0.016); V.pace((now - last) / 1000); last = now; const ev = [], halt = window.__gn.still;
   if (mode === 'play' && !halt) { if (count.on) count.tick(dt); else { if (hub) camera(now); acc += dt; while (acc >= DT) { acc -= DT; ev.push(...M.see(G.step(hands()))); } lead(); won(); } } else if (mode === 'card' && G) { acc += dt; while (acc >= DT) { acc -= DT; G.t += DT; G.acts(DT); G.heap(DT); } }
   V.tint = M?.mode === 'ladder' ? LAMP[M.stage] : M?.mode === 'today' ? LAMP[M.day % 10] : 0xffe9ff; V.light = M && mode === 'play' ? 1 : 0.9; ev.forEach(tell); V.draw(G, mode === 'pause' || halt ? 0 : dt, ev); hud.off = mode === 'card'; hud.draw(signs()); if (mode === 'play' && G.over) finish(); requestAnimationFrame(frame);
 }
