@@ -17,7 +17,7 @@ try {
   const paint = (k, word = 'LOADING') => { k = Math.max(window.__bootK || 0, Math.min(100, Math.round(k))); window.__bootK = k; $('#bootnum').textContent = `${word} ${k}%`; $('#bootbar').style.width = k + '%'; };   // one number for the text and the bar, never backwards
   window.__bootPaint = paint; let clipsK = 0, castK = 0;
   const retry = async (fn, n = 3) => { for (let i = 1; ; i++) { try { return await fn(); } catch (e) { if (i >= n) throw e; console.warn(`Suds & Thunder: a file did not load, trying again (${i}/${n - 1})`, e); await new Promise((r) => setTimeout(r, 700 * i)); } } };   // one failed fetch must not end the page
-  [clips, cast] = await Promise.all([retry(() => loadClips(clipUrl('fight'), clipUrl('move'))).then((c) => { clipsK = 20; paint(clipsK + castK); return c; }),   // moves 20%, models and textures 70%, building the street 10%
+  [clips, cast] = await Promise.all([retry(() => loadClips(clipUrl('fight'), clipUrl('move'), clipUrl('react'))).then((c) => { clipsK = 20; paint(clipsK + castK); return c; }),   // moves 20%, models and textures 70%, building the street 10%
     retry(() => loadCast((n, of) => { castK = n / of * 70; paint(clipsK + castK); }))]);
   paint(90, 'BUILDING');
 } catch (e) { window.bootFail(); throw e; }

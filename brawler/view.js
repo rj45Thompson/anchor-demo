@@ -5,6 +5,9 @@ import {LOOKS, STUFFING, BLOW_HEIGHT, blowSize, knock, voxelsFor, objectVoxels, 
 import {Debris} from './debris.js';
 import {Cloth} from './cloth.js';
 import {CoreFall} from './corefall.js';
+import {standClip, fallClip, RATE} from './react.js';
+const REC_FALL = false;   // the recorded falls are not good enough yet (the body rises standing up): the rag doll stays until they are
+const REC = new URLSearchParams(location.search).get('react') !== '0';   // the recorded reactions and falls; ?react=0: the old bent bones and rag doll, for before/after stills
 import {drawFacing, snapFacing, turnThrough} from '../core/facing/draw.js';
 import {measuredYaw, FacingGuard} from '../core/facing/face.js';
 import {Ragdoll, LIMB_STICKS} from './ragdoll.js';
@@ -233,7 +236,7 @@ function jumpMod(f, p) {
       lean = back * (1 - w) + lean * w;
     }
   }
-  else if (f.state === 'hurt') lean = -0.3 * clamp01(1 - f.t / 0.25);
+  else if (f.state === 'hurt' && !(p && p.actor.reacting)) lean = -0.3 * clamp01(1 - f.t / 0.25);
   const bank = (false && f.state === 'walk' && p && Math.abs(p.yawV || 0) > 0.6) ? Math.max(-0.11, Math.min(0.11, (p.yawV || 0) * 0.035)) : 0;   // 5-8 degrees of lean into a turn while running
   if (!(c || r || t || d || l || ch || lean || bank)) return null;
   const mv = clamp01(Math.abs(f.vx) / 3), air = r + t * 0.5 + d;
@@ -265,6 +268,7 @@ function withHit(base, p, dt) {
   if (!pose) { p.hr = null; p.noGuard = 0; return base; }
   return (P) => { if (base) base(P); for (const [n, x, y, z] of pose.bones) bendBone(P, n, x, y, z, 1); P[1] -= pose.drop; };
 }
+const solidKind = (kind) => (KINDS[kind]?.hp || 0) >= 54 || !!KINDS[kind]?.boss || (KINDS[kind]?.size || 1) >= 1.3;
 function animate(p, f, dt) {
   const a = p.actor, s = f.state;
   // the GUARD BREAKER: an orange glow builds on the foe through the wind-up (its own pose, and a colour you can see from across the street)
@@ -273,7 +277,15 @@ function animate(p, f, dt) {
     if (p.warn) { p.warn.visible = on; if (on) { const k = Math.min(1, f.t / moveFor(f).a); p.warn.scale.setScalar((0.35 + 0.75 * k) / p.root.scale.x); p.warn.material.opacity = 0.35 + 0.6 * k * (0.7 + 0.3 * Math.sin(f.t * 28)); } } }
   const fresh = s !== p.was || (s === 'attack' && f.t < p.stateT);
   p.stateT = f.t; a.footLock = false; a.poseMod = withHit(jumpMod(f, p), p, dt);
-  if (s === 'down' || s === 'ko') {
+  if (a.reacting) { a.reacting.legs = s === 'walk' && Math.hypot(f.vx, f.vz) > 0.6 ? Math.max(0.3, a.reacting.legs - dt * 5) : Math.min(1, a.reacting.legs + dt * 5); if (s === 'attack' || s === 'jump' || s === 'block') a.reacting.leave ||= 0.12; }
+  if (REC && (s === 'down' || s === 'ko') && !(p.fallOf === s && !fresh) && p.recFall && a.state !== 'ragdoll') {   // knocked down: a recorded fall that follows the rules' own arc
+    const front = (Math.sign(f.vx) || -f.face) === -f.face, name = fallClip({move: p.hitMove, fromFront: front, solid: solidKind(f.kind), ko: s === 'ko'});
+    if (a.layered) a.stopLayer(); a.reacting = null; p.guard = null; p.layer = null; p.fallN = (p.fallN || 0) + 1; p.fallFront = front;
+    a.play(name, {fade: 0.09, mirror: p.fallN % 2 === 0}); p.fallOf = s; p.clip = null; if (p.sm) p.sm.state = null;
+  } else if ((s === 'down' || s === 'ko') && p.fallOf === s) { /* the fall is playing */
+  } else if (s === 'getup' && p.fallOf) {
+    if (fresh) { a.play(p.fallFront ? 'getup_back' : 'getup_front', {fade: 0.42, speed: 1.9}); p.fallOf = null; p.clip = null; if (p.sm) p.sm.state = null; }
+  } else if (s === 'down' || s === 'ko') {
     if (a.state !== 'ragdoll') a.knockout({part: 'body', dir: {x: Math.sign(f.vx) || -f.face, y: 0.35, z: 0}, power: s === 'ko' ? 1 : 0.8});
   } else if (s === 'getup') {
     if (fresh && a.state === 'ragdoll') {
@@ -310,6 +322,7 @@ function animate(p, f, dt) {
     p.clip = p.sm.state; a.footLock = p.clip === 'loco' && !(p.turnD > 0.45);   // no pinned feet while the body is turning more than ~25 degrees: the pins fought the turn and brought the feet together at the reversal (grader 12-24)
     }
   } else if (['idle', 'walk'].includes(s) || (s === 'hurt' && f.zh)) { a.reset(); p.clip = null; if (p.sm) p.sm.state = null; }
+  if (s !== 'down' && s !== 'ko') p.fallOf = null;
   p.was = s;
   a.update(dt);
   calmArms(p, f, dt);
@@ -318,7 +331,7 @@ function animate(p, f, dt) {
 const ARM_BONES = ['LeftArm', 'LeftForeArm', 'RightArm', 'RightForeArm', 'LeftLeg', 'RightLeg', 'LeftFoot', 'RightFoot', 'LeftUpLeg', 'RightUpLeg'], ARM_LIMIT = {Leg: 21, Foot: 21}, _qa = new T.Quaternion();
 function calmArms(p, f, dt) {
   if (globalThis.__NOCALM) return;   // testers: the limiter off (armswing.py compares the arm swing with and without)
-  const B = p.actor.bones, calm = ['idle', 'walk', 'block'].includes(f.state) && p.actor.state !== 'ragdoll', k60 = Math.max(1, dt * 60);
+  const B = p.actor.bones, calm = ['idle', 'walk', 'block'].includes(f.state) && p.actor.state !== 'ragdoll' && !p.actor.reacting && !p.fallOf, k60 = Math.max(1, dt * 60);
   p.armPrev ||= {};
   for (const n of ARM_BONES) {
     const b = B[n]; if (!b) continue; const prev = p.armPrev[n] ||= b.quaternion.clone();
@@ -1170,11 +1183,14 @@ export class View {
         const power = Math.min(1, e.amount / 16), dir = {x: e.dir || 1, y: 0, z: 0}, p = this.puppets.get(e.id);
         this.feel.hit(power, dir);
         const vf = g.fighters.find((o) => o.id === e.id);
-        if (p && vf && p.actor.state !== 'ragdoll' && !e.heavy) { p.hrN = (p.hrN || 0) + 1; if (p.guard) { p.actor.stopLayer(p.guardName); p.guard = null; } p.hr = {t: 0, plan: hitPlan({zone: e.zone, move: e.move, amount: e.amount, fromFront: vf.face === -(e.dir || 1), solid: (KINDS[vf.kind]?.hp || 0) >= 54, big: !!KINDS[vf.kind]?.boss || (KINDS[vf.kind]?.size || 1) >= 1.3, reduced: REDUCED, alt: p.hrN % 2 ? 1 : -1})}; if (!p.hr.plan) p.hr = null; }
+        if (p && vf) { p.hitMove = e.move; p.recFall = REC_FALL && !g.zone && vf.thrownBy == null && !vf.zh; }
+        const rec = REC && p && vf && !g.zone && !vf.zh && vf.state === 'hurt' && p.actor.state !== 'ragdoll' ? standClip({move: e.move, zone: e.zone, fromFront: vf.face === -(e.dir || 1), solid: solidKind(vf.kind), big: !!KINDS[vf.kind]?.boss || (KINDS[vf.kind]?.size || 1) >= 1.3, reduced: REDUCED, alt: (p.hrN = (p.hrN || 0) + 1) % 2 ? 1 : -1}) : null;
+        if (rec) { if (p.guard) { p.actor.stopLayer(p.guardName); p.guard = null; } p.hr = null; p.noGuard = 0.5; p.actor.react(rec.name, {k: rec.k * (0.9 + 0.2 * power), speed: RATE}); }
+        if (!rec && p && vf && p.actor.state !== 'ragdoll' && !e.heavy && !(p.recFall && vf.state !== 'hurt')) { p.hrN = (p.hrN || 0) + 1; if (p.guard) { p.actor.stopLayer(p.guardName); p.guard = null; } p.hr = {t: 0, plan: hitPlan({zone: e.zone, move: e.move, amount: e.amount, fromFront: vf.face === -(e.dir || 1), solid: (KINDS[vf.kind]?.hp || 0) >= 54, big: !!KINDS[vf.kind]?.boss || (KINDS[vf.kind]?.size || 1) >= 1.3, reduced: REDUCED, alt: p.hrN % 2 ? 1 : -1})}; if (!p.hr.plan) p.hr = null; }
         if ((e.heavy || e.counter) && p) for (const o of g.fighters) {   // a body goes flying: the ones standing close behind flinch
           const q = this.puppets.get(o.id); if (!q || o.id === e.id || o.state === 'ko' || o.state === 'down' || Math.abs(o.x - e.x) > 2.2 || Math.abs(o.z - e.z) > 1.4 || q.actor.state === 'ragdoll') continue;
           const pl = flinchPlan({side: o.x < e.x ? 1 : -1, big: !!KINDS[o.kind]?.boss || (KINDS[o.kind]?.size || 1) >= 1.3, reduced: REDUCED}); if (pl) q.hr = {t: 0, plan: pl}; }
-        if (p && p.actor.state !== 'ragdoll') p.actor.hit({part: e.move === 'jab' || e.move === 'cross' ? 'jaw' : PART_HIT[e.zone] || 'body', dir, power: 0.8 + 0.2 * power});
+        if (!rec && p && p.actor.state !== 'ragdoll' && !(p.recFall && vf && vf.state !== 'hurt')) p.actor.hit({part: e.move === 'jab' || e.move === 'cross' ? 'jaw' : PART_HIT[e.zone] || 'body', dir, power: 0.8 + 0.2 * power});
       }
       if (e.type === 'hit' && this.fx && !g.zone) {
         const position = new T.Vector3(e.x, e.y, e.z + 0.35);

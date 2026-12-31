@@ -416,6 +416,30 @@ export class Actor {
     }
   }
 
+  /**
+   * A recorded reaction laid over whatever is playing: how far the clip has moved from its own first frame is added to the running pose, so a walking body keeps walking.
+   * opts: k (how much, 1), speed (1), legs (how much of it the hips and legs take, 1; may be changed while it plays), mirror. Returns the reaction; actor.reacting is null when it is over.
+   */
+  react(name, opts = {}) {
+    const clip = this.clips[name];
+    if (!clip) throw new Error('anim: no clip called ' + name);
+    const first = sample(clip, 0, new Float32Array(POSE), !!opts.mirror), old = this.reacting;
+    return (this.reacting = { clip, first, t: 0, k: opts.k ?? 1, speed: opts.speed ?? 1, legs: opts.legs ?? 1, mirror: !!opts.mirror, out: 1, from: old ? old.now.slice() : null, now: new Float32Array(POSE) });
+  }
+  _applyReaction(dt) {
+    const r = this.reacting; if (!r) return;
+    r.t += dt * r.speed; if (r.leave) r.out = Math.max(0, r.out - dt / r.leave);
+    const left = r.clip.duration - r.t; if (left <= 0 || r.out <= 0) { this.reacting = null; return; }
+    const w = r.k * smooth(Math.min(1, left / 0.18)) * smooth(r.out), S = sample(r.clip, r.t, this._tmp, r.mirror), A = r.first, P = this.pose, D = r.now, mix = r.from ? smooth(Math.min(1, r.t / 0.07)) : 1;
+    for (let c = 0; c < 3; c++) { D[c] = (S[c] - A[c]) * w * r.legs; if (mix < 1) D[c] = r.from[c] * (1 - mix) + D[c] * mix; P[c] += D[c]; }
+    for (let j = 0; j < N; j++) {
+      const i = 3 + j * 4, m = LAYER_MASK[j] === 0 ? w * r.legs : w;
+      qmul(D, i, -A[i], -A[i + 1], -A[i + 2], A[i + 3], S[i], S[i + 1], S[i + 2], S[i + 3]);   // the bone's own turn since the blow
+      nlerp(D, i, IDENT, 0, D, i, m); if (mix < 1) nlerp(D, i, r.from, i, D, i, mix);
+      qmul(P, i, P[i], P[i + 1], P[i + 2], P[i + 3], D[i], D[i + 1], D[i + 2], D[i + 3]);
+    }
+  }
+
   _animate(dt) {
     const tr = this.tracks;
     if (!tr.length) return false;
@@ -433,6 +457,7 @@ export class Actor {
     this._inertia(dt, tr);
     this._turnBody(dt);
     if (this.life) this.life.apply(this.pose, dt);
+    this._applyReaction(dt);
     if (this.poseMod) this.poseMod(this.pose);   // hand-made pose edits on top of the clips (see bendBone)
     const last = tr[tr.length - 1];
     if (!last.hitDone && last.clip.contact != null && last.t >= last.clip.contact - 1e-6) {
@@ -670,7 +695,7 @@ export class Actor {
     for (const [o, s] of this.severed) o.scale.copy(s);
     this.severed.clear();
     this.state = 'anim'; this.physics = false; this._haveTargets = false; this.settled = false;
-    this.loose.fill(0); this.limpAmt.fill(0); this.tracks.length = 0; this._motionReset();
+    this.loose.fill(0); this.limpAmt.fill(0); this.tracks.length = 0; this.reacting = null; this._motionReset();
   }
 
   /**
