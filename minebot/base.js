@@ -46,12 +46,12 @@ export const BUILD = {
 export const DOME = {name: 'Dome', cost: [{silver: 24, copper: 24}, {ruby: 20, core: 3}, {ruby: 30, core: 6}], hp: [220, 360, 540, 780]};
 export const PULSE = {every: 36, r: 265, dmg: 14, stun: 2.3};
 export const FIX = 7;   // hull mended for one copper
-export const BIGPRICE = {drill: {copper: 34}, cargo: {copper: 30, silver: 16}, tracks: {silver: 28}, scan: {copper: 20, silver: 10}, second: {silver: 40, ruby: 14}};
+export const BIGPRICE = {drill: {copper: 20}, cargo: {copper: 20, silver: 8}, tracks: {silver: 28}, scan: {copper: 20, silver: 10}, second: {silver: 40, ruby: 14}};
 export const BIGFROM = {drill: 1, scan: 2, cargo: 3, tracks: 4, second: 5};
 /* ---------- who comes ---------- */
 export const FOES = {
   raider: {name: 'Raider', hp: 44, sp: 42, dps: 6.5, scrap: 2},
-  runner: {name: 'Runner', hp: 20, sp: 84, dps: 4.5, scrap: 1},
+  runner: {name: 'Runner', hp: 20, sp: 84, dps: 4.5, scrap: 1, gun: [0.25, 0.4, 0.7]},
   armour: {name: 'Armoured', hp: 105, sp: 30, dps: 10, scrap: 4, gun: [0.25, 0.45, 0.95]},
   sneak: {name: 'Cloaked', hp: 48, sp: 47, dps: 10, scrap: 3, cloak: true, climbs: true},
   ram: {name: 'Ram', hp: 150, sp: 34, dps: 8, wall: 34, scrap: 4, gun: [0.6, 0.75, 0.9]},
@@ -67,7 +67,7 @@ export const PLAN = [
 export const planOf = (w, n) => (PLAN[n - 1] || PLAN[PLAN.length - 1]).map(([f, who]) => { const m = {...who}; if (LV(w).sneak && n > 2 && m.raider > 2) { const k = Math.floor(m.raider / 2); m.raider -= k; m.sneak = (m.sneak || 0) + k; } return {side: LV(w).fronts[f], who: m}; });
 // they come over the plain at a run and slow down where the fight is
 export const RUSH = {r: 330, x: 1.6};
-export const TUNE = {boss: 1.6, boss2: 2.7, hpUp: 1.6, far: 5.5, late: 0.5, dpsUp: 0.18, gunBite: 8, held: 4.2, domeFix: 1.5};
+export const TUNE = {boss: 1.6, boss2: 2.7, hpUp: 1.6, far: 5.5, late: 0.5, dpsUp: 0.18, gunBite: 8, held: 4.2, domeFix: 1.5, trapRun: 2.6, led: 1.5};
 export const LV = (w) => LEVELS[w.big.level];
 // the last wave of this run: the Captain in wave 6 wins it; who goes on after that (goOn) plays to wave 12
 export const lastOf = (w) => (w.big.on ? LV(w).waves : LV(w).win);
@@ -78,7 +78,7 @@ export const pay = (w, c) => { for (const k in c) w.big.stock[k] -= c[k]; };
 export const missing = (w, c) => { const o = {}; for (const k in c || {}) { const d = c[k] - (w.big.stock[k] || 0); if (d > 1e-6) o[k] = Math.ceil(d); } return o; };
 
 /* ---------- the shop on the ground: company perks bought with credit between runs ---------- */
-// what one step of each is worth. A normal player keeps enough credit for two or three steps a run, and holds Rust Rock after three to five runs (checks/base-campaign.mjs)
+// what one step of each is worth (checks/base-campaign.mjs)
 export const KIT = {copper: 30, silver: 14, hull: 60, plate: 0.2, dig: 0.15, ammo: 0.2, price: 0.1};
 export const PERKS = {
   crate: {name: 'Supply crate', line: '+30 copper and +14 silver at the start', price: [40, 90, 160]},
@@ -89,9 +89,9 @@ export const PERKS = {
 };
 
 /* ---------- making the world ---------- */
-// offered after three lost runs on a rock that was never held: the pirates come with weaker plates and bite less. The pay stays the same; one tap turns it off again
-export const EASE = [{hp: 1, dps: 1}, {hp: 0.65, dps: 0.8}, {hp: 0.36, dps: 0.6}];
-export const easeOffer = (losses, wins, now = 0) => (!wins && now < EASE.length - 1 && losses >= 3 * (now + 1) ? now + 1 : 0);
+// offered after two lost runs on a rock that was never held: the pirates come with weaker plates and bite less. The pay stays the same; one tap turns it off again
+export const EASE = [{hp: 1, dps: 1}, {hp: 0.55, dps: 0.75}, {hp: 0.36, dps: 0.6}];
+export const easeOffer = (losses, wins, now = 0) => (!wins && now < EASE.length - 1 && losses >= 2 * (now + 1) ? now + 1 : 0);
 export function createBig(seed = 1, level = 0, perks = {}, ease = 0) {
   const w = createWorld(seed), L = LEVELS[level];
   w.ore = []; w.hidden = []; w.money = 0; w.nextWave = L.first;
@@ -129,7 +129,16 @@ export function nextOf(w, kind, side) {
   return best < 0 ? null : {slot: best, lvl: list[best].lvl + 1, cost: cut(w, B.cost[list[best].lvl + 1])};
 }
 // the side a tap builds on: the one the player picked, else where the next (or this) wave comes from
-export const frontOf = (w) => w.big.side ?? threat(w);
+// (in quiet time: the first side that still lacks something against the next wave)
+export const frontOf = (w) => w.big.side ?? (w.pirates.length ? threat(w) : (needs(w)[0] || {side: threat(w)}).side);
+// what the next wave asks for and is not there yet, the most pressing first: {kind, side, lvl, foe, n}. The advice line, the yellow button and the simulated players all read this
+export function needs(w, n = w.wave + 1) {
+  if (n > lastOf(w)) return []; const out = [], ps = planOf(w, n), open = w.big.open, late = n > 7 ? 1 : 0;
+  const add = (q, kind, lvl, foe, num) => { if (open && !open.includes(kind)) return; const x = nextOf(w, kind, q.side); if (x && x.lvl <= lvl && !out.some((o) => o.kind === kind && o.side === q.side)) out.push({kind, side: q.side, lvl: x.lvl, foe, n: num}); };
+  for (const q of ps) { const s = q.who; if (!w.big.sides[q.side].gun.some(Boolean)) add(q, 'gun', 0, '', 0); add(q, 'wall', 0, '', 0); if (s.sneak) add(q, 'lamp', 0, 'sneak', s.sneak); if (s.runner >= 5) add(q, 'trap', 0, 'runner', s.runner); if (s.boss) add(q, 'mortar', 0, 'boss', s.boss); if (s.armour >= 2) add(q, 'mortar', 0, 'armour', s.armour); if (s.ram) add(q, 'mortar', 1, 'ram', s.ram); }
+  for (const q of ps) { const s = q.who; add(q, 'gun', 0, '', 0); if (s.boss) { add(q, 'wall', 1, 'boss', s.boss); add(q, 'mortar', 1, 'boss', s.boss); } if (late) { if (s.runner >= 10) add(q, 'trap', 1, 'runner', s.runner); if (s.armour) add(q, 'mortar', 2, 'armour', s.armour); add(q, 'gun', n > 9 ? 2 : 1, '', 0); add(q, 'wall', n > 9 ? 2 : 1, '', 0); } }
+  return out;
+}
 export function threat(w) {
   const n = [0, 0, 0, 0]; for (const p of w.pirates) n[p.side] += p.max;
   const m = Math.max(...n); if (m > 0) return n.indexOf(m);
@@ -169,7 +178,7 @@ export function rescue(w) {
   for (const p of w.pirates) { const r = dist(p, BASE); if (r > PULSE.r) { all1 += r < 420 ? p.dps * 0.3 : 0; continue; } near += p.dps; all1 += p.dps; hp += p.hp; n++; back += p.dps * (p.kind === 'boss' ? 1.2 : p.hp <= PULSE.dmg * (1 + g.dome * 0.5) ? 9 : PULSE.stun + 55 / p.sp); }
   if (!n) return out; const rate = (max) => Math.max(1, Math.min(all1, max * HOLD.half)), R = rate(g.max), left = hull / R;
   const to = Math.min(S.copper * TUNE.domeFix, g.max - hull); if (to > 0) out.push({do: 'fix', secs: 0.85 * to / R, copper: Math.min(Math.floor(S.copper), repairCost(w))});
-  if (g.pulse >= 1) out.push({do: 'pulse', secs: back / near * Math.min(1, near / R)});
+  if (g.pulse >= 1) out.push({do: 'pulse', secs: 0.85 * back / near * Math.min(1, near / R)});
   { const q = nextOf(w, 'dome', f); if (q && afford(w, q.cost)) { const max = DOME.hp[q.lvl] + g.extra; out.push({do: 'dome', secs: (hull + max - g.max) / rate(max) - left, cost: q.cost}); } }
   // a new gun or mortar thins them out: the share of the bite it takes away in the time that is left
   for (const k of ['gun', 'mortar']) { const q = nextOf(w, k, f); if (!q || !afford(w, q.cost)) continue; const d = k === 'gun' ? BUILD.gun.dps[q.lvl] - (q.lvl ? BUILD.gun.dps[q.lvl - 1] : 0) : (BUILD.mortar.dmg[q.lvl] - (q.lvl ? BUILD.mortar.dmg[q.lvl - 1] : 0)) / BUILD.mortar.every * Math.min(3, n * 0.4); out.push({do: k, secs: Math.min(left, d * mul(w) * left / Math.max(1, hp) * left * 0.5), cost: q.cost}); }
@@ -185,7 +194,7 @@ const FROM = {silver: 'silver', ruby: 'ruby', core: 'wreck'}, WANT = ['mortar', 
 export const STUCK = {secs: 15, first: 4, copper: 40};
 export function stuckOn(w) {
   const g = w.big, S = g.stock; if (w.over || w.wave < 1 || g.errand || S.copper < STUCK.copper) return null;
-  const f = frontOf(w), open = g.open || WANT, next = WANT.filter((k) => open.includes(k)).map((k) => ({kind: k, n: nextOf(w, k, f)})).filter((q) => q.n); if (next.some((q) => afford(w, q.n.cost))) return null;
+  const f = frontOf(w), open = g.open || WANT, first = needs(w).filter((q) => q.side === f).map((q) => q.kind), next = [...new Set([...first, ...WANT])].filter((k) => open.includes(k)).map((k) => ({kind: k, n: nextOf(w, k, f)})).filter((q) => q.n); if (next.some((q) => afford(w, q.n.cost))) return null;
   for (const ore of ['silver', 'ruby', 'core']) { const q = next.find((o) => { const m = missing(w, o.n.cost); return m[ore] && Object.keys(m).length === 1; }); if (!q || g.site === FROM[ore]) continue; const R = LV(w).zones[FROM[ore]].rail; return {kind: q.kind, side: f, lvl: q.n.lvl, ore, zone: FROM[ore], n: q.n.cost[ore], copper: q.n.cost.copper || 0, rail: !g.rails[FROM[ore]] && afford(w, R) && S.copper - R.copper >= (q.n.cost.copper || 0) ? R : null}; }
   return null;
 }
@@ -262,17 +271,17 @@ function stepBig(w, rules, dt) {
   g.pulse = Math.min(1, g.pulse + dt / PULSE.every); errandStep(w, dt);
   const drones = w.drone2 ? [w.drone, w.drone2] : [w.drone], main = w.drone, SPD = speedOf(w), MINE = mineOf(w), CAPW = capOf(w);
   for (const d of drones) { w.drone = d; drive(w, d, rules, dt, SPD, MINE, CAPW); } w.drone = main;
-  const M = mul(w);
+  const M0 = mul(w), led = [1, 1, 1, 1]; for (const d of drones) if (d.act === 'GUARD' && dist(d, BASE) < 175) led[sideAt(d)] = TUNE.led; g.led = led;   // a robot that stands guard points out the targets: everything on its side hits harder
   /* what is lit, and what is slowed */
   for (const p of w.pirates) {
     p.slow = 1; p.shown = Math.max(0, (p.shown || 0) - dt); const S = g.sides[sideAt(p)], r = dist(p, BASE), lamp = S.lamp[0], trap = S.trap[0];
     p.lit = !!(lamp && lamp.hp > 0 && r < BUILD.lamp.reach); p.lampk = p.lit ? BUILD.lamp.boost[lamp.lvl] : 1;
     if (FOES[p.kind].cloak) p.cloak = !(p.lit || p.shown > 0 || r < 62);
-    if (trap && Math.abs(r - BUILD.trap.r) < BUILD.trap.band) { p.slow = BUILD.trap.slow[trap.lvl]; if (p.kind === 'boss') p.slow = 0.7; p.hp -= BUILD.trap.dps[trap.lvl] * M * (p.kind === 'runner' ? 1.4 : 1) * dt; p.zap = w.t; if (p.kind === 'sneak') p.shown = Math.max(p.shown, 0.6); }
+    if (trap && Math.abs(r - BUILD.trap.r) < BUILD.trap.band) { p.slow = BUILD.trap.slow[trap.lvl]; if (p.kind === 'boss') p.slow = 0.7; p.hp -= BUILD.trap.dps[trap.lvl] * M0 * (p.kind === 'runner' ? TUNE.trapRun : 1) * dt; p.zap = w.t; if (p.kind === 'sneak') p.shown = Math.max(p.shown, 0.6); }
   }
   /* guns and mortars */
   for (let s = 0; s < 4; s++) {
-    for (const b of g.sides[s].gun) { if (!b) continue; b.fire = null; if (b.hp <= 0) continue; let t = null, td = BUILD.gun.range; for (const p of w.pirates) { if (p.cloak) continue; const d = dist(p, b) + (FOES[p.kind].gun && b.lvl < 1 ? 25 : 0); if (d < td) { td = d; t = p; } }
+    const M = M0 * led[s]; for (const b of g.sides[s].gun) { if (!b) continue; b.fire = null; if (b.hp <= 0) continue; let t = null, td = BUILD.gun.range; for (const p of w.pirates) { if (p.cloak) continue; const d = dist(p, b) + (FOES[p.kind].gun && b.lvl < 1 ? 25 : 0); if (d < td) { td = d; t = p; } }
       if (t) { t.hp -= BUILD.gun.dps[b.lvl] * (FOES[t.kind].gun ? FOES[t.kind].gun[b.lvl] : 1) * t.lampk * (t.bite && t.bite.kind === 'wall' ? TUNE.held : 1) * M * dt; b.fire = {x: t.x, y: t.y}; } }
     for (const b of g.sides[s].mortar) { if (!b || b.hp <= 0) continue; b.cool -= dt; if (b.cool > 0) continue; let best = null, bn = 0; for (const p of w.pirates) { if (p.cloak) continue; const d = dist(p, b); if (d > BUILD.mortar.range || d < BUILD.mortar.min) continue; let n = 0; for (const q of w.pirates) if (dist(p, q) < BUILD.mortar.blast) n += Math.min(q.hp, BUILD.mortar.dmg[b.lvl]) ; if (n > bn) { bn = n; best = p; } }
       if (best) { b.cool = BUILD.mortar.every; const F = 0.7, to = best.stun > 0 ? BASE : BASE, a = Math.atan2(to.y - best.y, to.x - best.x), v = blocked(w, best) ? 0 : best.sp * best.slow * F * 0.8; g.sparks.push({x: best.x + Math.cos(a) * v, y: best.y + Math.sin(a) * v, fx: b.x, fy: b.y, t: F, len: F, dmg: BUILD.mortar.dmg[b.lvl] * M}); b.shot = w.t; } else b.cool = 0.2; }

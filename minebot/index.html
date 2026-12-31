@@ -302,7 +302,7 @@ function offerBig() {
   if (performance.now() < quiet) return null;
   if (w.drone.hull < 45 && !has('FLEE') && !has('REPAIR')) return {c: 'hull_low', a: 'REPAIR', why: 'It is getting wrecked and it has not occurred to it to leave.', say: 'Teach it to repair'};
   if (w.wave >= 1 && !w.pirates.length && !w.saving && openImprovements(w).length) return {c: 'can_improve', a: 'IMPROVE', choices: openImprovements(w).slice(0, 2), why: 'Your robot can be improved. Pick what it saves for:', say: ''};
-  if (w.wave >= 2 && w.pirates.length && !has('GUARD')) return {c: 'wave_soon', a: 'GUARD', why: 'A wave lands and it goes on digging. At home it hits hard and mends your walls.', say: 'Teach it to guard'};
+  if (w.wave >= 2 && w.pirates.length && !has('GUARD')) return {c: 'wave_soon', a: 'GUARD', why: 'A wave lands and it goes on digging. On guard it makes your guns hit half again as hard.', say: 'Teach it to guard'};
   return null;
 }
 function learn(c, a) {
@@ -380,7 +380,7 @@ function endCard(won, tip) {
   $('#cTip').textContent = tip || ''; $('#cTip').hidden = !tip;
   $('#start').textContent = 'AGAIN'; $('#sendlog').hidden = false; $('#homeb').hidden = !ui; $('#rocks').hidden = true; $('#goon').hidden = $('#work').hidden = true; $('#cKeep').hidden = true; $('#cover').classList.remove('pick');
 }
-// three lost runs on a rock that was never held: weaker pirates are offered, the pay stays. On the start card one tap turns it off again
+// two lost runs on a rock that was never held: weaker pirates are offered, the pay stays. On the start card one tap turns it off again
 function easeRow(lv, offer) {
   const e = $('#ease'), now = ui.keep.ease[lv] || 0; e.hidden = !(offer || now) || lv == null; if (e.hidden) return;
   e.innerHTML = offer ? 'TRY IT WITH WEAKER PIRATES<small>same rock, same pay</small>' : 'WEAKER PIRATES ON ' + Big.LEVELS[lv].name + ': ON<small>tap to turn it off</small>';

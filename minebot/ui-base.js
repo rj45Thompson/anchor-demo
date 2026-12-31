@@ -173,18 +173,20 @@ export function createBaseUi(G) {   // G: {w(), view, cue, boom, banner, at, log
     const g = W.big, warn = B.warnIn(W), soon = (warn !== null && warn <= 12) || W.pirates.length > 0; put($('#bWave'), 'WAVE ' + W.wave + '/' + B.lastOf(W)); const we = $('#bWave').closest('.stat'); if (we._s !== soon) { we._s = soon; we.classList.toggle('soon', soon); }
     put($('#bNext'), W.pirates.length ? W.pirates.length + ' left' : warn === null ? 'hold on' : ((p) => (p.length > 1 ? p.map((f) => B.SIDES[f.side][0]).join(' + ') : B.SIDES[p[0].side]))(B.planOf(W, W.wave + 1)) + ' ' + Math.ceil(warn) + 's');
     for (const k of B.KINDS) put(storeE[k] ??= hud.querySelector(`[data-k=${k}] b`), String(Math.floor(g.stock[k] + 1e-6))); put($('#bDome'), String(Math.max(0, Math.ceil(W.base.hull)))); scale($('#bbDome'), W.base.hull / g.max, W.base.hull < g.max * 0.4); put($('#bBot'), String(Math.max(0, Math.round(W.drone.hull)))); scale($('#bbBot'), W.drone.hull / 100, W.drone.hull < 40); put($('#bLoad'), Math.round(W.drone.cargo) + '/' + cap); scale($('#bbLoad'), W.drone.cargo / cap, false);
-    sosTick(running); sendTick(running);
+    sosTick(running); sendTick(running); if (g.led && !seen.led && W.pirates.length && g.led.some((v) => v > 1)) { seen.led = true; tell('The robot stands guard: everything on its side hits half again as hard.', 6); }
     reveal();
     const front = B.frontOf(W), dmg = Math.round(B.damage(W)), sig = front + '|' + B.KINDS.map((k) => Math.floor(g.stock[k])).join() + '|' + g.built + '|' + (dmg > 0 ? Math.ceil(dmg / 14) : 0) + '|' + Math.round(g.pulse * 40) + hintKey;
     if (sig !== barSig) { barSig = sig;
       for (const k of KEYS) { const b = btn[k], n = B.nextOf(W, k, front), can = !!n && B.afford(W, n.cost); b.classList.toggle('can', can); b.classList.toggle('cant', !can && !!n); b.classList.toggle('done', !n); b.classList.toggle('tip', hintKey === k); const em = b.querySelector('em'), h = n ? costHtml(n.cost, g.stock) : 'FULL'; if (em._h !== h) { em._h = h; em.innerHTML = h; } const list = k === 'dome' ? [0, 1, 2].map((i) => (i < g.dome ? {lvl: i, hp: 1} : null)) : g.sides[front][k], pp = list.map((x) => `<i class="${x ? (x.hp <= 0 ? 'x' : 's' + (x.lvl + 1)) : ''}"></i>`).join(''), pe = b.querySelector('.pips'); if (pe._h !== pp) { pe._h = pp; pe.innerHTML = pp; } }
       const rc = B.repairCost(W), f = btn.fix; f.classList.toggle('need', dmg > 12); f.classList.toggle('cant', dmg <= 1); f.classList.toggle('tip', hintKey === 'fix'); const h = dmg > 1 ? `<u><i class="o copper"></i>${Math.min(rc, Math.max(1, Math.floor(g.stock.copper)))}</u>` : 'OK', em = f.querySelector('em'); if (em._h !== h) { em._h = h; em.innerHTML = h; }
       const p = btn.pulse; p.classList.toggle('ready', g.pulse >= 1 && W.pirates.length > 0); const pe = p.querySelector('em'); if (!pe.firstChild) pe.innerHTML = '<i></i>'; pe.firstChild.style.transform = `scaleX(${g.pulse})`; }
-    if (now - miniT > 160) { miniT = now; const c = mini.firstElementChild; if (c.width !== 300) { c.width = 300; c.height = 181; } drawMap(c, now, false); }
+    if (now - miniT > 160) { miniT = now; if (big()) { let r = 0; if (stage.clientWidth > stage.clientHeight) for (const e of [$('#teach'), hint, send]) if (e.offsetWidth && !e.hidden && e.textContent) r = Math.max(r, e.offsetLeft + e.offsetWidth); big().plate = r; } const c = mini.firstElementChild; if (c.width !== 300) { c.width = 300; c.height = 181; } drawMap(c, now, false); }
     put(hint, !sos.hidden || !send.hidden ? '' : alarm && running ? (W.big.pulse < 1 ? 'Nothing in the store helps now. The pulse is ready in ' + Math.ceil((1 - W.big.pulse) * B.PULSE.every) + ' s.' : 'Nothing in the store helps now. Hold on.') : running && performance.now() < told ? tellText : running ? tip() : '');
     if (mini._t !== (hintKey === 'map')) { mini._t = hintKey === 'map'; mini.classList.toggle('tip', mini._t); }
   }
   // the first minutes, one line at a time, each gone for good once it is done; later only what is about to go wrong
+  // what the next wave brings and what stops it: the plan the player can follow (needs() in base.js)
+  const needText = (q) => { const s = B.SIDES[q.side], up = q.lvl > 0 ? ' step ' + (q.lvl + 1) : ''; return {runner: `Next: ${q.n} runners, ${s}. Guns miss them. TRAP${up} stops them.`, armour: `Next: ${q.n} armoured, ${s}. Guns bounce off. MORTAR${up} cracks them.`, sneak: `Next: cloaked ones, ${s}. Guns only see them by a LAMP.`, ram: `Next: ${q.n} ${q.n > 1 ? 'rams' : 'ram'}, ${s}. MORTAR${up} stops them short of the wall.`, boss: `The Captain is next, ${s}. ${q.kind === 'wall' ? 'WALL' : 'MORTAR'}${up} holds him.`}[q.foe]; };
   function tip() {
     const g = W.big, S = g.stock, run1 = !keep.runs, f = B.frontOf(W), side = g.sides[f]; hintKey = '';
     if (W.over) return ''; if (g.errand) { const e = g.errand, n = B.nextOf(W, e.kind, f); if (n && B.afford(W, n.cost)) { hintKey = e.kind; return 'The ' + e.ore + ' is here. Tap ' + nameOf(e.kind) + '.'; } } const has = (k) => g.sides.some((s) => s[k].some(Boolean));
@@ -196,7 +198,7 @@ export function createBaseUi(G) {   // G: {w(), view, cue, boom, banner, at, log
       if (g.dug.silver > 0 && !Object.keys(g.rails).length && S.copper >= 22) return 'A rail makes the trip three times faster. Tap the map.';
       if (S.silver >= 16 && S.copper >= 22 && !has('mortar')) { hintKey = 'mortar'; return 'A MORTAR breaks swarms and armour.'; }
     }
-    if (W.wave < B.lastOf(W) && !has('lamp') && B.planOf(W, W.wave + 1).some((q) => q.who.sneak)) { hintKey = 'lamp'; return 'Cloaked ones are next. Guns only see them by a LAMP.'; }
+    if (W.wave >= 1 && !W.pirates.length) { const q = B.needs(W).find((o) => o.foe && (g.side == null || o.side === g.side)); if (q) { if (q.side === f) hintKey = q.kind; return needText(q); } }
     if (side.wall[0] && side.wall[0].hp <= 0 && S.copper > 10 && W.pirates.length) { hintKey = 'fix'; return ''; } return '';
   }
   // drawn over the field: health where something is hurt, the shells' landing places, the way home, the words that fly up
