@@ -262,9 +262,9 @@ def play_test_fixes():
                     l = page.evaluate('window.__slam.look()')
                     ok = all(0 <= px <= l['W'] and 0 <= py <= l['H'] for px, py in (l['feet'], l['head']))
                     if not ok: bad_at.append((label, [round(v) for v in l['feet']], [round(v) for v in l['head']]))
-                if label == 'back left' and name == 'landscape':
-                    a = page.evaluate('window.__slam.look().stickAlpha')
-                    check(a <= 0.1, f'{name}: with your kid at the back left, the joystick fades out of the way ({a})')
+                if label == 'back left':
+                    a = page.evaluate('window.__slam.look()')   # since the 12-31 camera the kid mostly stands clear of the stick; where it does not, the stick fades
+                    check(a['stickAlpha'] <= 0.1 or not a['underStick'], f"{name}: with your kid at the back left, no solid joystick lies on it ({a['stickAlpha']}, under it: {a['underStick']})")
             check(not bad_at, f'{name}: your kid is on screen wherever the ball goes {bad_at[:3]}')
             page.evaluate("""() => { const m = window.__slam.m; m.events.push({type: 'point', team: 1, why: 'in', rally: 3}); }""")
             hits, seen = [], 0

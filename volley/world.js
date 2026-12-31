@@ -7,6 +7,7 @@ import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {clone as cloneSkinned} from 'three/addons/utils/SkeletonUtils.js';
 import {loadFx} from '../vfx/lib/fx.js';
 import {L, D, NET, BALL_R, whenAt} from './core.js';
+import {Framing, stand, DIVE} from './camera.js';
 import {FIT, KID} from './hero.js';
 import {transfer} from '../arcade/chars.js';
 import {useGull} from '../kit/gull.js';
@@ -689,12 +690,14 @@ export function project(x, y, z) {
   return [(v3.x + 1) / 2 * W, (1 - v3.y) / 2 * H];
 }
 
+const framing = new Framing();
+export const framingNow = () => ({x: framing.x, zoom: framing.zoom});
 let camX = 0, low = 0, zoom = 1, introKey = null, introT = 9, introFov = 0;
 const dummy = new T.Object3D();
 export function render(m, t, dt, cheer, shake, versus, plainBoard) {
   if (versus !== wide) { wide = versus; fitCamera(); }
   // an upright phone opens each match on the whole court, so you see who you are playing, then closes in
-  if (m && m !== introKey) { introKey = m; introT = portrait && m.players[0].human !== null ? 0 : 9; }
+  if (m && m !== introKey) { introKey = m; if (!wide) framing.jump(m, {portrait, aspect: W / H}); introT = portrait && m.players[0].human !== null ? 0 : 9; }
   introT += m && m.hold ? 0 : dt;   // the opening shot waits while a card is up
   const open = m && m.phase !== 'over' ? 1 - Math.min(1, Math.max(0, (introT - 1.5) / 0.9)) : 0;
   const k = open * open * (3 - 2 * open);
@@ -705,36 +708,30 @@ export function render(m, t, dt, cheer, shake, versus, plainBoard) {
     punchK = Math.max(0, punchK - dt * 2.2);
     if (pushHold > 0) pushHold -= dt; else pushWant = Math.max(0, pushWant - dt * 1.1);
     pushK += (pushWant - pushK) * (1 - Math.exp(-7 * dt)); punchS += (punchK - punchS) * (1 - Math.exp(-14 * dt));
-    camera.zoom = (1 + 0.025 * punchS * punchS) * (1 + 0.38 * pushK * pushK * (3 - 2 * pushK)); camera.updateProjectionMatrix();
+    camera.zoom = (1 + 0.025 * punchS * punchS) * (1 + (wide ? 0.38 : DIVE.push) * pushK * pushK * (3 - 2 * pushK)); camera.updateProjectionMatrix();
   }
   setVenue(m && m.venue || 0);
   let want = 0;
   if (m && !wide) {
-    const me = m.players[m.me || 0], lim = portrait ? 9 : 8.5;
-    want = m.ball.x * (me.human !== null ? 0.15 : 0.8) + (me.human !== null ? me.x * 0.85 : 0);   // your kid first: it is never cut off; the ball is shown by an edge arrow when it is outside
-    if (portrait && m.phase === 'serve') want *= 0.6;   // upright: while somebody serves, the court sits in the middle of the picture, not in its right half
-    want = Math.max(-lim, Math.min(lim, want));
-    // while your toss is up, pull back toward the net so the ring where the serve will land is on screen
-    const sv = m.players[m.server];
-    if (!portrait && m.phase === 'serve' && m.ball.tossed && sv.human !== null) want = sv.team ? 0.9 : -0.9;
-  }
-  want *= 1 - k;
-  camX += (want - camX) * (1 - Math.exp(-(k > 0.99 ? 40 : 12) * dt));
+    const me = m.players[m.me || 0];   // camera.js: your kid, the ball and its landing place are in the picture, moved once at each hit
+    if (m.phase !== 'over') framing.update(m, dt, {portrait, aspect: W / H, low, mag: camera.zoom, home: me.human !== null ? me.x * 0.85 + m.ball.x * 0.15 : m.ball.x * 0.8});
+    camX = framing.x * (1 - k); zoom = m.phase === 'over' ? Math.max(1, zoom * Math.exp(-0.15 * dt)) : 1 + (framing.zoom - 1) * (1 - k); lens();
+  } else camX += (want - camX) * (1 - Math.exp(-(k > 0.99 ? 40 : 12) * dt));
   const up = portrait ? 1 : 0;
   const [jx, jy] = camShake(shake * 0.175, 0.1);
   // while a super slam is in the air the camera drops low and leans in
-  low += ((m && m.ball.sup && m.phase === 'rally' ? 1 : 0) - low) * (1 - Math.exp(-7 * dt));
+  low += ((m && m.ball.sup && m.phase === 'rally' ? (wide ? 1 : DIVE.low) : 0) - low) * (1 - Math.exp(-7 * dt));
   // landscape (12-22 grader: the players were small, the stands took the top half): nearer, lower, aimed at the court
-  const ld = 1 - up;
-  camera.position.set(camX * 0.8 - 2.6 * (1 - 0.25 * ld) + jx, 8.2 - ld * 1.5 + up * 9.3 - low * (3.6 + up * 4) + jy, 22.6 - ld * 3.4 - up * 2.4 - low * 2.6);
-  camera.lookAt(camX + 0.15 + jx, 2.7 - ld * 1.0 - up * 1.5 + low * 0.3 + jy + (m && !wide ? 0.4 : 0), 0);
+  const {pos, at} = stand(camX, m && !wide ? framing.lift * (1 - k) : -0.4, up, low);
+  camera.position.set(pos[0] + jx, pos[1] + jy, pos[2]);
+  camera.lookAt(at[0] + jx, at[1] + jy, 0);
   for (const q of netParts) q.visible = !(m && m.phase === 'over');
   if (m && m.phase === 'over') {
     camera.position.set(0, 3.1, portrait ? 16 : 16.5);
     camera.lookAt(0, portrait ? 0.9 : 1.75, 4);
   }
   camera.updateMatrixWorld();
-  keepKidInFrame(m, dt);
+  if (wide || !m) keepKidInFrame(m, dt);
   if (fx) fx.update(dt, camera);
 
   waterData.forEach((q, i) => {

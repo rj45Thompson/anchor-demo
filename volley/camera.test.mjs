@@ -1,0 +1,17 @@
+// The match camera (camera.js) over whole matches in both phone shapes: ball in the picture in 95 % of the rally, your kid always, no wild swings, kids not tiny.   node volley/camera.test.mjs
+import { TEAMS, newMatch, step, think, DT, whenAt, L, D } from './core.js';
+import { Framing, stand, seen, NEAR, DIVE } from './camera.js';
+let bad = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) bad++; }, q = (L, k) => L.sort((a, b) => a - b)[Math.floor((L.length - 1) * k)];
+for (const [name, W, H, small] of [['sideways 844x390', 844, 390, 85], ['upright 390x844', 390, 844, 36]]) {
+  let sup = 0, supers = 0, sn = 0, sball = 0, n = 0, ball = 0, hero = 0, ring = 0, rings = 0; const kid = [], pan = [], lens = [], por = H > W, asp = W / H, up = por ? 1 : 0, base = por ? NEAR.port.half / asp : Math.max(7.2 / 24 / asp, NEAR.land.half);
+  for (let g = 0; g < 12; g++) {
+    const m = newMatch({ teams: [TEAMS[1], TEAMS[g % 5]], humans: [0, null, null, null], seed: g + 1, to: 7 }), F = new Framing(); F.jump(m, { portrait: por, aspect: asp }); for (const p of m.players) p.skill = 0.6; let k = 0, lx = null, lz = 1, hit = 0, v = 0, low = 0, want = 0, hold = 0, push = 0;
+    while (m.phase !== 'over' && m.t < 400) {
+      step(m, [think(m, m.players[0], DT)]); if (m.events.some((e) => e.type === 'super')) { want = 1; hold = 0.55; sup = 1; supers++; } m.events.length = 0; if (m.ball.vx !== v) { v = m.ball.vx; hit = m.t; } if (++k % 2) continue; const dt = 1 / 60; if (hold > 0) hold -= dt; else want = Math.max(0, want - dt * 1.1); push += (want - push) * (1 - Math.exp(-7 * dt)); low += ((m.ball.sup && m.phase === 'rally' ? DIVE.low : 0) - low) * (1 - Math.exp(-7 * dt));   // the super slam's push-in and dive, as in world.js
+      const mag = 1 + DIVE.push * push * push * (3 - 2 * push); F.update(m, dt, { portrait: por, aspect: asp, low, mag }); if (m.phase !== 'rally' || !m.ball.sup) sup = 0; if (m.phase !== 'rally') { lx = null; continue; }
+      const cam = stand(F.x, F.lift, up, low), at = (p) => { const [a, b] = seen(cam, p); return [a / (base * asp * F.zoom / mag), b / (base * F.zoom / mag)]; }, inside = ([a, b]) => Math.abs(a) < 1 - 16 / W && Math.abs(b) < 1 - 16 / H, b = m.ball, me = m.players[0], w = whenAt(b, 0.28);
+      const here = inside(at([b.x, b.y, b.z])); n++; ball += here; if (sup) { sn++; sball += here; } const feet = at([me.x, me.y, me.z]), head = at([me.x, me.y + 2.2, me.z]); hero += inside(feet) && inside(head); if (w && m.t - hit > 0.4 && Math.abs(w.x) < L && Math.abs(w.z) < D) { rings++; ring += inside(at([w.x, 0.05, w.z])); }
+      kid.push((head[1] - feet[1]) * H / 2); if (lx !== null) { pan.push(Math.abs(F.x - lx) * 60); lens.push(Math.abs(F.zoom - lz) * 60 / F.zoom); } lx = F.x; lz = F.zoom; } }
+  const p = (v) => (100 * v).toFixed(1) + ' %'; ok(ball / n >= 0.95, `${name}: ball in the picture ${p(ball / n)}`); ok(sball / Math.max(1, sn) >= 0.9, `${name}: also in ${supers} super slams, ${p(sball / Math.max(1, sn))}`); ok(ring / rings >= 0.95, `${name}: its landing place, from 0.4 s after the hit, ${p(ring / rings)}`); ok(hero / n >= 0.995, `${name}: your kid from head to feet ${p(hero / n)}`);
+  ok(q(pan, 0.95) < 6.5 && q(lens, 0.95) < 0.25, `${name}: calm: 95 % of the time it moves under ${q(pan, 0.95).toFixed(1)} m/s and the lens under ${p(q(lens, 0.95))} a second`); ok(q(kid, 0.05) >= small, `${name}: your kid is ${q(kid, 0.5).toFixed(0)} px high, never under about ${q(kid, 0.05).toFixed(0)}`); }
+process.exit(bad ? 1 : 0);

@@ -931,7 +931,7 @@ window.__slam = {
   // for the tests
   look: () => {
     const me = m.players[m.me || 0], at = (up) => project(me.x, me.y + up, me.z);
-    return {W, H, feet: at(0), head: at(2.2), held: world.heldProbe(m), stickAlpha, call: call && call.rect, pause: padLayout().pause};
+    return {W, H, feet: at(0), head: at(2.2), held: world.heldProbe(m), stickAlpha, underStick: kidBehind(padLayout().stick), call: call && call.rect, pause: padLayout().pause};
   },
   /* where the ball and every player are on the screen right now (feet and head), for the framing test */ proj: () => { const b = m.ball, pj = (x, y, z) => world.project(x, y, z); return {W, H, lens: world.lensInfo(), ball: pj(b.x, b.y, b.z), players: m.players.map((p) => ({team: p.team, feet: pj(p.x, p.y, p.z), head: pj(p.x, p.y + 2.2, p.z)}))}; },
   /* test hook: fire the super slam moment (slow motion, camera in, sand) at the ball */ superNow: (hold = 0) => { const b = m.ball; m.events.push({type: 'super', x: b.x, y: Math.max(1, b.y), z: b.z}); takeEvents(); if (hold > 0) { slowT = hold; world.push(1, hold); } return {slowT}; },
