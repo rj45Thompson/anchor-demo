@@ -9,12 +9,13 @@ import {SCHOOL, INTRO} from '../school.js';
 import {QUAKE_ROOM} from '../quakeroom.js';
 import {WEST_IDS} from '../west-map.js';
 import {P4_IDS} from '../p4-map.js';
+import {paintSignpost, BOARD, AREA_SIGNS} from '../wayfinding.js';
 let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('FAIL ' + m); } };
 const list = streetCabinets();
 // the Quake cabinet stands in the Quake room (arcade/quakeroom.js), the rest of the arcade's list in the hall (RJ 12-21)
 const HALLERS = CABINETS.filter((c) => !P4_IDS.includes(c.id) /* the Lab, Stage and Retro Corner (phase 4) */ && !(WEST_IDS.includes(c.id) && c.id !== 'bossripper') /* moved to the Dark Alley and the Garage (phase 3); Boss Ripper stays featured */ && !['volley', 'partygames', 'hurdle', 'coinrain', 'sumo', 'beachkeeper', 'coconuts', 'cairn'].includes(c.id) /* on the beach terrace and its south areas now */ && c.id !== 'quake' && c.id !== 'gembrawl' && c.id !== 'wordwheel' && !['ringroll', 'whomp', 'grabnight', 'rimriot', 'partygames', 'airhockey', 'wobbletower', 'volley', 'hurdle', 'coinrain'].includes(c.id));   // the Camera room and the Party Room (12-23) have theirs   // the puzzle cabinets stand in the Puzzle room (arcade/puzzleroom.js), Pop Stack also on the hall's dais (12-22)
 ok(list.length === HALLERS.length && HALLERS.every((c) => list.some((s) => s.cab === c)), 'every cabinet of arcade/room.js but Quake stands in the hall');
-ok(!list.some((s) => s.cab.id === 'quake') && QUAKE_ROOM.length === 1 && QUAKE_ROOM[0] === CABINETS.find((c) => c.id === 'quake'), 'the Quake cabinet stands in the Quake room, not the hall');
+ok(!list.some((s) => s.cab.id === 'quake') && QUAKE_ROOM[0] === CABINETS.find((c) => c.id === 'quake') && QUAKE_ROOM.map((c) => c.id).join() === 'quake,quakemods,openarena' && !list.some((s) => QUAKE_ROOM.includes(s.cab)), 'the Quake room has the Quake cabinet first, then QUAKE MODS (c2d82082) and OPENARENA (25e9409f); none of them stands in the hall');
 for (const s of list) {
   ok(typeof SCREENS[s.cab.id] === 'function', s.cab.id + ': has a screen in arcade/cabinet.js');
   const f = s.front;
@@ -43,6 +44,9 @@ ok(WALK.x <= STREET.x && WALK.z0 >= STREET.z0 && WALK.z1 <= STREET.z1, 'the whol
     const far = (s) => Math.abs(s.yaw) < 0.1 ? Math.abs(s.x) : 100 + Math.abs(s.yaw) * 10, fin = g.filter((s) => !s.cab.prototype), pro = g.filter((s) => s.cab.prototype);
     ok(!fin.length || !pro.length || Math.max(...fin.map(far)) < Math.min(...pro.map(far)), z + ': the finished games stand nearer the middle than the prototypes'); }
 }
+// the hanging direction sign: every plate lies inside its board, on the wide one and the tall one (the third row was cut off)
+{ const pen = new Proxy({}, {get: () => () => {}, set: () => true});
+  for (const [n, b] of Object.entries(BOARD)) { const cells = paintSignpost({getContext: () => pen}, b); ok(cells.length === AREA_SIGNS.length && cells.every((c) => c.x > 0 && c.x + c.w < 1 && c.y > 0 && (c.y + c.h) * b.H <= b.H - 16), 'the direction sign, ' + n + ': every plate lies inside the board'); } }
 // a straight walk (what a click does) from the door to every cabinet arrives, and never passes through a machine
 for (const goal of list.map((s) => ({...s.front, n: s.cab.id}))) {
   let p = {x: START.x, z: START.z}, inside = 0;

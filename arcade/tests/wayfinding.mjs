@@ -11,6 +11,16 @@ for (const a of AREA_SIGNS) { const r = AREAS[a.id].rect, cx = (r[0] + r[2]) / 2
   const m = PLACED.find((q) => q.cab.id === a.to && !q.twin); ok(m && areaAt(m.front.x, m.front.z) === a.id, a.id + ': its first machine ' + a.to + ' stands in it (front at ' + (m && m.front.x + ',' + m.front.z) + ')');
   ok(fs.existsSync(ROOT + '/arcade/ui/area-' + a.id + '.webp') && fs.statSync(ROOT + '/arcade/ui/area-' + a.id + '.webp').size < 40000, a.id + ': a small tile image ships'); }
 const srv = await serve([['/', ROOT + '/']]), BASE = `http://127.0.0.1:${srv.address().port}`, b = await chromium.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true, args: ['--use-angle=d3d11', '--enable-gpu'] });
+// the sign hangs clear of the top bar (name, MENU) and of the other buttons, and is whole on the screen
+for (const [w, h] of [[1280, 720], [1024, 600], [844, 390], [667, 375], [390, 844], [360, 640]]) {
+  const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: w < 1000, isMobile: w < 1000 }), p = await c.newPage();
+  await p.goto(BASE + '/arcade/index.html?offline=1'); await p.waitForFunction(() => window.__sbfLobby && window.__sbfLobby.me && document.querySelector('#signpost') && !document.querySelector('#signpost').hidden, null, { timeout: 90000 }); await sleep(1500);
+  const r = await p.evaluate(() => { document.querySelector('#lMeName').textContent = 'WWWWWWWWWWWWWW'; const s = document.querySelector('#signpost').getBoundingClientRect(), hit = [];
+    for (const e of document.querySelectorAll('#lobby .ltop, #lobby .ltop button, #lobby button, #greeter button')) { const q = e.getBoundingClientRect(); if (q.width && getComputedStyle(e).visibility !== 'hidden' && q.left < s.right - 1 && q.right > s.left + 1 && q.top < s.bottom - 1 && q.bottom > s.top + 1) hit.push(e.id || e.className); }
+    return { hit, s: [s.left, s.top, s.right, s.bottom].map(Math.round) }; });
+  ok(!r.hit.length && r.s[0] >= 0 && r.s[1] >= 0 && r.s[2] <= w && r.s[3] <= h && r.s[2] - r.s[0] > 200, `${w}x${h}: the sign hangs clear of the top bar with the longest name, and whole (${r.s}; it covers: ${r.hit.join(' ') || 'nothing'})`); await c.close();
+}
+if (process.argv.includes('--hang')) { await b.close(); srv.close(); console.log(bad ? bad + ' FAILED' : 'the sign hangs clear'); process.exit(bad ? 1 : 0); }
 let taps = 0;
 async function run(fmt, w, h, kind, a) {
   const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true }), p = await c.newPage(); p.on('pageerror', (e) => console.log('PAGEERR', String(e).slice(0, 120)));

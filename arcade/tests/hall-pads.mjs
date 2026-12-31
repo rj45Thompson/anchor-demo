@@ -6,18 +6,20 @@ const a0 = main.indexOf('  const padOf = [];'), a1 = main.indexOf('  let last = 
 const setPadSrc = lob.split('\n').find((l) => l.includes('const setPad = (x, z)'));
 const l0 = lob.split('\n').find((l) => l.includes('let vx = (held.r')), l1 = lob.split('\n').find((l) => l.includes('if (!vx && !vz && target)')), l2 = lob.split('\n').find((l) => l.includes('const L = Math.hypot(vx, vz), push')), l3 = lob.split('\n').find((l) => l.includes('if (L) { const sp = walkSpeed(push)'));
 const g0 = prof.indexOf('  const pads = [];'), g1 = prof.indexOf('  paint();', g0), gpSrc = prof.slice(g0, g1);
-const P = await import(pathToFileURL(AD + 'arcade/places.js')), {STREET} = await import(pathToFileURL(AD + 'void-titan/server/lobby.js'));
+const P = await import(pathToFileURL(AD + 'arcade/places.js')), {STREET} = await import(pathToFileURL(AD + 'void-titan/server/lobby.js')), {WORLD} = await import(pathToFileURL(AD + 'arcade/floor.js')), {TERRACE} = await import(pathToFileURL(AD + 'arcade/terrace-map.js'));
+const boundSrc = 'const BOUND = ' + /BOUND = (ROOM === 'hall' \? \{[^}]*\} : \{[^}]*\});/.exec(lob)[1] + ';';   // the edge of the one floor (2cefd8ec)
 const btn = (...on) => Array.from({length: 17}, (_, i) => ({pressed: on.includes(i)}));
 function hall(padsNow, frames = 60, card = false) {
   const log = {acts: 0, menuOpen: 0, menuShut: 0, steps: 0}, els = {'#arcMenu': {hidden: true}, '#hubAct': {onclick() { log.acts++; }}, '#siGo': {click() {}}}, $ = (s) => els[s];
-  const env = new Function('$', 'log', 'P', 'STREET', 'navigator', 'game', 'introOpen', 'card', `
+  const env = new Function('$', 'log', 'P', 'STREET', 'navigator', 'game', 'introOpen', 'card', 'ROOM', 'WORLD', 'TERRACE', `
+    ${boundSrc}
     const held = {}, stickV = {x: 0, z: 0}, padV = {x: 0, z: 0}, a = {x: P.START.x, z: P.START.z}, walkRound = P.walkRound, SPEED = 6.5, walkSpeed = (p) => SPEED * p; let target = null, arrived = false;
     ${setPadSrc}
     const lobby = {setPad}; const menu = (on) => { $('#arcMenu').hidden = !on; on ? log.menuOpen++ : log.menuShut++; };
     const step = () => { log.steps++; }, done = () => {}, close = () => {};
     const openCard = () => null, profile = {isOpen: () => card, gamepad: (() => { ${gpSrc}; return gamepad; })()};
     ${padsSrc}
-    return {pads, a, walk(dt) { ${l0}\n ${l1}\n ${l2}\n ${l3}\n }};`)($, log, P, STREET, {getGamepads: () => padsNow.map((p, i) => p && {...p, index: i})}, {cab: null}, () => false, card);
+    return {pads, a, walk(dt) { ${l0}\n ${l1}\n ${l2}\n ${l3}\n }};`)($, log, P, STREET, {getGamepads: () => padsNow.map((p, i) => p && {...p, index: i})}, {cab: null}, () => false, card, 'hall', WORLD, TERRACE);
   for (let i = 0; i < frames; i++) { env.pads(); env.walk(1 / 60); }
   return {moved: +Math.hypot(env.a.x - P.START.x, env.a.z - P.START.z).toFixed(2), ...log};
 }
