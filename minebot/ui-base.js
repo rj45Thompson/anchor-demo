@@ -46,6 +46,7 @@ export function createBaseUi(G) {   // G: {w(), view, cue, boom, banner, at, log
   sos.onclick = () => { const k = sosDo; G.log.push(W ? W.t : 0, 'SOS ' + k); if (k === 'fix') btn.fix.click(); else if (k === 'pulse') btn.pulse.click(); else if (k === 'home') { W.big.recall = W.t + 12; tell('It drops everything and comes home.', 3); } else if (k) tapBuild(k); };
   function sosPick() {
     const S = W.big.stock, f = B.frontOf(W), can = (k) => { const n = B.nextOf(W, k, f); return n && B.afford(W, n.cost); }, near = W.pirates.some((p) => dist(p, BASE) < 260);
+    if (W.big.pulse >= 1 && near && S.copper < 40) return ['pulse', 'PULSE NOW', ''];   // little to mend with: throw them back first
     if (S.copper >= 4 && B.damage(W) > 20) return ['fix', 'REPAIR NOW', `<i class="o copper"></i>${Math.min(Math.floor(S.copper), B.repairCost(W))}`]; if (W.big.pulse >= 1 && near) return ['pulse', 'PULSE NOW', '']; for (const k of ['wall', 'gun', 'mortar']) if (can(k)) return [k, 'BUILD A ' + B.BUILD[k].name.toUpperCase(), costHtml(B.nextOf(W, k, f).cost)];
     if (dist(W.drone, BASE) > 170) return ['home', 'CALL THE ROBOT HOME', '']; return null;
   }
