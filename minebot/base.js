@@ -84,11 +84,14 @@ export const PERKS = {
 };
 
 /* ---------- making the world ---------- */
-export function createBig(seed = 1, level = 0, perks = {}) {
+// offered after three lost runs on a rock that was never held: the pirates come with weaker plates and bite less. The pay stays the same; one tap turns it off again
+export const EASE = [{hp: 1, dps: 1}, {hp: 0.65, dps: 0.8}, {hp: 0.36, dps: 0.6}];
+export const easeOffer = (losses, wins, now = 0) => (!wins && now < EASE.length - 1 && losses >= 3 * (now + 1) ? now + 1 : 0);
+export function createBig(seed = 1, level = 0, perks = {}, ease = 0) {
   const w = createWorld(seed), L = LEVELS[level];
   w.ore = []; w.hidden = []; w.money = 0; w.nextWave = L.first;
   const start = {...L.start}; start.copper += KIT.copper * (perks.crate || 0); start.silver += KIT.silver * (perks.crate || 0);
-  w.big = {level, stock: start, dug: {copper: 0, silver: 0, ruby: 0, core: 0}, site: 'home', rails: {}, side: null, dome: 0, max: DOME.hp[0] + KIT.hull * (perks.hull || 0), extra: KIT.hull * (perks.hull || 0), pulse: 0.5, perks: {...perks}, kills: {}, built: 0, shells: [], sparks: [], bossN: 0,
+  w.big = {level, ease: EASE[ease] ? ease : 0, stock: start, dug: {copper: 0, silver: 0, ruby: 0, core: 0}, site: 'home', rails: {}, side: null, dome: 0, max: DOME.hp[0] + KIT.hull * (perks.hull || 0), extra: KIT.hull * (perks.hull || 0), pulse: 0.5, perks: {...perks}, kills: {}, built: 0, shells: [], sparks: [], bossN: 0,
     sides: [0, 1, 2, 3].map(() => ({wall: [null], gun: [null, null], mortar: [null], trap: [null], lamp: [null]}))};
   w.base.hull = w.big.max; Object.assign(w.drone, off(BIGDOCK, 0));
   for (const z in L.zones) for (let i = 0; i < L.zones[z].stock; i++) spawnIn(w, z);
@@ -154,6 +157,20 @@ export function pulse(w) {
   for (const p of w.pirates) { const d = dist(p, BASE); if (d > PULSE.r) continue; n++; p.hp -= PULSE.dmg * (1 + w.big.dome * 0.5); p.stun = p.kind === 'boss' ? 1.2 : PULSE.stun; p.shown = 3; if (p.kind !== 'boss') { const a = angOf(p), k = Math.min(PULSE.r + 20, d + 55); Object.assign(p, at(a, k)); } if (p.aim) p.aim = null; }
   w.big.shells.length = 0; w.events.push({t: w.t, msg: 'Pulse!', pulse: n}); return true;
 }
+// the dome is going: what one tap can still do, and about how many seconds each buys (checks/base-rescue.mjs plays every answer out and compares). Best first; what buys less than LEAST is not worth the tap and is left out
+export const LEAST = 1.5;
+export function rescue(w) {
+  const g = w.big, S = g.stock, f = frontOf(w), hull = w.base.hull, out = []; let near = 0, all1 = 0, hp = 0, n = 0, back = 0;
+  for (const p of w.pirates) { const r = dist(p, BASE); if (r > PULSE.r) { all1 += r < 420 ? p.dps * 0.3 : 0; continue; } near += p.dps; all1 += p.dps; hp += p.hp; n++; back += p.dps * (p.kind === 'boss' ? 1.2 : p.hp <= PULSE.dmg * (1 + g.dome * 0.5) ? 9 : PULSE.stun + 55 / p.sp); }
+  if (!n) return out; const rate = (max) => Math.max(1, Math.min(all1, max * HOLD.half)), R = rate(g.max), left = hull / R;
+  const to = Math.min(S.copper * TUNE.domeFix, g.max - hull); if (to > 0) out.push({do: 'fix', secs: to / R, copper: Math.min(Math.floor(S.copper), repairCost(w))});
+  if (g.pulse >= 1) out.push({do: 'pulse', secs: back / near * Math.min(1, near / R)});
+  { const q = nextOf(w, 'dome', f); if (q && afford(w, q.cost)) { const max = DOME.hp[q.lvl] + g.extra; out.push({do: 'dome', secs: (hull + max - g.max) / rate(max) - left, cost: q.cost}); } }
+  // a new gun or mortar thins them out: the share of the bite it takes away in the time that is left
+  for (const k of ['gun', 'mortar']) { const q = nextOf(w, k, f); if (!q || !afford(w, q.cost)) continue; const d = k === 'gun' ? BUILD.gun.dps[q.lvl] - (q.lvl ? BUILD.gun.dps[q.lvl - 1] : 0) : (BUILD.mortar.dmg[q.lvl] - (q.lvl ? BUILD.mortar.dmg[q.lvl - 1] : 0)) / BUILD.mortar.every * Math.min(3, n * 0.4); out.push({do: k, secs: Math.min(left, d * mul(w) * left / Math.max(1, hp) * left * 0.5), cost: q.cost}); }
+  { const d = dist(w.drone, BASE), t = d / speedOf(w); if (d > 170 && t < left - 1) out.push({do: 'home', secs: Math.min(3, 1 + ((w.drone.hold || {}).copper || 0) * TUNE.domeFix / R)}); }
+  return out.filter((q) => q.secs >= LEAST).sort((a, b) => b.secs - a.secs);
+}
 export function layRail(w, z) { const R = LV(w).zones[z] && LV(w).zones[z].rail; if (!R || w.big.rails[z] || !afford(w, R)) return false; pay(w, R); w.big.rails[z] = {at: w.t}; w.events.push({t: w.t, msg: 'Rail laid to ' + LV(w).zones[z].name + '.', rail: z}); return true; }
 export function setSite(w, z) { if (z !== 'auto' && !LV(w).zones[z]) return false; w.big.site = z; for (const d of [w.drone, w.drone2]) if (d) d.rich = null; return true; }
 
@@ -200,8 +217,8 @@ function land(w) {
   w.wave++; w.nextWave = w.t + LV(w).gap + Math.min(14, w.wave * 1.2); const n = w.wave, up = 1 + TUNE.hpUp * (n - 1) + TUNE.late * Math.max(0, n - 5);
   let count = 0; for (const {side, who} of planOf(w, n)) {
     const list = []; for (const k in who) for (let i = 0; i < who[k]; i++) list.push(k);
-    list.forEach((k, i) => { const F = FOES[k], a = side * 90 * deg + (w.rand() - 0.5) * 56 * deg, r = (k === 'boss' ? 560 : 540) + i * 13 + w.rand() * 40, hp = Math.round(F.hp * (k === 'boss' ? (n > 6 ? 3 : 1) : up) * LV(w).hp);
-      w.pirates.push({...at(a, r), kind: k, side, hp, max: hp, sp: F.sp * (0.93 + w.rand() * 0.14), dps: F.dps * (1 + TUNE.dpsUp * (n - 1)), armour: k === 'armour', cloak: !!F.cloak, stun: 0, shell: k === 'boss' ? 4 : 0, lane: a, id: ++w.big.bossN}); count++; });
+    list.forEach((k, i) => { const F = FOES[k], a = side * 90 * deg + (w.rand() - 0.5) * 56 * deg, r = (k === 'boss' ? 560 : 540) + i * 13 + w.rand() * 40, hp = Math.round(F.hp * (k === 'boss' ? (n > 6 ? 3 : 1) : up) * LV(w).hp * EASE[w.big.ease || 0].hp);
+      w.pirates.push({...at(a, r), kind: k, side, hp, max: hp, sp: F.sp * (0.93 + w.rand() * 0.14), dps: F.dps * (1 + TUNE.dpsUp * (n - 1)) * EASE[w.big.ease || 0].dps, armour: k === 'armour', cloak: !!F.cloak, stun: 0, shell: k === 'boss' ? 4 : 0, lane: a, id: ++w.big.bossN}); count++; });
   }
   w.events.push({t: w.t, msg: 'Wave ' + n + ': ' + count + ' pirates from the ' + planOf(w, n).map((x) => SIDES[x.side].toLowerCase()).join(' and ') + '.', wave: n});
 }
@@ -272,4 +289,4 @@ export const worth = (w) => Math.round(KINDS.reduce((a, k) => a + w.big.dug[k] *
 export const keeps = (w) => Math.round(worth(w) * (w.over === 'won' ? 1.5 : 0.6));   // a lost run still pays: three fifths of it
 // a run waits between two waves: plain data in, the same world out
 export function pack(w) { const o = {}; for (const k in w) if (typeof w[k] !== 'function' && !['events', 'pirates', 'tgt', 'ore'].includes(k)) o[k] = w[k]; const c = JSON.parse(JSON.stringify(o, (k, v) => (k === 'rich' || k === 'fire' || k === 'bite' ? undefined : v))); c.ore = w.ore.map((q) => ({...q})); return c; }
-export function unpack(c) { try { const w = createBig(c.seed, c.big.level, c.big.perks), keep = {rand: rng((c.seed * 31 + Math.floor(c.t * 20)) >>> 0), ro: w.ro}; Object.assign(w, JSON.parse(JSON.stringify(c)), keep, {pirates: [], events: [], over: null}); w.big.shells = []; w.big.sparks = []; w.nextWave = Math.max(w.nextWave, w.t + 15); w.drone.rule = -1; return w; } catch (e) { return null; } }
+export function unpack(c) { try { const w = createBig(c.seed, c.big.level, c.big.perks, c.big.ease || 0), keep = {rand: rng((c.seed * 31 + Math.floor(c.t * 20)) >>> 0), ro: w.ro}; Object.assign(w, JSON.parse(JSON.stringify(c)), keep, {pirates: [], events: [], over: null}); w.big.shells = []; w.big.sparks = []; w.nextWave = Math.max(w.nextWave, w.t + 15); w.drone.rule = -1; return w; } catch (e) { return null; } }

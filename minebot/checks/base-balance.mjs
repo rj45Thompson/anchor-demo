@@ -12,10 +12,10 @@ export const PLAYERS = {
 };
 const only = (k) => ({...PLAYERS.strong, kinds: Array.isArray(k) ? k : [k]});
 export const ONE = {'guns only': only('gun'), 'walls only': only('wall'), 'mortars only': only('mortar'), 'traps only': only(['trap', 'lamp']), 'no walls': only(['gun', 'mortar', 'gun', 'trap', 'lamp', 'dome']), 'no guns': only(['wall', 'mortar', 'trap', 'lamp', 'dome'])};
-export function play(P, seed, lvl = LVL, log, perks = {}) {
-  const w = B.createBig(seed, lvl, perks), r = (() => { let a = seed * 7919 + 5; return () => ((a = (a * 16807) % 2147483647) - 1) / 2147483646; })(); let next = 6;
+export function play(P, seed, lvl = LVL, log, perks = {}, ease = 0, each) {
+  const w = B.createBig(seed, lvl, perks, ease), r = (() => { let a = seed * 7919 + 5; return () => ((a = (a * 16807) % 2147483647) - 1) / 2147483646; })(); let next = 6;
   for (let i = 0; i < 40000 && !w.over; i++) {
-    step(w, P.rules); if (w.t < next) continue; next = w.t + P.every * (0.7 + 0.6 * r()); if (r() < P.slip) continue;
+    step(w, P.rules); if (each) each(w); if (w.t < next) continue; next = w.t + P.every * (0.7 + 0.6 * r()); if (r() < P.slip) continue;
     const g = w.big, S = g.stock, fight = w.pirates.length > 0, near = w.pirates.filter((p) => B.sideAt(p) >= 0 && Math.hypot(p.x - 100, p.y - 200) < 230).length;
     if (near > 2 && g.pulse >= 1 && r() < P.pulse) B.pulse(w);
     // mends when the worst machine (or the wall, or the dome) is below what this player still puts up with

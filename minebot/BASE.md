@@ -78,18 +78,27 @@ No building wins alone. On NIGHT SIDE walls matter less because the cloaked clim
 
 | run | normal, RUST ROCK | normal, NIGHT SIDE | weak, RUST ROCK | strong, RUST ROCK |
 |---|---|---|---|---|
-| 1 | 9.2, 2 %, 0 | 8.4, 0 %, 0 | 6.2, 0 %, 0 | 10.9, 53 %, 0 |
+| 1 | 9.2, 2 %, 0 | 8.4, 0 %, 0 | 6.0, 0 %, 0 | 10.9, 53 %, 0 |
 | 2 | 10.2, 22 %, 5 | 10.2, 33 %, 5 | 6.4, 0 %, 3 | 11.8, 93 %, 11 |
 | 3 | 10.9, 52 %, 9 | 10.7, 30 %, 8 | 6.6, 0 %, 5 | 12.0, 100 %, 15 |
-| 4 | 11.6, 77 %, 15 | 11.6, 73 %, 11 | 6.8, 0 %, 7 | 12.0, 100 %, 15 |
-| 5 | 11.8, 87 %, 15 | 11.7, 83 %, 15 | 7.2, 0 %, 9 | 12.0, 100 %, 15 |
-| 6 | 11.7, 85 %, 15 | 11.5, 75 %, 15 | 7.5, 0 %, 10 | 12.0, 100 %, 15 |
-| 7 | 11.6, 78 %, 15 | 11.1, 55 %, 15 | 7.8, 0 %, 11 | 12.0, 100 %, 15 |
+| 4 | 11.6, 77 %, 15 | 11.6, 73 %, 11 | 8.2, 0 %, 7 | 12.0, 100 %, 15 |
+| 5 | 11.8, 87 %, 15 | 11.7, 83 %, 15 | 8.6, 0 %, 9 | 12.0, 100 %, 15 |
+| 6 | 11.7, 85 %, 15 | 11.5, 75 %, 15 | 8.6, 0 %, 11 | 12.0, 100 %, 15 |
+| 7 | 11.6, 78 %, 15 | 11.1, 55 %, 15 | 10.8, 30 %, 12 | 12.0, 100 %, 15 |
 
-The middle normal player holds RUST ROCK for the first time in run 3 (97 of 100 by run 5) and NIGHT SIDE in run 4. A weak player, who never moves the robot out of the home field, gains about a quarter wave a run and does not win in seven.
+The middle normal player holds RUST ROCK for the first time in run 3 (97 of 100 by run 5) and NIGHT SIDE in run 4. A weak player never moves the robot out of the home field; the numbers here are for one who takes the weaker pirates when they are offered.
+
+### Weaker pirates
+After three lost runs on a rock that was never held, the end card offers TRY IT WITH WEAKER PIRATES (`EASE`: plates 65 %, bite 80 %), after six a second step (36 %, 60 %). The pay is the same; one tap on the start card turns it off. A weak player then holds RUST ROCK for the first time in run 8 (median of 40; 53 % of the runs 8, 78 % of the runs 10). On NIGHT SIDE from nothing it is 23 % in run 10. Without the offer nobody weak wins in ten.
 
 ## The dome in danger
-It cannot fall faster than 2.5 s from whole to half and about 5 s from half to nothing (`HOLD`). At half and at a quarter: a banner, an alarm, and one big button with what helps most now (repair, else pulse, else build, else call the robot home).
+It cannot fall faster than 2.5 s from whole to half and about 5 s from half to nothing (`HOLD`). At half and at a quarter: a banner, an alarm, and one big button. `rescue()` guesses for every answer (repair, pulse, dome layer, gun, mortar, robot home) how many seconds it buys and the button shows the best; what buys less than 1.5 s is never shown, and when nothing helps the line above says when the pulse is ready. `node minebot/checks/base-rescue.mjs` plays every answer out from real fights: 136 moments, the button bought 9.2 s on average, at least 1 s in 99 %, within 1 s of the best answer in 89 %.
+
+## How they move and fall
+`gait()` and `fallen()` in view-base.js. Raider: rolls like a boat, tips over. Runner: hops and zigzags, somersaults. Armoured: stomps from side to side, falls on its nose. Cloaked: slides low, winds, goes up like smoke. Ram: backs off and hits, buries its horn. Captain: 2.7 s of his own when he lands (a tap skips it), sinks in five blasts.
+
+## Sound
+Guns, wall hits, rams, mortars, blasts and the Captain come from the side of the picture they stand on. Music: calm while digging, a pulse 12 s before a wave, drums in the fight, the low drums for the Captain and for a dome in danger (`tools/make_music.py`, made by us).
 
 ## Play log
 `playlog.js`: every wave, build, repair, choice, long frame, kept on the device. SEND MY GAME LOG (pause card, end card) opens the phone's share sheet or copies it.

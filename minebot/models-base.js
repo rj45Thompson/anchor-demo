@@ -45,15 +45,15 @@ export function foeVox(k) {
     ship(0xa02a38, 0x6a1a2a, 9, 6); v.box(2, 4, 2, 6, 5, 4, 0x6a1a2a); v.box(2, 2, -3, 6, 2, -1, 0x6a1a2a); v.box(2, 2, 7, 6, 2, 9, 0x6a1a2a); v.box(4, 6, 3, 4, 11, 3, 0x8a7a6a); v.box(5, 8, 3, 9, 11, 3, 0x161824);
     L.set(6, 10, 3, 0xffffff); L.set(8, 10, 3, 0xffffff); L.box(12, 2, 1, 12, 3, 2, 0xffd166); L.box(12, 2, 4, 12, 3, 5, 0xffd166);
   } else if (k === 'runner') {
-    v.box(0, 1, 1, 7, 2, 3, 0xf0a020); v.box(8, 1, 2, 10, 1, 2, 0xc87810); v.box(0, 2, -3, 3, 2, 0, 0xf6c04a); v.box(0, 2, 4, 3, 2, 7, 0xf6c04a); v.box(1, 3, 2, 4, 4, 2, 0x5a3410);
-    L.box(-1, 1, 1, -1, 2, 3, 0xff5a1a); L.set(7, 3, 1, 0xffffff); L.set(7, 3, 3, 0xffffff);
+    v.box(0, 1, 1, 7, 3, 3, 0x86d81e); v.box(8, 1, 2, 11, 2, 2, 0x4c8a10); v.box(-1, 2, -4, 3, 3, 0, 0xb4f03a); v.box(-1, 2, 4, 3, 3, 8, 0xb4f03a); v.box(-1, 4, -4, 0, 6, -4, 0x2a3a10); v.box(-1, 4, 8, 0, 6, 8, 0x2a3a10); v.box(1, 4, 2, 4, 5, 2, 0x2a3a10);
+    L.box(-1, 1, 1, -1, 2, 3, 0xff5a1a); L.set(7, 4, 1, 0xffffff); L.set(7, 4, 3, 0xffffff);
   } else if (k === 'armour') {
-    ship(0xb8c4dc, 0x8f9cba, 10, 8); v.box(1, 4, 0, 9, 5, 8, 0xdfe6f5); v.box(3, 6, 2, 7, 7, 6, 0x8f9cba); v.box(11, 1, -1, 12, 5, 9, 0xeff4ff); v.box(1, 1, -2, 8, 4, -1, 0x7a88a8); v.box(1, 1, 9, 8, 4, 10, 0x7a88a8); L.box(8, 7, 3, 8, 7, 5, 0xff4a3a);
+    ship(0x3a56b8, 0x2a3e8a, 10, 8); v.box(1, 4, 0, 9, 5, 8, 0x5678e0); v.box(3, 6, 2, 7, 7, 6, 0x2a3e8a); v.box(11, 1, -1, 12, 5, 9, 0xdfe6f5); v.box(1, 1, -2, 8, 4, -1, 0x24346e); v.box(1, 1, 9, 8, 4, 10, 0x24346e); v.box(4, 6, 0, 5, 6, 8, 0xdfe6f5); L.box(8, 7, 3, 8, 7, 5, 0xff4a3a);
   } else if (k === 'sneak') {
     v.box(0, 1, 1, 8, 2, 5, 0x3a2a6a); v.box(2, 3, 2, 6, 3, 4, 0x55409a); v.box(-3, 1, 0, -1, 1, 6, 0x2a1e50); v.box(9, 1, 2, 11, 1, 4, 0x2a1e50); v.box(1, 1, -4, 3, 1, 0, 0x2a1e50); v.box(1, 1, 6, 3, 1, 10, 0x2a1e50);
     L.set(8, 3, 1, 0xb060ff); L.set(8, 3, 5, 0xb060ff); L.set(10, 2, 3, 0xb060ff);
   } else if (k === 'ram') {
-    ship(0x6a5444, 0x4a3a30, 8, 8); v.box(1, 4, 1, 7, 6, 7, 0x86684e); for (let i = 0; i < 6; i++) v.box(12 + i, 1 + (i >> 1), i >> 1, 12 + i, 5 - (i >> 1), 8 - (i >> 1), i % 2 ? 0xffc030 : 0x2a2630);
+    ship(0x3a3346, 0x26212e, 8, 8); v.box(1, 4, 1, 7, 6, 7, 0x4e4660); v.box(2, 7, 1, 3, 7, 7, 0xff9a20); v.box(5, 4, 0, 6, 6, 0, 0xff9a20); v.box(5, 4, 8, 6, 6, 8, 0xff9a20); for (let i = 0; i < 6; i++) v.box(12 + i, 1 + (i >> 1), i >> 1, 12 + i, 5 - (i >> 1), 8 - (i >> 1), i % 2 ? 0xffc030 : 0x2a2630);
     L.box(5, 7, 2, 6, 7, 3, 0xff7a2a); L.box(5, 7, 5, 6, 7, 6, 0xff7a2a); L.box(-1, 2, 2, -1, 4, 6, 0xff5a1a);
   } else {
     ship(0x7a1426, 0x4a0c1c, 22, 14); v.box(0, 4, 0, 20, 6, 14, 0x9a1c30); v.box(0, 7, 2, 8, 13, 12, 0x5a0f20); v.box(1, 14, 3, 7, 15, 11, 0xd8a030); v.box(9, 7, 0, 20, 7, 0, 0xd8a030); v.box(9, 7, 14, 20, 7, 14, 0xd8a030); v.box(13, 7, 7, 13, 26, 7, 0x8a7a6a);

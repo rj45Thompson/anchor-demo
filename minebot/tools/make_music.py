@@ -1,5 +1,5 @@
 # Original music for Minebot, made here (no samples): three loops in A minor. Adds them to minebot/sfx/sfx.json.  py -3 minebot/tools/make_music.py
-import json, os, numpy as np, soundfile as sf
+import json, os, sys, numpy as np, soundfile as sf
 from scipy import signal
 SR = 44100; OUT = os.path.join(os.path.dirname(__file__), '..', 'sfx')
 rng = np.random.default_rng(7)
@@ -41,6 +41,12 @@ def render(bpm, bars, chords, arp, drums, pad_amp, bass_amp, name):
     p = os.path.join(OUT, name + '.mp3'); sf.write(p, loop.astype('float32'), SR, format='MP3', subtype='MPEG_LAYER_III', compression_level=0.6); return name + '.mp3'
 Am = (57, (57, 60, 64)); F = (53, (53, 57, 60)); C = (60, (60, 64, 67)); G = (55, (55, 59, 62)); Em = (52, (52, 55, 59)); Dm = (50, (50, 53, 57))
 man = json.load(open(os.path.join(OUT, 'sfx.json')))
+def boss(mix_name):   # low drums and a stubborn two-note bass; made on top of the fight tune's sound
+    return render(140, 8, [Am, (56, (56, 59, 64)), Am, Dm], 1, 2, 0.1, 0.17, mix_name)
+new = 'new' in sys.argv   # only the two later tunes: python make_music.py new
+man['events']['music.tense'] = dict(files=[render(104, 8, [Am, Am, Dm, Em], 0, 1, 0.1, 0.12, 'music-tense')], gain=0.2, loop=True, bus='music')
+man['events']['music.boss'] = dict(files=[boss('music-boss')], gain=0.22, loop=True, bus='music')
+if new: json.dump(man, open(os.path.join(OUT, 'sfx.json'), 'w', newline='\n'), indent=1); sys.exit('two tunes ok')
 man['events']['music.menu'] = dict(files=[render(78, 8, [Am, F, C, G], 0, 0, 0.12, 0.0, 'music-menu')], gain=0.22, loop=True, bus='music')
 man['events']['music.mine'] = dict(files=[render(96, 8, [Am, F, C, Em], 1, 1, 0.08, 0.1, 'music-mine')], gain=0.2, loop=True, bus='music')
 man['events']['music.fight'] = dict(files=[render(128, 8, [Am, Dm, F, G], 2, 2, 0.07, 0.13, 'music-fight')], gain=0.2, loop=True, bus='music')

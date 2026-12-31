@@ -152,6 +152,22 @@
    "gain": 0.2,
    "loop": true,
    "bus": "music"
+  },
+  "music.tense": {
+   "files": [
+    "music-tense.mp3"
+   ],
+   "gain": 0.2,
+   "loop": true,
+   "bus": "music"
+  },
+  "music.boss": {
+   "files": [
+    "music-boss.mp3"
+   ],
+   "gain": 0.22,
+   "loop": true,
+   "bus": "music"
   }
  }
 }

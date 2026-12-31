@@ -8,10 +8,10 @@ const $ = (s) => document.querySelector(s), el = (tag, o = {}, ...kids) => { con
 const costHtml = (c, stock) => B.KINDS.filter((k) => c[k]).map((k) => `<u class="${stock && stock[k] + 1e-6 < c[k] ? 'no' : ''}"><i class="o ${k}"></i>${c[k]}</u>`).join('');
 const KEYS = ['wall', 'gun', 'mortar', 'trap', 'lamp', 'dome'], SAVE = 'minebot-base';
 const COL = {home: '#d98a4a', silver: '#cfe0f5', geode: '#3fe0c4', wreck: '#ffb347', ruby: '#ff3a62'};
-const PLATES = {raider: [0xa02a38, 0x6a1a2a, 0x161824], runner: [0xf0a020, 0x5a3410], armour: [0xdfe6f5, 0x8f9cba], sneak: [0x55409a, 0x2a1e50, 0xb060ff], ram: [0x86684e, 0xffc030, 0x2a2630], boss: [0x9a1c30, 0xd8a030, 0x15131e, 0xffb03a]};
+const PLATES = {raider: [0xa02a38, 0x6a1a2a, 0x161824], runner: [0x86d81e, 0x4c8a10, 0xb4f03a], armour: [0x5678e0, 0x3a56b8, 0xdfe6f5], sneak: [0x55409a, 0x2a1e50, 0xb060ff], ram: [0x4e4660, 0xffc030, 0x2a2630], boss: [0x9a1c30, 0xd8a030, 0x15131e, 0xffb03a]};
 
 /* ---------- what is kept ---------- */
-const fresh = () => ({v: 1, credit: 0, perks: {}, best: {}, wins: {}, runs: 0, snap: null});
+const fresh = () => ({v: 1, credit: 0, perks: {}, best: {}, wins: {}, runs: 0, snap: null, losses: {}, ease: {}});
 export function loadBase() { try { const s = JSON.parse(localStorage.getItem(SAVE)); if (s && s.v === 1) return {...fresh(), ...s}; } catch { /* blocked or broken: a clean start */ } return fresh(); }
 export const saveBase = (s) => { try { localStorage.setItem(SAVE, JSON.stringify(s)); } catch { /* storage blocked: this visit only */ } };
 
@@ -44,16 +44,22 @@ export function createBaseUi(G) {   // G: {w(), view, cue, boom, banner, at, log
   // the dome is going: one big button with the thing that helps most right now, from half the hull down until it is mended
   let alarm = 0, sosDo = '', sosT = 0, sosSig = '';
   sos.onclick = () => { const k = sosDo; G.log.push(W ? W.t : 0, 'SOS ' + k); if (k === 'fix') btn.fix.click(); else if (k === 'pulse') btn.pulse.click(); else if (k === 'home') { W.big.recall = W.t + 12; tell('It drops everything and comes home.', 3); } else if (k) tapBuild(k); };
+  const SOSNAME = {fix: 'REPAIR NOW', pulse: 'PULSE NOW', dome: 'ANOTHER DOME LAYER', gun: 'A GUN NOW', mortar: 'A MORTAR NOW', home: 'CALL THE ROBOT HOME'}; let picked = null, pickT = 0;
+  // looked at four times a second, and it only changes its mind for something clearly better: a button must not turn into another one under the thumb
   function sosPick() {
-    const S = W.big.stock, f = B.frontOf(W), can = (k) => { const n = B.nextOf(W, k, f); return n && B.afford(W, n.cost); }, near = W.pirates.some((p) => dist(p, BASE) < 260);
-    if (W.big.pulse >= 1 && near && S.copper < 40) return ['pulse', 'PULSE NOW', ''];   // little to mend with: throw them back first
-    if (S.copper >= 4 && B.damage(W) > 20) return ['fix', 'REPAIR NOW', `<i class="o copper"></i>${Math.min(Math.floor(S.copper), B.repairCost(W))}`]; if (W.big.pulse >= 1 && near) return ['pulse', 'PULSE NOW', '']; for (const k of ['wall', 'gun', 'mortar']) if (can(k)) return [k, 'BUILD A ' + B.BUILD[k].name.toUpperCase(), costHtml(B.nextOf(W, k, f).cost)];
-    if (dist(W.drone, BASE) > 170) return ['home', 'CALL THE ROBOT HOME', '']; return null;
+    const now = performance.now(); if (now < pickT) return picked; pickT = now + 250; const list = B.rescue(W), was = picked && list.find((q) => q.do === picked[0]), q = was && list[0].secs < was.secs * 1.4 ? was : list[0];
+    return (picked = q ? [q.do, SOSNAME[q.do], q.do === 'fix' ? `<i class="o copper"></i>${q.copper}` : q.cost ? costHtml(q.cost) : ''] : null);
   }
   function sosTick(running) {
     if (alarm && W.base.hull > W.big.max * 0.58 || W.over || !W.pirates.length) alarm = 0; const p = alarm && running && !W.over ? sosPick() : null; if (!p) { if (!sos.hidden) sos.hidden = true; sosDo = ''; sosSig = ''; } else { sosDo = p[0]; const sig = p.join() + alarm; if (sig !== sosSig) { sosSig = sig; sos.innerHTML = `<small>DOME ${alarm > 1 ? 'ALMOST GONE' : 'AT HALF'}</small><b>${p[1]}</b> <em>${p[2]}</em>`; sos.classList.toggle('last', alarm > 1); } sos.hidden = false; }
     if (alarm && running && performance.now() > sosT) { sosT = performance.now() + (alarm > 1 ? 900 : 1900); G.cue('explosion-small'); edge = Math.max(edge || 0, alarm > 1 ? 0.6 : 0.35); }
   }
+  /* ---------- the Captain arrives: the fight waits 2.7 s while the picture is his. A tap skips it ---------- */
+  const bossE = el('div', {id: 'bossin'}); stage.append(bossE); let intro = null, wallT = 0, slamT = 0, treadT = 0, turn = 0; const shots = new Map();
+  function introStart(p, n) { if (!big()) return; intro = {p, t: 0, n}; big().introS = intro; freeze = 2.7; bossE.className = ''; bossE.innerHTML = `<div>${n > 1 ? 'TWO CAPTAINS' : 'THE CAPTAIN'}<small>${n > 1 ? 'One from each side. Keep the pulse for them.' : 'His shells hit one building at a time. Red rings show where.'}</small></div>`; app.classList.add('intro'); G.cue('horn', 1, {pan: 0}); G.log.push(W.t, 'CAPTAIN'); }
+  function introEnd() { if (!intro) return; intro = null; freeze = 0; if (big()) big().introS = null; app.classList.remove('intro'); bossE.className = ''; if (W && !W.over) mode('base', 0); }
+  function introTick(dt) { if (!intro) return; intro.t += dt; if (intro.t >= 0.62 && !intro.down) { intro.down = true; bossE.className = 'on'; G.cue('bossland'); hit(1); freeze = Math.max(freeze, 2.0); big()?.burst(intro.p.x, intro.p.y, 0.1, 40, [0xa87048, 0x6a4a34, 0xffd166, 0x8a5640], 1.7); } if (intro.t >= 2.7) introEnd(); }
+  app.addEventListener('pointerdown', (e) => { if (intro && intro.t > 0.4) { e.preventDefault(); e.stopPropagation(); introEnd(); } }, true);
   let told = 0, tellText = ''; const tell = (s, secs) => { tellText = s; told = performance.now() + secs * 1000; };
 
   /* ---------- the map ---------- */
@@ -100,14 +106,14 @@ export function createBaseUi(G) {   // G: {w(), view, cue, boom, banner, at, log
     if (e.pulse != null) { big()?.ring(); G.cue('discharge'); G.boom('discharge', BASE.x, BASE.y, 200); hit(0.8); seen.pulse = true; }
     if (e.rail) { G.cue('turret'); G.cue('levelup'); G.banner('RAIL LAID', 'to ' + B.LV(W).zones[e.rail].name, true); }
     if (e.blast) { const s = e.blast; G.boom('explosion-small', s.x, s.y, 66); big()?.burst(s.x, s.y, 0.1, 6, [0xffb347, 0x6a4a34, 0x3a2a2a], 0.8); }
-    if (e.dead) { const p = e.dead, boss = p.kind === 'boss'; big()?.burst(p.x, p.y, 0.35, boss ? 46 : p.kind === 'runner' ? 6 : 11, PLATES[p.kind], boss ? 1.9 : 1); G.boom('explosion', p.x, p.y, boss ? 240 : 70); say('+' + e.scrap, p.x, p.y - 14, '#ffb347', 20); if (boss) { hit(1); say('+3 STAR CORES', p.x, p.y - 50, '#5affea', 28); G.banner('CAPTAIN DOWN', 'three star cores', true); } else if (p.kind === 'ram' || p.kind === 'armour') hit(0.35); }
+    if (e.dead) { const p = e.dead, boss = p.kind === 'boss'; big()?.fall(p); G.cue(boss ? 'bossdie' : 'topple', 1, {pan: G.panOf(p.x, p.y)}); big()?.burst(p.x, p.y, 0.35, boss ? 46 : p.kind === 'runner' ? 6 : 11, PLATES[p.kind], boss ? 1.9 : 1); G.boom('explosion', p.x, p.y, boss ? 240 : 70); say('+' + e.scrap, p.x, p.y - 14, '#ffb347', 20); if (boss) { hit(1); say('+3 STAR CORES', p.x, p.y - 50, '#5affea', 28); G.banner('CAPTAIN DOWN', 'three star cores', true); } else if (p.kind === 'ram' || p.kind === 'armour') hit(0.35); }
     if (e.down) { const b = e.down; big()?.burst(b.x, b.y, 0.3, 18, [0x7a86a6, 0x55607f, 0xc3cde4], 1.2); G.boom('explosion-small', b.x, b.y, 90); say(B.BUILD[b.kind].name.toUpperCase() + ' DOWN', b.x, b.y - 24, '#ff6b6b', 24); hit(0.7); }
     if (e.wrecked) { G.boom('explosion', e.wrecked.x, e.wrecked.y, 110); G.cue('drone'); say('ROBOT DOWN', e.wrecked.x, e.wrecked.y - 20, '#ff6b6b', 26); hit(0.7); }
     if (e.aim) { fxs.push({kind: 'aim', p: e.aim, t: 0}); G.cue('wave'); }
     if (e.slam) { fxs.length = 0; big()?.burst(e.slam.x, e.slam.y, 0.1, 22, [0xff7a2a, 0x3a2a2a, 0xffd166], 1.4); G.boom('explosion', e.slam.x, e.slam.y, 130); hit(0.85); }
     if (e.warn) { const s = e.warn.map((f) => B.SIDES[f.side]).join(' + '); G.banner((e.warn.length > 1 ? '' : 'FROM THE ') + s, whoText(e.warn), false); seen.warned = W.t; if (camAuto || big()?.mode === 'base') mode('base', 0); fight = true; }
     if (e.alarm) { alarm = e.alarm; G.banner(e.alarm > 1 ? 'DOME ALMOST GONE' : 'DOME AT HALF', '', false); mode('base', 0); fight = true; if (navigator.vibrate) try { navigator.vibrate(e.alarm > 1 ? [80, 60, 80] : 60); } catch { /* not allowed yet */ } }
-    if (e.wave) { G.boom('discharge', BASE.x, BASE.y, 1); }
+    if (e.wave) { G.boom('discharge', BASE.x, BASE.y, 1); const b = W.pirates.filter((p) => p.kind === 'boss'); if (b.length) introStart(b[0], b.length); }
     if (e.cleared) { if (e.cleared < B.LV(W).waves) G.banner('WAVE ' + e.cleared + ' BEATEN', B.warnIn(W) > 8 ? 'next in ' + Math.ceil(B.warnIn(W)) + ' s, from the ' + B.planOf(W, W.wave + 1).map((f) => B.SIDES[f.side].toLowerCase()).join(' and ') : '', true); W.big.side = null; fight = false; if (camAuto) mode('robot', 0); else camAuto = true; keep.best[W.big.level] = Math.max(keep.best[W.big.level] || 0, e.cleared); snap(); }
   }
   const NAMES = {raider: 'raiders', runner: 'runners', armour: 'armoured', sneak: 'cloaked', ram: 'rams', boss: 'THE CAPTAIN'};
@@ -124,7 +130,14 @@ export function createBaseUi(G) {   // G: {w(), view, cue, boom, banner, at, log
     // unloading: what comes in is said in its own colour
     for (const k of B.KINDS) { const v = g.dug[k], was = stockWas[k] ?? v; if (v > was + 1e-6) { sellAcc = sellAcc || {}; sellAcc[k] = (sellAcc[k] || 0) + v - was; sellT = 0.3; } stockWas[k] = v; }
     if (sellAcc && (sellT -= dt) <= 0) { let i = 0; for (const k in sellAcc) { const n = Math.round(sellAcc[k]); if (n < 1) continue; say('+' + n + ' ' + (k === 'core' ? 'STAR CORE' : k.toUpperCase()), d.x, d.y - 30 - 34 * i++, {copper: '#ffb347', silver: '#dff1ff', ruby: '#ff6f95', core: '#5affea'}[k], 26); const s = hud.querySelector(`[data-k=${k}]`); s.classList.remove('pop'); void s.offsetWidth; s.classList.add('pop'); if (k !== 'copper' && !seen['ore_' + k]) seen['ore_' + k] = true; } if (i) { G.cue('pickup'); G.boom('pickup', d.x, d.y, 44); } sellAcc = null; }
-    if (running && gunT <= 0) { let t = d.fire && d; if (t) { G.boom('sparks', d.fire.x, d.fire.y, 46); } else for (const s of g.sides) for (const b of s.gun) if (b?.fire && !t) { t = b; G.boom('sparks', b.fire.x, b.fire.y, 40); G.cue('turret', 0.6); } if (t) gunT = 0.26; }
+    // what is heard comes from where it stands: every gun in its turn, plates on the wall, the mortars, the Captain's tread
+    if (running && !intro) {
+      const biting = W.pirates.filter((p) => p.bite?.kind === 'wall' && p.kind !== 'ram'); if (biting.length && (wallT -= dt) <= 0) { wallT = 0.2 + Math.random() * 0.12; const b = biting[turn++ % biting.length]; G.cue('wallhit', 1, {pan: G.panOf(b.x, b.y), rate: 0.9 + Math.random() * 0.2}); big()?.burst(b.bite.x + (b.x - b.bite.x) * 0.7, b.bite.y + (b.y - b.bite.y) * 0.7, 0.3, 2, [0xc3cde4, 0xffd166], 0.6); }
+      for (const s of g.sides) for (const b of s.mortar) if (b?.shot && b.shot !== shots.get(b)) { shots.set(b, b.shot); G.cue('mortar', 1, {pan: G.panOf(b.x, b.y)}); big()?.burst(b.x, b.y, 0.7, 3, [0xffc060, 0x8a8090], 0.5); }
+      const boss = W.pirates.find((p) => p.kind === 'boss'); if (boss && (treadT -= dt) <= 0) { treadT = 1.05; G.cue('tread', 1, {pan: G.panOf(boss.x, boss.y)}); }
+      for (const p of big()?.slams.splice(0) || []) { G.cue('ramhit', 1, {pan: G.panOf(p.x, p.y)}); if (slamT > W.t && slamT < W.t + 1) continue; slamT = W.t + 0.5; big()?.burst(p.x + (BASE.x - p.x) * 0.12, p.y + (BASE.y - p.y) * 0.12, 0.3, 7, [0xc3cde4, 0x7a86a6, 0xffd166], 0.9); hit(0.35); }
+    } introTick(dt); for (const [x, y] of big()?.pops.splice(0) || []) { G.boom('explosion-small', x, y, 110); hit(0.3); }
+    if (running && gunT <= 0) { let t = d.fire && turn % 3 === 0 && d; if (t) { turn++; G.boom('sparks', d.fire.x, d.fire.y, 46); } else { const l = []; for (const s of g.sides) for (const b of s.gun) if (b?.fire && b.hp > 0) l.push(b); if (l.length) { t = l[turn++ % l.length]; G.boom('sparks', t.fire.x, t.fire.y, 40); G.cue('turret', 0.75, {pan: G.panOf(t.x, t.y), rate: [1.15, 1, 0.82][t.lvl]}); } } if (t) gunT = 0.2; }
     if (W.base.hull < wasHull - 1e-6 && running) { if (hurtT <= 0) { hurtT = 0.5; G.boom('explosion-small', BASE.x + (Math.random() - 0.5) * 60, BASE.y + (Math.random() - 0.5) * 50, 60); hit(0.45); edge = 0.6; } } wasHull = W.base.hull; if (edge > 0) edge -= dt;
     for (const f of fxs) f.t += dt;
     if (W.over && !seen.over) { seen.over = true; if (W.over === 'won') { G.banner('ROCK HELD', 'all ' + B.LV(W).waves + ' waves', true); for (let i = 0; i < 7; i++) setTimeout(() => G.boom('levelup', BASE.x + (Math.random() - 0.5) * 420, BASE.y + (Math.random() - 0.5) * 300, 150), i * 240); } else { mode('base', 0); G.banner('DOME LOST'); G.boom('explosion', BASE.x, BASE.y, 330); big()?.burst(BASE.x, BASE.y, 0.6, 70, [0xdfe6f5, 0x8a96b8, 0xffe39a, 0x39384a], 2); hit(1); } }
@@ -145,7 +158,7 @@ export function createBaseUi(G) {   // G: {w(), view, cue, boom, banner, at, log
       const rc = B.repairCost(W), f = btn.fix; f.classList.toggle('need', dmg > 12); f.classList.toggle('cant', dmg <= 1); f.classList.toggle('tip', hintKey === 'fix'); const h = dmg > 1 ? `<u><i class="o copper"></i>${Math.min(rc, Math.max(1, Math.floor(g.stock.copper)))}</u>` : 'OK', em = f.querySelector('em'); if (em._h !== h) { em._h = h; em.innerHTML = h; }
       const p = btn.pulse; p.classList.toggle('ready', g.pulse >= 1 && W.pirates.length > 0); const pe = p.querySelector('em'); if (!pe.firstChild) pe.innerHTML = '<i></i>'; pe.firstChild.style.transform = `scaleX(${g.pulse})`; }
     if (now - miniT > 160) { miniT = now; const c = mini.firstElementChild; if (c.width !== 300) { c.width = 300; c.height = 181; } drawMap(c, now, false); }
-    put(hint, !sos.hidden ? '' : running && performance.now() < told ? tellText : running ? tip() : '');
+    put(hint, !sos.hidden ? '' : alarm && running ? (W.big.pulse < 1 ? 'Nothing in the store helps now. The pulse is ready in ' + Math.ceil((1 - W.big.pulse) * B.PULSE.every) + ' s.' : 'Nothing in the store helps now. Hold on.') : running && performance.now() < told ? tellText : running ? tip() : '');
   }
   // the first minutes, one line at a time, each gone for good once it is done; later only what is about to go wrong
   function tip() {
@@ -200,15 +213,15 @@ export function createBaseUi(G) {   // G: {w(), view, cue, boom, banner, at, log
     if (g.dug.ruby < 15) return 'From wave 8 on, guns and walls need their third step. That takes ruby: the bigger drill, then the Ruby Rift.'; if (!W.bot.second) return 'A second robot doubles what comes in. Save silver and ruby for it.'; return 'Look at the side in the wave box while it is quiet, and build there first.';
   }
   function finish() {
-    const won = W.over === 'won', pay = B.keeps(W), g = W.big, was = keep.best[g.level] || 0; keep.runs++; keep.credit += pay; keep.snap = null; if (won) keep.wins[g.level] = (keep.wins[g.level] || 0) + 1; keep.best[g.level] = Math.max(was, g.cleared || 0); saveBase(keep); G.log.push(W.t, 'END ' + W.over + ' wave ' + W.wave + ' kept ' + pay + ' dug ' + B.KINDS.map((k) => Math.round(g.dug[k])).join('/'));
-    return {won, pay, tip: won ? (g.level === 0 && (keep.wins[0] || 0) === 1 ? 'NIGHT SIDE is open now.' : '') : lesson(), nums: [['WAVES BEATEN', (g.cleared || 0) + '/' + B.LV(W).waves], ['PIRATES', String(W.kills)], ['ORE DUG', String(Math.round(B.KINDS.reduce((a, k) => a + g.dug[k], 0)))]]};
+    const won = W.over === 'won', pay = B.keeps(W), g = W.big, was = keep.best[g.level] || 0; keep.runs++; keep.credit += pay; keep.snap = null; if (won) keep.wins[g.level] = (keep.wins[g.level] || 0) + 1; keep.best[g.level] = Math.max(was, g.cleared || 0); keep.losses[g.level] = won ? 0 : (keep.losses[g.level] || 0) + 1; const offer = won ? 0 : B.easeOffer(keep.losses[g.level], keep.wins[g.level] || 0, keep.ease[g.level] || 0); saveBase(keep); G.log.push(W.t, 'END ' + W.over + ' wave ' + W.wave + ' kept ' + pay + ' dug ' + B.KINDS.map((k) => Math.round(g.dug[k])).join('/'));
+    return {won, pay, offer, tip: won ? (g.level === 0 && (keep.wins[0] || 0) === 1 ? 'NIGHT SIDE is open now.' : '') : lesson(), nums: [['WAVES BEATEN', (g.cleared || 0) + '/' + B.LV(W).waves], ['PIRATES', String(W.kills)], ['ORE DUG', String(Math.round(B.KINDS.reduce((a, k) => a + g.dug[k], 0)))]]};
   }
   const open = (lv) => lv === 0 || (keep.best[lv - 1] || 0) >= 8;
   return {
     keep, event, watch, draw, hud: hudTick, tapField, pauseCard, workshop, finish, lesson, openMap, closeSheet, open, costHtml, snap,
-    get frozen() { return freeze > 0; }, get held() { return !sheet.hidden; }, get alarmed() { return !sos.hidden; },
+    save: () => saveBase(keep), get intro() { return !!intro; }, get frozen() { return freeze > 0; }, get held() { return !sheet.hidden; }, get alarmed() { return !sos.hidden; },
     setIcons(i) { icons = i; for (const k of B.KINDS) document.documentElement.style.setProperty('--ic-' + k, `url(${i['ore_' + k]})`); for (const k of ['wall', 'gun', 'mortar', 'trap', 'lamp']) btn[k].querySelector('img').src = i[k]; btn.dome.querySelector('img').src = i.base; btn.fix.querySelector('img').src = i.fix; btn.pulse.querySelector('img').src = i.pulse; camShown = ''; },
-    enter(w) { W = w; alarm = 0; app.classList.add('big'); for (const e of [hud, bar, mini, cam]) e.hidden = false; floats.length = fxs.length = 0; seen = {}; stockWas = {}; dugWas = null; sellAcc = null; wasHull = w.base.hull; camAuto = true; camHold = 0; fight = false; freeze = 0; edge = 0; barSig = ''; told = 0; mode('robot', 0); },
-    leave() { W = null; sos.hidden = true; redE.style.opacity = redWas = 0; app.classList.remove('big'); for (const e of [hud, bar, mini, cam]) e.hidden = true; hint.textContent = ''; hint._t = ''; },
+    enter(w) { W = w; alarm = 0; picked = null; introEnd(); app.classList.add('big'); for (const e of [hud, bar, mini, cam]) e.hidden = false; floats.length = fxs.length = 0; seen = {}; stockWas = {}; dugWas = null; sellAcc = null; wasHull = w.base.hull; camAuto = true; camHold = 0; fight = false; freeze = 0; edge = 0; barSig = ''; told = 0; mode('robot', 0); },
+    leave() { introEnd(); W = null; sos.hidden = true; redE.style.opacity = redWas = 0; app.classList.remove('big'); for (const e of [hud, bar, mini, cam]) e.hidden = true; hint.textContent = ''; hint._t = ''; },
   };
 }

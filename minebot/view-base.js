@@ -26,6 +26,8 @@ export function createBigView({scene, cam, glow, solid, lit, voxelMaterial, glow
   const shift = (x, y, z, rz = 0) => new THREE.Matrix4().makeRotationZ(rz).setPosition(x, y, z), PLATE = glowMat(), FOEM = glowMat({fog: false});
   const flush = (m) => { m.visible = m.count > 0; if (!m.count) return; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; };
   const push = (m, x, y, z, ry = 0, s = 1, rz = 0, sy = s) => { if (m.count >= m.instanceMatrix.count) return -1; D.position.set(x, y, z); D.rotation.set(0, ry, rz); D.scale.set(s, sy, s); D.updateMatrix(); m.setMatrixAt(m.count, D.matrix); return m.count++; };
+  // a pirate: turned where it goes, then rolled to the side (rx), then nose up or down (rz)
+  const E = new THREE.Object3D(); E.rotation.order = 'YXZ'; const pushF = (m, x, y, z, ry, rx, rz, s = 1, sy = s) => { if (m.count >= m.instanceMatrix.count) return -1; E.position.set(x, y, z); E.rotation.set(rx, ry, rz); E.scale.set(s, sy, s); E.updateMatrix(); m.setMatrixAt(m.count, E.matrix); return m.count++; };
   const pushM = (m, mat) => { if (m.count >= m.instanceMatrix.count) return -1; m.setMatrixAt(m.count, mat); return m.count++; };
   /* what stands on the sides */
   const S = {wall: [0, 1, 2].map((l) => { const [a, b] = wallVox(l); return inst(whole([[a, 0.06], [b, 0.06, 1]]), 28, PLATE, true); }),
@@ -88,31 +90,62 @@ export function createBigView({scene, cam, glow, solid, lit, voxelMaterial, glow
     }
     for (const m of everyInst) flush(m); if (spark) flush(arcM);
   }
-  function pirates(w, dt, T) {
+  /* every kind goes its own way: [forward, sideways, up, turn, roll, nose] */
+  const big1 = (p, q) => q.was - p.hp > 12, drop = (t) => (t < 0.62 ? 8 * (1 - (t / 0.62) ** 2) : 0.25 * Math.exp(-(t - 0.62) * 5) * Math.abs(Math.sin((t - 0.62) * 9)));
+  function gait(p, q, T, st) {
+    const u = T + p.id * 1.7, bite = !!p.bite; if (st) return [0, 0, 0.12, Math.sin(T * 9 + p.id) * 0.25, Math.sin(T * 24 + p.id) * 0.16, 0.3];
+    if (p.kind === 'raider') return [bite ? Math.max(0, Math.sin(T * 10 + p.id)) * 0.14 : 0, 0, Math.sin(u * 2.6) * 0.05, 0, Math.sin(u * 2.6 + 1) * 0.2, Math.sin(u * 1.9) * 0.07];   // rolls like a boat in a swell
+    if (p.kind === 'runner') { const h = Math.abs(Math.sin(u * 7)); return bite ? [h * 0.2, 0, h * 0.12, 0, 0, -0.15] : [0, Math.sin(u * 4) * 0.2, h * 0.17, Math.cos(u * 4) * 0.35, -Math.cos(u * 4) * 0.45, 0.12 - h * 0.2]; }   // hops and zigzags, leaning into every bend
+    if (p.kind === 'armour') { const s = Math.sin(u * 3.4); return [bite ? Math.max(0, Math.sin(T * 5 + p.id)) * 0.12 : 0, 0, Math.abs(s) * 0.07 - 0.04, s * 0.06, s * 0.13, 0.02]; }   // stomps from side to side
+    if (p.kind === 'sneak') return [bite ? Math.max(0, Math.sin(T * 14 + p.id)) * 0.2 : 0, Math.sin(u * 2.4) * 0.12, -0.14 + Math.sin(u * 1.3) * 0.03, Math.cos(u * 2.4) * 0.5, 0, -0.06];   // slides low, like a snake
+    if (p.kind === 'ram') {   // backs off, then hits
+      if (!bite) return [0, 0, Math.sin(u * 5) * 0.02, 0, Math.sin(u * 5) * 0.03, -0.1]; const v = (T * 0.85 + p.id * 0.37) % 1; if (v < (q.v ?? v)) api.slams.push(p); q.v = v; return v < 0.72 ? [-0.55 * Math.sin(v / 0.72 * 1.571), 0, 0, 0, 0, 0.07] : [-0.55 + 0.7 * ((v - 0.72) / 0.28) ** 2, 0, 0, 0, 0, -0.16]; }
+    return [0, 0, Math.sin(T * 1.6) * 0.07, Math.sin(T * 0.7) * 0.04, Math.sin(T * 1.1) * 0.08, Math.sin(T * 1.6) * 0.04 + (p.aim ? 0.1 : 0)];
+  }
+  /* a beaten pirate does not vanish: it goes down in its own way, lies there and sinks */
+  const falls = [], FALL = {raider: 1.1, runner: 0.95, armour: 1.6, sneak: 0.6, ram: 1.4, boss: 3.2};
+  function fallen(dt) {
+    for (let i = falls.length - 1; i >= 0; i--) {
+      const f = falls[i], L = FALL[f.kind], F = foes[f.kind].s; f.t += dt; if (f.t >= L) { falls.splice(i, 1); continue; } const u = f.t / L, e = 1 - (1 - Math.min(1, u * 1.8)) ** 3, sink = Math.max(0, u - 0.7) / 0.3 * f.h; f.x += f.vx * dt; f.z += f.vz * dt; f.vx *= Math.exp(-3 * dt); f.vz *= Math.exp(-3 * dt);
+      let y = f.y * (1 - e), rx = 0, rz = 0, s = 1, sy = 1;
+      if (f.kind === 'raider') rx = f.s * 2.1 * e; else if (f.kind === 'runner') { rz = -f.t * 11 * (1 - u * 0.6); y = 0.1 + Math.abs(Math.sin(f.t * 8)) * 0.35 * (1 - u); } else if (f.kind === 'armour') { rz = 1.25 * e; y = 0.22 * e; } else if (f.kind === 'sneak') { s = 1 - u; sy = 1 + u * 3; y = f.y; } else if (f.kind === 'ram') { rz = -0.5 * e; rx = f.s * 0.9 * Math.max(0, e - 0.3); }
+      else { rx = f.s * 0.75 * Math.min(1, u * 1.5) ** 2 + Math.sin(f.t * 40) * 0.03 * (1 - u); rz = -0.25 * u; y = f.y * (1 - u); if ((f.b = (f.b || 0) - dt) <= 0) { f.b = 0.26; burst(f.px + (Math.random() - 0.5) * 90, f.py + (Math.random() - 0.5) * 70, 0.8, 9, [0xffb347, 0x9a1c30, 0xd8a030, 0x15131e], 1.3); api.pops.push([f.px + (Math.random() - 0.5) * 80, f.py + (Math.random() - 0.5) * 60]); } }
+      const i2 = pushF(F, f.x, y - sink, f.z, f.ry, rx, rz, s, sy); if (i2 >= 0) { const d = f.t < 0.09 ? 3 : Math.max(0.5, 1.05 - u * 0.7); F.setColorAt(i2, col.setRGB(d, d * 0.92, d * 0.88)); }
+    }
+  }
+  let introS = null;
+  function pirates(w, dt, T) { introS = api.introS;
     for (const k of FOE_KINDS) foes[k].s.count = 0; eyes.count = 0; let cg = 0; const live = new Set(w.pirates);
     for (const p of w.pirates) {
-      let q = mem.get(p); const x = X(p.x), z = Z(p.y); if (!q) { q = {x, z, ry: Math.atan2(-(BZ - z), BX - x), hp: p.hp, f: 0}; mem.set(p, q); }
+      let q = mem.get(p); const x = X(p.x), z = Z(p.y); if (!q) { q = {x, z, ry: Math.atan2(-(BZ - z), BX - x), hp: p.hp, was: p.hp, k: 0, f: 0}; mem.set(p, q); }
       q.x += (x - q.x) * (1 - Math.exp(-16 * dt)); q.z += (z - q.z) * (1 - Math.exp(-16 * dt)); if (p.hp < q.hp - 1e-3) q.f = 0.1; q.f -= dt; q.hp = p.hp;
       const to = p.bite || BASE; q.ry += wrap(Math.atan2(-(Z(to.y) - z), X(to.x) - x) - q.ry) * (1 - Math.exp(-7 * dt));
-      const F = foes[p.kind], lunge = p.bite ? Math.max(0, Math.sin(T * 11 + p.id)) * 0.13 : 0, st = p.stun > 0, px = q.x + Math.cos(q.ry) * lunge, pz = q.z - Math.sin(q.ry) * lunge, y = FHIGH[p.kind] + Math.sin(T * 3.2 + p.id) * 0.05, rz = st ? Math.sin(T * 30 + p.id) * 0.18 : Math.sin(T * 2.1 + p.id) * 0.05;
-      if (p.cloak) { push(eyes, px, y, pz, q.ry, 1, rz); if (cg < cloakG.length) { const s = cloakG[cg++]; s.visible = true; s.position.set(px, y + 0.1, pz); s.material.opacity = 0.22 + 0.14 * Math.sin(T * 5 + p.id); } continue; }   // cloaked: only its eyes and a violet shimmer
-      const i = push(F.s, px, y, pz, q.ry, 1, rz); if (i >= 0) F.s.setColorAt(i, q.f > 0 ? col.setRGB(3, 2.6, 2.2) : st ? col.setRGB(0.6, 1.1, 1.6) : p.slow < 1 ? col.setRGB(0.75, 1, 1.35) : col.setRGB(1.12, 1.12, 1.12));
+      const F = foes[p.kind], st = p.stun > 0; if (big1(p, q)) q.k = 0.32; q.k = Math.max(0, q.k - dt * 0.9); q.was = p.hp;
+      const g = gait(p, q, T, st), c = Math.cos(q.ry), s = Math.sin(q.ry), back = q.back = (q.back || 0) + ((p.bite?.kind === 'wall' && p.kind !== 'sneak' ? F.r - 0.12 : 0) - (q.back || 0)) * (1 - Math.exp(-8 * dt)), fw = g[0] - q.k - back, px = q.x + c * fw + s * g[1], pz = q.z - s * fw + c * g[1], y = Math.max(0.02, FHIGH[p.kind] + g[2] + (introS && introS.p === p ? drop(introS.t) : 0)), ry = q.ry + g[3], rx = g[4], rz = g[5] + q.k * 0.9;
+      if (p.cloak) { pushF(eyes, px, y, pz, ry, rx, rz); if (cg < cloakG.length) { const o = cloakG[cg++]; o.visible = true; o.position.set(px, y + 0.1, pz); o.material.opacity = 0.22 + 0.14 * Math.sin(T * 5 + p.id); } continue; }   // cloaked: only its eyes and a violet shimmer
+      const i = pushF(F.s, px, y, pz, ry, rx, rz); if (i >= 0) F.s.setColorAt(i, q.f > 0 ? col.setRGB(3, 2.6, 2.2) : st ? col.setRGB(0.6, 1.1, 1.6) : p.slow < 1 ? col.setRGB(0.75, 1, 1.35) : introS && p.kind === 'boss' ? col.setRGB(2.3, 2, 1.9) : col.setRGB(1.12, 1.12, 1.12));
     }
+    fallen(dt);
     for (; cg < cloakG.length; cg++) cloakG[cg].visible = false; for (const p of mem.keys()) if (!live.has(p)) mem.delete(p);
     for (const k of FOE_KINDS) flush(foes[k].s); flush(eyes);
   }
   const api = {
-    get on() { return root.visible; }, root, mode: 'robot', burst, camS, mem,
-    make(li) { if (!made[li]) root.add(made[li] = makeGround(li, {solid, lit, glow})); for (const k in made) made[k].visible = +k === li; level = li; railSig = 'x'; mem.clear(); gunYaw.clear(); return LOOK[li]; },
+    get on() { return root.visible; }, root, mode: 'robot', burst, camS, mem, slams: [], pops: [], introS: null, falls,
+    // this one is beaten: it tumbles away from what hit it
+    fall(p) { const q = mem.get(p); if (!q || falls.length > 26) return; const a = Math.atan2(q.z - BZ, q.x - BX), v = p.kind === 'boss' ? 0 : p.kind === 'runner' ? 3.2 : p.kind === 'raider' ? 2.2 : 1.5, k = q.back || 0; falls.push({kind: p.kind, x: q.x + Math.cos(a) * k, z: q.z + Math.sin(a) * k, y: FHIGH[p.kind], ry: q.ry, vx: Math.cos(a) * v, vz: Math.sin(a) * v, t: 0, s: p.id % 2 ? 1 : -1, h: p.kind === 'boss' ? 2.6 : 0.8, px: p.x, py: p.y}); },
+    make(li) { if (!made[li]) root.add(made[li] = makeGround(li, {solid, lit, glow})); for (const k in made) made[k].visible = +k === li; level = li; railSig = 'x'; mem.clear(); falls.length = api.slams.length = api.pops.length = 0; api.introS = null; gunYaw.clear(); return LOOK[li]; },
     show(v) { root.visible = v; }, ring() { ringT = 0; }, kick(n) { camS.kick = Math.max(camS.kick, n); },
     // two pictures: near the robot with the sky behind it, and the whole ring of the base from above. pan: the player drags the picture about
     camera(dt, rx, rz, sw, sh, low = 0) {
+      if (api.introS) {   // low in front of the Captain, the ground at the lens, slowly round him
+        const {p, t} = api.introS, x = X(p.x), z = Z(p.y), a = Math.atan2(BZ - z, BX - x), up = sh > sw, d = (up ? 6.4 : 4.7) * (api.introS.near || 1), b = a + 0.5 - t * 0.09, sh2 = t > 0.62 ? 0.16 * Math.exp(-(t - 0.62) * 5) : 0, j = () => (Math.random() - 0.5) * sh2, m = [x + Math.cos(b) * d + j(), (0.95 + t * 0.12) * (api.introS.near || 1) + j(), z + Math.sin(b) * d + j(), x, (up ? 1.35 : 1.15) * (api.introS.near || 1), z];
+        cam.fov = up ? 58 : 46; cam.aspect = sw / sh; cam.position.set(m[0], m[1], m[2]); cam.lookAt(m[3], m[4], m[5]); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); return m; }
       const asp = sw / sh, up = asp < 1, want = api.mode === 'base' ? 1 : 0; camS.k += (want - camS.k) * (1 - Math.exp(-5.5 * dt)); const k = camS.k, e = k * k * (3 - 2 * k), f = 1 - Math.exp(-6 * dt), far = Math.hypot(rx - camS.x, rz - camS.z) > 9; camS.x += (rx - camS.x) * (far ? 1 : f); camS.z += (rz - camS.z) * (far ? 1 : f);
       const rob = up ? [camS.x, 5.6, camS.z + 7.4, camS.x, 0.6, camS.z - 0.6] : [camS.x, 4.0, camS.z + 6.6, camS.x, 0.9, camS.z - 1.2], bas = up ? [BX, 14.2, BZ + 9.2, BX, 0, BZ + 1.1] : [BX, 9.0, BZ + 7.4, BX, 0, BZ + 0.55];
       const m = rob.map((v, i) => v + (bas[i] - v) * e); if (camS.kick > 0.002) { m[0] += (Math.random() - 0.5) * camS.kick; m[1] += (Math.random() - 0.5) * camS.kick; camS.kick *= Math.exp(-9 * dt); }
       cam.fov = up ? 56 : 50; cam.aspect = asp; cam.position.set(m[0], m[1], m[2]); cam.lookAt(m[3], m[4], m[5]); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); return m;
     },
-    focus() { const k = camS.k; return [camS.x + (BX - camS.x) * k, camS.z + (BZ - camS.z) * k]; },
+    focus() { if (api.introS) return [X(api.introS.p.x), Z(api.introS.p.y)]; const k = camS.k; return [camS.x + (BX - camS.x) * k, camS.z + (BZ - camS.z) * k]; },
     update(w, dt, T) {
       const g = w.big; rails(w); shellM.count = 0; const [fx, fz] = api.focus(); odd = !odd; oddT += dt;   // the base is set out on every second frame and the ore on every fourth, what moves (pirates, shells, bits) on every one
       if (odd && (oreN = !oreN)) { for (const k of KINDS) oreM[k].count = 0;

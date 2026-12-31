@@ -80,3 +80,12 @@ body:has(#app.big) #cEnd img{display:none}@media(max-height:520px){body:has(#app
 @media(max-height:520px) and (orientation:landscape){#app.big #banner small{letter-spacing:.06em;color:#ffe08a;text-shadow:0 0 3px #000,0 1px 2px #000,0 0 8px #000}}
 /* the workshop on a phone held sideways: two columns, so BACK is on the screen too */
 @media(max-height:520px) and (orientation:landscape){#bsheet .card.shop{width:min(780px,100%);display:grid;grid-template-columns:1fr 1fr;gap:6px 22px;align-items:center}#bsheet .card.shop>h3,#bsheet .card.shop>div:not(.perk){grid-column:1/3;margin:0}#bsheet .card.shop>button{margin:0}}
+/* the end card: every line stands in the middle */
+body:has(#app.big) #cover.end #cEnd p{margin-left:auto;margin-right:auto;max-width:none}
+#ease{display:block;width:100%;border:9px solid transparent;border-image:url(ui/go.svg) 16 fill;color:#1b1230;font-size:18px;line-height:1.1;min-height:52px;margin:4px 0;padding:0 6px}#ease[hidden]{display:none}#ease small{display:block;font-size:13px;font-weight:600}
+#cover.pick #ease{border-image-source:url(ui/panel.svg);color:#cfd9ff;font-size:15px;min-height:44px}
+@media(max-height:520px){#ease{min-height:40px;font-size:15px;margin:0}#ease small{font-size:12px}}
+/* the Captain arrives: the picture is his for a moment */
+#bossin{position:absolute;inset:0;z-index:6;pointer-events:none;display:none}#app.intro #bossin{display:block}#bossin::before,#bossin::after{content:'';position:absolute;left:0;right:0;height:11%;background:#04050c}#bossin::before{top:0}#bossin::after{bottom:0;height:27%}@media(orientation:portrait){#bossin::after{height:24%}}
+#bossin div{position:absolute;left:5%;top:75.5%;z-index:1;max-width:90%;font-size:clamp(32px,10cqmin,76px);font-weight:700;letter-spacing:.05em;line-height:1;color:#fff;text-shadow:0 4px 0 #000,0 0 30px #ff3a4a;opacity:0}#bossin small{display:block;font-size:max(.3em,15px);letter-spacing:.05em;color:#ffd166;text-shadow:0 2px 0 #000;margin-top:6px}#bossin.on div{opacity:1;animation:bossn .35s cubic-bezier(.2,1.4,.4,1)}@keyframes bossn{0%{opacity:0;transform:translateX(-40%)}}
+#app.intro #bhud,#app.intro #bbar,#app.intro #mini,#app.intro #cambtn,#app.intro #hint,#app.intro #teach,#app.intro #sos,#app.intro #banner,#app.intro #brain{visibility:hidden}
