@@ -279,6 +279,49 @@ export const PLACES = {
       const face = (txt, x, y, z, ry, s) => { const m = new T.Mesh(new T.PlaneGeometry(s, s), new T.MeshBasicMaterial({ transparent: true, map: ctex(64, 64, (g) => { g.clearRect(0, 0, 64, 64); g.fillStyle = '#fff8e8'; g.font = '900 54px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, 32, 35); }) })); m.position.set(x, y, z); m.rotation.y = ry; root.add(m); };
       cubes.forEach(([x, z, k, y], i) => { const ry = (k - 1) * 0.2; face(['+', '7', '2', '='][i], x + Math.sin(ry) * 0.62, G + (y || 0) + 0.6, z + Math.cos(ry) * 0.62, ry, 1.05); });
       return fans(seats); } },
+
+  // ODD ONE OUT: the picture gallery; the board is the biggest picture
+  gallery: { mood: { sky: ['#6a3040', '#8a4450', '#a85c58'], hemi: [0xfff0e0, 0x8a5a50, 1.5], sun: [0xffecd0, 2], fog: 0x8a4a50 }, sign: [0xb8862a, 0xffe08a],
+    models: {},
+    build({ T, S, root, D, LW, rnd, ctex, put, fans }) {
+      floor(T, root, ctex(256, 256, (x) => { for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { x.fillStyle = (i + j) % 2 ? '#e8dcc8' : '#5a4a58'; x.fillRect(i * 64, j * 64, 64, 64); x.fillStyle = 'rgba(255,255,255,.16)'; x.fillRect(i * 64 + 6 + rnd() * 20, j * 64 + 8 + rnd() * 40, 24, 2); } }), 12, 8);
+      const b = bag(T), w = LW / 2, wz = -D - 7, GOLD = 0xd8a63a, C = [0xe5533c, 0x2f8fd8, 0xf2c23a, 0x3fae6a, 0x9a6ad0, 0xf08ab0];
+      b.box(60, 16, 0.4, 0, G, wz - 0.25, 0xa23c46); b.box(60, 2.2, 0.3, 0, G, wz, 0x6a3428); b.box(60, 0.25, 0.5, 0, G + 2.2, wz + 0.05, GOLD); b.box(60, 0.5, 0.7, 0, G + 11, wz + 0.1, GOLD);
+      // pictures: a landscape, a face, plain shapes; every frame is gold
+      const pic = (x, y, W, H, k) => { b.box(W + 0.6, H + 0.6, 0.24, x, y - 0.3, wz + 0.1, GOLD); b.box(W + 0.24, H + 0.24, 0.26, x, y - 0.12, wz + 0.12, 0x7a5418); const z = wz + 0.26, q = (dx, dy, a, h, c, d = 0.04) => b.box(a, h, d, x + dx, y + dy, z, c); b.box(W, H, 0.06, x, y, z - 0.03, [0x9fd8f4, 0xf6e2b8, 0xfaf4e8, 0x2a3a6a][k % 4]);
+        if (k % 4 === 0) { q(0, 0, W, H * 0.35, 0x6cb858); b.add(new T.ConeGeometry(W * 0.24, H * 0.42, 4).scale(1, 1, 0.1).translate(x - W * 0.14, y + H * 0.54, z), 0x8a94ac); q(W * 0.24, H * 0.66, W * 0.13, W * 0.13, 0xffd84a); } else if (k % 4 === 1) { b.add(new T.SphereGeometry(H * 0.29, 14, 10).scale(1, 1.1, 0.14).translate(x, y + H * 0.52, z), C[k % 6]); for (const s of [-1, 1]) q(s * H * 0.1, H * 0.54, H * 0.06, H * 0.1, 0x20123a, 0.24); q(0, H * 0.38, H * 0.2, H * 0.04, 0x20123a, 0.24); q(0, H * 0.82, 0.12, H * 0.1, 0x4f9a44); } else if (k % 4 === 2) { q(-W * 0.2, H * 0.12, W * 0.32, H * 0.5, C[0]); q(W * 0.2, H * 0.42, W * 0.36, H * 0.42, C[1]); q(W * 0.12, H * 0.1, W * 0.5, H * 0.2, C[2]); } else for (let i = 0; i < 9; i++) q((rnd() - 0.5) * W * 0.8, H * (0.35 + rnd() * 0.55), 0.14, 0.14, 0xfff0a0); };
+      [[-w - 9, 3.2, 3.4, 2.6, 2], [-w - 4.2, 2.9, 3, 3.6, 1], [-w + 0.6, 3.4, 3.2, 2.5, 0], [w - 0.6, 3.4, 3.2, 2.5, 3], [w + 4.2, 2.9, 3, 3.6, 5], [w + 9, 3.2, 3.4, 2.6, 4]].forEach(([x, y, W, H, k]) => pic(x, y, W, H, k));
+      for (const x of [-w - 1.8, w + 1.8]) { b.cyl(0.42, 0.5, 9, x, G + 0.6, wz + 0.9, 0xf0e4d0, 14); b.box(1.5, 0.6, 1.5, x, G, wz + 0.9, 0xd8c8b0); b.box(1.5, 0.5, 1.5, x, G + 9.4, wz + 0.9, 0xd8c8b0); }
+      // statues on stands: a vase, a ring, a stone fruit
+      const stand = (x, z) => { b.box(1.4, 1.5, 1.4, x, G, z, 0xf4ecdc, 0, 0.85); b.box(1.6, 0.16, 1.6, x, G + 1.5, z, 0xffffff); return G + 1.66; };
+      { const x = -w - 2.6, z = -D + 0.6, y = stand(x, z); b.add(new T.LatheGeometry([[0, 0], [0.35, 0], [0.62, 0.5], [0.58, 0.95], [0.24, 1.35], [0.4, 1.6]].map((q) => new T.Vector2(...q)), 16).translate(x, y, z), 0x2f8fd8); b.cyl(0.6, 0.6, 0.12, x, y + 0.62, z, 0xffffff, 16); }
+      { const x = w + 2.6, z = -D + 0.6, y = stand(x, z); b.add(new T.TorusGeometry(0.62, 0.2, 10, 22).rotateY(0.5).translate(x, y + 0.82, z), GOLD); }
+      { const x = -w - 3.4, z = 2.4, y = stand(x, z); b.add(new T.SphereGeometry(0.62, 14, 10).scale(1.1, 1, 1.1).translate(x, y + 0.6, z), 0xe4dccc); b.box(0.12, 0.4, 0.12, x, y + 1.15, z, 0xd0c8b8); }
+      { const x = w + 3.4, z = 2.4, y = stand(x, z); for (let i = 0; i < 3; i++) b.box(0.9 - i * 0.22, 0.5, 0.9 - i * 0.22, x, y + i * 0.5, z, C[i], i * 0.5); }
+      // red ropes in front of the visitors
+      for (let x = -w - 6; x <= w + 6.1; x += 2.4) { b.cyl(0.08, 0.08, 1.05, x, G, -D - 1.2, GOLD, 8); b.cyl(0.28, 0.32, 0.1, x, G, -D - 1.2, GOLD, 12); b.add(new T.SphereGeometry(0.15, 8, 6).translate(x, G + 1.12, -D - 1.2), GOLD); if (x < w + 5) for (let k = 0; k < 6; k++) { const u = (k + 0.5) / 6; b.box(0.42, 0.13, 0.13, x + 2.4 * u, G + 0.84 - Math.sin(u * Math.PI) * 0.26, -D - 1.2, 0xc8263a); } }
+      const seats = []; for (const [z, p] of [[-D - 2.2, 0.75], [-D - 3.5, 0.6]]) for (let x = -w - 3; x < w + 3.2; x += 1.2) if (rnd() < p) seats.push({ x: x + (rnd() - 0.5) * 0.4, y: G, z: z + (rnd() - 0.5) * 0.3, s: 1.42, ry: (rnd() - 0.5) * 0.6 });
+      root.add(b.mesh()); return fans(seats); } },
+
+  // HEARTBEAT: the ward of the toy hospital
+  clinic: { mood: { sky: ['#a8e0e8', '#d0f0ee', '#f4fbf6'], hemi: [0xf8ffff, 0x90b8b0, 1.55], sun: [0xfffaf0, 1.9], fog: 0xd0ecea }, sign: [0x2f8f8a, 0xffffff],
+    models: {},
+    build({ T, S, root, D, LW, rnd, ctex, put, fans }) {
+      floor(T, root, ctex(256, 256, (x) => { for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { x.fillStyle = (i + j) % 2 ? '#dff2ee' : '#a9d8d2'; x.fillRect(i * 64, j * 64, 64, 64); } }), 12, 8);
+      const b = bag(T), l = bag(T), w = LW / 2, wz = -D - 7, R = 0xe5403f, W = 0xffffff;
+      b.box(60, 15, 0.4, 0, G, wz - 0.25, 0xf2fbf8); b.box(60, 2.8, 0.2, 0, G, wz, 0x7cc4bc); b.box(60, 0.2, 0.35, 0, G + 2.8, wz + 0.05, W);
+      const cross = (x, y, z, s) => { b.box(s, s * 0.32, 0.1, x, y - s * 0.16, z, R); b.box(s * 0.32, s, 0.1, x, y - s * 0.5, z, R); };
+      for (const s of [-1, 1]) { const x = s * (w + 5.4); b.box(4.6, 3.8, 0.3, x, G + 3.6, wz + 0.05, W); b.box(4, 3.2, 0.3, x, G + 3.9, wz + 0.1, 0x9fd8f4); b.box(4, 0.9, 0.32, x, G + 3.9, wz + 0.11, 0x8fc870); b.box(0.18, 3.2, 0.4, x, G + 3.9, wz + 0.12, W); b.box(1.9, 5.2, 0.24, s * (w + 1), G, wz + 0.1, 0xd8efe9); b.box(1.5, 4.8, 0.26, s * (w + 1), G, wz + 0.12, 0x58aca4); b.box(0.7, 1.2, 0.3, s * (w + 1), G + 3, wz + 0.12, 0xdff6ff); cross(s * (w - 2), G + 5.6, wz + 0.1, 1.5); }
+      // beds with teddy bears, screens between them
+      const bear = (x, y, z, c, ry) => { const p = (r, dx, dy, dz, k = 0) => b.add(new T.SphereGeometry(r, 10, 8).translate(dx, dy, dz).rotateY(ry).translate(x, y, z), k || c); p(0.42, 0, 0.42, 0); p(0.36, 0, 1.02, 0); for (const s of [-1, 1]) { p(0.14, s * 0.27, 1.32, 0); p(0.15, s * 0.42, 0.56, 0.16); p(0.17, s * 0.24, 0.12, 0.34); p(0.045, s * 0.13, 1.08, 0.33, 0x20123a); } p(0.15, 0, 0.94, 0.27, 0xf6e2c0); };
+      const bed = (x, z, c, k) => { b.box(2.4, 0.2, 3.4, x, G + 0.7, z, 0xb8c8cc); b.box(2.3, 0.45, 3.2, x, G + 0.9, z, W, 0, 0.9); b.box(2.36, 0.5, 1.9, x, G + 0.92, z + 0.7, c, 0, 0.9); b.box(1.5, 0.3, 0.7, x, G + 1.33, z - 1.15, 0xeaf6ff); for (const s of [-1, 1]) for (const u of [-1.5, 1.5]) b.box(0.14, 0.75, 0.14, x + s * 1.1, G, z + u, 0x8a9aa0); b.box(2.5, 1.5, 0.14, x, G + 0.7, z - 1.7, 0x8fb0b4); b.box(2.5, 1, 0.14, x, G + 0.7, z + 1.7, 0x8fb0b4); bear(x, G + 1.36, z - 0.5, k, 0.2 * Math.sign(-x)); };
+      bed(-w - 2.5, -D - 1.2, 0x6ab0e8, 0xb87a48); bed(w + 2.5, -D - 1.2, 0xf4a0b8, 0xd8a868); bed(-w - 6.2, -D - 1.6, 0xf2d060, 0x9a9aa8); bed(w + 6.2, -D - 1.6, 0x88cc88, 0xe8d8c0);
+      // drips, a trolley with bottles, a big medicine bottle and plasters
+      for (const s of [-1, 1]) { const x = s * (w + 0.9), z = -D - 0.8; b.cyl(0.05, 0.05, 3.6, x, G, z, 0x9aaab0, 6); b.cyl(0.42, 0.42, 0.08, x, G, z, 0x7a8a90, 10); b.box(0.7, 0.06, 0.06, x, G + 3.55, z, 0x9aaab0); b.box(0.4, 0.75, 0.16, x + 0.28, G + 2.7, z, s > 0 ? 0xf07a8a : 0x9ae0f0); }
+      { const x = -w - 2.8, z = 2.4; b.box(2, 0.12, 1.1, x, G + 0.35, z, 0xc8d6da); b.box(2, 0.12, 1.1, x, G + 1.25, z, 0xc8d6da); for (const s of [-1, 1]) for (const u of [-1, 1]) b.box(0.08, 1.3, 0.08, x + s * 0.92, G, z + u * 0.46, 0x8a9aa0); [0xe5533c, 0x3fae6a, 0x2f8fd8, 0xf2c23a].forEach((c, i) => { b.cyl(0.17, 0.17, 0.5, x - 0.66 + i * 0.44, G + 1.37, z, c, 10); b.cyl(0.1, 0.1, 0.16, x - 0.66 + i * 0.44, G + 1.87, z, W, 8); }); }
+      { const x = w + 2.9, z = 2.3; b.cyl(0.8, 0.8, 1.7, x, G, z, 0xe88a3a, 16); b.cyl(0.62, 0.62, 0.5, x, G + 1.7, z, W, 16); b.cyl(0.82, 0.82, 0.8, x, G + 0.45, z, W, 16); cross(x, G + 0.85, z + 0.84, 0.6); }
+      const seats = []; for (const [z, p] of [[-D - 4, 0.7], [-D - 5.2, 0.55]]) for (let x = -w + 0.4; x < w; x += 1.2) if (rnd() < p) seats.push({ x: x + (rnd() - 0.5) * 0.4, y: G, z, s: 1.42, ry: (rnd() - 0.5) * 0.5 });
+      root.add(b.mesh()); return fans(seats); } },
 };
 
 // what a place needs before it can be built; loaded once, on the first game that is played there
