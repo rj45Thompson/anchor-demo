@@ -103,10 +103,12 @@ export function storm({ easy = false, seed = 1 } = {}) {
 export const dayOf = (d = new Date()) => d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
 export const dayBefore = (day) => dayOf(new Date(Math.floor(day / 10000), Math.floor(day / 100) % 100 - 1, day % 100 - 1));
 const WISH = [['saves', 9], ['combo', 5], ['throws', 1], ['perfect', 3], ['heavy', 2]];
-export function todays(day) { const r = mulberry32(day), deck = WHO.map((w) => [r(), w]).sort((a, b) => a[0] - b[0]).map((x) => x[1]), wish = WISH[(r() * WISH.length) | 0], who = deck.slice(0, 3); if (wish[0] === 'heavy' && !who.includes('bo')) who[1] = 'bo'; return { day, who, wish, balls: 14 }; }
-export function today(day, { easy = false } = {}) {
-  const T = todays(day), k = easy ? 1.22 : 1, d = { base: 1.4 * k, gap: 1.6 * (easy ? 1.12 : 1), amp: easy ? 0.9 : 1.05, yLo: 0.77, yHi: 1.6, air: 3, gold: 0.15, least: easy ? 0.95 : 0.8 }, R = generator(T.who, () => d); R.left = () => T.balls - R.fired;
-  return Object.assign(R, { mode: 'today', balls: T.balls, goal: T.wish, grip: easy ? 1.3 : 1, more: () => R.fired < T.balls, stars: (L) => [done(L, T.wish)] });
+const EASIER = { saves: 10, combo: 5, throws: 1, perfect: 2, heavy: 4 };   // the wish on EASY: clumsy hands get it about six times in ten within three tries (M12)
+export function todays(day, easy = false) { const r = mulberry32(day), deck = WHO.map((w) => [r(), w]).sort((a, b) => a[0] - b[0]).map((x) => x[1]), wish = WISH[(r() * WISH.length) | 0], who = deck.slice(0, 3); const need = { heavy: 'bo', throws: 'ray' }[wish[0]]; if (need && !who.includes(need)) who[1] = need; return { day, who, wish: easy ? [wish[0], EASIER[wish[0]]] : wish, balls: easy && wish[0] === 'throws' ? 20 : 14 }; }
+/** help 0..2: tries already lost today; each makes the balls 7 % slower and the hand 6 % larger. */
+export function today(day, { easy = false, help = 0 } = {}) {
+  const T = todays(day, easy), k = (easy ? 1.22 : 1) * (1 + 0.07 * help), d = { base: 1.4 * k, gap: 1.6 * (easy ? 1.12 : 1), amp: easy ? 0.9 : 1.05, yLo: 0.77, yHi: 1.6, air: 3, gold: 0.15, least: easy ? 0.95 : 0.8 }, R = generator(T.who, () => d); R.left = () => T.balls - R.fired;
+  return Object.assign(R, { mode: 'today', balls: T.balls, goal: T.wish, grip: (easy ? 1.3 : 1) * (1 + 0.06 * help), more: () => R.fired < T.balls, stars: (L) => [done(L, T.wish)] });
 }
 
 // ---------- SHOOT-OUT: one throws, one keeps, five balls each, then you change over. Level: one more each, at most three times ----------
@@ -140,7 +142,7 @@ export function shootout({ cpu = false, easy = false, seed = 1 } = {}) {
 
 // ---------- what is kept: stars, tries, the storm's best, today's days in a row; and the gloves that stars buy ----------
 export const GLOVES = [{ name: 'BARE HANDS', at: 0 }, { name: 'SEA BLUE', at: 3, skin: 0x2f8fe0, band: 0xffffff }, { name: 'FIRE RED', at: 8, skin: 0xe23b2a, band: 0xffd23a }, { name: 'LIME', at: 14, skin: 0x8ed12c, band: 0x1d4f2a }, { name: 'NIGHT', at: 20, skin: 0x3a3560, band: 0x59e0ff }, { name: 'PURE GOLD', at: 27, skin: 0xffc020, band: 0xfff4c0 }];
-export const fresh = () => ({ v: 1, stars: STAGES.map(() => 0), lost: STAGES.map(() => 0), storm: 0, stormStars: 0, day: 0, streak: 0, easy: false, glove: 0, wins: 0 });
+export const fresh = () => ({ v: 1, stars: STAGES.map(() => 0), lost: STAGES.map(() => 0), storm: 0, stormStars: 0, day: 0, streak: 0, tried: 0, tries: 0, easy: false, glove: 0, wins: 0 });
 export function load(text) { const n = fresh(); try { const o = JSON.parse(text); if (o && o.v === 1) for (const k in n) if (Array.isArray(n[k])) n[k] = n[k].map((_, i) => Math.max(0, +o[k]?.[i] || 0)); else if (typeof o[k] === typeof n[k]) n[k] = o[k]; } catch { /* a broken save is a new one */ } return n; }
 const bits = (m) => (m & 1) + ((m >> 1) & 1) + ((m >> 2) & 1);
 export const starsOf = (P, i) => bits(P.stars[i]), total = (P) => P.stars.reduce((a, m) => a + bits(m), 0) + bits(P.stormStars), open = (P, i) => i === 0 || !!(P.stars[i - 1] & 1);
@@ -150,7 +152,7 @@ export function settleRound(P, S, L) {
   const R = S.rules, before = total(P), out = { stars: [], got: 0, pass: true };
   if (R.mode === 'ladder') { out.stars = R.stars(L); out.pass = out.stars[0]; P.stars[R.stage] |= out.stars.reduce((m, s, i) => m | (s ? 1 << i : 0), 0); P.lost[R.stage] = out.pass ? 0 : P.lost[R.stage] + 1; }
   else if (R.mode === 'storm') { out.stars = R.stars(L, S.t); out.pass = out.stars[0]; out.best = S.t > P.storm && P.storm > 0; P.storm = Math.max(P.storm, Math.floor(S.t)); P.stormStars |= out.stars.reduce((m, s, i) => m | (s ? 1 << i : 0), 0); }
-  else if (R.mode === 'today') { out.stars = R.stars(L); out.pass = out.stars[0]; if (out.pass && P.day !== R.day) { P.streak = P.day === dayBefore(R.day) ? P.streak + 1 : 1; P.day = R.day; } out.streak = P.streak; }
+  else if (R.mode === 'today') { out.stars = R.stars(L); out.pass = out.stars[0]; if (P.tried !== R.day) { P.tried = R.day; P.tries = 0; } P.tries = out.pass ? 0 : P.tries + 1; if (out.pass && P.day !== R.day) { P.streak = P.day === dayBefore(R.day) ? P.streak + 1 : 1; P.day = R.day; } out.streak = P.streak; }
   out.got = total(P) - before; out.glove = GLOVES.findIndex((g) => g.at > before && g.at <= total(P)); if (out.glove > 0) P.glove = out.glove; return out;
 }
 export { ringAt, REST };
