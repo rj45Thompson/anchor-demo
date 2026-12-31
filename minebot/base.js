@@ -23,7 +23,7 @@ export const LEVELS = [
       wreck: {name: 'The Old Freighter', line: 'Star cores for the dome', ...off(-560, 380), r: 120, mix: [['core', 1]], stock: 5, amt: [3, 1], once: true, hard: 0.35, rail: {copper: 20}},
       ruby: {name: 'Ruby Rift', line: 'Needs big drill', ...off(1130, 330), r: 185, mix: [['ruby', 0.9], ['silver', 0.1]], stock: 10, amt: [34, 26], hard: 0.4, rail: {copper: 30, silver: 14}},
     }},
-  {id: 'ice', name: 'NIGHT SIDE', goal: 'Lamps first: half of them are cloaked', win: 6, waves: 12, hp: 0.72, far: 1.45, gap: 48, first: 40, sky: 1, dark: true, sneak: 1, fronts: [2, 3, 1, 0], start: {copper: 54, silver: 10, ruby: 0, core: 0},
+  {id: 'ice', name: 'NIGHT SIDE', goal: 'Lamps first: half of them are cloaked', win: 6, waves: 12, hp: 0.82, far: 1.2, gap: 48, first: 40, sky: 1, dark: true, sneak: 1, fronts: [2, 3, 1, 0], start: {copper: 54, silver: 10, ruby: 0, core: 0},
     zones: {
       home: {name: 'Home field', line: 'Copper, close by', ...off(0, 0), r: 330, mix: [['copper', 1]], stock: 11, amt: [22, 24]},
       silver: {name: 'Silver Ridge', line: 'For traps, lamps, step 2', ...off(-560, -250), r: 160, mix: [['silver', 0.85], ['copper', 0.15]], stock: 9, amt: [26, 26], rail: {copper: 22}},
@@ -50,7 +50,7 @@ export const BIGPRICE = {drill: {copper: 20}, cargo: {copper: 20, silver: 8}, tr
 export const BIGFROM = {drill: 1, scan: 2, cargo: 3, tracks: 4, second: 5};
 /* ---------- who comes ---------- */
 export const FOES = {
-  raider: {name: 'Raider', hp: 44, sp: 42, dps: 6.5, scrap: 2},
+  raider: {name: 'Raider', hp: 44, sp: 42, dps: 6.5, scrap: 2, blast: 0.5},
   runner: {name: 'Runner', hp: 20, sp: 84, dps: 4.5, scrap: 1, gun: [0.15, 0.25, 0.5]},
   armour: {name: 'Armoured', hp: 105, sp: 30, dps: 10, scrap: 4, gun: [0.1, 0.25, 0.7]},
   sneak: {name: 'Cloaked', hp: 48, sp: 47, dps: 10, scrap: 3, cloak: true, climbs: true},
@@ -321,8 +321,8 @@ function blocked(w, p) { if (FOES[p.kind].climbs) return null; const b = w.big.s
 
 /* ---------- what a run is worth, and what is kept ---------- */
 export const worth = (w) => Math.round(KINDS.reduce((a, k) => a + w.big.dug[k] * PAY[k], 0) * 0.12 + w.kills + (w.big.cleared || 0) * 20);
-// a lost run still pays three fifths, a held rock half as much again. What comes after the first Captain is counted on its own and pays more; the win before it is safe
-export const RATE = {lost: 0.6, won: 1.5, onLost: 1.2, onWon: 2.5};
+// a lost run still pays three quarters, a held rock half as much again. What comes after the first Captain is counted on its own and pays more; the win before it is safe
+export const RATE = {lost: 0.75, won: 1.5, onLost: 1.2, onWon: 2.5};
 export const keeps = (w) => Math.round((worth(w) - (w.big.banked || 0)) * (w.big.on ? (w.over === 'won' ? RATE.onWon : RATE.onLost) : w.over === 'won' ? RATE.won : RATE.lost));
 export function goOn(w) { if (w.over !== 'won' || w.big.on) return false; w.big.banked = worth(w); w.big.on = true; w.over = null; w.nextWave = Math.max(w.nextWave, w.t + 45); return true; }
 // a run waits between two waves: plain data in, the same world out
