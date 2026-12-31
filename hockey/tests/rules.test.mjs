@@ -1,6 +1,7 @@
 // node hockey/tests/rules.test.mjs [games]      whole matches between bots, then every rule by itself
 import assert from 'node:assert/strict';
 import { newMatch, step, TYPES, PENALTY, CLOCK, onIce } from '../rules.js';
+import { measure } from './crowd.mjs';
 const N = +(process.argv[2] || 1000); let pass = 0;
 const ok = (n, f) => { f(); pass++; console.log('ok  ' + n); };
 const run = (m, inp = () => [], max = 60 * 1500, see) => { let n = 0; while (m.phase !== 'over' && n++ < max) { step(m, inp(m)); if (m.phase === 'break') m.t = 99; if (see) see(m); } return n; };
@@ -66,6 +67,12 @@ ok('three quick presses of the shot button without the puck pull the team back t
 ok('a tie goes to penalty shots, then overtime without goalkeepers', () => {
   let so = 0, ot = 0, k = 0; for (; k < 60; k++) { const m = newMatch({ seed: 900 + k, tie: 2, level: k % 3 }); m.clock = 1; run(m, undefined, undefined, (q) => { if (q.so) so |= 1; if (q.sudden) { ot |= 1; assert.ok(q.noGoalie); } check(q); }); assert.equal(m.phase, 'over'); assert.ok(m.score[0] !== m.score[1]); } assert.ok(so, 'no shoot-out'); assert.ok(ot, 'no overtime');
 });
+ok('one-timer: hold the shot button while our pass is on its way and he hits it first time; a wrist shot is under half a hold, a slap shot over it', () => {
+  const m = live(); give(m, 1, 6, -5); const r = m.s[2]; r.x = 9; r.z = 4; for (const s of m.s) if (s.team) { s.x = -15; s.z = s.role * 2 - 3; } const l = []; for (let i = 0; i < 70; i++) { step(m, [{ x: 0.3, z: 0.95, a: i < 2, b: i > 6 }]); l.push(...m.ev); }
+  const e = l.find((q) => q.k === 'shot'); assert.ok(e && e.one && e.slap && e.i === 2, l.map((q) => q.k).join());
+  for (const [n, slap] of [[16, false], [40, true]]) { const q = live(); give(q, 1, 6, 0); for (const s of q.s) if (s.team) s.x = -15; let g = null; for (let i = 0; i < n + 4; i++) { step(q, [{ x: 1, z: 0, b: i < n }]); g = g || q.ev.find((v) => v.k === 'shot'); } assert.equal(g.slap, slap); }
+});
+ok('nobody crowds: one skater runs at the puck, the others hold their lanes', () => { const r = measure(6, false); console.log('    ' + JSON.stringify(r)); assert.ok(r.fiveOrMore < 0.02 && r.nearestMate > 5.6 && r.jamAtGoal < 0.01); });
 ok('two people on one side never steer the same skater', () => {
   const m = newMatch({ seed: 4, seats: [{ team: 0 }, { team: 0 }, { team: 1 }, { team: 1 }] });
   for (let i = 0; i < 60 * 90; i++) { step(m, [0, 1, 2, 3].map((k) => ({ x: Math.sin(i / 40 + k), z: Math.cos(i / 53 + k * 2), a: (i + k * 9) % 31 < 5, b: (i + k * 5) % 47 < 20 }))); if (m.phase === 'play') { assert.notEqual(m.seats[0].c, m.seats[1].c); assert.notEqual(m.seats[2].c, m.seats[3].c); } check(m); }

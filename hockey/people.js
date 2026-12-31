@@ -29,9 +29,9 @@ class Fig {
   set(x, y, z, k) { x = Math.round(x); y = Math.round(y); z = Math.round(z); if (this.map) [x, y, z] = this.map(x, y, z); if (y < 0) return; this.v.set(x, y, z, this.p[k] ?? k); }
   box(x, y, z, w, h, d, k) { for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) for (let l = 0; l < d; l++) this.set(x + i, y + j, z + l, k); }
   limb(a, b, r, k, end) { const n = Math.max(1, Math.ceil(Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1]), Math.abs(b[2] - a[2])))); for (let i = 0; i <= n; i++) { const t = i / n, o = (r - 1) / 2, c = end && t > 0.66 ? end : k; this.box(Math.round(a[0] + (b[0] - a[0]) * t - o), Math.round(a[1] + (b[1] - a[1]) * t - o), Math.round(a[2] + (b[2] - a[2]) * t - o), r, r, r, c); } }
-  carve(H, x, y, z) {                                                             // side view and front view cut one block of a head
-    const hy = H.S.length, dx = H.S[0].length, dz = H.F[0].length;
-    for (let r = 0; r < hy; r++) { let front = -1; for (let i = 0; i < dx; i++) if (H.S[r][i] !== '.') front = i; for (let i = 0; i < dx; i++) for (let k = 0; k < dz; k++) { const s = H.S[r][i], f = H.F[r][k]; if (s === '.' || f === '.') continue; this.set(x + i - Math.floor(dx / 2), y + hy - 1 - r, z + k - Math.floor(dz / 2), i === front ? f : s === 'K' && k > 0 && k < dz - 1 ? 'S' : s); } }
+  carve(H, x, y, z, bare) {                                                             // side view and front view cut one block of a head
+    const hy = H.S.length, dx = H.S[0].length, dz = H.F[0].length, cap = H.S.findIndex((r) => r.includes('S'));
+    for (let r = bare ? Math.max(1, cap - 3) : 0; r < hy; r++) { const hair = bare && r < cap; let front = -1; for (let i = 0; i < dx; i++) if (H.S[r][i] !== '.') front = i; for (let i = 0; i < dx; i++) for (let k = 0; k < dz; k++) { const s = H.S[r][i], f = H.F[r][k]; if (s === '.' || f === '.') continue; this.set(x + i - Math.floor(dx / 2), y + hy - 1 - r, z + k - Math.floor(dz / 2), hair ? 'H' : i === front ? f : s === 'K' && k > 0 && k < dz - 1 ? 'S' : s); } }
     if (H.nose) { const [w, row, k, h] = H.nose; this.box(x + dx - Math.floor(dx / 2), y + hy - row - h + 1, z + k - Math.floor(dz / 2), w - 1, h, 2, 'N'); }
   }
 }
@@ -74,9 +74,29 @@ const POSES = {
   sad: { f: [[0, 0, 0], [0, 0, 0]], lean: 3, up: -1, hr: [5, 4, 4], hl: [4, 3, -4], tip: [8, 0, 5], head: [2, -2] },
   fall0: { f: [[8, 5, -1], [7, 7, 1]], lean: -6, up: -2, hr: [-4, 15, 6], hl: [-4, 14, -7], free: true },
   fall1: { f: [[1, 0, -2], [0, 0, 2]], lean: 0, hr: [2, 13, 10], hl: [2, 12, -10], free: true, lie: true },
-  up: { f: [[2, 0, -1], [-5, 0, 1]], lean: 5, up: -3, hr: [7, 2, 4], hl: [5, 6, -3], tip: [9, 0, 5] },
+  up: { f: [[4, 0, -1], [-5, 0, 1]], lean: 3, up: -4, hr: [7, 3, 4], hl: [5, 6, -3], free: true },
   sit: { f: [[4, 0, 0], [4, 0, 0]], lean: 1, up: -3, hr: [4, 5, 3], hl: [4, 5, -3], free: true, head: [1, -1] },
+  glide: { f: [[3, 0, 0], [-1, 0, 0]], lean: 2, up: -1, hr: [7, 6, 4], hl: [4, 8, -1], tip: [10, 0, 3] },
+  stop: { f: [[4, 0, -1], [2, 0, 2]], lean: -3, up: -2, hr: [6, 6, 4], hl: [2, 9, -2], tip: [9, 0, 5], head: [2, 0] },
+  wrist0: { f: [[2, 0, -1], [-4, 0, 1]], lean: 3, up: -2, hr: [-1, 5, 6], hl: [3, 8, 1], tip: [-4, 0, 9] },
+  wrist1: { f: [[4, 0, -1], [-5, 0, 1]], lean: 5, up: -2, hr: [9, 5, 3], hl: [4, 8, -1], tip: [12, 1, 2] },
+  wrist2: { f: [[4, 0, -1], [-5, 1, 1]], lean: 4, up: -1, hr: [10, 7, 1], hl: [5, 8, -3], tip: [16, 6, -2] },
+  wind2: { f: [[3, 0, -1], [-4, 0, 1]], lean: -3, up: -2, hr: [-6, 13, 3], hl: [-2, 11, 1], tip: [-12, 18, 3] },
+  cheer2: { f: [[5, 0, 0], [-5, 0, 0]], lean: -1, up: -3, hr: [2, 18, 6], hl: [5, 7, -5], free: true },
+  cheer3: { f: [[5, 0, 0], [-5, 0, 0]], lean: -3, up: -2, hr: [6, 13, 5], hl: [3, 17, -7], free: true, head: [-1, 0] },
+  cheer4: { f: [[0, 2, -1], [0, 0, 1]], lean: 1, hr: [6, 7, 1], hl: [4, 7, -1], tip: [-9, 4, 0] },
+  cheer5: { f: [[0, 0, -1], [0, 3, 1]], lean: 0, up: 1, hr: [6, 8, 1], hl: [4, 8, -1], tip: [-9, 7, 0] },
+  // posed after moves in our animation library: up from the ice over hands and one knee, the cup from the chest to over the head (ACCAD, CC BY 3.0), the overjoyed run (100STYLE, CC BY 4.0)
+  up0: { f: [[-6, 0, -2], [-7, 0, 2]], lean: 8, up: -5, hr: [9, 1, 5], hl: [8, 1, -5], free: true, head: [1, -1] },
+  lift0: { f: [[1, 0, -1], [-1, 0, 1]], lean: 1, up: -1, hr: [7, 11, 4], hl: [7, 11, -4], free: true },
+  lift1: { f: [[1, 0, -1], [-1, 0, 1]], lean: -1, up: 1, hr: [2, 21, 5], hl: [2, 21, -5], free: true, head: [-1, 0] },
+  run0: { f: [[5, 3, 0], [-6, 3, 0]], lean: 2, up: 1, hr: [-5, 9, 7], hl: [6, 18, -6], tip: [-10, 6, 11] },
+  run1: { f: [[-6, 3, 0], [5, 3, 0]], lean: 2, up: 1, hr: [6, 18, 6], hl: [-5, 9, -7], tip: [9, 28, 7] },
+  sad1: { f: [[4, 0, 0], [-5, 0, 0]], lean: 4, up: -3, hr: [5, 2, 5], hl: [6, 2, -4], tip: [9, 0, 7], head: [2, -2] },
 };
+// frames in between: half way from one hand-set frame to the next
+const half = (a, b, t = 0.5) => { const m = (p, q) => (Array.isArray(p) ? p.map((v, i) => m(v, q[i])) : p + (q - p) * t), o = { f: m(a.f, b.f), lean: m(a.lean, b.lean), up: m(a.up || 0, b.up || 0), hr: m(a.hr, b.hr), hl: m(a.hl, b.hl) }; if (a.tip && b.tip) o.tip = m(a.tip, b.tip); else o.free = true; return o; };
+{ const P = POSES, [a, b, c, d] = [P.skate0, P.skate1, P.skate2, P.skate3]; [a, half(a, b), b, half(b, c), c, half(c, d), d, half(d, a)].forEach((q, i) => (P['skate' + i] = q)); P.shotm = half(P.wind1, P.shot0, 0.62); P.up2 = half(P.up, P.stand0); P.pushm = half(P.push0, P.push1); P.fall1.bare = P.up0.bare = P.up.bare = P.up2.bare = true; }
 export const FRAMES = Object.keys(POSES);
 
 function figure(type, name, pal, { ref = false, num } = {}) {
@@ -90,21 +110,35 @@ function figure(type, name, pal, { ref = false, num } = {}) {
   const lean = P.lean * 0.85, hands = [P.hl, P.hr].map((h, i) => [h[0] + (D.d - 5) * 0.35 + (D.w > 10 && h[0] > 3 ? 2 : 0), h[1] * (h[1] > 12 ? 1 : k) + up * 0.5 + (D.w > 10 ? 2 : 0), h[2] + (i ? 1 : -1) * Math.max(0, (D.w - 8) / 2)]);
   hands.forEach((h, i) => { const s = i ? 1 : -1, a = [lean, sh, s * (D.w / 2 + D.arm / 2 - 0.6)], e = [(a[0] + h[0]) / 2 - 1, (a[1] + h[1]) / 2 - 0.6, (a[2] + h[2]) / 2 + s * 1.2]; f.limb(a, e, D.arm, ref ? (i ? 'W' : 'B') : 'T'); f.limb(e, h, D.arm, ref ? 'W' : 'T', ref ? 'W' : 'U'); f.box(h[0] - 1, h[1] - 1, h[2] - 1, 3, 3, 3, ref ? 'S' : 'G'); });
   if (P.tip && !ref) { const t = [P.tip[0] + (D.w > 10 ? 2 : 0), P.tip[1], P.tip[2] + Math.max(0, (D.w - 8) / 4)]; stick(f, hands[0], hands[1], t); }
-  const h = P.head || [0, 0]; f.carve(HEADS[type], Math.round(P.lean + 1 + h[0]), hip + D.th + h[1] - (D.w > 10 ? 1 : 0), 0);
-  if (type === 0 && !ref) { f.box(Math.round(P.lean) - 2, hip + D.th - 1, -3, 5, 2, 6, 'U'); f.limb([P.lean - 2, hip + D.th - 1, -2], [P.lean - 6, hip + D.th - 4 + (name === 'skate0' || name === 'skate2' ? 3 : 0), -2], 2, 'U'); }   // the thin one wears a scarf
+  const h = P.head || [0, 0]; f.carve(HEADS[type], Math.round(P.lean + 1 + h[0]), hip + D.th + h[1] - (D.w > 10 ? 1 : 0), 0, P.bare && !ref);
+  if (type === 0 && !ref) { f.box(Math.round(P.lean) - 2, hip + D.th - 1, -3, 5, 2, 6, 'U'); f.limb([P.lean - 2, hip + D.th - 1, -2], [P.lean - 6, hip + D.th - 4 + (/skate[0157]/.test(name) ? 3 : name === 'stop' ? 5 : 0), -2], 2, 'U'); }   // the thin one wears a scarf
   if (P.lie) { const y = 7; for (const [x, z] of [[-16, -3], [-13, 5], [-20, 1]]) { f.map = null; f.set(x, y + 1, z, 'Y'); } }
   return f.v;
 }
-const GPOSE = { ready0: { y: 0, s: 0 }, ready1: { y: 1, s: 1 }, save: { y: -3, s: 3 }, hold: { y: -1, s: 0 }, sad: { y: -1, s: 0 } };
+// ---- the goalkeeper: pads [sideways, lying down], glove and blocker hands [forward, up, sideways]
+const GPOSE = {
+  ready0: { y: 0, L: [-3, 0], R: [3, 0], gl: [4, 3, -8], bl: [4, 3, 8] }, ready1: { y: 1, L: [-5, 0], R: [3, 0], gl: [4, 4, -8], bl: [4, 3, 8] }, ready2: { y: 1, L: [-3, 0], R: [5, 0], gl: [4, 3, -8], bl: [4, 4, 8] },
+  save: { y: -3, L: [-1, 1], R: [1, 1], gl: [4, 6, -10], bl: [4, 5, 9] }, padL: { y: -3, L: [-4, 1], R: [2, 0], gl: [5, 3, -11], bl: [3, 7, 7], lean: 3 }, padR: { y: -3, L: [-2, 0], R: [4, 1], gl: [3, 8, -7], bl: [5, 3, 11], lean: 3 },
+  glove: { y: 1, L: [-4, 0], R: [4, 0], gl: [4, 14, -9], bl: [3, 2, 9] }, block: { y: 1, L: [-4, 0], R: [4, 0], gl: [3, 3, -9], bl: [5, 13, 8] }, poke: { y: -2, L: [-4, 0], R: [4, 1], gl: [4, 4, -8], bl: [9, 1, 5], lean: 5 },
+  hold: { y: -1, L: [-3, 0], R: [3, 0], gl: [6, 4, -1], bl: [4, 3, 8] }, sad: { y: -3, L: [-1, 1], R: [1, 1], gl: [5, -1, -7], bl: [5, -1, 7], lean: 5, head: -3 }, cheer0: { y: 0, L: [-3, 0], R: [3, 0], gl: [2, 16, -8], bl: [2, 12, 9], lean: 0 }, cheer1: { y: 2, L: [-4, 0], R: [4, 0], gl: [2, 13, -9], bl: [2, 17, 8], lean: 0 },
+};
 export const GFRAMES = Object.keys(GPOSE);
 function keeper(name, pal) {
-  const P = GPOSE[name], f = new Fig(pal), low = name === 'save', hip = 7 + P.y;
-  for (const s of [-1, 1]) { const z = s * (3 + P.s); if (low) { f.box(0, 0, s > 0 ? 1 : -10, 3, 5, 10, 'W'); f.box(3, 1, s > 0 ? 3 : -9, 1, 3, 1, 'U'); f.box(3, 1, s > 0 ? 7 : -5, 1, 3, 1, 'U'); } else { f.box(-1, 1, z - 2, 4, 8, 4, 'W'); f.box(3, 2, z - 1, 1, 1, 2, 'U'); f.box(3, 5, z - 1, 1, 2, 2, 'U'); f.box(-2, 0, z, 6, 1, 1, 'I'); f.box(-2, 1, z - 1, 2, 2, 3, 'B'); } }
-  torso(f, { th: 9, w: 11, d: 7 }, hip, 0, 2, 1);
-  const glove = low ? [4, hip + 9, -10] : name === 'hold' ? [6, hip + 4, -1] : [4, hip + 3, -8], block = low ? [4, hip + 5, 9] : [4, hip + 3, 8];
+  const P = GPOSE[name], f = new Fig(pal), hip = 7 + P.y, lean = P.lean ?? 2;
+  for (const [s, [z, low]] of [[-1, P.L], [1, P.R]]) { if (low) { const z0 = s > 0 ? z : z - 9; f.box(0, 0, z0, 3, 5, 10, 'W'); f.box(3, 1, z0 + 2, 1, 3, 1, 'U'); f.box(3, 1, z0 + 6, 1, 3, 1, 'U'); f.box(1, 1, s > 0 ? z0 + 10 : z0 - 2, 3, 2, 2, 'B'); } else { f.box(-1, 1, z - 2, 4, 8, 4, 'W'); f.box(3, 2, z - 1, 1, 1, 2, 'U'); f.box(3, 5, z - 1, 1, 2, 2, 'U'); f.box(-2, 0, z, 6, 1, 1, 'I'); f.box(-2, 1, z - 1, 2, 2, 3, 'B'); } }
+  torso(f, { th: 9, w: 11, d: 7 }, hip, 0, lean, 1);
+  const glove = [P.gl[0], hip + P.gl[1], P.gl[2]], block = [P.bl[0], hip + P.bl[1], P.bl[2]];
   f.limb([1, hip + 6, -6], glove, 3, 'T'); f.limb([1, hip + 6, 6], block, 3, 'T'); f.box(glove[0], glove[1] - 2, glove[2] - 2, 3, 5, 5, 'L'); f.box(glove[0] + 3, glove[1] - 1, glove[2] - 1, 1, 3, 3, name === 'hold' ? 'R' : 'D'); f.box(block[0], block[1] - 2, block[2] - 1, 3, 5, 3, 'W');
-  const tip = [7, 0, low ? 5 : 2]; f.limb([block[0] + 1, block[1] + 4, block[2]], tip, 1, 'O'); f.box(tip[0], 0, tip[2] - 5, 1, 3, 6, 'O'); f.box(tip[0] + 1, 0, tip[2] - 5, 1, 3, 6, 'D');
-  f.carve(MASK, name === 'sad' ? 4 : 3, hip + 9 - (name === 'sad' ? 2 : 0), 0); return f.v;
+  const up = /cheer|block/.test(name), tip = up ? [6, block[1] + 9, block[2] - 3] : name === 'poke' ? [16, 0, 3] : [7, 0, P.R[1] ? 5 : 2]; f.limb([block[0] + 1, block[1] + (up ? 1 : 4), block[2]], tip, 1, 'O'); f.box(tip[0], tip[1], tip[2] - 5, 1, 3, 6, 'O'); f.box(tip[0] + 1, tip[1], tip[2] - 5, 1, 3, 6, 'D');
+  f.carve(MASK, lean + 1, hip + 9 + (P.head || 0), 0); return f.v;
+}
+// ---- what flies off in a big hit, and what the cup winners lift
+function helmet(type, pal) { const H = HEADS[type], cap = H.S.findIndex((r) => r.includes('S')), f = new Fig(pal); f.carve({ S: H.S.slice(0, cap), F: H.F.slice(0, cap) }, 0, 0, 0); return f.v; }
+function looseStick(pal) { const f = new Fig(pal); f.box(-9, 0, 0, 16, 1, 1, 'O'); f.box(-9, 0, 0, 2, 1, 1, 'W'); f.box(7, 0, 0, 1, 1, 1, 'O'); f.box(7, 0, 1, 2, 1, 4, 'D'); return f.v; }
+export function trophy() {
+  const v = new Vox(), G = 0xffc93a, L = 0xfff0a0, D = 0xd9902a, disc = (y, r, k) => { for (let x = -r; x <= r; x++) for (let z = -r; z <= r; z++) if (Math.hypot(x, z) <= r + 0.3) v.set(x, y, z, typeof k === 'number' ? k : k(x, z)); };
+  disc(0, 5, 0x3a2a24); disc(1, 5, 0x5a3c2c); disc(2, 4, 0x3a2a24); disc(3, 2, D); disc(4, 1, G); disc(5, 1, G); disc(6, 2, D); [3, 4, 5, 5, 6, 6, 6].forEach((r, i) => disc(7 + i, r, (x, z) => (x + z > r * 0.9 ? L : x + z < -r * 0.9 ? D : G))); disc(14, 6, (x, z) => (Math.hypot(x, z) > 4.6 ? L : 0x8a5a1c));
+  for (const s of [-1, 1]) { v.box(s > 0 ? 6 : -8, 13, 0, s > 0 ? 8 : -6, 13, 0, G); v.box(s * 9, 10, 0, s * 9, 12, 0, G); v.box(s > 0 ? 6 : -8, 9, 0, s > 0 ? 8 : -6, 9, 0, D); } v.box(-1, 9, 6, 1, 11, 6, 0xffffff); return v;
 }
 export function toGeometry(THREE, v, u = U, origin = true) {
   const a = v.arrays({ size: u, jitter: 0.035, seed: 5, center: origin ? null : 'bottom' }), g = new THREE.BufferGeometry();
@@ -118,10 +152,15 @@ export function makeCast(THREE, kits) {
   return {
     get: (team, type, name) => get(team + '/' + type + '/' + name, () => figure(type, name, palette(kits[team], team, type), { num: type + 1 })),
     keeper: (team, name) => get('g' + team + '/' + name, () => keeper(name, palette(kits[team], team, 1))),
+    helmet: (team, type) => get('h' + team + '/' + type, () => helmet(type, palette(kits[team], team, type))),
+    stick: (team) => get('s' + team, () => looseStick(palette(kits[team], team, 1))),
+    cup: () => get('cup', () => trophy()),
     ref: (name) => get('ref/' + name, () => figure(1, name, { ...palette(kits[0], 0, 1), T: 0x22202c, U: 0x22202c, H: 0x5a3a26 }, { ref: true })),
     dispose() { for (const g of store.values()) g.dispose(); store.clear(); },
   };
 }
+/** the cup as a flat pixel picture for the menus */
+export function cupPicture(canvas) { const best = new Map(); for (const [k, c] of trophy().m) { const [x, y, z] = k.split(',').map(Number), b = best.get(x + ',' + y); if (!b || z > b.z) best.set(x + ',' + y, { z, c }); } canvas.width = 21; canvas.height = 17; const g = canvas.getContext('2d'); for (const [q, { c }] of best) { const [x, y] = q.split(',').map(Number); g.fillStyle = '#' + c.toString(16).padStart(6, '0'); g.fillRect(x + 10, 15 - y, 1, 1); } canvas.className = 'cupic'; return canvas; }
 // the same blocks seen flat from the front: the pixel portrait on the line-up cards
 export function portrait(canvas, kit, team, type, name = 'stand0') {
   const v = figure(type, name, palette(kit, team, type), {}), best = new Map(); let z0 = 99, z1 = -99, y1 = 0;

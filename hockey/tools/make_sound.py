@@ -40,7 +40,7 @@ def crowd(sec, bright):
     sw = 1 + .22 * np.sin(2 * np.pi * np.arange(n) / n * 3) ; return x * sw
 def loopfade(x, sec=.5): k = int(sec * SR); a = x[:k] * np.sqrt(np.linspace(0, 1, k)) + x[-k:] * np.sqrt(np.linspace(1, 0, k)); return np.concatenate([a, x[k:-k]])
 save('crowd', loopfade(crowd(11, False)), -26, True, '64k'); add('crowd', ['crowd.mp3'], gain=.5, pitch=0, loop=True, bus='amb')
-save('crowdhot', loopfade(crowd(9, True)), -24, True, '64k'); add('crowdhot', ['crowdhot.mp3'], gain=.55, pitch=0, loop=True, bus='amb')
+save('crowdhot', loopfade(crowd(9, True)), -24, True, '64k'); add('crowdhot', ['crowdhot.mp3'], gain=1.0, pitch=0, loop=True, bus='amb')
 for i in range(3):
     n = int(1.3 * SR); x = crowd(1.3, True) * np.hanning(n) ** .7; k = np.linspace(1.12, .8, n); pos = np.cumsum(k); x = np.interp(pos, np.arange(n), x, right=0); save(f'ooh-{i + 1}', room(x, .2, .8), -21, False, '64k')
 add('ooh', ['ooh-1.mp3', 'ooh-2.mp3', 'ooh-3.mp3'], gain=.6, pitch=.05, max=1)
@@ -72,7 +72,7 @@ def line(notes, bpm, chord=None):
     return out
 calls = [[((55, 67), .5), ((58, 70), .5), ((62, 74), .5), ((65, 77), .5), ((67, 79), 1.5)], [((60, 72), .34), ((60, 72), .33), ((64, 76), .33), ((62, 74), .5), ((67, 79), .5), ((60, 64, 72), 1.6)], [((57, 69), .5), ((60, 72), .25), ((57, 69), .25), ((64, 76), .5), ((62, 74), .5), ((65, 69, 77), 1.4)]]
 for i, c in enumerate(calls): save(f'organ-{i + 1}', room(line(c, 128), .35, 1.8), -20)
-add('organ', ['organ-1.mp3', 'organ-2.mp3', 'organ-3.mp3'], gain=.4, pitch=0, max=1)
+add('organ', ['organ-1.mp3', 'organ-2.mp3', 'organ-3.mp3'], gain=.6, pitch=0, max=1)
 save('win', room(line([((60, 64, 67, 72), .5), ((60, 64, 67, 72), .25), ((62, 65, 69, 74), .25), ((64, 67, 72, 76), .75), ((62, 67, 71, 74), .25), ((60, 64, 67, 72, 79), 2.6)], 126), .35, 1.8), -18); add('win', ['win.mp3'], gain=.6, pitch=0, max=1)
 save('lose', room(line([((57, 60, 64), .5), ((55, 58, 62), .5), ((53, 56, 60), .5), ((52, 55, 60), 2)], 100), .35, 1.8), -19); add('lose', ['lose.mp3'], gain=.55, pitch=0, max=1)
 
@@ -119,9 +119,20 @@ copy('crush', ['volley/sfx/crush-1.mp3', 'volley/sfx/crush-2.mp3'], gain=.75, pi
 copy('shove', [f'volley/sfx/bump-{i}.mp3' for i in (1, 2, 3, 4, 5, 6)], gain=.42, pitch=.12, max=4)
 copy('click', ['audio/ui/ui_click-1.mp3', 'audio/ui/ui_click-2.mp3', 'audio/ui/ui_click-3.mp3'], gain=.6, pitch=.03, max=2)
 copy('confirm', ['audio/ui/ui_confirm-1.mp3', 'audio/ui/ui_confirm-2.mp3'], gain=.6, pitch=0, max=1)
+# round 2: a wrist shot (short, bright snap), a helmet and a stick clattering on the ice, and one more organ call (the long climb before a face-off)
+for i in range(3):
+    n = int(.2 * SR); tt = np.arange(n) / SR; x = sum(a * np.sin(2 * np.pi * f * (1 + .04 * i) * tt) * np.exp(-tt * d) for f, a, d in [(980, 1, 70), (1740, .8, 100), (2900, .5, 150)]) + 1.2 * filt(rng.standard_normal(n), [2500, 9000], 'band') * np.exp(-tt * 95) + .35 * filt(rng.standard_normal(n), [1800, 6000], 'band') * np.exp(-((tt - .06) / .035) ** 2); save(f'snap-{i + 1}', room(x, .14, .4), -20, False, '64k')
+add('snap', ['snap-1.mp3', 'snap-2.mp3', 'snap-3.mp3'], gain=.6, pitch=.06, max=2)
+for i in range(3):
+    n = int(.75 * SR); x = np.zeros(n); at = 0; g = 1.0
+    for k in range(5):
+        L = min(n - at, int(.16 * SR)); tt = np.arange(L) / SR; f = [430, 760, 1210][(k + i) % 3] * (1 + .05 * k); x[at:at + L] += g * (np.sin(2 * np.pi * f * tt) * np.exp(-tt * 48) + .7 * np.sin(2 * np.pi * f * 2.76 * tt) * np.exp(-tt * 75) + .5 * filt(rng.standard_normal(L), [1200, 5200], 'band') * np.exp(-tt * 110)); at += int((.17 * .72 ** k + .02) * SR); g *= .66
+    save(f'clatter-{i + 1}', room(x, .16, .4), -22, False, '64k')
+add('clatter', ['clatter-1.mp3', 'clatter-2.mp3', 'clatter-3.mp3'], gain=.45, pitch=.07, max=2)
+save('organup', room(line([((48, 60), .5), ((50, 62), .5), ((52, 64), .5), ((53, 65), .5), ((55, 67), .25), ((57, 69), .25), ((59, 71), .25), ((60, 72), .25), ((59, 62, 67, 71), 1.6)], 150), .35, 1.6), -20); add('organup', ['organup.mp3'], gain=.5, pitch=0, max=1)
 json.dump({'events': ev, 'trimDb': 0}, open(os.path.join(OUT, 'sfx.json'), 'w'), indent=1)
 open(os.path.join(OUT, 'CREDITS.md'), 'w').write("""# Where these sounds come from
-Rendered for this game by hockey/tools/make_sound.py (own work, original tunes): horn, buzzer, crowd, crowdhot, ooh, skate, stop, stick, slap, post, organ, win, lose, music-menu, music-play.
+Rendered for this game by hockey/tools/make_sound.py (own work, original tunes): horn, buzzer, crowd, crowdhot, ooh, skate, stop, stick, slap, post, organ, organup, snap, clatter, win, lose, music-menu, music-play.
 Copied from this site's own packs, sources in the CREDITS.md there: whistle, cheer, cheers (audio/party), bank (air-hockey/sfx), thud (audio/arcade/sfx), crush, shove (volley/sfx), click, confirm (audio/ui).
 """)
 print(len(ev), 'events', sum(os.path.getsize(os.path.join(OUT, f)) for f in os.listdir(OUT)) // 1024, 'KB')
