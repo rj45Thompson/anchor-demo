@@ -10,6 +10,8 @@ Changed here on 2026-12-31:
 2. CG_DrawScores (the score boxes) and CG_DrawScoreboard (the table) draw nothing: they only hand the running match to the page as window.quake3.game = {cg, cgs},
    and the page draws both itself (../board.js).
 
+../ui/medal-*.webp are OpenArena's own medal pictures (menu/medals/*.tga), saved smaller: the page shows them where its plates do not cover them.
+
 Source: Quake3-source.js.gz is the readable Quake3.js of the same commit (6.5 MB unpacked), which Quake3.min.js is made from with tools/minify.js of that project.
 Its example game data (DEMO.pk3, id Software's demo) is NOT used and not here.
 

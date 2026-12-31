@@ -15,9 +15,19 @@ const Board = (() => {
     const hp = Math.max(0, p.stats[0]), armour = p.stats[3], left = p.ammo[p.weapon];
     set(el('body'), `<div><span>HEALTH</span><b${hp <= 30 ? ' class="low"' : ''}>${hp}</b>${armour > 0 ? `<span>ARMOUR</span><b>${armour}</b>` : ''}</div><div><span class="gun">${GUN[p.weapon] || ''}</span>${left > -1 ? `<b${left < 10 ? ' class="low"' : ''}>${left}</b>` : ''}</div>`);
   }
+  // the engine's medals lay under our plates. It still calls them out and keeps their time; the page takes the number of pictures from it (0: it draws none) and shows them itself
+  let shown = 0, until = 0;
+  function medals(cg, media) {
+    const box = el('medals'), now = performance.now();
+    if (cg.rewardTime !== shown) {
+      shown = cg.rewardTime; const n = cg.rewardCount[0], name = n > 0 && ['Impressive', 'Excellent', 'Gauntlet', 'Defend', 'Assist', 'Capture'].find((k) => media['medal' + k] === cg.rewardShader[0]); cg.rewardCount[0] = 0;
+      if (name) { const img = `<img src="ui/medal-${name.toLowerCase()}.webp" alt="${name}">`; set(box, n > 5 ? `${img}<b>${n}</b>` : img.repeat(n)); until = now + 2800; }
+    }
+    box.hidden = now > until;
+  }
   function draw(p, on) {
-    const g = st(); el('score').hidden = !on; el('body').hidden = !on || !g; el('tab').hidden = !(on && g?.cg.showScores); if (!on || !g) { el('word').hidden = true; return; }
-    body(p, g.cg);
+    const g = st(); el('score').hidden = !on; el('body').hidden = !on || !g; el('tab').hidden = !(on && g?.cg.showScores); if (!on || !g) { el('word').hidden = el('medals').hidden = true; return; }
+    body(p, g.cg); medals(g.cg, g.cgs.media);
     const {cg, cgs} = g, mine = p.persistant[0], none = (n) => n === -9999 ? 0 : n, clock = left();
     if (team()) set(el('score'), `<b class="red">${none(cgs.scores1)}</b><span>YOU ARE RED</span><b class="blue">${none(cgs.scores2)}</b><span>TO ${cgs.capturelimit}</span><b>${clock}</b>`);
     else set(el('score'), `<span>YOU</span><b class="own">${mine}</b><span>BEST FOE</span><b>${none(cgs.scores1 === mine && p.persistant[2] % 0x4000 === 0 ? cgs.scores2 : cgs.scores1)}</b><span>TO ${cgs.fraglimit}</span><b>${clock}</b>`);

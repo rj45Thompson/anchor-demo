@@ -106,7 +106,7 @@ async function start() {
     if (team) cmd('team red');
     // one after the other: all at once they appear inside each other, somebody is crushed, and you may get a point for standing there
     names.forEach((b, i) => cmd(`addbot ${b} ${team ? i < t.mates ? t.ours + ' red' : t.theirs + ' blue' : (skill === '1' && !i ? RIVAL : skill) + ' free'} ${200 + i * 800}`));
-    playing = true; say(''); medals();
+    playing = true; say('');
     // fighters stand out from the walls: their own light is turned up
     window.quake3.set('r_ambientScale', '2.2'); window.quake3.set('r_directedScale', '1.6'); window.quake3.set('con_notifytime', '0');
     $('top').hidden = false; if (matchMedia('(pointer:coarse)').matches) showPad(); else lock();
@@ -184,9 +184,6 @@ D.addEventListener('contextmenu', (e) => e.preventDefault());
 let firing = false, stickId = null, ways = '', nod = 0, lastShot = 0, lastTouch = -1e9;
 const looks = new Map(), held = new Map();
 function showPad() { touch = true; D.body.classList.add('touch'); $('pad').hidden = paused || over; }
-// upright the engine's row of medals lies under our plates: it is left out there
-const medals = () => { if (playing) window.quake3.set('cg_drawRewards', innerHeight > innerWidth ? '0' : '1'); };
-addEventListener('resize', medals);
 addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch' && playing && !touch) showPad(); }, true);
 const OFF = {f: '-forward', b: '-back', l: '-moveleft', r: '-moveright'}, ON = {f: '+forward', b: '+back', l: '+moveleft', r: '+moveright'};
 function walk(now) { for (const w of 'fblr') { const a = ways.includes(w), b = now.includes(w); if (a !== b) cmd(b ? ON[w] : OFF[w]); } ways = now; }
