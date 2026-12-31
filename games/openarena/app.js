@@ -5,7 +5,7 @@ const $ = (id) => document.getElementById(id), D = document, Q = new URLSearchPa
 // flags: an arena for two teams. Its two places are where the flags stand, and data/<arena>.json is its way map (see route.js)
 const MAPS = {oa_rpg3dm2: {name: 'THE BASE'}, wrackdm17: {name: 'OVER THE MOON'}, ps9ctf: {name: 'CAPTURE THE FLAG', flags: {red: [-3264, -128, 96], blue: [576, -128, 96]}}};
 const BOTS = ['Skelebot', 'Sarge', 'Grunt', 'Metalbot', 'S_Marine', 'Andriy', 'Grism'];
-const KILLS = 10, FOES = 3, FLAGS = 3;   // on EASY there are six foes: weak ones (aim.js), so that somebody is always near
+const KILLS = 10, FOES = 3, FLAGS = 3, RIVAL = 1.1;   // on EASY there are six foes, so that somebody is always near, and one of them, the RIVAL, plays a little better and can win
 // the flag arena has five fighters to share out: on EASY three better ones are with you against two, else two are with you against three
 const teams = () => skill === '1' ? {mates: 3, theirs: '1', ours: '4'} : {mates: 2, theirs: skill, ours: skill};
 const keep = {get: (k, d) => { try { return localStorage.getItem('openarena.' + k) || d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem('openarena.' + k, v); } catch { /* not kept */ } }};
@@ -105,8 +105,8 @@ async function start() {
     const names = pick(team ? 5 : skill === '1' ? 6 : FOES), t = teams();
     if (team) cmd('team red');
     // one after the other: all at once they appear inside each other, somebody is crushed, and you may get a point for standing there
-    names.forEach((b, i) => cmd(`addbot ${b} ${team ? i < t.mates ? t.ours + ' red' : t.theirs + ' blue' : skill + ' free'} ${200 + i * 800}`));
-    playing = true; say('');
+    names.forEach((b, i) => cmd(`addbot ${b} ${team ? i < t.mates ? t.ours + ' red' : t.theirs + ' blue' : (skill === '1' && !i ? RIVAL : skill) + ' free'} ${200 + i * 800}`));
+    playing = true; say(''); medals();
     // fighters stand out from the walls: their own light is turned up
     window.quake3.set('r_ambientScale', '2.2'); window.quake3.set('r_directedScale', '1.6'); window.quake3.set('con_notifytime', '0');
     $('top').hidden = false; if (matchMedia('(pointer:coarse)').matches) showPad(); else lock();
@@ -131,7 +131,8 @@ function tick() {
   }
   if (!end && over) { over = false; $('over').hidden = true; D.body.classList.remove('ended'); if (touch) $('pad').hidden = false; }
   const now = performance.now();
-  if (!paused && !over) Aim.step(s, p, now, {fire: firing, walk: stickId !== null, look: looks.size > 0, nod});
+  if (stickId !== null || looks.size || held.size) lastTouch = now;
+  if (!paused && !over) Aim.step(s, p, now, {last: lastTouch, fire: firing, walk: stickId !== null, look: looks.size > 0, nod});
   Board.draw(p, !end); if (MAPS[map].flags) Flags.draw(p, !end && !paused);
   Aim.draw(s, p, !end && !paused, !!MAPS[map].flags);
 }
@@ -143,7 +144,7 @@ $('quit').addEventListener('click', () => location.replace(location.pathname));
 // where the living fighters are that the engine is showing. It keeps what it is shown as rows of 52 numbers: 0 number, 1 kind (1 = a fighter), 2 flags (1 = dead), 6 to 8 place
 function foes(s, p) {
   const {ints, floats} = view().parseEntities, rows = ints.length / 52, out = [];
-  for (let i = 0; i < s.numEntities; i++) { const a = (s.parseEntitiesNum + i) % rows * 52; if (ints[a + 1] === 1 && ints[a] !== p.clientNum && !(ints[a + 2] & 1) && !Board.friend(ints[a], p)) out.push([floats[a + 6], floats[a + 7], floats[a + 8]]); }
+  for (let i = 0; i < s.numEntities; i++) { const a = (s.parseEntitiesNum + i) % rows * 52; if (ints[a + 1] === 1 && ints[a] !== p.clientNum && !(ints[a + 2] & 1) && !Board.friend(ints[a], p)) out.push([floats[a + 6], floats[a + 7], floats[a + 8], ints[a]]); }
   return out;
 }
 const wrap = (a) => ((a + 540) % 360 + 360) % 360 - 180, clamp = (v, m) => Math.max(-m, Math.min(m, v));
@@ -180,9 +181,12 @@ $('mute').addEventListener('click', (e) => { e.currentTarget.blur(); muted = !mu
 D.addEventListener('contextmenu', (e) => e.preventDefault());
 
 // ---------- touch ----------
-let firing = false, stickId = null, ways = '', nod = 0, lastShot = 0;
+let firing = false, stickId = null, ways = '', nod = 0, lastShot = 0, lastTouch = -1e9;
 const looks = new Map(), held = new Map();
 function showPad() { touch = true; D.body.classList.add('touch'); $('pad').hidden = paused || over; }
+// upright the engine's row of medals lies under our plates: it is left out there
+const medals = () => { if (playing) window.quake3.set('cg_drawRewards', innerHeight > innerWidth ? '0' : '1'); };
+addEventListener('resize', medals);
 addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch' && playing && !touch) showPad(); }, true);
 const OFF = {f: '-forward', b: '-back', l: '-moveleft', r: '-moveright'}, ON = {f: '+forward', b: '+back', l: '+moveleft', r: '+moveright'};
 function walk(now) { for (const w of 'fblr') { const a = ways.includes(w), b = now.includes(w); if (a !== b) cmd(b ? ON[w] : OFF[w]); } ways = now; }
@@ -229,4 +233,4 @@ addEventListener('pointerup', (e) => { if (e.pointerType === 'touch' && !e.isPri
 if (Q.get('go') === '1') { history.replaceState(null, '', location.pathname); start(); }
 
 // for the browser check
-window.__arena = {aim: () => Aim.target(), own: () => Aim.own(), looks: () => looks.size, flags: () => Flags.state(), foes: () => { const s = view().snap; return foes(s, s.ps); }, state: () => { const p = playing ? view().snap.ps : null; return {playing, paused, over, touch, muted, map, skill, ways, firing, health: p?.stats[0], kills: p?.persistant[0], place: p ? (p.persistant[2] & 0x3fff) + 1 : 0, origin: p ? [...p.origin] : null, angles: p ? [...p.viewangles] : null, gun: p?.weapon}; }};
+window.__arena = {help: () => Aim.help(), aim: () => Aim.target(), own: () => Aim.own(), looks: () => looks.size, flags: () => Flags.state(), foes: () => { const s = view().snap; return foes(s, s.ps); }, state: () => { const p = playing ? view().snap.ps : null; return {playing, paused, over, touch, muted, map, skill, ways, firing, health: p?.stats[0], kills: p?.persistant[0], place: p ? (p.persistant[2] & 0x3fff) + 1 : 0, origin: p ? [...p.origin] : null, angles: p ? [...p.viewangles] : null, gun: p?.weapon}; }};

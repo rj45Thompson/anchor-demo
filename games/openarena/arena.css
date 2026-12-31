@@ -45,6 +45,7 @@ body:not(.touch) #top,body.ended #top{display:none}
 #score b{font-size:20px;line-height:26px;min-width:22px;text-align:center;color:#fff}#score .own{color:#ffd27a}
 #score .red,#score .blue{padding:0 6px}.red{--c:#a8271f}.blue{--c:#1f55b8}#score .red,#score .blue{background:var(--c)}
 #word{position:fixed;z-index:4;top:calc(48px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);padding:3px 12px;background:rgba(4,8,12,.72);border-left:5px solid #7fe0ff;font-weight:700;font-size:17px;letter-spacing:.04em;text-align:center;pointer-events:none;width:max-content;max-width:92vw}
+@media (orientation:landscape){#word{top:max(48px,22vh)}}   /* under the engine's row of medals */
 #word.good{border-color:#ffc62e;color:#ffe6a3}#word.bad{border-color:#ff5b45;color:#ffd0c6}
 /* the flags' signs, and the arrows on the floor */
 #trail,#marks{position:fixed;left:0;top:0;z-index:2;pointer-events:none}
@@ -73,7 +74,7 @@ tr.me td{background:#5a4212;color:#ffe6a3}
 @media (orientation:landscape) and (max-height:480px){
   #intro{padding-top:8px;gap:7px}h1{font-size:24px}header{display:flex;gap:16px;align-items:center}header p{margin:0;font-size:15px}
   #arenas{width:min(690px,90%);gap:9px}.card{border-width:9px;font-size:14px}.card b{padding:3px 0 0;letter-spacing:.03em}.card i{font-size:13px;padding-bottom:1px}.card img{aspect-ratio:2/1}
-  .plate{min-height:44px}.plate.go{min-height:48px;font-size:20px;min-width:150px}.sheet{bottom:3vh}#over h2{font-size:20px}table{font-size:15px}td,th{padding:1px 8px}#word{font-size:15px;top:calc(70px + env(safe-area-inset-top))}
+  .plate{min-height:44px}.plate.go{min-height:48px;font-size:20px;min-width:150px}.sheet{bottom:3vh}#over h2{font-size:20px}table{font-size:15px}td,th{padding:1px 8px}#word{font-size:15px;top:max(calc(70px + env(safe-area-inset-top)),22vh)}
 }
 /* upright: the picture on top, the thumbs below it */
 @media (orientation:portrait){#turn.left{left:12vw}#turn.right{right:12vw}}
