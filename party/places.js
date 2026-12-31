@@ -173,6 +173,90 @@ export const PLACES = {
       // sparks jump from the coils
       const zap = new T.InstancedMesh(new T.BoxGeometry(0.07, 0.07, 1), new T.MeshBasicMaterial({ color: 0xbfe8ff, toneMapped: false }), 12), o = new T.Object3D(), a = new T.Vector3(), e = new T.Vector3(); zap.frustumCulled = false; root.add(zap);
       const crowd = fans(seats); return (t, dt, cheer) => { crowd(t, dt, cheer); const f = Math.floor(t * 14); for (let i = 0; i < 12; i++) { const s = i < 6 ? -1 : 1, k = i % 6, on = Math.sin(t * 1.7 + s) > 0.1 || cheer > 0, h = (q) => (Math.sin((f + q) * 12.9898 + s * 7) * 43758.5) % 1; a.set(s * (w + 2.5) + k * 0.36 * -s + h(k) * 0.3, 3.9 + h(k + 9) * 0.35 - k * 0.12, -D - 1.6 + h(k + 5) * 0.3); if (k) { o.position.copy(a).add(e).multiplyScalar(0.5); o.lookAt(root.localToWorld(a.clone())); o.scale.set(1, 1, on ? a.distanceTo(e) : 0.001); o.updateMatrix(); zap.setMatrixAt(i, o.matrix); } else { o.scale.setScalar(0.001); o.updateMatrix(); zap.setMatrixAt(i, o.matrix); } e.copy(a); } zap.instanceMatrix.needsUpdate = true; }; } },
+
+  // HOT POTATO HOP: the fireworks yard behind the village fair, at dusk
+  fireworks: { mood: { sky: ['#1c1646', '#5c2f78', '#e07850'], hemi: [0xffdcc8, 0x6a4a90, 1.45], sun: [0xffc08a, 1.9], sunPos: [-8, 12, 9], fog: 0x6a3a6a }, sign: [0x7a2f3a, 0xffc23a],
+    models: { barrel: U('whomp/models/barrel.glb') },
+    build({ T, S, root, D, LW, rnd, ctex, put, fans }) {
+      floor(T, root, ctex(256, 256, (x) => { x.fillStyle = '#5c4652'; x.fillRect(0, 0, 256, 256); for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) { x.fillStyle = ['#8a6a68', '#7e605f', '#947270', '#77595c'][(rnd() * 4) | 0]; x.fillRect(((i * 32 + (j % 2) * 16) % 256) + 1.5, j * 32 + 1.5, 29, 29); } }), 11, 7.3);
+      const b = bag(T), l = bag(T), w = LW / 2, hz = -D - 9, C = [0xff5a3c, 0x2f9bff, 0xffd23a, 0x3ddc84, 0xff8ac8];
+      // small houses with lit windows
+      for (let i = 0, x = -19; x < 20; i++) { const W = 4.4 + rnd() * 1.6, h = 4.2 + rnd() * 1.6; b.box(W, h, 4, x + W / 2, G, hz - 2, [0xd98a5a, 0xc8697a, 0xe0b070, 0x8a78b0][i % 4], 0, 0.7); b.box(W + 0.5, 0.45, 4.6, x + W / 2, G + h, hz - 2, 0x7a3f3a); for (const k of [-0.27, 0.27]) { b.box(1.15, 1.5, 0.12, x + W * (0.5 + k), G + 1.7, hz + 0.04, 0x5a3040); l.box(0.85, 1.2, 0.12, x + W * (0.5 + k), G + 1.85, hz + 0.1, 0xffd27a); } b.box(0.95, 1.55, 0.14, x + W / 2, G, hz + 0.06, 0x5a3040); x += W + 0.25; }
+      // boxes and tubs full of rockets
+      const rocket = (x, y, z, c, h = 1.3) => { b.cyl(0.13, 0.13, h, x, y, z, c, 8); b.add(new T.ConeGeometry(0.21, 0.36, 8).translate(x, y + h + 0.17, z), 0xfff1d0); b.cyl(0.14, 0.14, 0.12, x, y + h * 0.55, z, 0xfff1d0, 8); };
+      const tub = (x, z, s) => { b.box(1.7 * s, 0.95 * s, 1.2 * s, x, G, z, 0x9a6238, 0, 0.7); for (const q of [0.2, 0.62]) b.box(1.76 * s, 0.1, 1.26 * s, x, G + q * s, z, 0x6a3f24); for (let i = 0; i < 6; i++) rocket(x + (i % 3 - 1) * 0.48 * s, G + 0.5 * s, z + (i < 3 ? -0.26 : 0.26) * s, C[(i + (x > 0 ? 2 : 0)) % 5], (0.95 + rnd() * 0.35) * s); };
+      tub(-w - 2.6, -D + 0.6, 1.3); tub(w + 2.6, -D + 0.2, 1.3); tub(-w - 3.4, 2.6, 1.2); tub(w + 3.4, 2.2, 1.2); tub(-w - 0.6, -D - 4.9, 1.1); tub(w + 0.4, -D - 4.9, 1.1);
+      put('barrel', w + 4.6, -D + 1.4, 1.6, 0.4); put('barrel', -w - 4.7, -D + 2, 1.6, 2);
+      // two strings of paper lamps, a rope in front of the crowd
+      for (const [z, y] of [[-D - 5.6, 3.7], [-D - 7.6, 4.9]]) { for (let x = -w - 7; x <= w + 7.1; x += 7) b.cyl(0.1, 0.14, y + 0.9, x, G, z, 0x6a3f24, 8); for (let x = -w - 7; x < w + 7; x += 0.95) { const k = ((x + w + 7) % 7) / 7; l.add(new T.SphereGeometry(0.24, 10, 8).scale(1, 1.2, 1).translate(x, y - 0.2 - Math.sin(k * Math.PI) * 0.8, z), C[Math.round((x + w + 7) / 0.95) % 5]); } }
+      for (let x = -w - 3; x <= w + 3.1; x += 3) b.cyl(0.11, 0.13, 1.1, x, G, -D - 1.3, 0xffc23a, 8); b.box(2 * w + 6, 0.09, 0.09, 0, G + 0.85, -D - 1.3, 0xd0463c);
+      const seats = []; for (const [z, p] of [[-D - 2.2, 0.8], [-D - 3.4, 0.7]]) for (let x = -w - 2.6; x < w + 2.8; x += 1.2) if (rnd() < p) seats.push({ x: x + (rnd() - 0.5) * 0.4, y: G, z: z + (rnd() - 0.5) * 0.3, s: 1.42, ry: (rnd() - 0.5) * 0.5 });
+      root.add(b.mesh(), l.mesh(new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false })));
+      // four fountains of sparks
+      const N = 88, sp = new T.InstancedMesh(new T.BoxGeometry(0.13, 0.13, 0.13), new T.MeshBasicMaterial({ toneMapped: false }), N), o = new T.Object3D(), c = new T.Color(), at = [[-w - 2.3, -D - 3.9], [w + 2.3, -D - 3.9], [-w - 5.2, -D - 0.6], [w + 5.2, -D - 0.6]], q = [...Array(N)].map((_, i) => { sp.setColorAt(i, c.set(i % 3 ? 0xffd87a : C[i % 5])); return [i % 4, rnd() * 1.2, (rnd() - 0.5) * 1.6, (rnd() - 0.5) * 1.2, 5.2 + rnd() * 1.6]; }); sp.frustumCulled = false; root.add(sp);
+      const crowd = fans(seats); return (t, dt, cheer) => { crowd(t, dt, cheer); q.forEach(([k, u, vx, vz, vy], i) => { const a = (t + u) % 1.2, on = cheer > 0.4 ? 1.15 : 0.85; o.position.set(at[k][0] + vx * a, G + 0.3 + (vy * a - 4.6 * a * a) * on, at[k][1] + vz * a); o.scale.setScalar(Math.max(0.01, 1.25 - a)); o.rotation.set(a * 5, i, 0); o.updateMatrix(); sp.setMatrixAt(i, o.matrix); }); sp.instanceMatrix.needsUpdate = true; }; } },
+
+  // BALLOON CLIMB: the balloon meeting on an alpine meadow
+  alps: { mood: { sky: ['#4f9fe4', '#a6d8f4', '#eaf6f0'], hemi: [0xf4fbff, 0x88b070, 1.55], sun: [0xfff4d4, 2.2], fog: 0xb8dcee }, sign: [0x8a5a34, 0xfaf0d8], signUp: 13.4,   // upright the sign stands above the climbing walls
+    models: { pine: U('ogtd/assets/models/low/pine-trees.glb'), rocks: U('ogtd/assets/models/low/maze-rocks.glb') },
+    build({ T, S, root, D, LW, rnd, ctex, put, fans }) {
+      floor(T, root, ctex(256, 256, (x) => { x.fillStyle = '#74b552'; x.fillRect(0, 0, 256, 256); for (let i = 0; i < 900; i++) { x.fillStyle = ['#68a748', '#86c862', '#5d9a42'][i % 3]; x.fillRect(rnd() * 254, rnd() * 252, 2, 4 + rnd() * 3); } for (let i = 0; i < 40; i++) { x.fillStyle = ['#ffffff', '#ffe05a', '#f08ac0'][i % 3]; x.fillRect(rnd() * 252, rnd() * 252, 4, 4); } }), 14, 9.3);
+      const b = bag(T), w = LW / 2, C = [0xff5a3c, 0x2f9bff, 0xffd23a, 0x3ddc84, 0xff8ac8, 0xf8f4e8];
+      // mountains with snow, two rows, and hills in front
+      const peak = (x, z, r, h, c) => { b.add(new T.ConeGeometry(r, h, 7).rotateY(x).translate(x, G + h / 2, z), c, 0.8); b.add(new T.ConeGeometry(r * 0.38, h * 0.38, 7).rotateY(x).translate(x, G + h * 0.815, z + 0.12), 0xffffff); };
+      for (const [x, r, h] of [[-24, 9, 13], [-13, 8, 16], [-2, 9, 12], [9, 8, 17], [21, 10, 14]]) peak(x, -D - 24, r, h, 0x7f9cba); for (const [x, r, h] of [[-19, 6, 8], [-7, 6, 9], [4, 5.5, 7], [15, 6.5, 9.5], [26, 6, 8]]) peak(x, -D - 17, r, h, 0x6a87a0);
+      for (const [x, s] of [[-16, 7], [-5, 6], [7, 7], [18, 7]]) b.add(new T.SphereGeometry(s, 14, 8).scale(1, 0.32, 0.6).translate(x, G, -D - 11), 0x66a548);
+      // striped tents, a fence, a windsock
+      const tent = (x, z, s, c) => { for (let i = 0; i < 8; i++) { const a = i / 8 * 6.2832; b.add(new T.ConeGeometry(1.7 * s, 1.5 * s, 8, 1, false, a, 0.7854).translate(x, G + 2.05 * s, z), i % 2 ? 0xfaf4e4 : c); b.add(new T.CylinderGeometry(1.45 * s, 1.45 * s, 1.35 * s, 8, 1, false, a, 0.7854).translate(x, G + 0.67 * s, z), i % 2 ? c : 0xfaf4e4, 0.8); } b.box(0.5 * s, 0.24 * s, 0.05, x + 0.25 * s, G + 2.8 * s, z, c); };
+      tent(-w - 4.2, -D - 3.6, 1.25, C[0]); tent(w + 4.4, -D - 3.8, 1.25, C[1]); tent(-w - 7.4, -D - 6, 1.2, C[2]); tent(w + 7.6, -D - 6.4, 1.2, C[3]);
+      for (let x = -w - 8; x <= w + 8; x += 2) b.box(0.22, 1.1, 0.22, x, G, -D - 1.5, 0xc89a62, 0, 0.8); b.box(2 * w + 16, 0.18, 0.12, 0, G + 0.72, -D - 1.42, 0xd8ac74);
+      b.cyl(0.08, 0.12, 4.6, w + 2.6, G, -D + 0.4, 0xffffff, 8); for (let i = 0; i < 4; i++) b.add(new T.CylinderGeometry(0.34 - i * 0.05, 0.38 - i * 0.05, 0.5, 10).rotateZ(1.75).translate(w + 2.95 + i * 0.48, G + 4.4 - i * 0.08, -D + 0.4), i % 2 ? 0xffffff : 0xff5a3c);
+      const seats = []; for (const [z, p] of [[-D - 2.4, 0.75], [-D - 3.7, 0.6]]) for (let x = -w - 2.4; x < w + 2.6; x += 1.2) if (rnd() < p) seats.push({ x: x + (rnd() - 0.5) * 0.4, y: G, z: z + (rnd() - 0.5) * 0.3, s: 1.42, ry: (rnd() - 0.5) * 0.5 });
+      root.add(b.mesh()); put('pine', -w - 3.2, -D + 0.4, 4, 0.4); put('pine', w + 6, -D - 1.4, 4.6, 2); put('pine', -w - 9, -D - 3, 5, 1); put('rocks', -w - 3.6, 3, 1.3, 0.6); put('rocks', w + 3.6, 2.8, 1.3, 2);
+      // other balloons far off
+      const far = [[-w - 5.4, 6, -D - 8, 1.5, 0, 2], [w + 5.6, 7.4, -D - 8.5, 1.6, 1, 5], [-w - 9.4, 9.6, -D - 12, 1.4, 3, 2], [w + 10, 4.6, -D - 12, 1.3, 4, 5], [2.2, S.cam.aspect < 1 ? 17 : 10.4, -D - 13, 1.4, 2, 0]].map(([x, y, z, s, c1, c2]) => { const q = bag(T); for (let i = 0; i < 10; i++) q.add(new T.SphereGeometry(1.5, 3, 10, i / 10 * 6.2832, 0.6283).scale(1, 1.12, 1), C[i % 2 ? c1 : c2]); q.add(new T.CylinderGeometry(0.75, 0.32, 0.7, 10).translate(0, -1.75, 0), C[c1]); q.box(0.55, 0.45, 0.55, 0, -2.9, 0, 0x9a6238); for (const k of [-0.22, 0.22]) q.box(0.05, 0.6, 0.05, k, -2.5, 0, 0x5a3a20); const m = q.mesh(); m.receiveShadow = false; m.position.set(x, y, z); m.scale.setScalar(s); root.add(m); return [m, y, rnd() * 6]; });
+      const crowd = fans(seats); return (t, dt, cheer) => { crowd(t, dt, cheer); for (const [m, y, k] of far) { m.position.y = y + Math.sin(t * 0.5 + k) * 0.5; m.rotation.y = t * 0.12 + k; } }; } },
+
+  // ROCK PAPER SHOWDOWN: the dojo; a plain paper wall behind the big hand
+  dojo: { mood: { sky: ['#f3c9a0', '#f8dfc0', '#fdf0dc'], hemi: [0xfff2e0, 0xa8785a, 1.5], sun: [0xffe8c4, 2], fog: 0xf0d4b0 }, sign: [0x7c2a26, 0xf2c878],
+    models: {},
+    build({ T, S, root, D, LW, rnd, ctex, put, fans }) {
+      floor(T, root, ctex(256, 256, (x) => { x.fillStyle = '#c9b878'; x.fillRect(0, 0, 256, 256); for (let i = 0; i < 1100; i++) { x.fillStyle = ['#bfae6c', '#d4c488', '#b8a664'][i % 3]; x.fillRect(rnd() * 250, rnd() * 254, 6 + rnd() * 8, 1.5); } x.fillStyle = '#3f4a35'; for (const k of [0, 128]) { x.fillRect(0, k, 256, 7); x.fillRect(k, 0, 7, 256); } }), 9, 6);
+      const b = bag(T), l = bag(T), w = LW / 2, wz = -D - 6.6, W = 0x5a3422;
+      // the wall of paper screens, the beams, the red sun in the middle
+      l.box(54, 13, 0.2, 0, G, wz, 0xfff4dc); for (let x = -26; x <= 26; x += 1.3) b.box(0.09, 8, 0.12, x, G, wz + 0.14, 0x9a6a48); for (let y = 1.6; y < 8; y += 1.5) b.box(54, 0.09, 0.12, 0, G + y, wz + 0.14, 0x9a6a48);
+      l.add(new T.CylinderGeometry(2.5, 2.5, 0.08, 36).rotateX(Math.PI / 2).translate(0, G + 4, wz + 0.26), 0xd8402f);
+      b.box(54, 1.3, 0.5, 0, G, wz + 0.2, W); b.box(54, 0.6, 0.7, 0, G + 8, wz + 0.2, W); for (let x = -23.4; x <= 24; x += 7.8) if (Math.abs(x) > 3) b.box(0.6, 12, 0.6, x, G, wz + 0.4, W);
+      // steps on both sides where the school kneels; the middle stays free for the big hand
+      const seats = []; for (const s of [-1, 1]) for (let r = 0; r < 3; r++) { const z = -D - 1.7 - r * 1.45, h = 0.35 + r * 0.62; b.box(9, h, 1.45, s * (w + 1.4), G, z, r % 2 ? 0x9c6238 : 0xb0743f, 0, 0.7); b.box(9, 0.08, 0.12, s * (w + 1.4), G + h - 0.04, z + 0.7, 0xe0b070); for (let x = -4; x < 4.2; x += 1.15) if (rnd() < 0.72) seats.push({ x: s * (w + 1.4) + x, y: G + h, z, sit: true, s: 1.42, ry: -s * 0.35 + (rnd() - 0.5) * 0.3 }); }
+      // drum, gong, lanterns, banners
+      { const x = -w - 1.9, z = -D + 1; b.add(new T.CylinderGeometry(1.15, 1.15, 1.5, 20).rotateX(Math.PI / 2).translate(x, G + 1.75, z), 0xb8402c); b.add(new T.CylinderGeometry(1.02, 1.02, 0.1, 20).rotateX(Math.PI / 2).translate(x, G + 1.75, z + 0.78), 0xfdf0d8); b.add(new T.TorusGeometry(1.1, 0.09, 6, 20).translate(x, G + 1.75, z + 0.76), 0xf2c23a); for (const k of [-1, 1]) b.box(0.3, 1.1, 1.4, x + k * 0.8, G, z, W); }
+      { const x = w + 1.9, z = -D + 0.9; for (const k of [-1, 1]) b.box(0.26, 3.4, 0.3, x + k * 1.35, G, z, 0xb8302a); b.box(3.5, 0.28, 0.36, x, G + 3.3, z, 0xb8302a); b.box(3.9, 0.2, 0.44, x, G + 3.65, z, W); b.add(new T.CylinderGeometry(1.02, 1.02, 0.14, 24).rotateX(Math.PI / 2).translate(x, G + 1.95, z), 0xe0a83a); b.add(new T.CylinderGeometry(0.34, 0.34, 0.24, 16).rotateX(Math.PI / 2).translate(x, G + 1.95, z), 0xf8d070); b.add(new T.TorusGeometry(0.98, 0.07, 6, 24).translate(x, G + 1.95, z + 0.05), 0xa8742a); }
+      const lan = [[-w - 4.6, -D + 1.6], [w + 4.7, -D + 1.6], [-w - 2.6, 3], [w + 2.6, 3]]; for (const [x, z] of lan) { b.box(0.9, 0.35, 0.9, x, G, z, 0x8a8a86); b.box(0.4, 1, 0.4, x, G + 0.35, z, 0x9a9a94); b.box(1, 0.2, 1, x, G + 1.35, z, 0x8a8a86); l.box(0.68, 0.62, 0.68, x, G + 1.55, z, 0xffe0a0); b.add(new T.ConeGeometry(0.95, 0.55, 4).rotateY(0.785).translate(x, G + 2.44, z), 0x7a7a76); }
+      for (const [x, c] of [[-w - 5.4, 0x2f6fb8], [-w + 1, 0xc83a34], [w - 1, 0x2f8a58], [w + 5.4, 0xe0a030]]) { b.box(1.5, 0.14, 0.14, x, G + 6.9, wz + 1.4, W); b.box(1.25, 3.6, 0.06, x, G + 3.3, wz + 1.4, c); b.box(0.7, 0.7, 0.08, x, G + 5.6, wz + 1.44, 0xfff0d8, 0); }
+      root.add(b.mesh(), l.mesh(new T.MeshBasicMaterial({ vertexColors: true })));
+      return fans(seats); } },
+
+  // RED LIGHT RACE: the high street, closed for the race
+  street: { mood: { sky: ['#5fb4ee', '#bfe4f6', '#fbf0d8'], hemi: [0xf6faff, 0x9a94a0, 1.5], sun: [0xfff0cc, 2.3], fog: 0xcfe6f0 }, sign: [0x1f6a48, 0xffffff],
+    models: { carA: U('party/shared/models/lo/car-import.glb'), carB: U('party/shared/models/lo/car-muscle.glb') },
+    build({ T, S, root, D, LW, rnd, ctex, put, fans }) {
+      floor(T, root, ctex(256, 256, (x) => { x.fillStyle = '#a8a49c'; x.fillRect(0, 0, 256, 256); for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { x.fillStyle = ['#cfc8ba', '#c6bfb0', '#d6cfc2', '#beb8aa'][(rnd() * 4) | 0]; x.fillRect(i * 64 + 2, j * 64 + 2, 60, 60); } }), 12, 8);
+      const b = bag(T), w = LW / 2, hz = -D - 7.2, C = [0xe5533c, 0x2f8fd8, 0xf2b83a, 0x3fae6a, 0x9a6ad0, 0xf08a5a];
+      // the shops: brick or plaster, window, door, striped awning, windows above
+      for (let i = 0, x = -26; x < 26; i++) { const W = 4.6 + rnd() * 1.2, h = 7 + rnd() * 3, c = [0xd8785a, 0xf0dcae, 0x8ab4c8, 0xe8b0a0, 0xa8c498][i % 5], cx = x + W / 2; b.box(W, h, 4, cx, G, hz - 2, c, 0, 0.85); b.box(W + 0.1, 0.4, 4.4, cx, G + h, hz - 2, 0x6a5a58);
+        b.box(W * 0.56, 1.9, 0.12, cx - W * 0.14, G + 0.5, hz + 0.05, 0x3a5a70); b.box(W * 0.5, 1.6, 0.14, cx - W * 0.14, G + 0.65, hz + 0.08, 0xbfe6f4); for (let k = -1; k <= 1; k++) b.box(0.42, 0.4 + rnd() * 0.5, 0.1, cx - W * 0.14 + k * 0.75, G + 0.65, hz + 0.14, C[(i + k + 7) % 6]); b.box(1, 2.3, 0.14, cx + W * 0.32, G, hz + 0.05, C[(i + 2) % 6]); b.box(0.6, 1, 0.16, cx + W * 0.32, G + 1.05, hz + 0.08, 0xbfe6f4);
+        const n = 8, q = (W - 0.3) / n; for (let k = 0; k < n; k++) { const g = new T.BoxGeometry(q, 0.1, 1.5).rotateX(0.42).translate(x + 0.15 + q * (k + 0.5), G + 2.85, hz + 0.7); b.add(g, k % 2 ? 0xfff6e8 : C[i % 6]); b.box(q, 0.3, 0.07, x + 0.15 + q * (k + 0.5), G + 2.28, hz + 1.38, k % 2 ? 0xfff6e8 : C[i % 6]); }
+        for (let r = 0; G + 3.9 + r * 2 < h - 1.4; r++) for (const k of [-0.25, 0.25]) { b.box(1.2, 1.45, 0.12, cx + W * k, G + 3.7 + r * 2, hz + 0.05, 0xffffff); b.box(0.95, 1.2, 0.14, cx + W * k, G + 3.82 + r * 2, hz + 0.08, 0x7ab0cc); b.box(1.3, 0.24, 0.4, cx + W * k, G + 3.5 + r * 2, hz + 0.2, [0x5aa850, 0x5aa850, 0xe86a7a][(i + r) % 3]); } x += W; }
+      // the kerb, barriers in front of the crowd, lamps, hydrant, post box, planters
+      b.box(60, 0.22, 0.4, 0, G, -D - 1, 0xe8e4da);
+      for (let x = -w - 6; x <= w + 6; x += 3) { for (const k of [-1.2, 1.2]) b.box(0.12, 1, 0.12, x + k, G, -D - 1.5, 0xb8bcc4); for (let k = 0; k < 6; k++) b.box(0.45, 0.32, 0.1, x - 1.12 + k * 0.45, G + 0.62, -D - 1.5, k % 2 ? 0xffffff : 0xe5402f); }
+      for (const x of [-w - 5.4, -Math.max(w * 0.45, 4), Math.max(w * 0.45, 4)]) { b.cyl(0.09, 0.15, 5.4, x, G, -D - 4.7, 0x2c4a40, 8); b.box(1.5, 0.12, 0.12, x, G + 5.2, -D - 4.7, 0x2c4a40); for (const k of [-0.7, 0.7]) b.add(new T.SphereGeometry(0.3, 10, 8).translate(x + k, G + 4.95, -D - 4.7), 0xfff2c4); for (const k of [-0.45, 0.45]) b.add(new T.SphereGeometry(0.34, 8, 6).translate(x + k, G + 3.9, -D - 4.6), 0xf07a9a); }
+      { const x = -w - 1.4, z = -D + 1.2; b.cyl(0.28, 0.34, 0.95, x, G, z, 0xe5402f, 10); b.add(new T.SphereGeometry(0.3, 10, 6).translate(x, G + 0.98, z), 0xe5402f); b.add(new T.CylinderGeometry(0.13, 0.13, 0.95, 8).rotateZ(Math.PI / 2).translate(x, G + 0.6, z), 0xf2c23a); b.cyl(0.38, 0.38, 0.14, x, G, z, 0xb8302a, 10); }
+      { const x = -w - 2.8, z = -D + 0.4; b.box(0.9, 1.5, 0.75, x, G + 0.3, z, 0x2f6fb8); b.box(0.6, 0.1, 0.05, x, G + 1.35, z + 0.4, 0x12284a); b.box(1, 0.2, 0.85, x, G + 1.8, z, 0x2a5fa0); b.box(0.16, 0.3, 0.16, x - 0.3, G, z, 0x333842); b.box(0.16, 0.3, 0.16, x + 0.3, G, z, 0x333842); }
+      for (const [x, z] of [[w + 2, 1.8], [-w - 2.2, 2.6], [w + 2.4, 4.6]]) { b.box(1.7, 0.75, 0.9, x, G, z, 0xb0683c, 0, 0.8); for (let k = 0; k < 5; k++) b.add(new T.SphereGeometry(0.34, 8, 6).translate(x - 0.62 + k * 0.31, G + 0.95 + (k % 2) * 0.16, z), [0x4f9a44, 0xf2c23a, 0x5aa850, 0xe86a7a, 0x4f9a44][k]); }
+      const seats = []; for (const [z, p] of [[-D - 2.3, 0.75], [-D - 3.5, 0.6]]) for (let x = -w - 3; x < w + 3.2; x += 1.2) if (rnd() < p) seats.push({ x: x + (rnd() - 0.5) * 0.4, y: G, z: z + (rnd() - 0.5) * 0.3, s: 1.42, ry: (rnd() - 0.5) * 0.5 });
+      root.add(b.mesh()); put('carA', -w - 7.6, -D - 4.3, 1.75, 1.2); put('carB', w + 6.4, -D - 4.2, 1.7, -1.35); return fans(seats); } },
 };
 
 // what a place needs before it can be built; loaded once, on the first game that is played there
