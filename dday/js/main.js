@@ -297,7 +297,7 @@ muteLabel();
 const volLabel = () => { $('#volume').textContent = 'Volume: ' + sound.volume; };
 $('#volume').onclick = (e) => { sound.nextVolume(); volLabel(); e.currentTarget.blur(); };
 volLabel();
-const firstGesture = () => { sound.wake(); if (S.mode === 'title' || (S.mode === 'results' && !mission.on)) sound.mood('music'); };   // no march over "They did not come home"
+const firstGesture = () => { sound.wake(); if (S.mode === 'title' || (S.mode === 'results' && !mission.on)) sound.mood('music'); };   // no march over the names
 addEventListener('pointerdown', firstGesture);
 addEventListener('keydown', (e) => {
   firstGesture();
@@ -417,7 +417,7 @@ addEventListener('keyup', (e) => { held.delete(e.code); if (e.code === 'Space') 
 
 let padBtn = [];
 // the two endings with a screen of their own: A is their main button, once it can be seen
-const endButton = () => { const b = document.querySelector('#traitor .btn, #after.on [data-again]'); return b && getComputedStyle(b).visibility === 'visible' ? b : null; };
+const endButton = () => { const b = document.querySelector('#traitor .btn, #after.on [data-next], #story.on [data-again]'); return b && getComputedStyle(b).visibility === 'visible' ? b : null; };
 function gamepad(dt) {
   const p = [...(navigator.getGamepads?.() || [])].find(Boolean);
   if (!p || coop.on || S.mode === 'room') return false;

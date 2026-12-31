@@ -1,3 +1,4 @@
+import {SHIP, FELL, REST, DEAD, TAKEN, BEATS} from './js/mission.js';
 import {journey, GROUND} from './js/journey.js';
 import {newMini, leverMove, stepMini, workJam, workEasy, EASY, dirFrom, PATH, CLUTCH} from './js/jam.js';
 import {guardGun, GREEN, WARM, otherGun} from './js/rules.js';
@@ -262,6 +263,13 @@ import('./js/voice.js');
 const {clipFor} = await import('./js/voice.js');
 const {readFileSync, existsSync} = await import('node:fs');
 const clips = JSON.parse(readFileSync(new URL('./voice/clips.json', import.meta.url)));
+// nobody who lived speaks, is called or dies in the mission, and no recording says a real crewman's name
+const real = [...DEAD, ...TAKEN].map(([n]) => n.split(' ').at(-1)), madeUp = [...FELL, ...REST].map(([n]) => n.split(' ').at(-1));
+check(real.length === 10 && madeUp.length === 10 && !madeUp.some((n) => real.includes(n)), 'ten men on the page of record, ten made-up men in the mission, no name in both');
+const words = JSON.stringify(BEATS) + SHIP;
+check(!real.some((n) => words.includes(n)) && !/Sizzle|42-29952|MACR|305th|364th/.test(words), 'no real man and no real ship in the words of the mission');
+check(FELL.every(([n]) => words.includes(n.split(' ').at(-1)) || words.includes(n.split(' ').at(-2))), 'every man on the list of those who stopped answering is called in the mission');
+check(!clips.some((c) => /\bVin\b/.test(c.text)), 'no recorded line speaks the name of a real crewman');
 check(clips.length >= 15 && clips.every((c) => c.text && c.who && existsSync(new URL('./voice/' + c.file, import.meta.url))), `every recording in the list is in the folder (${clips.length})`);
 check(clipFor(clips, [0, 500, 900])?.id === 'six-high', "a fighter high astern is called six o'clock up");
 check(clipFor(clips, [0, -500, 900]) === null, 'nobody calls "six o\'clock up" for one low astern');

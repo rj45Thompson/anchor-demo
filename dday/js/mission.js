@@ -1,49 +1,69 @@
-// The real mission: B-17F 42-29952 "Sizzle", Schweinfurt, 14 October 1943. Five of her ten men were killed.
+// The real raid, Schweinfurt, 14 October 1943, flown by an invented ship and ten invented men: nobody who lived speaks or dies in the mission.
+// After it, on a page of its own (#story), stands the true story of B-17F 42-29952 "Sizzle" and her ten men: record only, no invented word on that page.
 // Facts, names and fates come from the records listed in SOURCES.md. Do not add a fact here that has no row there.
-// Everything the men and the German pilots say is written for the game and is labelled so on screen.
 import {TARGET_AT, WAVES} from './rules.js';
 
 const RUN = 120;   // seconds from the guns to the target
-const DEAD = [
+// made up, all of them
+export const SHIP = 'Cold Supper';
+export const FELL = [
+  ['2nd Lt. Warren Haldorf', 'pilot'],
+  ['2nd Lt. Owen Prentling', 'navigator'],
+  ['2nd Lt. Dale Kostrand', 'bombardier'],
+  ['T/Sgt. Len Haskerd', 'flight engineer, top turret'],
+  ['S/Sgt. Eddie Marlock', 'waist gunner'],
+];
+export const REST = [
+  ['2nd Lt. Neil Castwick', 'co-pilot'],
+  ['T/Sgt. Roy Ambershaw', 'radio operator'],
+  ['Sgt. Walt Pruddy', 'ball turret'],
+  ['Sgt. Gus Tennerby', 'waist gunner'],
+  ['S/Sgt. Hal Whitsome', 'tail gunner'],
+];
+// real, for the page of record only
+export const DEAD = [
   ['2nd Lt. Douglas L. Murdock', 'pilot'],
   ['2nd Lt. John C. Manahan', 'navigator'],
   ['S/Sgt. John E. Miller', 'bombardier'],
   ['S/Sgt. Russel J. Kiggins', 'flight engineer, top turret'],
   ['S/Sgt. Tony E. Dienes', 'waist gunner'],
 ];
-const TAKEN = [
+export const TAKEN = [
   ['2nd Lt. Edwin L. Smith', 'co-pilot'],
   ['T/Sgt. Thelma B. Wiggins', 'radio operator'],
   ['Sgt. John W. Lloyd', 'ball turret'],
   ['Sgt. Lester J. Levy', 'waist gunner'],
   ['S/Sgt. William Menzies', 'tail gunner'],
 ];
-const SOURCES = [
+const RECORD = [
   ['B-17 Flying Fortress: Queen of the Skies, 42-29952 Sizzle (crew, fates, MACR 917)', 'https://b17flyingfortress.de/en/b17/42-29952-sizzle/'],
   ['American Air Museum in Britain, 42-29952 Sizzle', 'https://www.americanairmuseum.com/aircraft/3901'],
   ['Wikipedia, Second Schweinfurt raid (numbers, times, ball bearings)', 'https://en.wikipedia.org/wiki/Second_Schweinfurt_raid'],
+];
+const RAID = [
+  RECORD[2],
   ['Film: The Memphis Belle (USAAF, 1944), National Archives ARC 38755. Not footage of this mission.', 'https://archive.org/details/gov.archives.arc.38755'],
 ];
-const sources = () => `<details class="src"><summary>Sources</summary>${SOURCES.map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`).join('')}</details>`;
+const sources = (list) => `<details class="src"><summary>Sources</summary>${list.map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`).join('')}</details>`;
 const CARDS = ['14 October 1943.', 'Schweinfurt, Germany.', 'Its factories made about four in ten of Germany’s ball bearings.', 'Every engine, every tank, every fighter turned on them.', '291 B-17s went to break them.', '60 bombers didn’t come back.'];
 const CARD_S = 2.5;
 
 const say = (who, text) => ({head: who + ' · dramatized', text});
 const luft = (de, en) => ({head: 'German fighter radio · fictional', text: `„${de}“\n${en}`, luft: true});
 // by seconds left to the target
-const BEATS = [
+export const BEATS = [
   {left: 118, banner: 'STAY IN FORMATION!', ...say('Pilot', 'Stay in formation. Nobody leaves the box.')},
   {left: 108, ...luft('Horrido! Dicke Autos, direkt voraus.', 'Tally-ho. Bombers, dead ahead.')},
   {left: 98, breaks: true, ...say('Waist', 'She just came apart. The one beside us just came apart. I don’t see chutes.')},
-  {left: 90, dark: true, ...say('Intercom', 'Lieutenant Murdock? ... Skipper, answer me. ... Murdock is not answering.')},
+  {left: 90, dark: true, ...say('Intercom', 'Lieutenant Haldorf? ... Skipper, answer me. ... Haldorf is not answering.')},
   {left: 80, film: 3.2},
   {left: 75, ...luft('Nimm den linken. Er brennt schon.', 'Take the one on the left. He is already burning.')},
-  {left: 69, dark: true, breaks: true, ...say('Intercom', 'Nose, check in. ... Manahan? ... Manahan.')},
+  {left: 69, dark: true, breaks: true, ...say('Intercom', 'Nose, check in. ... Prentling? ... Prentling.')},
   {left: 60, banner: 'STAY IN FORMATION!', ...say('Co-pilot', 'Bomb run. Straight and level. No evasive action. I don’t care what hits us, hold her.')},
-  {left: 49, dark: true, ...say('Intercom', 'Somebody check on Miller. ... ... Don’t go down there.')},
+  {left: 49, dark: true, ...say('Intercom', 'Somebody check on Kostrand. ... ... Don’t go down there.')},
   {left: 41, film: 2.8},
   {left: 37, ...luft('Sie weichen nicht aus. Warum weichen sie nicht aus?', 'They don’t turn away. Why don’t they turn away?')},
-  {left: 31, dark: true, breaks: true, ...say('Intercom', 'Top turret’s stopped firing. Kiggins? ... There’s blood coming down through the hatch.')},
+  {left: 31, dark: true, breaks: true, ...say('Intercom', 'Top turret’s stopped firing. Haskerd? ... There’s blood coming down through the hatch.')},
   {left: 20, banner: 'STAY IN FORMATION!', ...say('Intercom', 'Eddie, on your gun, to you alone: “Hey. You still got her picture? Good. You look at that. Don’t look out there.”')},
   {left: 9, dark: true, ...say('Intercom', 'Eddie? ... Eddie, talk to me. ... ... Eddie.')},
 ];
@@ -103,44 +123,54 @@ export function makeMission({S, start, leave, sound, battle: now}) {
   const photo = file('art/family.jpg');
   const open0 = el(`<div class="hist" id="opener"><video muted loop playsinline preload="none"></video><p class="card1"></p><button class="btn skip" type="button">Skip</button></div>`);
   const brief = el(`<div class="hist" id="brief" role="dialog" aria-label="Before takeoff"><video muted loop playsinline preload="none"></video><div class="paper">
-    <h3>Sizzle</h3>
-    <p>B-17F 42-29952. 364th Squadron, 305th Bomb Group, Chelveston, England.<br>14 October 1943. Target: Schweinfurt.</p>
+    <h3>${SHIP}</h3>
+    <p>A B-17 of the Eighth Air Force, England.<br>14 October 1943. Target: Schweinfurt.</p>
     <h4>Before takeoff · dramatized</h4>
     <figure class="snap"><img src="${photo}" alt="A worn photograph of a woman and a little girl"><i>dramatized</i></figure>
     <p>You wedge the photograph into the frame by your gun. Your wife. Your girl.</p>
     <p>Your friend Eddie leans in and looks at it a long time.</p>
     <p>“She’s got your ears, poor kid. Leave that where I can see it. When this one’s done you’re buying me a beer and I’m coming to meet them.”</p>
-    <small>Eddie and the photograph are made up. Sizzle and her ten men were real; their names are at the end. Everything said aboard was written for the game and none of it is a quote. The film is from 1943 but not from this mission. The raid was flown in daylight; the sky you will fly in is the game’s.</small>
-    ${sources()}
+    <small>The raid was real. ${SHIP}, her ten men, Eddie and the photograph are made up, and so is everything said aboard. The true story of one B-17 that flew that day comes after the mission. The film is from 1943 but not from this mission. The raid was flown in daylight; the sky you will fly in is the game’s.</small>
+    ${sources(RAID)}
     <div class="row"><button class="btn" type="button" data-go>Take off</button><button class="btn" type="button" data-back>Back</button></div></div></div>`);
   const roll = (list) => list.map(([n, p]) => `<b>${n}</b><i>${p}</i>`).join('');
-  const after = el(`<div class="hist" id="after" role="dialog" aria-label="Who did not come home"><video muted loop playsinline preload="none"></video><div class="paper">
-    <h3>They did not come home</h3>
+  const after = el(`<div class="hist" id="after" role="dialog" aria-label="The end of the mission"><video muted loop playsinline preload="none"></video><div class="paper">
+    <h3>${SHIP}</h3>
+    <p class="yours" style="text-align:center"></p>
+    <h4 style="text-align:center">They stopped answering</h4>
+    <div class="roll">${roll(FELL)}</div>
+    <h4 style="text-align:center">The rest of the crew</h4>
+    <div class="roll">${roll(REST)}</div>
+    <small>${SHIP}, these ten men and everything said aboard are made up. The film is not from this mission. The next page is not made up.</small>
+    <div class="row"><button class="btn" type="button" data-next>The true story</button><button class="btn" type="button" data-again>Fly it again</button><button class="btn" type="button" data-back>Stand down</button></div></div></div>`);
+  // the record: names and facts with their sources, no film, nothing invented
+  const story = el(`<div class="hist" id="story" role="dialog" aria-label="The true story of Sizzle"><div class="paper">
+    <h3>Sizzle</h3>
+    <p style="text-align:center">B-17F 42-29952. 364th Squadron, 305th Bomb Group, Chelveston, England.</p>
+    <p>On 14 October 1943 Sizzle was shot down by enemy fighters and came down near Maastricht, in the occupied Netherlands, at about 13:40. The first bombs fell on Schweinfurt at 14:39.</p>
+    <h4 style="text-align:center">They did not come home</h4>
     <div class="roll">${roll(DEAD)}</div>
     <h4 style="text-align:center">Taken prisoner</h4>
     <div class="roll">${roll(TAKEN)}</div>
-    <h4>What really happened</h4>
-    <p class="yours"></p>
-    <p>On 14 October 1943 Sizzle was shot down by enemy fighters and came down near Maastricht, in the occupied Netherlands, at about 13:40. The first bombs did not fall on Schweinfurt until 14:39. She never saw the target.</p>
     <p>Her group, the 305th, lost 13 of its 16 bombers. Sixty B-17s did not come back that day.</p>
-    <small>The names, the fates, the place and the numbers are from the record. Everything said aboard, the photograph and the run to the target are dramatized. The film is not from this mission.</small>
-    ${sources()}
-    <div class="row"><button class="btn" type="button" data-again>Fly it again</button><button class="btn" type="button" data-back>Stand down</button></div></div></div>`);
+    <small>Everything on this page is from the record. Positions differ a little from one record to another.</small>
+    ${sources(RECORD)}
+    <div class="row"><button class="btn" type="button" data-again>Fly the mission again</button><button class="btn" type="button" data-back>Stand down</button></div></div></div>`);
   const cut = el('<div id="cut"><video muted playsinline preload="none"></video><p>Real combat film, 1943. Not this mission.</p></div>');
-  document.body.append(open0, brief, after, cut);
+  document.body.append(open0, brief, after, story, cut);
   const hud = document.querySelector('#hud');
   const box = el('<aside id="record" aria-live="polite"><b></b><span></span></aside>');
   const clock = el('<div id="countdown"></div>'), banner = el('<div id="formation"></div>');
   const snap = el(`<figure id="keepsake"><img src="${photo}" alt=""><figcaption>dramatized</figcaption></figure>`);
   hud.append(box, clock, banner, snap);
   const btn = document.createElement('button');
-  btn.className = 'btn'; btn.id = 'real'; btn.textContent = 'Real mission: Black Thursday';
+  btn.className = 'btn'; btn.id = 'real'; btn.textContent = 'The real raid: Black Thursday';
   document.querySelector('#go').after(btn);
 
   const times = WAVES.map((w) => w.t);
   let on = false, run = null, done = null, cur = null, ended = false, cards = 0, dark = 0, film = 0, shout = 0;
   const roll2 = (box2, name) => { const v = box2.querySelector('video'); if (!v.src) v.src = file(`video/${name}.mp4`); v.play().catch(() => {}); };
-  const shut = (box2) => { box2.classList.remove('on'); box2.querySelector('video').pause(); };
+  const shut = (box2) => { box2.classList.remove('on'); box2.querySelector('video')?.pause(); };
   function briefing() { clearInterval(cards); shut(open0); brief.classList.add('on'); roll2(brief, 'smoke'); }
   function opener() {
     document.activeElement?.blur?.();
@@ -158,11 +188,11 @@ export function makeMission({S, start, leave, sound, battle: now}) {
   }
   function quiet() { box.classList.remove('on'); banner.classList.remove('on'); snap.classList.remove('bad'); cut.classList.remove('on'); cut.querySelector('video').pause(); cur = null; film = 0; }
   function off() {
-    on = false; document.body.classList.remove('mission'); clearInterval(cards); shut(open0); shut(brief); shut(after); quiet();
+    on = false; document.body.classList.remove('mission'); clearInterval(cards); shut(open0); shut(brief); shut(after); shut(story); quiet();
     WAVES.forEach((w, i) => { w.t = times[i]; });
   }
   function fly() {
-    shut(brief); shut(after);
+    shut(brief); shut(after); shut(story);
     on = true; ended = false; run = null; document.body.classList.add('mission');
     // the whole raid's fighters, packed into the last two minutes
     WAVES.forEach((w, i) => { w.t = TARGET_AT - RUN + times[i] / 3; });
@@ -172,8 +202,8 @@ export function makeMission({S, start, leave, sound, battle: now}) {
   open0.querySelector('.skip').onclick = briefing;
   brief.querySelector('[data-go]').onclick = fly;
   brief.querySelector('[data-back]').onclick = () => { off(); S.mode = 'title'; document.body.dataset.mode = 'title'; };
-  after.querySelector('[data-again]').onclick = fly;
-  after.querySelector('[data-back]').onclick = () => { off(); leave(); };
+  after.querySelector('[data-next]').onclick = () => { shut(after); story.classList.add('on'); story.querySelector('.paper').scrollTop = 0; };
+  for (const page of [after, story]) { page.querySelector('[data-again]').onclick = fly; page.querySelector('[data-back]').onclick = () => { off(); leave(); }; }
   function breakUp(b) {
     const s = b.squad.ships.find((x) => !x.escort && (x.state === 'ok' || x.state === 'hit'));
     if (s) { s.state = 'fire'; s.by = 'flak'; s.fate = 'explode'; s.t = 0; s.chutes = 0; }
@@ -200,8 +230,8 @@ export function makeMission({S, start, leave, sound, battle: now}) {
         if (ended) return;
         ended = true; quiet();
         sound.mood('paused');   // no victory music
-        after.querySelector('.yours').textContent = battle.phase === 'won' ? 'In your run she reached the target. In life she never did.' : 'In your run she went down short of the target. So did she.';
-        after.classList.add('on'); roll2(after, 'smoke');
+        after.querySelector('.yours').textContent = battle.phase === 'won' ? 'In your run she reached the target.' : 'In your run she went down short of the target.';
+        after.classList.add('on'); after.querySelector('.paper').scrollTop = 0; roll2(after, 'smoke');
         return;
       }
       if (battle !== run) {

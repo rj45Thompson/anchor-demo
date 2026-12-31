@@ -54,7 +54,7 @@ with sync_playwright() as p:
     # 3: the end of the real mission
     g.evaluate('__dday.mission.again()'); until(g, '__dday.mission.on && __dday.S.mode === "play"'); g.wait_for_timeout(500); g.evaluate('__dday.battle.phase = "lost"; __dday.battle.phaseT = 60')
     if not until(g, 'document.querySelector("#after").classList.contains("on")', 20000): check(False, 'the real mission: its end screen came up')
-    g.wait_for_timeout(400); tap(g, 0); check(until(g, '["play", "cine"].includes(__dday.S.mode)', 5000), 'the real mission: A flies it again'); check(g.errs == [], f'controller only: no errors {g.errs}'); g.context.close()
+    g.wait_for_timeout(400); tap(g, 0); check(g.evaluate('document.querySelector("#story").classList.contains("on") && !document.querySelector("#after").classList.contains("on")'), 'the real mission: A turns to the true story'); g.wait_for_timeout(300); tap(g, 0); check(until(g, '["play", "cine"].includes(__dday.S.mode)', 5000), 'the real mission: A again flies it again'); check(g.errs == [], f'controller only: no errors {g.errs}'); g.context.close()
 
     # 4: a mouse player whose lock is refused still gets the standing-by card, also with a controller lying on the desk
     g = page(PAD, '?noclip'); ready(g); g.click('#go'); until(g, '__dday.S.mode === "play"', 30000); g.wait_for_timeout(1500); g.evaluate('__dday.S.mode === "play" && __dday.moveTo("tail")'); until(g, '__dday.S.station === "tail"', 8000); until(g, '__dday.S.mode !== "cine"', 15000); g.wait_for_timeout(1000)

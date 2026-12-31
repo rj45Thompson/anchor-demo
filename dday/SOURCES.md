@@ -1,6 +1,8 @@
-# Sources for the real mission: "Sizzle", Schweinfurt, 14 October 1943
+# Sources for the real raid: Schweinfurt, 14 October 1943, and the true story of "Sizzle"
 
-Every fact the mission mode (`js/mission.js`) shows, and where it comes from.
+The mission (`js/mission.js`) flies the real raid with an invented ship and an invented crew. The true story of "Sizzle" and her ten men stands on a page of its own after it: names and facts with their sources, no invented word on that page. No real person speaks, is called or dies in the mission.
+
+Every fact shown, and where it comes from.
 
 | Shown in the game | Source |
 |---|---|
@@ -12,10 +14,11 @@ Every fact the mission mode (`js/mission.js`) shows, and where it comes from.
 ## Made up, and labelled "dramatized" or "fictional" in the game
 
 - Everything anybody says: the intercom, the orders, the crew chatter. None of it is a quote.
-- Eddie, the friend, and the photograph (`art/family.jpg`, generated on the owner's PC with Stable Diffusion XL; no real people).
+- The ship "Cold Supper" and her ten men: Haldorf, Castwick, Prentling, Kostrand, Haskerd, Ambershaw, Pruddy, Marlock, Tennerby, Whitsome. She has no serial number, squadron or group. A web search on 2026-12-31 found no B-17 of that name; if one turns up, or a man with one of these names, change it here.
+- Eddie, the friend (Eddie Marlock), and the photograph (`art/family.jpg`, generated on the owner's PC with Stable Diffusion XL; no real people).
 - All German radio traffic.
-- The order and timing of who goes quiet. The record says who died, not when in the flight.
-- The run to the target. Sizzle was shot down about an hour before the first bombs fell; she never reached it.
+- Who goes quiet, and when.
+- The run to the target.
 - The sky (the raid was flown in daylight), the fighters you meet and the bombers you see break up.
 - The crewman in the friendly-fire scene (`art/traitor.jpg`, generated the same way).
 
