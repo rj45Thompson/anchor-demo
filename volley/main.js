@@ -613,12 +613,13 @@ function blob(fn, col) {
   g.strokeStyle = INK; g.lineWidth = S * 0.05; g.lineJoin = 'round'; g.stroke();
 }
 let youServes = 0, youPrev = '';
-function drawYou() {   // a bobbing YOU arrow over your own kid for the first two serves of a visit
+function drawYou() {   // a bobbing YOU arrow over your own kid for the first two serves of a visit, and whenever the wide upright picture makes the kid small
   if (m.phase === 'serve' && youPrev !== 'serve') youServes++; youPrev = m.phase;
-  const me = m.players[m.me || 0]; if (youServes > 2 || me.human === null || (m.phase !== 'serve' && m.phase !== 'rally')) return;
-  const [x, y] = project(me.x, me.y + 2.7, me.z), bob = Math.sin(clock * 6) * S * 0.12, k = S * 0.8;
+  const me = m.players[m.me || 0], tall = H > W && me.human !== null ? project(me.x, me.y, me.z)[1] - project(me.x, me.y + 2.2, me.z)[1] : 99, small = Math.max(0, Math.min(1, (54 - tall) / 8)); if ((youServes > 2 && !small) || me.human === null || (m.phase !== 'serve' && m.phase !== 'rally')) return;
+  const [x, y] = project(me.x, me.y + 2.7, me.z), bob = Math.sin(clock * 6) * S * 0.12, k = S * (0.8 + 0.45 * small), a0 = g.globalAlpha; if (youServes > 2) g.globalAlpha = a0 * small;
+  if (small) { const [fx, fy] = project(me.x, 0.05, me.z), r = tall * 0.55; for (const [w, c] of [[0.2, INK], [0.11, '#ffcc33']]) { g.beginPath(); g.ellipse(fx, fy, r, r * 0.45, 0, 0, 7); g.lineWidth = S * w; g.strokeStyle = c; g.stroke(); } }   // and a gold ring at the feet
   blob(() => { g.moveTo(x, y + bob); g.lineTo(x + k * 0.55, y + bob - k * 0.7); g.lineTo(x - k * 0.55, y + bob - k * 0.7); g.closePath(); }, '#ffcc33');
-  text('YOU', x, y + bob - k * 1.25, k * 0.95, 'gold');
+  text('YOU', x, y + bob - k * 1.25, k * 0.95, 'gold'); g.globalAlpha = a0;
 }
 function drawMarks() {
   drawYou();
