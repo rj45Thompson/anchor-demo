@@ -3,7 +3,7 @@ import { serve, sleep } from 'file:///C:/Users/r_jay/.claude/games-polish/burndo
 import fs, { globSync } from 'node:fs'; import { pathToFileURL } from 'node:url'; import path from 'node:path';
 const { chromium } = await import(pathToFileURL(globSync('D:/code/*/.opus-tools/agi_proto/starfighter/node_modules/playwright-core')[0] + '/index.mjs').href);
 const ROOT = path.resolve(import.meta.dirname, '../..'), OUT = process.argv[2] || 'C:/Users/r_jay/.claude/games-polish/shots/lobby-big'; fs.mkdirSync(OUT, { recursive: true });
-const { LIST_ORDER, VIOLENT, AREA_SIGNS } = await import('../wayfinding.js'), { GAME_AREA } = await import('../floor.js');
+const { LIST_ORDER, LIST_AREA, VIOLENT, AREA_SIGNS } = await import('../wayfinding.js'), { GAME_AREA } = await import('../floor.js');
 let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('FAIL ' + m); } };
 ok(LIST_ORDER[0] === 'beach' && LIST_ORDER.at(-1) === 'alley', 'the order starts at the beach and ends at the dark alley'); ok(AREA_SIGNS.map((a) => LIST_ORDER.indexOf(a.id)).every((v, i, a) => v >= 0 && (i === 0 || v > a[i - 1])), 'the board (signpost) has the same order as the list');
 const srv = await serve([['/', ROOT + '/']]), BASE = `http://127.0.0.1:${srv.address().port}`, b = await chromium.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true, args: ['--use-angle=d3d11', '--enable-gpu'] });
@@ -15,12 +15,13 @@ for (const [nm, w, h] of [['844x390', 844, 390], ['390x844', 390, 844]]) {
   const heads = await p.evaluate(() => [...document.querySelectorAll('#amList .amGrp')].map((g) => g.dataset.area));
   const rank = (a) => LIST_ORDER.indexOf(a);
   ok(heads.every((a, i) => i === 0 || rank(a) > rank(heads[i - 1])), nm + ': groups follow the board order (' + heads.join(' > ') + ')'); ok(heads[0] === 'beach' && heads.at(-1) === 'alley', nm + ': beach first, alley last');
-  ok(rows.every((r) => r.area === (GAME_AREA[r.id] || 'hall') || r.id === 'popstack'), nm + ': every row sits in its own area group');
+  ok(rows.every((r) => r.area === (LIST_AREA[r.id] || GAME_AREA[r.id] || 'hall') || r.id === 'popstack'), nm + ': every row sits in its own area group');
   let sawViolent = false, firstViolent = '', lateFamily = '';
   for (const r of rows) { if (VIOLENT.has(r.id)) { if (!sawViolent) firstViolent = r.id; sawViolent = true; } else if (sawViolent && !lateFamily) lateFamily = r.id; }
   ok(!lateFamily, nm + ': no violent game above a family one (first violent ' + firstViolent + ', later family ' + lateFamily + ')');
   for (const a of LIST_ORDER) { const g = rows.filter((r) => r.area === a); const iv = g.findIndex((r) => VIOLENT.has(r.id)); ok(iv < 0 || g.slice(iv).every((r) => VIOLENT.has(r.id)), nm + ': ' + a + ': family rows come before violent ones'); }
-  ok(rows.length >= 55, nm + ': ' + rows.length + ' games in the list'); ok(rows.filter((r) => r.img).length >= rows.length - 3, nm + ': each row has a picture');
+  const low = await p.evaluate(() => [...document.querySelectorAll('#amBack button, #amBroken button')].map((b) => b.dataset.cab)), gone = Object.keys(GAME_AREA).filter((id) => !low.includes(id) && !rows.some((r) => r.id === id));   // low: the two short lists under the areas (back room, needs a computer)
+  ok(!gone.length, nm + ': every game of the floor plan is in the list (not: ' + gone.join(',') + ')'); ok(new Set(rows.map((r) => r.id)).size === rows.length, nm + ': no game twice'); ok(rows.filter((r) => r.img).length >= rows.length - 3, nm + ': each row has a picture');
   // scroll the whole list so every lazy picture loads, then they must all be real images
   await p.evaluate(async () => { const sc = document.querySelector('#arcMenu .in'), amAll = document.querySelector('#amAll'); for (const e of [sc, amAll]) if (e) for (let y = 0; y < e.scrollHeight; y += 200) { e.scrollTop = y; await new Promise((r) => setTimeout(r, 40)); } });
   await sleep(1500);

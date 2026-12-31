@@ -34,6 +34,9 @@ for (const [width, height] of [[1280, 720], [390, 844]]) {
   if (SHOTS) await page.screenshot({ path: join(SHOTS, `songlist-early-${width}.png`) });
   letGo(); await page.waitForFunction(() => window.jukebox && window.jukebox.bundle, null, { timeout: 60000, polling: 100 });
   const full = await page.evaluate(list); t.check(at + "the open list fills when the songs arrive", full.open && full.songs > 3 && full.cards === full.songs && !/loading/i.test(full.says), JSON.stringify(full).slice(0, 200)); t.eq(at + "the marked song is the chosen one", full.current, full.value);
+  await page.waitForFunction(() => document.getElementById("fsBack"), null, { timeout: 20000 }).catch(() => {}); await page.waitForTimeout(3500);   // BACK looks for a free place a few times in its first seconds
+  const over = await page.evaluate(() => { const shown = (e) => e && e.getClientRects().length && getComputedStyle(e).visibility !== "hidden", cards = [...document.querySelectorAll("#songgrid button")].map((c) => c.getBoundingClientRect()); return { back: !!document.getElementById("fsBack"), hit: ["fsBack", "fsTab", "songclose"].filter((id) => { const e = document.getElementById(id); if (!shown(e)) return false; const r = e.getBoundingClientRect(); return cards.some((c) => r.left < c.right && r.right > c.left && r.top < c.bottom && r.bottom > c.top); }) }; });
+  t.check(at + "no button of the page lies over a song card (BACK did, upright)", over.back && !over.hit.length, JSON.stringify(over));
   if (SHOTS) await page.screenshot({ path: join(SHOTS, `songlist-full-${width}.png`) });
   const want = await page.evaluate(() => { const b = [...document.querySelectorAll("#songgrid button")].find((q) => q.getAttribute("aria-current") !== "true"); b.click(); return b.dataset.id; });
   await page.waitForFunction((id) => window.jukebox.bundle?.id === id, want, { timeout: 60000, polling: 100 }).catch(() => {});
