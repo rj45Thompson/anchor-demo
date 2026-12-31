@@ -113,7 +113,14 @@ const tintTrees = () => { for (const m of treeMats) m.color.set(theme.tree); con
 function applyTheme(map) {
   theme = THEMES[map] || THEMES[0];
   scene.background.set(theme.sky); scene.fog.color.set(theme.sky); ground.material.color.set(theme.ground).multiplyScalar(ground.material.map ? 2.6 : 1); floor.material.color.set(theme.floor);
-  tintTrees();
+  tintTrees(); stormPier();
+}
+/* Storm Pier is a pier: sea, rain and wet boards (pier.js, core/gfx), fetched the first time that map is shown. ?pier=0: the old ground, to compare */
+const gates = [], TREES = [[-11, -5], [11.5, -2], [-12, 5], [12, 7], [-7, -11], [8, -11]]; let pier = null, pierAsked = new URLSearchParams(location.search).get('pier') === '0';
+function stormPier() {
+  const on = theme === THEMES[6]; if (pier) return pier.show(on); if (!on || pierAsked) return; pierAsked = true;
+  let store = null; try { store = localStorage; } catch { /* storage blocked */ }
+  import('./pier.js').then((m) => { pier = m.makePier({ scene, W, H, floor, ground, gates, trees: TREES, store }); pier.show(theme === THEMES[6]); }).catch((e) => console.warn('Storm Pier keeps its plain ground:', e));
 }
 (function buildSet() {   // torii gates and cherry trees around the board
   // the cherry trees are a Tripo model (models/tree.glb), tinted per map
@@ -122,13 +129,13 @@ function applyTheme(map) {
     const box = new THREE.Box3().setFromObject(gltf.scene), size = box.getSize(new THREE.Vector3()), turn = size.z > size.x ? Math.PI / 2 : 0;
     gltf.scene.traverse((o) => { if (!o.isMesh) return; o.castShadow = true; const m = o.material; m.metalness = 0; m.metalnessMap = null; m.normalMap = null; });
     for (const [x, z, sc] of [[-12, -13, 1.3], [0, -17, 1.8], [13, -12, 1.2]]) {
-      const t = gltf.scene.clone(), k = 5.3 * sc / size.y; t.scale.setScalar(k); t.position.set(x, -box.min.y * k, z); t.rotation.y = turn; scene.add(t);
+      const t = gltf.scene.clone(), k = 5.3 * sc / size.y; t.scale.setScalar(k); t.position.set(x, -box.min.y * k, z); t.rotation.y = turn; scene.add(t); gates.push(t); if (pier?.group.visible) t.position.y += pier.gateDrop;
     }
   }, undefined, (e) => console.error('torii.glb', e));
   for (const [kind, file, tall] of [['tree', 'tree', 6.4], ['bamboo', 'tree-bamboo', 6.2], ['snow', 'tree-snow', 6.4]]) loader.load(new URL(`./models/${file}.glb`, import.meta.url).href, (gltf) => {
     const box = new THREE.Box3().setFromObject(gltf.scene), k = tall / (box.max.y - box.min.y), grove = groves[kind] = new THREE.Group();
     gltf.scene.traverse((o) => { if (!o.isMesh) return; o.castShadow = true; const m = o.material; m.metalness = 0; m.metalnessMap = null; m.normalMap = null; if (kind === 'tree') treeMats.add(m); });
-    [[-11, -5], [11.5, -2], [-12, 5], [12, 7], [-7, -11], [8, -11]].forEach(([x, z], i) => {
+    TREES.forEach(([x, z], i) => {
       const t = gltf.scene.clone(); t.scale.setScalar(k * (0.9 + (i % 3) * 0.12)); t.position.set(x, -box.min.y * k, z); t.rotation.y = i * 2.1; grove.add(t);
     });
     scene.add(grove); tintTrees();
@@ -841,6 +848,7 @@ function frame(nowMs) {
   popTick(dt); juiceTick(dt); sparks.update(dt); fuseSparks.update(dt); debris.update(dt); petals.update(dt); snow.update(dt); petalTick(dt);
   shake = Math.max(0, shake - dt * 2.2); const b = camera.userData.base, sh = shake * shake * 0.35;
   const sk = camShake(sh / 2, 0.14); camera.position.set(b.x + sk[0], b.y + sk[1], b.z + sk[2]); camera.lookAt(camera.userData.look);
+  pier?.update(dt, dt * 1000, mode === 'play' && !paused, camera);
   warm.intensity = 26 + Math.sin(now * 3) * 3;
   if (safe === 2) makeUnlit();
   if (!window.__bbNoDraw) { if (safe) renderer.render(scene, camera); else post.render(); lookAtPicture(nowMs); }   /* the online test runs three games at once and skips the drawing */
@@ -854,7 +862,7 @@ function frame(nowMs) {
   const invite = (new URLSearchParams(location.search).get('join') || '').toUpperCase();   // opened from a friend's invite link
   if (/^[A-Z]{4}$/.test(invite)) { history.replaceState(null, '', location.pathname); onlineMenu(); $('oCode').value = invite; joinRoom(invite, true); }   // used once: a refresh is a normal visit
 })();
-window.__bb = { get fx() { return fx; }, backend: BACKEND, start, renderer, get g() { return g; }, get view() { return view; }, hasModel, cfg, wins, mainMenu };
+window.__bb = { get fx() { return fx; }, get pier() { return pier; }, backend: BACKEND, start, renderer, get g() { return g; }, get view() { return view; }, hasModel, cfg, wins, mainMenu };
 
 /* the start card never runs off the screen (B48): if it is taller than the room, it is zoomed down to fit; it is measured again whenever the menu changes or the screen turns */
 { const mnu = document.getElementById('menu'), fitCard = () => { const pn = mnu.querySelector('.panel'); if (!pn) return; pn.style.zoom = ''; const h = pn.getBoundingClientRect().height, room = innerHeight - 40; if (h > room) pn.style.zoom = Math.max(0.4, room / h).toFixed(3); };
