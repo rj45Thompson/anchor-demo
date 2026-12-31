@@ -93,5 +93,5 @@ const Flags = (() => {
     const q = pts && (pts.find((n, i) => i && away(n, p.origin) > 110) || pts[pts.length - 1]), s = q && see([q[0], q[1], q[2] - 20]), side = s && (s.f < 12 ? (s.x < 0.5 ? 'left' : 'right') : s.x < 0.02 ? 'left' : s.x > 0.98 ? 'right' : '');
     if (hint.className !== (side || '')) hint.className = side || '';
   }
-  return {load, draw, task: (p) => p.persistant[3] === RED ? look(p).say : ['', ''], state: () => { const p = G().cg.snap.ps, l = look(p); return {...l, way: way([...p.origin], l.to, 300), score: [G().cgs.scores1, G().cgs.scores2], team: p.persistant[3]}; }};
+  return {load, draw, eye, task: (p) => p.persistant[3] === RED ? look(p).say : ['', ''], state: () => { const p = G().cg.snap.ps, l = look(p); return {...l, way: way([...p.origin], l.to, 300), score: [G().cgs.scores1, G().cgs.scores2], team: p.persistant[3]}; }};
 })();

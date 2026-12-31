@@ -11,7 +11,7 @@ import {CABINETS} from './room.js';
 // the Quake cabinet is the arcade's own row (room.js), so its link, its title and its card stay one thing
 export const QUAKE_ROOM = [...CABINETS.filter((c) => c.id === 'quake'),
   {id: 'quakemods', released: '2026-12-30', title: 'QUAKE MODS', url: '../games/quakemods/', keepEsc: true, color: 0xe8801f, body: 0x231a10, about: 'LibreQuake with a grappling hook · violent'},
-  {id: 'openarena', released: '2026-12-31', title: 'OPENARENA', url: '../games/openarena/', keepEsc: true, color: 0x5fc9e8, body: 0x101a22, about: 'an arena against three fighters · violent'}];
+  {id: 'openarena', released: '2026-12-31', title: 'OPENARENA', url: '../games/openarena/', keepEsc: true, color: 0x5fc9e8, body: 0x101a22, about: 'an arena against bots · violent'}];
 export const QUAKE_NEON = {PINK: '#ff8a2a', CYAN: '#c2531a', GOLD: '#ffb347', VIO: '#8a3a12'};   // torch light, not neon
 export const QUAKE_BOARD = ['QUAKE ROOM', 'QUAKE: free, just walk up', 'QUAKE MODS: with a hook', 'OPENARENA: beat the bots'];
 export const STONE = {floor: '#2c2926', wall: '#37332f'};   // flat dark stone colour

@@ -6,9 +6,18 @@ const Board = (() => {
   const safe = (s) => String(s).replace(/\^./g, '').replace(/_/g, ' ').replace(/[<>&"]/g, '');
   const who = (n) => st().cgs.clientinfo[n];
   function left() { const {cg, cgs} = st(), t = Math.max(0, Math.ceil(cgs.timelimit * 60 - (cg.time - cgs.levelStartTime) / 1000)); return `${t / 60 | 0}:${String(t % 60).padStart(2, '0')}`; }
-  let was = [0, 0], cheer = 0, cry = '';
+  let was = [0, 0], cheer = 0, cry = '', told = 0;
+  const GUN = ['', 'BLADE', 'MACHINE GUN', 'SHOTGUN', 'GRENADES', 'ROCKETS', 'LIGHTNING', 'RAIL GUN', 'PLASMA', 'BFG'];
+  // health, armour and the gun with its bullets: our plate. The engine's own words (gun names, things picked up, who you got) are taken over here before it draws them
+  function body(p, cg) {
+    cg.weaponSelectTime = 0; cg.itemPickupTime = 0;
+    if (cg.centerPrintTime) { const m = /You fragged (.+)/.exec(cg.centerPrint); if (m && cg.centerPrintTime !== told) { cry = ['YOU GOT ' + safe(m[1].split('\n')[0]).toUpperCase(), 'good']; cheer = performance.now() + 2200; } told = cg.centerPrintTime; cg.centerPrintTime = 0; }
+    const hp = Math.max(0, p.stats[0]), armour = p.stats[3], left = p.ammo[p.weapon];
+    set(el('body'), `<div><span>HEALTH</span><b${hp <= 30 ? ' class="low"' : ''}>${hp}</b>${armour > 0 ? `<span>ARMOUR</span><b>${armour}</b>` : ''}</div><div><span class="gun">${GUN[p.weapon] || ''}</span>${left > -1 ? `<b${left < 10 ? ' class="low"' : ''}>${left}</b>` : ''}</div>`);
+  }
   function draw(p, on) {
-    const g = st(); el('score').hidden = !on; el('tab').hidden = !(on && g?.cg.showScores); if (!on || !g) { el('word').hidden = true; return; }
+    const g = st(); el('score').hidden = !on; el('body').hidden = !on || !g; el('tab').hidden = !(on && g?.cg.showScores); if (!on || !g) { el('word').hidden = true; return; }
+    body(p, g.cg);
     const {cg, cgs} = g, mine = p.persistant[0], none = (n) => n === -9999 ? 0 : n, clock = left();
     if (team()) set(el('score'), `<b class="red">${none(cgs.scores1)}</b><span>YOU ARE RED</span><b class="blue">${none(cgs.scores2)}</b><span>TO ${cgs.capturelimit}</span><b>${clock}</b>`);
     else set(el('score'), `<span>YOU</span><b class="own">${mine}</b><span>BEST FOE</span><b>${none(cgs.scores1 === mine && p.persistant[2] % 0x4000 === 0 ? cgs.scores2 : cgs.scores1)}</b><span>TO ${cgs.fraglimit}</span><b>${clock}</b>`);

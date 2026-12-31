@@ -5,7 +5,7 @@ const $ = (id) => document.getElementById(id), D = document, Q = new URLSearchPa
 // flags: an arena for two teams. Its two places are where the flags stand, and data/<arena>.json is its way map (see route.js)
 const MAPS = {oa_rpg3dm2: {name: 'THE BASE'}, wrackdm17: {name: 'OVER THE MOON'}, ps9ctf: {name: 'CAPTURE THE FLAG', flags: {red: [-3264, -128, 96], blue: [576, -128, 96]}}};
 const BOTS = ['Skelebot', 'Sarge', 'Grunt', 'Metalbot', 'S_Marine', 'Andriy', 'Grism'];
-const KILLS = 10, FOES = 3, FLAGS = 3;
+const KILLS = 10, FOES = 3, FLAGS = 3;   // on EASY there are six foes: weak ones (aim.js), so that somebody is always near
 // the flag arena has five fighters to share out: on EASY three better ones are with you against two, else two are with you against three
 const teams = () => skill === '1' ? {mates: 3, theirs: '1', ours: '4'} : {mates: 2, theirs: skill, ours: skill};
 const keep = {get: (k, d) => { try { return localStorage.getItem('openarena.' + k) || d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem('openarena.' + k, v); } catch { /* not kept */ } }};
@@ -74,13 +74,18 @@ seta cg_drawFPS 0
 seta cg_fov 95
 seta cg_deferPlayers 0
 seta cg_drawAttacker 0
+seta cg_drawStatus 0
+seta con_notifytime 0
+seta cg_drawCrosshairNames 0
+seta cg_drawAmmoWarning 0
+seta r_mapOverBrightBits 3
 seta cg_drawTeamOverlay 0
 seta sensitivity 4
 seta cl_mouseAccel 0
 seta cl_allowDownload 0
 seta s_musicvolume 0.35
 seta r_picmip 0
-seta r_gamma 1.35
+seta r_gamma 1.75
 seta com_maxfps 0
 `;
 async function start() {
@@ -90,18 +95,20 @@ async function start() {
     const sizes = await (await fetch('data/sizes.json', {cache: 'no-cache'})).json(), files = ['base.pk3', ...(team ? [] : ['fight.pk3']), map + '.pk3'], total = files.reduce((n, f) => n + sizes[f], 0);
     let got = 0; const step = (n) => { got += n; say(`Loading ${name}: ${(got / 1e6).toFixed(0)} of ${(total / 1e6).toFixed(0)} MB`, got / total); };
     const [, ...data] = await Promise.all([script('engine/quake3.js?v=2'), ...files.map((f) => get(f, sizes[f], step)), team && Flags.load(map, MAPS[map].flags)]);
-    // the flag arena is a dark one: its lights are turned up below
     // a phone's full pixel count is more than this game needs: at most 1.5 pixels a point
     const dpr = Math.min(devicePixelRatio || 1, matchMedia('(pointer:coarse)').matches ? 1.5 : 2); try { Object.defineProperty(window, 'devicePixelRatio', {configurable: true, get: () => dpr}); } catch { /* as it is */ }
     say('Starting ' + name, 1);
     await new Promise((r) => setTimeout(r, 60));
-    await new Promise((ok) => embedQuake3({container: 'game', gameFiles: files.map((file, i) => ({name: file, data: data[i]})), profileFile: new TextEncoder().encode(CONFIG + (team ? 'seta r_mapOverBrightBits 3\n' : '')).buffer, soundEnabled: !muted, soundVolume: 0.7, cbStarted: ok}));
+    await new Promise((ok) => embedQuake3({container: 'game', gameFiles: files.map((file, i) => ({name: file, data: data[i]})), profileFile: new TextEncoder().encode(CONFIG).buffer, soundEnabled: !muted, soundVolume: 0.7, cbStarted: ok}));
     cmd(`set g_gametype ${team ? 4 : 0};set sv_pure 0;set bot_nochat 1;set g_spSkill ${skill};set sv_maxclients 8;set timelimit 10;set fraglimit ${team ? 0 : KILLS};set capturelimit ${FLAGS};map ${map}`);
     await until(() => view().snap.valid, 60000);
-    const names = pick(team ? 5 : FOES), t = teams();
+    const names = pick(team ? 5 : skill === '1' ? 6 : FOES), t = teams();
     if (team) cmd('team red');
-    names.forEach((b, i) => cmd(`addbot ${b} ${team ? i < t.mates ? t.ours + ' red' : t.theirs + ' blue' : skill}`));
+    // one after the other: all at once they appear inside each other, somebody is crushed, and you may get a point for standing there
+    names.forEach((b, i) => cmd(`addbot ${b} ${team ? i < t.mates ? t.ours + ' red' : t.theirs + ' blue' : skill + ' free'} ${200 + i * 800}`));
     playing = true; say('');
+    // fighters stand out from the walls: their own light is turned up
+    window.quake3.set('r_ambientScale', '2.2'); window.quake3.set('r_directedScale', '1.6'); window.quake3.set('con_notifytime', '0');
     $('top').hidden = false; if (matchMedia('(pointer:coarse)').matches) showPad(); else lock();
     window.focus(); requestAnimationFrame(tick);
   } catch (e) { console.error(e); say('The game did not start. Check your connection and load this page again.', 0, true); }
@@ -123,24 +130,16 @@ function tick() {
     $('other').textContent = MAPS[otherMap()].name; $('over').hidden = false; D.body.classList.add('ended');
   }
   if (!end && over) { over = false; $('over').hidden = true; D.body.classList.remove('ended'); if (touch) $('pad').hidden = false; }
-  if (firing && touch && !paused && !over) help(s, p);
+  const now = performance.now();
+  if (!paused && !over) Aim.step(s, p, now, {fire: firing, walk: stickId !== null, look: looks.size > 0, nod});
   Board.draw(p, !end); if (MAPS[map].flags) Flags.draw(p, !end && !paused);
+  Aim.draw(s, p, !end && !paused, !!MAPS[map].flags);
 }
 const otherMap = () => { const all = Object.keys(MAPS); return all[(all.indexOf(map) + 1) % all.length]; };   // the next one round
 $('again').addEventListener('click', () => { $('over').hidden = true; cmd('map_restart 0'); lock(); });
 $('other').addEventListener('click', () => { keep.set('map', otherMap()); location.replace(location.pathname + '?go=1&arena=' + otherMap()); });
 $('quit').addEventListener('click', () => location.replace(location.pathname));
 
-// a thumb is slower than a mouse: while FIRE is held on a phone, the view is drawn a little toward a fighter who is already nearly in the middle
-function help(s, p) {
-  let best = null, off = 9;
-  for (const o of foes(s, p)) {
-    const dx = o[0] - p.origin[0], dy = o[1] - p.origin[1], dz = o[2] - p.origin[2], far = Math.hypot(dx, dy);
-    const a = wrap(Math.atan2(dy, dx) * 57.2958 - p.viewangles[1]), b = -Math.atan2(dz - 8, far) * 57.2958 - p.viewangles[0], d = Math.hypot(a, b);
-    if (d < off) { off = d; best = [a, b]; }
-  }
-  if (best) turn(clamp(best[0] * 0.15, 0.8), clamp(best[1] * 0.15, 0.5));
-}
 // where the living fighters are that the engine is showing. It keeps what it is shown as rows of 52 numbers: 0 number, 1 kind (1 = a fighter), 2 flags (1 = dead), 6 to 8 place
 function foes(s, p) {
   const {ints, floats} = view().parseEntities, rows = ints.length / 52, out = [];
@@ -150,6 +149,8 @@ function foes(s, p) {
 const wrap = (a) => ((a + 540) % 360 + 360) % 360 - 180, clamp = (v, m) => Math.max(-m, Math.min(m, v));
 const DEG = 1 / (4 * 0.022);   // one degree of turning in mouse steps: sensitivity 4, m_yaw 0.022
 let restX = 0, restY = 0;
+// the engine turns less in a flat picture and more in a tall one (its own factor for the height of the view): `real` takes that out, so a degree is a degree
+const real = () => 1 / Math.max(0.1, view().cgameSensitivity || 1), zooming = () => held.has($('bZoom'));
 function turn(left, down) { restX -= left * DEG; restY += down * DEG; const x = Math.trunc(restX), y = Math.trunc(restY); restX -= x; restY -= y; if (x || y) window.quake3.look(x, y); }
 
 // ---------- pause and sound ----------
@@ -179,7 +180,7 @@ $('mute').addEventListener('click', (e) => { e.currentTarget.blur(); muted = !mu
 D.addEventListener('contextmenu', (e) => e.preventDefault());
 
 // ---------- touch ----------
-let firing = false, stickId = null, ways = '';
+let firing = false, stickId = null, ways = '', nod = 0, lastShot = 0;
 const looks = new Map(), held = new Map();
 function showPad() { touch = true; D.body.classList.add('touch'); $('pad').hidden = paused || over; }
 addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch' && playing && !touch) showPad(); }, true);
@@ -201,20 +202,26 @@ function lookOn(el) {
   el.addEventListener('pointerdown', (e) => { e.preventDefault(); el.setPointerCapture(e.pointerId); looks.set(e.pointerId, [e.clientX, e.clientY]); });
   el.addEventListener('pointermove', (e) => {
     const l = looks.get(e.pointerId); if (!l) return; const dx = e.clientX - l[0], dy = e.clientY - l[1]; l[0] = e.clientX; l[1] = e.clientY;
-    const quick = 1 + Math.min(1.2, Math.hypot(dx, dy) / 26);   // a flick turns further than a slow drag
-    turn(-dx * 0.32 * quick, dy * 0.22 * quick);
+    const quick = 1 + Math.min(1.2, Math.abs(dx) / 26);   // a flick to the side turns further than a slow drag
+    // up and down is the same at every speed, or a quick stroke down and a slow one back would leave you looking at the floor. A stroke to the side that slips a little is not a look down
+    const hold = Aim.stick() * (zooming() ? 1 : 0.72 * real()),   // the same stroke turns as far upright as sideways
+       down = Math.abs(dy) < Math.abs(dx) * 0.5 ? 0 : dy * 0.24 * hold; if (down) nod = performance.now();
+    // and the last part of the way to the floor or the sky is heavy
+    const at = wrap(view().snap.ps.viewangles[0]); turn(-dx * 0.32 * quick * hold, down * at > 0 ? down * Math.max(0.2, Math.min(1, 1.6 - Math.abs(at) / 40)) : down);
   });
   for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(t, (e) => looks.delete(e.pointerId));
 }
 lookOn($('lookzone'));
 for (const b of D.querySelectorAll('#pad button')) {
-  b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); if (held.has(b)) return; held.set(b, e.pointerId); b.classList.add('on'); cmd(b.dataset.on); if (b.id === 'bFire') firing = true; });
-  const up = (e) => { if (held.get(b) !== e.pointerId) return; release(b); };
+  b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); if (held.has(b)) return; held.set(b, e.pointerId); b.classList.add('on'); if (b.id === 'bFire') { firing = true; clearTimeout(lastShot); } cmd(b.dataset.on); });
+  const up = (e) => { if (held.get(b) !== e.pointerId) return;
+    const keep = b.id === 'bFire' && !paused && !over ? Aim.keep() : 0;
+    if (keep) { held.delete(b); b.classList.remove('on'); clearTimeout(lastShot); lastShot = setTimeout(() => { if (!held.has(b)) release(b); }, keep * 1000); } else release(b); };
   for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(t, up);
   if (b.dataset.look !== undefined) lookOn(b);
 }
-function release(b) { held.delete(b); b.classList.remove('on'); if (b.dataset.off) cmd(b.dataset.off); if (b.id === 'bFire') firing = false; }
-function letGo() { for (const b of [...held.keys()]) release(b); stickId = null; if (ways) walk(''); $('stick').firstElementChild.style.transform = ''; looks.clear(); cmd('-attack;-zoom;-forward;-back;-moveleft;-moveright;-moveup;-movedown'); }
+function release(b) { held.delete(b); b.classList.remove('on'); if (b.dataset.off) cmd(b.dataset.off); if (b.id === 'bFire') { firing = false; Aim.stop(); } }
+function letGo() { clearTimeout(lastShot); firing = false; Aim.stop(); for (const b of [...held.keys()]) release(b); stickId = null; if (ways) walk(''); $('stick').firstElementChild.style.transform = ''; looks.clear(); cmd('-attack;-zoom;-forward;-back;-moveleft;-moveright;-moveup;-movedown'); }
 addEventListener('blur', () => { if (playing) letGo(); });
 // a second finger gets no click of its own: the top buttons answer to the lift
 addEventListener('pointerup', (e) => { if (e.pointerType === 'touch' && !e.isPrimary) e.target.closest?.('#pause,#mute,.sheet button')?.click(); }, true);
@@ -222,4 +229,4 @@ addEventListener('pointerup', (e) => { if (e.pointerType === 'touch' && !e.isPri
 if (Q.get('go') === '1') { history.replaceState(null, '', location.pathname); start(); }
 
 // for the browser check
-window.__arena = {flags: () => Flags.state(), foes: () => { const s = view().snap; return foes(s, s.ps); }, state: () => { const p = playing ? view().snap.ps : null; return {playing, paused, over, touch, muted, map, skill, ways, firing, health: p?.stats[0], kills: p?.persistant[0], place: p ? (p.persistant[2] & 0x3fff) + 1 : 0, origin: p ? [...p.origin] : null, angles: p ? [...p.viewangles] : null, gun: p?.weapon}; }};
+window.__arena = {aim: () => Aim.target(), own: () => Aim.own(), looks: () => looks.size, flags: () => Flags.state(), foes: () => { const s = view().snap; return foes(s, s.ps); }, state: () => { const p = playing ? view().snap.ps : null; return {playing, paused, over, touch, muted, map, skill, ways, firing, health: p?.stats[0], kills: p?.persistant[0], place: p ? (p.persistant[2] & 0x3fff) + 1 : 0, origin: p ? [...p.origin] : null, angles: p ? [...p.viewangles] : null, gun: p?.weapon}; }};
