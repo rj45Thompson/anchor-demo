@@ -15,6 +15,11 @@ const near = (v, to, dt, s) => v + (to - v) * (1 - Math.exp(-dt / s)), clamp = (
 export const LOW = 0.8;
 /** Sideways the pause button stands in the upper right corner: right of and above this (parts of half the picture) no ball is shown. */
 export const CORNER = [0.84, 0.66];
+/** The opening shot of a match on an upright phone: the lens is this much wider (OPEN), and the picture starts at the place that also holds your kid behind the back line when he serves. */
+export const OPEN = 0.85;
+export function opening(m) { const me = m.players[m.me || 0], w = NEAR.port.half * (1 + OPEN) * 0.93; let x = 0;
+  for (let k = 0; k < 4; k++) { const cam = stand(x, 0, 1), q = [-0.65, 0.65].map((d) => seen(cam, [me.x + d, 1, me.z])), out = q[1][0] > w ? q[1][0] - w : q[0][0] < -w ? q[0][0] + w : 0; x += out * q[0][2] * 1.05; }
+  return x; }
 export class Framing {
   constructor() { this.x = this.lift = 0; this.zoom = 1; this.vx = this.vl = this.vz = 0; }
   /** The things that have to be seen now: [must, wish], each a list of places. */

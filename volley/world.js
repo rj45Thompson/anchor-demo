@@ -7,7 +7,7 @@ import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {clone as cloneSkinned} from 'three/addons/utils/SkeletonUtils.js';
 import {loadFx} from '../vfx/lib/fx.js';
 import {L, D, NET, BALL_R, whenAt} from './core.js';
-import {Framing, stand, DIVE} from './camera.js';
+import {Framing, stand, DIVE, opening, OPEN} from './camera.js';
 import {FIT, KID} from './hero.js';
 import {transfer} from '../arcade/chars.js';
 import {useGull} from '../kit/gull.js';
@@ -623,7 +623,7 @@ function lens() {
   lensKey = key;
   fitCamera();
   const tan = Math.tan(camera.fov * Math.PI / 360);
-  camera.fov = 2 * Math.atan(tan * (1 + 0.85 * k) * zoom) * 180 / Math.PI;
+  camera.fov = 2 * Math.atan(tan * (1 + OPEN * k) * zoom) * 180 / Math.PI;
   camera.updateProjectionMatrix();
 }
 // whatever the ball is doing, the kid you control stays on screen: the lens opens as far as that needs, and closes again slowly
@@ -692,7 +692,7 @@ export function project(x, y, z) {
 
 const framing = new Framing();
 export const framingNow = () => ({x: framing.x, zoom: framing.zoom});
-let camX = 0, low = 0, zoom = 1, introKey = null, introT = 9, introFov = 0;
+let camX = 0, openX = 0, low = 0, zoom = 1, introKey = null, introT = 9, introFov = 0;
 const dummy = new T.Object3D();
 export function render(m, t, dt, cheer, shake, versus, plainBoard) {
   if (versus !== wide) { wide = versus; fitCamera(); }
@@ -715,7 +715,7 @@ export function render(m, t, dt, cheer, shake, versus, plainBoard) {
   if (m && !wide) {
     const me = m.players[m.me || 0];   // camera.js: your kid, the ball and its landing place are in the picture, moved once at each hit
     if (m.phase !== 'over') framing.update(m, dt, {portrait, aspect: W / H, low, mag: camera.zoom, home: me.human !== null ? me.x * 0.85 + m.ball.x * 0.15 : m.ball.x * 0.8});
-    camX = framing.x * (1 - k); zoom = m.phase === 'over' ? Math.max(1, zoom * Math.exp(-0.15 * dt)) : 1 + (framing.zoom - 1) * (1 - k); lens();
+    if (k > 0.99) openX = opening(m); camX = framing.x * (1 - k) + openX * k; zoom = m.phase === 'over' ? Math.max(1, zoom * Math.exp(-0.15 * dt)) : 1 + (framing.zoom - 1) * (1 - k); lens();
   } else camX += (want - camX) * (1 - Math.exp(-(k > 0.99 ? 40 : 12) * dt));
   const up = portrait ? 1 : 0;
   const [jx, jy] = camShake(shake * 0.175, 0.1);
