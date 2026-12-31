@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script src="../arcade/fit.js" data-page data-back="none"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Animation library: every movement clip, searchable and playable</title>
+<meta name="description" content="Movement clips for games: search by word, see each one move on a figure, and copy the lines that play it. Motion capture under open licences, with the source of every clip.">
+<meta property="og:title" content="Animation library">
+<meta property="og:description" content="Movement clips for games: search by word, see each one move on a figure, and copy the lines that play it.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../toolkit/doc.css">
+<script type="importmap">{"imports":{"three":"../volley/vendor/build/three.module.min.js"}}</script>
+<style>
+body{overflow-x:hidden}
+.lib{display:grid;grid-template-columns:minmax(20rem,27rem) minmax(0,1fr);align-items:start}
+.pick{border-right:1px solid var(--rule);background:var(--paper);height:calc(100dvh - var(--head,50px));position:sticky;top:0;display:flex;flex-direction:column;min-width:0}
+.ask{padding:14px 16px 10px;border-bottom:1px solid var(--rule);display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ask label{font-size:.78rem;color:var(--muted);display:block;min-width:0}
+.ask label:first-child{grid-column:1/-1}
+.ask input,.ask select{display:block;width:100%;min-height:44px;margin-top:3px;padding:0 10px;font:400 16px "IBM Plex Sans",system-ui,sans-serif;color:var(--fg);background:var(--bg);border:1px solid var(--rule-strong);border-radius:0}
+#count{margin:0;padding:8px 16px;font-size:.82rem;color:var(--muted);border-bottom:1px solid var(--rule)}
+#list{overflow-y:auto;flex:1;min-height:0;overscroll-behavior:contain}
+#list h2{font-size:.74rem;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);background:var(--th-bg);margin:0;padding:7px 16px;border:0;position:sticky;top:0;z-index:1}
+.clip{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;width:100%;text-align:left;font:inherit;font-size:.92rem;line-height:1.35;color:var(--fg);background:none;border:0;border-bottom:1px solid var(--rule);padding:9px 16px;min-height:44px;cursor:pointer}
+.clip:hover{background:var(--nav-bg)}
+.clip[aria-current]{background:var(--accent-soft);box-shadow:inset 3px 0 0 var(--accent)}
+.clip:focus-visible{outline-offset:-2px}
+.clip i{font:400 .78rem "IBM Plex Mono",monospace;color:var(--muted);font-variant-numeric:tabular-nums}
+.clip small{grid-column:1/-1;color:var(--muted);font-size:.78rem}
+.show{min-width:0;padding:0 0 3rem}
+#stage{position:relative;height:min(62vh,640px);min-height:340px;background:#0d1118;overflow:hidden}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}
+#msg{position:absolute;left:16px;right:16px;top:12px;margin:0;z-index:1;color:#c9d3df;font-size:.9rem;pointer-events:none;text-shadow:0 1px 3px #000}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px clamp(16px,3vw,28px);border-bottom:1px solid var(--rule);background:var(--paper)}
+.bar button,.bar select{font:500 .9rem "IBM Plex Sans",system-ui,sans-serif;min-height:44px;padding:0 14px;color:var(--fg);background:var(--paper);border:1px solid var(--rule-strong);border-radius:0;cursor:pointer}
+.bar button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--paper)}
+.bar input{flex:1 1 10rem;min-width:8rem;min-height:44px;accent-color:var(--accent)}
+#time{font:400 .82rem "IBM Plex Mono",monospace;color:var(--muted);min-width:7.6em;text-align:right}
+.about,.more{padding:1.3rem clamp(16px,3vw,28px) 0;max-width:60rem}
+.about h1{font-size:1.5rem;margin:0 0 .5rem}
+.about dl{display:grid;grid-template-columns:7.5rem minmax(0,1fr);gap:.35rem 1rem;margin:0 0 1rem;font-size:.92rem}
+.about dt{color:var(--muted)}.about dd{margin:0;overflow-wrap:anywhere}
+.more{border-top:1px solid var(--rule);margin-top:1.6rem}
+.more h2{border:0;margin:0 0 .6rem;padding:0}
+.more ol li{margin:.45rem 0}
+@media (max-width:900px){
+  .lib{grid-template-columns:minmax(0,1fr)}
+  .show{display:contents}
+  .pick{display:contents}.ask{order:0;background:var(--paper)}#count{order:3;border-top:1px solid var(--rule);background:var(--paper)}#list{order:4;background:var(--paper)}
+  .top{order:1;position:sticky;top:0;z-index:6;border-bottom:1px solid var(--rule)}
+  #stage{height:36vh;min-height:220px}
+  .bar{padding:6px 12px;gap:6px;flex-wrap:nowrap}
+  .bar button,.bar select{padding:0 9px;font-size:.84rem}
+  .bar input{min-width:3rem;flex:1 1 3rem}
+  #time,.bar .wide{display:none}
+  .about{order:2;padding-bottom:.4rem;background:var(--paper);max-width:none}
+  .about h1{font-size:1.2rem}.about dl{margin-bottom:.6rem;grid-template-columns:5.5rem minmax(0,1fr);font-size:.86rem}
+  .about details{margin-bottom:.6rem}
+  #list{overflow:visible}#list h2{position:static}
+  .more{order:5}
+  .u2-nav a[aria-current]{display:none}
+  .u2-tag{display:none}
+}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--accent);font-size:.92rem}
+</style>
+</head>
+<body>
+<header class="u2-head"><div class="u2-in"><a class="u2-brand" href="./">Animation library</a><span class="u2-tag">Search a move, see it move</span><nav class="u2-nav" aria-label="Documents"><a href="./" aria-current="page">Animation library</a><a href="../toolkit/">Porting toolkit</a><a href="../core/">Shared core</a><a href="../">All projects</a></nav></div></header>
+<div class="lib">
+  <div class="pick">
+    <form class="ask" role="search" onsubmit="return false">
+      <label>Find a move<input id="q" type="search" placeholder="hook punch, get up, walk backwards" autocomplete="off"></label>
+      <label>Kind<select id="kind"><option value="">Every kind</option></select></label>
+      <label>Source<select id="src"><option value="">Every source</option></select></label>
+    </form>
+    <p id="count" role="status">Loading the list.</p>
+    <div id="list"></div>
+  </div>
+  <div class="show">
+    <div class="top">
+      <div id="stage"><p id="msg">Loading the figure.</p></div>
+      <div class="bar">
+        <button id="play" type="button" aria-pressed="true">Pause</button>
+        <input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Place in the clip">
+        <span id="time"></span>
+        <select id="speed" aria-label="Speed"><option value="1">Full speed</option><option value="0.5">Half</option><option value="0.2">Slow</option></select>
+        <button id="mirror" type="button" aria-pressed="false">Mirror</button>
+        <select id="figure" class="wide" aria-label="Figure"><option value="suit">Man in a suit</option><option value="wren">Young woman</option><option value="butcher">Heavy man</option></select>
+      </div>
+    </div>
+    <section class="about" aria-live="polite"><h1 id="name">Pick a move</h1><dl id="facts"></dl><details id="codebox"><summary>How to play it in a game</summary><pre><code id="code"></code></pre></details></section>
+    <section class="more" id="gaps"><h2>What is still missing</h2>
+      <p>The moves a fighter, a shooter, a sports game and a party game need that this library does not have well enough, most wanted first.</p>
+      <ol>
+        <li><b>Two people at once.</b> Grabs, throws, holds, carries, finishers. There is no pair in the library.</li>
+        <li><b>Quick get-ups.</b> The two captured ones take 4.6 and 5.6 seconds. Needed: a one-second rise, a roll up, a kip-up, from the side, and one that ends in a strike.</li>
+        <li><b>Captured falls.</b> Sixteen drafts made by physics and one death. Needed: trip, knees giving way, slide down a wall, over a rail, down stairs.</li>
+        <li><b>Reactions beyond the standing guard.</b> The 22 good ones all start on guard. Needed: hit while walking, running, crouching or in the air, a hit on a block, dizzy, a stagger with steps.</li>
+        <li><b>Rifle and cover for the web.</b> Pistol only: aim, shoot, reload. Needed: rifle walk and run in eight directions, grenade, lean from cover, dive, prone.</li>
+        <li><b>Close fighting without fists.</b> Knee, elbow, headbutt, stomp, flying and running attacks, and two-handed swings with a bat, a pipe or a chair.</li>
+        <li><b>Ball games.</b> One pitch. Needed: volleyball serve, dig, set, spike and dive, basketball dribble and shot, football kick and save, bat, golf and tennis swings.</li>
+        <li><b>Standing with character.</b> Proud, tired, nervous, old, drunk, heavy, and small habits that break up a long wait.</li>
+        <li><b>Party moods.</b> One dance. Needed: more dances, clap, laugh, cry, point, wave, sulk, bow with a flourish.</li>
+        <li><b>Getting about.</b> A turn on the spot of 90 and 180 degrees, stairs, ladder, ledge, push and pull.</li>
+      </ol></section>
+    <section class="more" id="credits"><h2>Where the clips come from</h2>
+      <ul>
+        <li>Open Motion Project by <a href="https://accad.osu.edu/research/motion-lab/mocap-system-and-data">ACCAD, The Ohio State University</a>, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>. Changed: turned from markers into joint rotations, resampled, some trimmed, looped or mirrored.</li>
+        <li>The data used in this project was obtained from <a href="https://mocap.cs.cmu.edu">mocap.cs.cmu.edu</a>. The database was created with funding from NSF EIA-0196217.</li>
+        <li><a href="https://quaternius.com/packs/universalanimationlibrary.html">Quaternius Universal Animation Library</a> 1 and 2, CC0.</li>
+        <li>Motion workshop: falls and hit reactions made by physics on an ACCAD take, CC BY 3.0.</li>
+        <li>Unreal mannequin, Mixamo, Meshy and Tripo clips are listed by name only. Their files are not here.</li>
+      </ul></section>
+  </div>
+</div>
+<script type="module">
+import { search } from './search.js';
+const $ = (id) => document.getElementById(id), el = (t, o = {}) => Object.assign(document.createElement(t), o);
+const HEAD = document.querySelector('.u2-head'); new ResizeObserver(() => document.documentElement.style.setProperty('--head', HEAD.offsetHeight + 'px')).observe(HEAD);
+const { kinds, clips } = await (await fetch('list.json')).json(), byId = Object.fromEntries(clips.map((c) => [c.id, c]));
+const WHERE = { web: '', unreal: 'Unreal only, listed by name', game: 'inside the games here, listed by name' };
+const CREDIT = { ACCAD: 'CC BY 3.0. Keep the credit line.', CMU: 'Free to copy and change. Credit asked.', Quaternius: 'CC0. No credit needed.', 'Motion workshop': 'CC BY 3.0. Keep the ACCAD credit line.', 'Unreal mannequin': 'For Unreal projects only. No file here.', Mixamo: 'May be used in a game, not handed out as a file. No file here.', 'Meshy library': 'Used inside the games here. No file here.', 'Tripo presets': 'Used inside the games here. No file here.' };
+for (const k of kinds) $('kind').append(el('option', { value: k, textContent: k }));
+for (const s of [...new Set(clips.map((c) => c.source))]) $('src').append(el('option', { value: s, textContent: `${s} (${clips.filter((c) => c.source === s).length})` }));
+
+// ---- the list
+let picked = null;
+function draw() {
+  const q = $('q').value.trim(), k = $('kind').value, s = $('src').value;
+  const rows = search(clips.filter((c) => (!k || c.kind === k) && (!s || c.source === s)), q);
+  const plays = rows.filter((c) => c.pack).length;
+  $('count').textContent = rows.length ? `${rows.length} clip${rows.length === 1 ? '' : 's'}, ${plays} play here` : 'Nothing found. Try one plain word, such as kick, or look at what is still missing.';
+  const out = [];
+  const add = (c) => {
+    const b = el('button', { type: 'button', className: 'clip' }); b.dataset.id = c.id; if (c.id === picked) b.setAttribute('aria-current', 'true');
+    b.append(el('span', { textContent: c.name }), el('i', { textContent: c.seconds ? c.seconds.toFixed(1) + ' s' : '' }), el('small', { textContent: [c.source, c.draft ? 'draft' : c.rough ? 'whole take, rough' : c.cut ? 'ready to use' : c.pack ? 'whole take' : WHERE[c.ship]].filter(Boolean).join(', ') }));
+    out.push(b);
+  };
+  if (q) rows.forEach(add);
+  else for (const kind of kinds) { const set = rows.filter((c) => c.kind === kind); if (!set.length) continue; out.push(el('h2', { textContent: `${kind} (${set.length})` })); set.sort((a, b) => !!b.cut - !!a.cut || !!b.pack - !!a.pack || a.name.localeCompare(b.name)).forEach(add); }
+  $('list').replaceChildren(...out);
+}
+for (const id of ['q', 'kind', 'src']) $(id).addEventListener('input', () => { draw(); $('list').scrollTop = 0; });
+$('list').onclick = (e) => { const b = e.target.closest('.clip'); if (b) pick(b.dataset.id); };
+const start = new URLSearchParams(location.search).get('q'); if (start) $('q').value = start;
+draw();
+
+// ---- what is known about a clip
+function facts(c) {
+  $('name').textContent = c.name;
+  const m = c.measured, d = [];
+  d.push(['Length', c.seconds ? `${c.seconds} s${c.loop ? ', loops' : ''}` : 'not measured']);
+  if (m) {
+    const t = [];
+    if (m.travels >= 0.3) t.push(c.loop ? `covers ${m.travels} m a round, played on the spot` : `travels ${m.travels} m`);
+    if (Math.abs(m.turns) >= 30) t.push(`turns ${Math.abs(m.turns)} degrees ${m.turns > 0 ? 'left' : 'right'}`);
+    if (m.airborne) t.push(`${m.airborne} s off the ground`); if (m.endsDown && !m.startsDown) t.push('ends on the floor'); if (m.startsDown && !m.endsDown) t.push('starts on the floor');
+    t.push(`${m.fastest} moves fastest, ${m.fastestSpeed} m/s`); d.push(['Movement', t.join('; ')]);
+  }
+  if (c.hitAt) d.push(['Lands at', c.hitAt + ' s']);
+  d.push(['Source', c.take || c.source], ['Licence', CREDIT[c.source]]);
+  if (c.pack) d.push(['Pack', `${c.pack}, ${Math.round(c.size / 1024)} KB`]);
+  $('facts').replaceChildren(...d.flatMap(([a, b]) => [el('dt', { textContent: a }), el('dd', { textContent: b })]));
+  $('codebox').hidden = !c.pack;
+  if (c.pack) $('code').textContent = `import { loadClips, Actor } from '../anim/anim.js';\nconst clips = await loadClips('../${c.pack}');\nconst actor = new Actor(THREE, root, clips);\nactor.play('${c.id}');   // {mirror: true} swaps left and right`;
+}
+
+// ---- the stage
+const T = await import('three'), { GLTFLoader } = await import('../volley/vendor/jsm/loaders/GLTFLoader.js'), { MeshoptDecoder } = await import('../volley/vendor/jsm/libs/meshopt_decoder.module.js'), { loadClips, Actor } = await import('../anim/anim.js');
+const stage = $('stage'), small = matchMedia('(pointer: coarse)').matches, msg = $('msg');
+const r = new T.WebGLRenderer({ antialias: true }); r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.25; r.shadowMap.enabled = true;
+stage.prepend(r.domElement); r.domElement.setAttribute('role', 'img'); r.domElement.setAttribute('aria-label', 'A figure playing the clip. Drag sideways to look around.');
+const scene = new T.Scene(); scene.background = new T.Color(0x0d1118); scene.fog = new T.Fog(0x0d1118, 7, 16);
+const cam = new T.PerspectiveCamera(32, 1, 0.1, 40), rig = new T.Group(); scene.add(rig);
+const key = new T.DirectionalLight(0xffe6c6, 3.4), cool = new T.DirectionalLight(0x9dbcf0, 1), warm = new T.DirectionalLight(0xff9a5a, 1.2);
+key.position.set(2, 4.5, 3); cool.position.set(-3, 2.4, -3); warm.position.set(3, 1.6, -3); key.castShadow = true; key.shadow.mapSize.setScalar(small ? 512 : 1024); key.shadow.normalBias = 0.02; key.shadow.bias = -0.0004;
+Object.assign(key.shadow.camera, { left: -2, right: 2, top: 2.4, bottom: -2, near: 0.5, far: 12 }); rig.add(key, key.target, cool, cool.target, warm, warm.target, new T.HemisphereLight(0xc4cad6, 0x20190f, 1.1));
+const floor = new T.Mesh(new T.CircleGeometry(16, 48), new T.MeshStandardMaterial({ color: 0x272c35, roughness: 0.85 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; rig.add(floor);
+const grid = new T.GridHelper(32, 32, 0x56647a, 0x3b4553); grid.position.y = 0.004; scene.add(grid);   // one square is one metre
+const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
+const lib = {}, packs = new Map(), hips = new T.Vector3(), look = new T.Vector3(0, 0.9, 0);
+let man = null, root = null, track = null, clip = null, on = true, wait = 0, yaw = 0.75, ask = 0;
+const pack = (p) => { if (!packs.has(p)) packs.set(p, loadClips('../' + p).then((c) => Object.assign(lib, c), (e) => { packs.delete(p); throw e; })); return packs.get(p); };
+
+async function figure(name) {
+  const g = await loader.loadAsync(`../brawler/models/${name}.glb`);
+  g.scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+  if (root) scene.remove(root);
+  root = new T.Group(); root.add(g.scene); scene.add(root); root.updateMatrixWorld(true);
+  man = new Actor(T, root, lib, { life: false, turn: false, inertial: false, seed: 1, fists: 0.6 }); root.scale.setScalar(0.84 / man.size); root.updateMatrixWorld(true);
+}
+function begin(from = 0) { root.position.set(0, 0, 0); man.tracks.length = 0; track = man.play(clip.id, { fade: 0, from, mirror: $('mirror').getAttribute('aria-pressed') === 'true' }); wait = 0; man.update(0); man.point('hips', hips); look.set(hips.x, look.y, hips.z); }
+async function pick(id, quiet) {
+  const c = byId[id]; if (!c) return;
+  picked = id; for (const b of $('list').querySelectorAll('.clip')) b.dataset.id === id ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current');
+  facts(c); if (!quiet) history.replaceState(null, '', location.pathname + location.search + '#' + id);
+  const mine = ++ask;
+  if (!c.pack) { msg.textContent = `${c.name}: listed by name only, so it does not play here.`; clip = null; if (root) root.visible = false; $('time').textContent = ''; return; }
+  msg.textContent = 'Loading ' + c.name + '.';
+  try { await Promise.all([pack(c.pack), ready]); } catch (e) { console.warn(e); if (mine === ask) msg.textContent = 'This clip did not load. Pick it again to retry.'; return; }
+  if (mine !== ask) return;
+  clip = c; root.visible = true; msg.textContent = c.draft ? 'Draft, made by physics' : c.rough ? 'Rough: a leg jumps in part of this take' : ''; begin();
+}
+const fit = () => { const w = stage.clientWidth, h = stage.clientHeight; r.setPixelRatio(Math.min(devicePixelRatio, small ? 1.5 : 2)); r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); };
+new ResizeObserver(fit).observe(stage); fit();
+let drag = null; r.domElement.onpointerdown = (e) => { drag = e.clientX; r.domElement.setPointerCapture(e.pointerId); }; r.domElement.onpointermove = (e) => { if (drag != null) { yaw -= (e.clientX - drag) * 0.01; drag = e.clientX; } }; r.domElement.onpointerup = r.domElement.onpointercancel = () => { drag = null; };
+const setOn = (v) => { on = v; $('play').textContent = v ? 'Pause' : 'Play'; $('play').setAttribute('aria-pressed', v); };
+$('play').onclick = () => setOn(!on);
+$('mirror').onclick = () => { const v = $('mirror').getAttribute('aria-pressed') !== 'true'; $('mirror').setAttribute('aria-pressed', v); if (clip) begin(track.t); };
+$('scrub').oninput = () => { if (!clip) return; setOn(false); begin($('scrub').value / 1000 * lib[clip.id].duration); };
+$('figure').onchange = async () => { msg.textContent = 'Loading the figure.'; await figure($('figure').value); msg.textContent = ''; if (clip) begin(track ? track.t : 0); };
+let last = performance.now();
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.05, (now - last) / 1000); last = now; if (document.hidden) return;
+  if (clip && track) {
+    const c = lib[clip.id], step = on ? dt * +$('speed').value : 0;
+    if (!c.loop && track.t >= c.duration) { wait += step; if (wait > 0.6) begin(); }
+    man.update(step);
+    if (c.loop && c.speed != null) { const flip = $('mirror').getAttribute('aria-pressed') === 'true' ? -1 : 1; root.position.x += (c.speedX || 0) * flip * man.size * step; root.position.z += c.speed * man.size * step; }
+    const t = c.loop ? track.t % c.duration : Math.min(track.t, c.duration);
+    if (on) $('scrub').value = t / c.duration * 1000; $('time').textContent = `${t.toFixed(2)} / ${c.duration.toFixed(2)} s`;
+    man.point('hips', hips); const k = 1 - Math.exp(-dt * 7); look.x += (hips.x - look.x) * k; look.z += (hips.z - look.z) * k; look.y += (Math.max(0.55, Math.min(1.1, hips.y * 0.95)) - look.y) * (1 - Math.exp(-dt * 3));
+    rig.position.set(look.x, 0, look.z); grid.position.x = Math.round(look.x); grid.position.z = Math.round(look.z);
+  }
+  const far = cam.aspect < 1.1 ? 5.2 : 4.5; cam.position.set(look.x + Math.sin(yaw) * far, look.y + 0.55, look.z + Math.cos(yaw) * far); cam.lookAt(look); r.render(scene, cam);
+}
+const ready = figure('suit'); ready.catch((e) => { console.warn(e); msg.textContent = 'The figure did not load. Reload the page to try again.'; });
+window.lib = { pick, get clip() { return clip; }, get man() { return man; }, begin, pause: () => setOn(false) };
+requestAnimationFrame(frame);
+await pick(byId[location.hash.slice(1)] ? location.hash.slice(1) : 'hook_left', true);
+addEventListener('hashchange', () => pick(location.hash.slice(1), true));
+</script>
+</body>
+</html>
