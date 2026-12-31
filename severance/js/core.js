@@ -80,7 +80,7 @@ const OVER = ['dead', 'won', 'descend'];
 const m = (kind, from, after, reach) => ({ kind, from, after, reach });
 
 // a torch nobody moves does not hold them for longer than this: a light that stands still is only a lamp, and they come through it
-export const TORCH_HOLD = 2.5;
+export const TORCH_HOLD = 1.8;
 export class Game {
   constructor({ seed = 1, floor = 0, ease = 1, mic = false, strict = false } = {}) {
     this.rand = rng(seed);

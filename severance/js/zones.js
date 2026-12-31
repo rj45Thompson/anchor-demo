@@ -25,6 +25,9 @@ export const THEMES = {
   throne: { kit: true, fog: 0x0b0000, density: 0.1, light: 0xff8a78, air: 0x5a1717, floor: [], ceil: [['ceiling-cocoon', 1.1, 0.35]] },
 };
 
+// how much of its own colour each ceiling keeps: their pictures are not equally light (the hive's is almost white), and none may outshine a creature under it
+const CEIL = { ward: 0.7, brick: 0.6, rust: 0.45, bone: 0.42, hive: 0.18 };
+
 // which place the n-th cell of a level is
 export function themeOf(plan, i) {
   for (const [upto, name] of plan.zones || []) if (i <= upto) return name;
@@ -84,7 +87,7 @@ export class Zones {
           mat.onBeforeCompile = (shader) => { shader.uniforms.uTime = this.time; wetten(shader, true); };
           mat.customProgramCacheKey = () => 'zone';
         }
-        if (part === 'ceil') mat.color.setScalar(0.7);   // the ceiling is never what you look at
+        if (part === 'ceil') { mat.color.setScalar(CEIL[key] || 0.7); mat.roughness = Math.max(0.5, th.rough); }   // the ceiling is never what you look at
         const geo = part === 'wall' ? new THREE.PlaneGeometry(CELL, WALL_H + 0.04, this.max ? 96 : 40, this.max ? 72 : 30).translate(0, WALL_H / 2, 0.36)
           : new THREE.PlaneGeometry(CELL, CELL, this.max ? 64 : 24, this.max ? 64 : 24);
         if (part === 'floor') geo.rotateX(-Math.PI / 2).translate(0, -0.012, 0);
@@ -138,7 +141,8 @@ export class Zones {
     const src = this.models[name];
     if (!src) return null;
     const inner = src.clone(true);
-    const box = new THREE.Box3().setFromObject(inner, true), s = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
+    this.boxes ||= new Map(); if (!this.boxes.has(name)) this.boxes.set(name, new THREE.Box3().setFromObject(inner, true));   // measured once: every corner of every piece was 70 ms of a new floor
+    const box = this.boxes.get(name), s = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
     const k = size / (by === 'height' ? s.y : Math.max(s.x, s.y, s.z));
     const out = new THREE.Group(), fit = new THREE.Group();
     inner.position.set(-c.x, by === 'top' ? -box.max.y : -box.min.y, -c.z);
