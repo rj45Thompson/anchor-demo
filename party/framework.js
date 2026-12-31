@@ -34,9 +34,9 @@ export class Match {
 // pick n distinct games (repeat only if the list is short), seeded
 export function pickRandom(all, n, seed) { const r = rng(seed), a = all.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } const out = []; for (let i = 0; i < n; i++) out.push(a[i % a.length]); return out; }
 
-// An evening without repeats: n rounds that continue `hist` (ids of the rounds already played, newest last). No game twice within `gap` rounds, no two luck games in a row; returns the picked modules (hist is NOT changed).
-export function nightPick(all, hist, n, seed, luck = new Set(), gap = 8) { const r = rng(seed * 17 + 3), seq = hist.slice(), out = []; const g = Math.min(gap, all.length - 1);
-  for (let k = 0; k < n; k++) { const recent = seq.slice(-g), prev = seq[seq.length - 1]; let pool = all.filter((m) => !recent.includes(m.id) && !(luck.has(m.id) && luck.has(prev))); if (!pool.length) pool = all.filter((m) => m.id !== prev); const m = pool[Math.floor(r() * pool.length)]; out.push(m); seq.push(m.id); } return out; }
+// An evening without repeats: n rounds that continue `hist` (ids of the rounds already played, newest last). No game twice within `gap` rounds, no two luck games in a row; never the beach (a game without a place of its own) twice in a row, and in an evening of 5 at least 3 places; returns the picked modules (hist is NOT changed).
+export function nightPick(all, hist, n, seed, luck = new Set(), gap = 8) { const r = rng(seed * 17 + 3), seq = hist.slice(), out = []; const g = Math.min(gap, all.length - 1), own = new Set(all.filter((m) => m.place).map((m) => m.id)), most = own.size ? Math.floor(n * .4) : n; let beach = 0;
+  for (let k = 0; k < n; k++) { const recent = seq.slice(-g), prev = seq[seq.length - 1], sea = (m) => !own.size || own.has(m.id) || (beach < most && (prev === undefined || own.has(prev))); let pool = all.filter((m) => !recent.includes(m.id) && sea(m) && !(luck.has(m.id) && luck.has(prev))); if (!pool.length) pool = all.filter((m) => !seq.slice(-Math.min(g, 5)).includes(m.id) && sea(m)); if (!pool.length) pool = all.filter((m) => m.id !== prev); const m = pool[Math.floor(r() * pool.length)]; out.push(m); seq.push(m.id); if (!own.has(m.id)) beach++; } return out; }
 
 // Headless runner used by tests and bots-only play: runs a core to its end.
 // bot skill level per seat for one round: a seeded shuffle of 0 (best) .. 3 (weakest), so no seat is always the strong or the weak bot
