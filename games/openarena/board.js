@@ -38,6 +38,7 @@ const Board = (() => {
     let line = ['', ''];
     if (p.pm_type === 3) line = [`${cg.killerName ? safe(cg.killerName) + ' GOT YOU' : 'YOU ARE DOWN'}. ${touch ? 'TAP FIRE' : 'CLICK'} TO GO ON`, 'bad'];
     else if (performance.now() < cheer) line = cry;
+    else if (Aim.loading()) line = ['EMPTY. LOADING THE GUN', 'bad'];
     else if (clock === '0:00') line = [team() ? 'NEXT FLAG WINS' : 'NEXT ONE WINS', 'good'];
     else if (team()) line = Flags.task(p);
     const w = el('word'); w.hidden = !line[0]; w.className = line[1]; if (w.textContent !== line[0]) w.textContent = line[0];

@@ -132,7 +132,7 @@ function tick() {
   if (!end && over) { over = false; $('over').hidden = true; D.body.classList.remove('ended'); if (touch) $('pad').hidden = false; }
   const now = performance.now();
   if (stickId !== null || looks.size || held.size) lastTouch = now;
-  if (!paused && !over) Aim.step(s, p, now, {last: lastTouch, fire: firing, walk: stickId !== null, look: looks.size > 0, nod});
+  if (!paused && !over) Aim.step(s, p, now, {last: lastTouch, fire: firing, walk: stickId !== null, look: looks.size > 0, nod, ahead: ways.includes('f'), turned});
   Board.draw(p, !end); if (MAPS[map].flags) Flags.draw(p, !end && !paused);
   Aim.draw(s, p, !end && !paused, !!MAPS[map].flags);
 }
@@ -181,7 +181,7 @@ $('mute').addEventListener('click', (e) => { e.currentTarget.blur(); muted = !mu
 D.addEventListener('contextmenu', (e) => e.preventDefault());
 
 // ---------- touch ----------
-let firing = false, stickId = null, ways = '', nod = 0, lastShot = 0, lastTouch = -1e9;
+let firing = false, stickId = null, ways = '', nod = 0, lastShot = 0, lastTouch = -1e9, turned = 0;
 const looks = new Map(), held = new Map();
 function showPad() { touch = true; D.body.classList.add('touch'); $('pad').hidden = paused || over; }
 addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch' && playing && !touch) showPad(); }, true);
@@ -203,6 +203,7 @@ function lookOn(el) {
   el.addEventListener('pointerdown', (e) => { e.preventDefault(); el.setPointerCapture(e.pointerId); looks.set(e.pointerId, [e.clientX, e.clientY]); });
   el.addEventListener('pointermove', (e) => {
     const l = looks.get(e.pointerId); if (!l) return; const dx = e.clientX - l[0], dy = e.clientY - l[1]; l[0] = e.clientX; l[1] = e.clientY;
+    if (Math.abs(dx) > 6) turned = performance.now();   // a turn of his own, not a shaking thumb
     const quick = 1 + Math.min(1.2, Math.abs(dx) / 26);   // a flick to the side turns further than a slow drag
     // up and down is the same at every speed, or a quick stroke down and a slow one back would leave you looking at the floor. A stroke to the side that slips a little is not a look down
     const hold = Aim.stick() * (zooming() ? 1 : 0.72 * real()),   // the same stroke turns as far upright as sideways
