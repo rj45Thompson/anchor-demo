@@ -122,7 +122,7 @@ export function createBaseUi(G) {   // G: {w(), view, cue, boom, banner, at, log
     if (e.slam) { fxs.length = 0; big()?.burst(e.slam.x, e.slam.y, 0.1, 22, [0xff7a2a, 0x3a2a2a, 0xffd166], 1.4); G.boom('explosion', e.slam.x, e.slam.y, 130); hit(0.85); }
     if (e.warn) { const s = e.warn.map((f) => B.SIDES[f.side]).join(' + '); G.banner((e.warn.length > 1 ? '' : 'FROM THE ') + s, whoText(e.warn), false); seen.warned = W.t; if (camAuto || big()?.mode === 'base') mode('base', 0); fight = true; }
     if (e.alarm) { alarm = e.alarm; if (!sosPick()) G.banner(e.alarm > 1 ? 'DOME ALMOST GONE' : 'DOME AT HALF', '', false); mode('base', 0); fight = true; if (navigator.vibrate) try { navigator.vibrate(e.alarm > 1 ? [80, 60, 80] : 60); } catch { /* not allowed yet */ } }
-    if (e.wave) { G.boom('discharge', BASE.x, BASE.y, 1); const b = W.pirates.filter((p) => p.kind === 'boss'); if (b.length) introStart(b[0], b.length); else G.banner('WAVE ' + e.wave, whoText(B.planOf(W, e.wave)), false); }
+    if (e.wave) { G.boom('discharge', BASE.x, BASE.y, 1); const b = W.pirates.filter((p) => p.kind === 'boss'); if (b.length) introStart(b[0], b.length); else G.banner('WAVE ' + e.wave, whoText(B.planOf(W, e.wave)), false); const u = W.big.unmet; if (u) u.word = lackOf(u); if (!u || e.wave > 1) tell(u ? unmetText(u) + '. The guns there hit weakly.' : readyText(e.wave, ' ready. Everything there hits much harder.'), 5); }
     if (e.cleared) { if (e.cleared < B.lastOf(W)) G.banner('WAVE ' + e.cleared + ' BEATEN', B.warnIn(W) > 8 ? 'next in ' + Math.ceil(B.warnIn(W)) + ' s, from the ' + B.planOf(W, W.wave + 1).map((f) => B.SIDES[f.side].toLowerCase()).join(' and ') : '', true); W.big.side = null; fight = false; if (finale) mode('base', 1.7); else if (camAuto) mode('robot', 0); camAuto = true; keep.best[W.big.level] = Math.max(keep.best[W.big.level] || 0, e.cleared); snap(); }
   }
   const NAMES = {raider: 'raiders', runner: 'runners', armour: 'armoured', sneak: 'cloaked', ram: 'rams', boss: 'THE CAPTAIN'};
@@ -186,6 +186,9 @@ export function createBaseUi(G) {   // G: {w(), view, cue, boom, banner, at, log
   }
   // the first minutes, one line at a time, each gone for good once it is done; later only what is about to go wrong
   // what the next wave brings and what stops it: the plan the player can follow (needs() in base.js)
+  // a plan carried out: the side they come to is ready, and hits much harder for it (missingFor() in base.js)
+  const readyText = (n, t) => { const s = [...new Set(B.planOf(W, n).map((f) => B.SIDES[f.side]))]; return s.join(' and ') + (s.length > 1 ? ' are' : ' is') + t; };
+  const lackOf = (q) => (q.kind === 'gun' && !q.lvl && W.big.sides[q.side].gun.some(Boolean) ? 'SECOND ' : q.lvl ? 'BETTER ' : '') + nameOf(q.kind), unmetText = (q) => `${B.SIDES[q.side]} WAS NOT READY: NO ${lackOf(q)}`;
   const needText = (q) => { const s = B.SIDES[q.side], up = q.lvl > 0 ? ' step ' + (q.lvl + 1) : ''; return {runner: `Next: ${q.n} runners, ${s}. Guns miss them. TRAP${up} stops them.`, armour: `Next: ${q.n} armoured, ${s}. Guns bounce off. MORTAR${up} cracks them.`, sneak: `Next: cloaked ones, ${s}. Guns only see them by a LAMP.`, ram: `Next: ${q.n} ${q.n > 1 ? 'rams' : 'ram'}, ${s}. MORTAR${up} stops them short of the wall.`, boss: `The Captain is next, ${s}. ${q.kind === 'wall' ? 'WALL' : 'MORTAR'}${up} holds him.`}[q.foe]; };
   function tip() {
     const g = W.big, S = g.stock, run1 = !keep.runs, f = B.frontOf(W), side = g.sides[f]; hintKey = '';
@@ -198,7 +201,7 @@ export function createBaseUi(G) {   // G: {w(), view, cue, boom, banner, at, log
       if (g.dug.silver > 0 && !Object.keys(g.rails).length && S.copper >= 22) return 'A rail makes the trip three times faster. Tap the map.';
       if (S.silver >= 16 && S.copper >= 22 && !has('mortar')) { hintKey = 'mortar'; return 'A MORTAR breaks swarms and armour.'; }
     }
-    if (W.wave >= 1 && !W.pirates.length) { const q = B.needs(W).find((o) => o.foe && (g.side == null || o.side === g.side)); if (q) { if (q.side === f && W.wave < 3) hintKey = q.kind; /* the tile glows for the first waves only: later the line has to be read, or tapping what is lit would be a plan (L110) */ return needText(q); } }
+    if (W.wave >= 1 && !W.pirates.length) { const q = B.needs(W).find((o) => o.foe && (g.side == null || o.side === g.side)); if (q) { if (q.side === f && W.wave < 3) hintKey = q.kind; /* the tile glows for the first waves only: later the line has to be read, or tapping what is lit would be a plan (L110) */ return needText(q); } if (W.wave < B.lastOf(W) && !B.missingFor(W).length) return readyText(W.wave + 1, ' ready for them: everything there will hit much harder.'); const m = B.missingFor(W)[0]; if (m) return `Next: ${B.SIDES[m.side]}. A ${lackOf(m)} is missing there.`; }
     if (side.wall[0] && side.wall[0].hp <= 0 && S.copper > 10 && W.pirates.length) { hintKey = 'fix'; return ''; } return '';
   }
   // drawn over the field: health where something is hurt, the shells' landing places, the way home, the words that fly up
@@ -237,6 +240,7 @@ export function createBaseUi(G) {   // G: {w(), view, cue, boom, banner, at, log
     const g = W.big, S = g.stock, built = (k) => g.sides.some((s) => s[k].some(Boolean)), killers = B.planOf(W, Math.max(1, W.wave)), saw = (k) => shown.has(k), mapSeen = !mini.hidden;
     if (!built('gun')) return 'Nothing was shooting back. Tap GUN as soon as you have 24 copper.'; if (!built('wall')) return 'Without a wall they walk straight to the guns. Tap WALL: it holds them in range.';
     if (killers.some((k) => k.who.sneak) && saw('lamp') && !built('lamp')) return 'The cloaked ones got through: guns only see them by a LAMP.';
+    { const u = g.unmet; if (u && u.wave > 1 && (u.kind === 'gun' || u.kind === 'wall' || saw(u.kind))) return 'The ' + B.SIDES[u.side].toLowerCase() + ' was not ready for wave ' + u.wave + ': no ' + (u.word || nameOf(u.kind)) + '. A side that has what the wave box asks for hits almost four times as hard.'; }
     if (S.copper > 90) return 'There were ' + Math.floor(S.copper) + ' copper left in the store. Spend it before the wave lands.';
     if (killers.some((k) => k.who.runner >= 5) && saw('trap') && !built('trap')) return 'Guns miss the fast runners. A TRAP on their side stops them.';
     if (g.dug.silver < 20 && g.sendSeen) return 'You hardly fetched silver. When the yellow button says SEND IT TO SILVER RIDGE, tap it.'; if (g.dug.silver < 20 && mapSeen) return 'You hardly fetched silver. Tap the small map and send the robot to Silver Ridge.';

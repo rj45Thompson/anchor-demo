@@ -23,7 +23,7 @@ export const LEVELS = [
       wreck: {name: 'The Old Freighter', line: 'Star cores for the dome', ...off(-560, 380), r: 120, mix: [['core', 1]], stock: 5, amt: [3, 1], once: true, hard: 0.35, rail: {copper: 20}},
       ruby: {name: 'Ruby Rift', line: 'Needs big drill', ...off(1130, 330), r: 185, mix: [['ruby', 0.9], ['silver', 0.1]], stock: 10, amt: [34, 26], hard: 0.4, rail: {copper: 30, silver: 14}},
     }},
-  {id: 'ice', name: 'NIGHT SIDE', goal: 'Lamps first: half of them are cloaked', win: 6, waves: 12, hp: 0.82, far: 1.2, gap: 48, first: 40, sky: 1, dark: true, sneak: 1, fronts: [2, 3, 1, 0], start: {copper: 54, silver: 10, ruby: 0, core: 0},
+  {id: 'ice', name: 'NIGHT SIDE', goal: 'Lamps first: half of them are cloaked', win: 6, waves: 12, hp: 0.94, far: 1.03, gap: 48, first: 40, sky: 1, dark: true, sneak: 1, fronts: [2, 3, 1, 0], start: {copper: 54, silver: 10, ruby: 0, core: 0},
     zones: {
       home: {name: 'Home field', line: 'Copper, close by', ...off(0, 0), r: 330, mix: [['copper', 1]], stock: 11, amt: [22, 24]},
       silver: {name: 'Silver Ridge', line: 'For traps, lamps, step 2', ...off(-560, -250), r: 160, mix: [['silver', 0.85], ['copper', 0.15]], stock: 9, amt: [26, 26], rail: {copper: 22}},
@@ -67,7 +67,7 @@ export const PLAN = [
 export const planOf = (w, n) => (PLAN[n - 1] || PLAN[PLAN.length - 1]).map(([f, who]) => { const m = {...who}; if (LV(w).sneak && n > 2 && m.raider > 2) { const k = Math.floor(m.raider / 2); m.raider -= k; m.sneak = (m.sneak || 0) + k; } return {side: LV(w).fronts[f], who: m}; });
 // they come over the plain at a run and slow down where the fight is
 export const RUSH = {r: 330, x: 1.6};
-export const TUNE = {boss: 1.6, boss2: 2.7, hpUp: 2, far: 5.5, late: 0.5, dpsUp: 0.38, gunBite: 8, held: 4.2, domeFix: 1.5, trapRun: 4, crack: 1.8, led: 1.5, guard: 2.6, home: 5};
+export const TUNE = {boss: 1.6, boss2: 2.7, hpUp: 2, far: 6.1, late: 0.5, dpsUp: 0.38, gunBite: 8, held: 4.2, domeFix: 1.5, trapRun: 4, crack: 1.8, led: 1.5, guard: 2.6, home: 5, unready: 0.4, ready: 1.5};
 export const LV = (w) => LEVELS[w.big.level];
 // the last wave of this run: the Captain in wave 6 wins it; who goes on after that (goOn) plays to wave 12
 export const lastOf = (w) => (w.big.on ? LV(w).waves : LV(w).win);
@@ -90,7 +90,7 @@ export const PERKS = {
 
 /* ---------- making the world ---------- */
 // offered after two lost runs on a rock that was never held: the pirates come with weaker plates and bite less. The pay stays the same; one tap turns it off again
-export const EASE = [{hp: 1, dps: 1}, {hp: 0.42, dps: 0.7}, {hp: 0.3, dps: 0.55}];
+export const EASE = [{hp: 1, dps: 1}, {hp: 0.42, dps: 0.7, unready: 1.1}, {hp: 0.3, dps: 0.55, unready: 1.3}];   // unready: how hard a side still hits that is not ready
 export const easeOffer = (losses, wins, now = 0) => (!wins && now < EASE.length - 1 && losses >= 2 * (now + 1) ? now + 1 : 0);
 export function createBig(seed = 1, level = 0, perks = {}, ease = 0) {
   const w = createWorld(seed), L = LEVELS[level];
@@ -183,7 +183,7 @@ export function rescue(w) {
   // a new gun or mortar thins them out: the share of the bite it takes away in the time that is left
   for (const k of ['gun', 'mortar']) { const q = nextOf(w, k, f); if (!q || !afford(w, q.cost)) continue; const d = k === 'gun' ? BUILD.gun.dps[q.lvl] - (q.lvl ? BUILD.gun.dps[q.lvl - 1] : 0) : (BUILD.mortar.dmg[q.lvl] - (q.lvl ? BUILD.mortar.dmg[q.lvl - 1] : 0)) / BUILD.mortar.every * Math.min(3, n * 0.4); out.push({do: k, secs: Math.min(left, d * mul(w) * left / Math.max(1, hp) * left * 0.5), cost: q.cost}); }
   // the robot on guard shoots harder and points the guns: worth much while they are few, nothing against a crowd (or when it stands guard already)
-  if (w.drone.act !== 'GUARD') { const d = dist(w.drone, BASE), t = Math.max(0, d - 130) / speedOf(w); let guns = 0; for (const s of g.sides) for (const b of s.gun) if (b && b.hp > 0) guns++; const rem = left - t; if (rem > 0.8) out.push({do: 'home', secs: Math.min(9, TUNE.home * rem * (1 + guns) * Math.min(1, 4 / n) / Math.max(300, hp) * 100)}); }
+  if (w.drone.act !== 'GUARD') { const d = dist(w.drone, BASE), t = Math.max(0, d - 130) / speedOf(w); let guns = 0; for (const s of g.sides) for (const b of s.gun) if (b && b.hp > 0) guns++; const rem = left - t; if (rem > 0.8) out.push({do: 'home', secs: Math.min(9, (g.ready && !g.ready[f] ? 0 : 1) * TUNE.home * rem * (1 + guns) * Math.min(1, 4 / n) / Math.max(300, hp) * 100)}); }
   return out.filter((q) => q.secs >= LEAST).sort((a, b) => b.secs - a.secs);
 }
 export function layRail(w, z) { const R = LV(w).zones[z] && LV(w).zones[z].rail; if (!R || w.big.rails[z] || !afford(w, R)) return false; pay(w, R); w.big.rails[z] = {at: w.t}; w.events.push({t: w.t, msg: 'Rail laid to ' + LV(w).zones[z].name + '.', rail: z}); return true; }
@@ -248,7 +248,10 @@ Object.assign(HOOK, {
 /* ---------- waves ---------- */
 // seconds until the next wave lands (null when none is coming): it starts counting once the last one is beaten or its time is up
 export const warnIn = (w) => (w.wave < lastOf(w) ? Math.max(0, w.nextWave - w.t) : null);
+// a side is ready when a wall, two guns and what stops this wave's kinds stand there at the moment they land: then everything on it hits much harder. What was missing is kept for the banner and the end card
+export const missingFor = (w, n) => needs(w, n).filter((o) => o.foe || !o.lvl);
 function land(w) {
+  { const miss = missingFor(w); w.big.ready = [0, 1, 2, 3].map((s) => !miss.some((o) => o.side === s)); w.big.unmet = miss[0] ? {...miss[0], wave: w.wave + 1} : null; }
   w.wave++; w.nextWave = w.t + LV(w).gap + Math.min(14, w.wave * 1.2); const n = w.wave, up = n < 7 ? 1 + TUNE.hpUp * (n - 1) : (TUNE.far + TUNE.late * (n - 7)) * (LV(w).far || 1);
   let count = 0; for (const {side, who} of planOf(w, n)) {
     const list = []; for (const k in who) for (let i = 0; i < who[k]; i++) list.push(k);
@@ -283,7 +286,7 @@ function stepBig(w, rules, dt) {
   }
   /* guns and mortars */
   for (let s = 0; s < 4; s++) {
-    const M = M0 * led[s]; for (const b of g.sides[s].gun) { if (!b) continue; b.fire = null; if (b.hp <= 0) continue; let t = null, td = BUILD.gun.range; for (const p of w.pirates) { if (p.cloak) continue; const d = dist(p, b) + (FOES[p.kind].gun && b.lvl < 1 ? 25 : 0); if (d < td) { td = d; t = p; } }
+    const M = M0 * led[s] * (g.ready ? (g.ready[s] ? TUNE.ready : EASE[g.ease || 0].unready || TUNE.unready) : 1); for (const b of g.sides[s].gun) { if (!b) continue; b.fire = null; if (b.hp <= 0) continue; let t = null, td = BUILD.gun.range; for (const p of w.pirates) { if (p.cloak) continue; const d = dist(p, b) + (FOES[p.kind].gun && b.lvl < 1 ? 25 : 0); if (d < td) { td = d; t = p; } }
       if (t) { t.hp -= BUILD.gun.dps[b.lvl] * (FOES[t.kind].gun ? FOES[t.kind].gun[b.lvl] : 1) * t.lampk * (t.bite && t.bite.kind === 'wall' ? TUNE.held : 1) * M * dt; b.fire = {x: t.x, y: t.y}; } }
     for (const b of g.sides[s].mortar) { if (!b || b.hp <= 0) continue; b.cool -= dt; if (b.cool > 0) continue; let best = null, bn = 0; for (const p of w.pirates) { if (p.cloak) continue; const d = dist(p, b); if (d > BUILD.mortar.range || d < BUILD.mortar.min) continue; let n = 0; for (const q of w.pirates) if (dist(p, q) < BUILD.mortar.blast) n += Math.min(q.hp, BUILD.mortar.dmg[b.lvl]) ; if (n > bn) { bn = n; best = p; } }
       if (best) { b.cool = BUILD.mortar.every; const F = 0.7, to = best.stun > 0 ? BASE : BASE, a = Math.atan2(to.y - best.y, to.x - best.x), v = blocked(w, best) ? 0 : best.sp * best.slow * F * 0.8; g.sparks.push({x: best.x + Math.cos(a) * v, y: best.y + Math.sin(a) * v, fx: b.x, fy: b.y, t: F, len: F, dmg: BUILD.mortar.dmg[b.lvl] * M}); b.shot = w.t; } else b.cool = 0.2; }
