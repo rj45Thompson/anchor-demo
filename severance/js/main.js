@@ -1050,6 +1050,7 @@ function tick(real, now) {
     }
     world.update(dt, T);
     gore.update(dt);
+    if (!game || prewarm.gate || game.phase === 'walk') gore.sortWalls();
     prewarmStep(performance.now());
     if (game && fightFrame) {
       for (const m of game.monsters) if (!views.has(m.id)) { views.set(m.id, viewFor(m, fightFrame)); break; }   // one body per frame: building a view (and, the first time for a kind, measuring its reach, 6-20 ms) never lands on one frame together with the others

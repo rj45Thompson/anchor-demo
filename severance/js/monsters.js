@@ -171,6 +171,7 @@ export function carcass(key, size) {
 
 // a throw-away copy of what a cut makes (the loose piece's skin, double sided, and the stump cap), parked far below the floor,
 // for renderer.compileAsync to build the shaders and upload the textures before the first real cut needs them
+const wscale1 = (a) => 1 / (a.array instanceof Uint8Array ? 255 : a.array instanceof Uint16Array ? 65535 : a.array instanceof Int8Array ? 127 : a.array instanceof Int16Array ? 32767 : 1);
 export function warmGroup(view) {
   const g = new THREE.Group();
   const c = cloneSkinned(view.body);
@@ -877,17 +878,18 @@ export class MonsterView {
       // only this part's triangles, hanging on this part's bones alone
       const g2 = new THREE.BufferGeometry();
       for (const [name, a] of Object.entries(geo.attributes)) if (name !== 'skinIndex' && name !== 'skinWeight') g2.setAttribute(name, a.clone());
-      const root = bones.indexOf(best), ni = new Uint16Array(si.count * 4), nw = new Float32Array(si.count * 4);
+      const root = bones.indexOf(best), top1 = sw.normalized ? Math.round(1 / wscale1(sw)) : 1,
+        ni = new si.array.constructor(si.count * 4), nw = new sw.array.constructor(si.count * 4);   // the same kinds of numbers as the whole body: other ones make the card build a program anew at the first draw (0.3 s)
       for (let i = 0, n = si.count; i < n; i++) {
         let sum = 0;
         for (let j = 0; j < 4; j++) {
           const b = sia[i * 4 + j], w = swa[i * 4 + j] * wscale;
-          ni[i * 4 + j] = goneIdx[b] ? b : root; nw[i * 4 + j] = w; sum += w;
+          ni[i * 4 + j] = goneIdx[b] ? b : root; nw[i * 4 + j] = Math.round(w * top1 * 1e6) / 1e6; sum += w;
         }
-        if (!sum) { ni[i * 4] = root; nw[i * 4] = 1; }
+        if (!sum) { ni[i * 4] = root; nw[i * 4] = top1; }
       }
-      g2.setAttribute('skinIndex', new THREE.BufferAttribute(ni, 4));
-      g2.setAttribute('skinWeight', new THREE.BufferAttribute(nw, 4));
+      g2.setAttribute('skinIndex', new THREE.BufferAttribute(ni, 4, si.normalized));
+      g2.setAttribute('skinWeight', new THREE.BufferAttribute(nw, 4, sw.normalized));
       g2.setIndex(take);
       m2.geometry = g2;
       m2.material = mesh.material.clone(); m2.material.userData = {}; rimLit(m2.material, this.def.boss ? 1.6 : 1, !!this.def.boss, this.def.look, this.cuts); m2.material.side = THREE.DoubleSide;

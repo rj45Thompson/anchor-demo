@@ -1,7 +1,6 @@
 // Blood. Everything liquid you see comes from fx/blood.webp (baked by tools/make-blood.py from fluid flipbooks): splashes
 // in the air, arterial jets from a wound, splats that wrap onto the walls and floor, and the blood on the lens.
 import * as THREE from 'three';
-import { DecalGeometry } from 'three/addons/geometries/DecalGeometry.js';
 
 const N = 420, DECALS = 140, AW = 2048, AH = 2560, C = 256;
 const BURST = 0, WIDE = 1, JET = 2, WEB = 3;
@@ -202,6 +201,11 @@ export class Gore {
     for (let i = this.decals.length; i < DECALS; i++) { const d = this.decal(down, up, 0.05); if (d) d.visible = false; }
     this.di = 0;
   }
+  // the walls' triangles, sorted by place, before the first splash asks for them: one mesh a call, true while there is one left
+  sortWalls() {
+    for (const s of this.world.interior.sets || []) { const src = s.mesh.geometry; if (!this.grids.has(src)) { this.grids.set(src, makeGrid(src)); return true; } }
+    return false;
+  }
 
   wrap(d) {
     const j = d.userData.job;
@@ -222,34 +226,9 @@ export class Gore {
     const local = j.point.clone().applyMatrix4(m.clone().invert());
     const tris = grid.near(local, j.size * 0.75 + 0.55);
     if (!tris.length) return;
-    const pos = src.attributes.position, idx = src.index, out = new Float32Array(tris.length * 9), v = new THREE.Vector3();
-    tris.forEach((t, k) => {
-      for (let c = 0; c < 3; c++) {
-        v.fromBufferAttribute(pos, idx ? idx.getX(t * 3 + c) : t * 3 + c).applyMatrix4(m);
-        out[k * 9 + c * 3] = v.x; out[k * 9 + c * 3 + 1] = v.y; out[k * 9 + c * 3 + 2] = v.z;
-      }
-    });
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(out, 3));
-    g.computeVertexNormals();
-    const tmp = new THREE.Mesh(g), o = new THREE.Object3D();
-    o.lookAt(j.normal);
-    o.rotateZ(Math.random() * 6.28);
-    const s = j.size;
-    const dg = new DecalGeometry(tmp, j.point.clone().addScaledVector(j.normal, -0.1), o.rotation, new THREE.Vector3(s * rnd(0.8, 1.25), s * rnd(0.8, 1.25), 1.25));
-    g.dispose();
-    if (!dg.attributes.position || !dg.attributes.position.count) { dg.dispose(); return; }
-    // only what faces out into the corridor
-    const P = dg.attributes.position, Nn = dg.attributes.normal, U = dg.attributes.uv, kp = [], kn = [], ku = [];
-    for (let i = 0; i < P.count; i += 3) {
-      const dot = (Nn.getX(i) + Nn.getX(i + 1) + Nn.getX(i + 2)) * j.normal.x + (Nn.getY(i) + Nn.getY(i + 1) + Nn.getY(i + 2)) * j.normal.y + (Nn.getZ(i) + Nn.getZ(i + 1) + Nn.getZ(i + 2)) * j.normal.z;
-      if (dot < 0.15) continue;
-      for (let c = 0; c < 3; c++) {
-        kp.push(P.getX(i + c) + j.normal.x * 0.006, P.getY(i + c) + j.normal.y * 0.006, P.getZ(i + c) + j.normal.z * 0.006);
-        kn.push(Nn.getX(i + c), Nn.getY(i + c), Nn.getZ(i + c)); ku.push(U.getX(i + c), U.getY(i + c));
-      }
-    }
-    dg.dispose();
+    const o = new THREE.Object3D(), s = j.size;
+    o.lookAt(j.normal); o.rotateZ(Math.random() * 6.28);
+    const { kp, kn, ku } = project(grid, tris, m, j.point.clone().addScaledVector(j.normal, -0.1), o.quaternion, s * rnd(0.8, 1.25), s * rnd(0.8, 1.25), 1.25, j.normal);
     if (!kp.length) return;
     const fin = new THREE.BufferGeometry();
     fin.setAttribute('position', new THREE.Float32BufferAttribute(kp, 3));
@@ -352,25 +331,65 @@ function cellUv(uv, v) {
 }
 
 // which triangles of a kit piece are near a point, without walking all of them every time
+const cell = (x, y, z) => ((x + 512) * 1024 + (y + 512)) * 1024 + (z + 512);
 function makeGrid(geo) {
   const B = 0.4, map = new Map(), pos = geo.attributes.position, idx = geo.index;
-  const n = (idx ? idx.count : pos.count) / 3;
+  const n = (idx ? idx.count : pos.count) / 3, flat = new Float32Array(n * 9);   // every triangle's three corners in a row: no index and no attribute to ask later
   for (let t = 0; t < n; t++) {
     let x = 0, y = 0, z = 0;
-    for (let c = 0; c < 3; c++) { const i = idx ? idx.getX(t * 3 + c) : t * 3 + c; x += pos.getX(i) / 3; y += pos.getY(i) / 3; z += pos.getZ(i) / 3; }
-    const k = Math.floor(x / B) + ',' + Math.floor(y / B) + ',' + Math.floor(z / B);
+    for (let c = 0; c < 3; c++) { const i = idx ? idx.getX(t * 3 + c) : t * 3 + c, k = t * 9 + c * 3; x += (flat[k] = pos.getX(i)) / 3; y += (flat[k + 1] = pos.getY(i)) / 3; z += (flat[k + 2] = pos.getZ(i)) / 3; }
+    const k = cell(Math.floor(x / B), Math.floor(y / B), Math.floor(z / B));
     let l = map.get(k); if (!l) map.set(k, (l = []));
     l.push(t);
   }
   return {
+    flat,
     near(p, r) {
       const out = [];
       for (let x = Math.floor((p.x - r) / B); x <= Math.floor((p.x + r) / B); x++)
         for (let y = Math.floor((p.y - r) / B); y <= Math.floor((p.y + r) / B); y++)
-          for (let z = Math.floor((p.z - r) / B); z <= Math.floor((p.z + r) / B); z++) { const l = map.get(x + ',' + y + ',' + z); if (l) out.push(...l); }
+          for (let z = Math.floor((p.z - r) / B); z <= Math.floor((p.z + r) / B); z++) { const l = map.get(cell(x, y, z)); if (l) for (const t of l) out.push(t); }
       return out;
     },
   };
+}
+// a splash laid over the wall: the wall's triangles that face the corridor, cut to a box of w x h x d round `at`. (three.js has this as DecalGeometry, but it makes
+// a dozen objects a triangle and took 30 to 90 ms a splash: a stop in the middle of a fight. This is plain numbers.)
+function project(grid, tris, m, at, q, w, h, d, n) {
+  const kp = [], kn = [], ku = [], e = m.elements, F = grid.flat, half = [w / 2, h / 2, d / 2];
+  const X = new THREE.Vector3(1, 0, 0).applyQuaternion(q), Y = new THREE.Vector3(0, 1, 0).applyQuaternion(q), Z = new THREE.Vector3(0, 0, 1).applyQuaternion(q);
+  const c = new Float64Array(9);
+  let A = new Float64Array(60), B = new Float64Array(60);
+  for (const t of tris) {
+    for (let i = 0; i < 9; i += 3) {
+      const x = F[t * 9 + i], y = F[t * 9 + i + 1], z = F[t * 9 + i + 2];
+      c[i] = e[0] * x + e[4] * y + e[8] * z + e[12]; c[i + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; c[i + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
+    }
+    const ax = c[3] - c[0], ay = c[4] - c[1], az = c[5] - c[2], bx = c[6] - c[0], by = c[7] - c[1], bz = c[8] - c[2];
+    let nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx; const len = Math.hypot(nx, ny, nz) || 1; nx /= len; ny /= len; nz /= len;
+    if (nx * n.x + ny * n.y + nz * n.z < 0.05) continue;   // only what faces out into the corridor
+    for (let i = 0; i < 9; i += 3) {
+      const x = c[i] - at.x, y = c[i + 1] - at.y, z = c[i + 2] - at.z;
+      A[i] = x * X.x + y * X.y + z * X.z; A[i + 1] = x * Y.x + y * Y.y + z * Y.z; A[i + 2] = x * Z.x + y * Z.y + z * Z.z;
+    }
+    let k = 3;
+    for (let ax2 = 0; ax2 < 3 && k; ax2++) for (const side of [1, -1]) {   // six cuts, one a side of the box
+      let out = 0; const H = half[ax2];
+      for (let i = 0; i < k; i++) {
+        const p = i * 3, r = ((i + 1) % k) * 3, dp = H - side * A[p + ax2], dr = H - side * A[r + ax2];
+        if (dp >= 0) { B[out++] = A[p]; B[out++] = A[p + 1]; B[out++] = A[p + 2]; }
+        if (dp >= 0 !== dr >= 0) { const f = dp / (dp - dr); for (let u = 0; u < 3; u++) B[out++] = A[p + u] + (A[r + u] - A[p + u]) * f; }
+      }
+      k = out / 3; const swap = A; A = B; B = swap;
+      if (!k) break;
+    }
+    for (let i = 1; i + 1 < k; i++) for (const v of [0, i, i + 1]) {
+      const x = A[v * 3], y = A[v * 3 + 1], z = A[v * 3 + 2];
+      kp.push(at.x + X.x * x + Y.x * y + Z.x * z + n.x * 0.006, at.y + X.y * x + Y.y * y + Z.y * z + n.y * 0.006, at.z + X.z * x + Y.z * y + Z.z * z + n.z * 0.006);
+      kn.push(nx, ny, nz); ku.push(0.5 + x / w, 0.5 + y / h);
+    }
+  }
+  return { kp, kn, ku };
 }
 
 // ---- the lens ----
