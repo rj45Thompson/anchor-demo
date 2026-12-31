@@ -193,7 +193,7 @@ document.getElementById('cover').addEventListener('click', function (e) { if (wi
 <script type="module">
 import * as Sprites from './sprites.js';
 import {W, H, BASE, CAP, WAVES, createWorld, step, STARTER, CONDITIONS, ACTIONS, parseWords, programRules, nextLesson, applyLesson, IMPROVE, SHOP, everythingBought, openImprovements, offerTwo, knows, ORES, save as saveFor, capOf} from './game.js';
-import {cue, tick, setMuted, isMuted} from './audio.js';
+import {cue, speak, tick, setMuted, isMuted} from './audio.js';
 import {createLook} from './look.js';
 import * as Big from './base.js';
 import {createBaseUi} from './ui-base.js';
@@ -352,7 +352,7 @@ function go() { running = true; $('#cover').hidden = true; $('#cover').classList
 function beginBig(lv, kept) {
   const nw = kept ? Big.unpack(kept) : Big.createBig(Date.now() % 100000, lv, ui.keep.perks, ui.keep.ease[lv] || 0); if (!nw) { ui.keep.snap = null; beginBig(lv); return; }
   pick = nw.big.level; reset(nw); LOG.push(w.t, (kept ? 'GO ON ' : 'START ') + Big.LV(w).name + ' wave ' + w.wave + ' rules ' + rules.map((r) => r.c + ':' + r.a).join(' ')); go();
-  banner(Big.LV(w).name, kept ? 'after wave ' + w.wave : Big.LV(w).goal, true);
+  const name = () => banner(Big.LV(w).name, kept ? 'after wave ' + w.wave : Big.LV(w).goal, true); if (!ui.hello(kept, name)) name();
 }
 // the start card: two big rocks to hold and the small one to learn on
 function startCard() {
@@ -385,7 +385,7 @@ function endCard(won, tip) {
 // two lost runs on a rock that was never held: weaker pirates are offered, the pay stays. On the start card one tap turns it off again
 function easeRow(lv, offer) {
   const e = $('#ease'), now = ui.keep.ease[lv] || 0; e.hidden = !(offer || now) || lv == null; if (e.hidden) return;
-  e.innerHTML = offer ? 'TRY IT WITH WEAKER PIRATES<small>same rock, same pay</small>' : 'WEAKER PIRATES ON ' + Big.LEVELS[lv].name + ': ON<small>tap to turn it off</small>';
+  e.innerHTML = offer ? 'TRY IT WITH WEAKER PIRATES<small>' + (Big.LEVELS[w.big.level].ease ? 'the dome finds the cloaked ones, same pay' : 'same rock, same pay') + '</small>' : 'WEAKER PIRATES ON ' + Big.LEVELS[lv].name + ': ON<small>tap to turn it off</small>';
   e.onclick = () => { ui.keep.ease[lv] = offer || 0; ui.save(); LOG.push(w.t, 'EASE ' + (offer || 0)); if (offer) beginBig(lv); else easeRow(lv, 0); };
 }
 function endBig() {
@@ -683,8 +683,8 @@ if (view) {
   const rb = document.createElement('button'); rb.type = 'button'; rb.id = 'rbtn'; rb.textContent = 'RULES'; rb.setAttribute('aria-label', 'rule cards'); $('#brain header').append(rb);
   const brain = $('#brain'), flip = (on) => { brain.classList.toggle('open', on === undefined ? !brain.classList.contains('open') : on); rb.textContent = brain.classList.contains('open') ? 'CLOSE' : 'RULES'; setTimeout(fit, 0); };
   flipFn = flip; rb.onclick = () => { autoFolded = false; flip(); };
-  $('#app').addEventListener('pointerdown', (e) => { if (!$('#cover').hidden || !$('#sheet').hidden || e.target.closest('#brain,#teach,#bsheet,button')) return; const p = view.botScreen(), r = stage.getBoundingClientRect(), dx = e.clientX - r.left - p[0], dy = e.clientY - r.top - p[1]; if (w.big && view.big && view.big.mode === 'base') { if (brain.classList.contains('open')) flip(false); else ui.tapField(e.clientX - r.left, e.clientY - r.top); return; } if (Math.hypot(dx, dy) < Math.max(44, 30 * k)) { flip(); handsOff = 0; } else if (brain.classList.contains('open')) flip(false); });
-  ui = createBaseUi({view, cue, boom, panOf, banner, at, beam, log: LOG, bannerLow: () => (performance.now() < bannerEnd ? bannerY : 0), k: () => k, running: () => running});
+  $('#app').addEventListener('pointerdown', (e) => { if (!$('#cover').hidden || !$('#sheet').hidden || e.target.closest('#brain,#teach,#bsheet,button')) return; const p = view.botScreen(), r = stage.getBoundingClientRect(), dx = e.clientX - r.left - p[0], dy = e.clientY - r.top - p[1]; if (w.big && view.big && view.big.mode === 'base') { if (brain.classList.contains('open')) flip(false); else if (Math.hypot(dx, dy) < 34) ui.pat(); else ui.tapField(e.clientX - r.left, e.clientY - r.top); return; } if (Math.hypot(dx, dy) < Math.max(w.big ? 64 : 44, 30 * k)) { if (w.big && !brain.classList.contains('open')) { ui.pat(); return; } flip(); handsOff = 0; } else if (brain.classList.contains('open')) flip(false); });
+  ui = createBaseUi({view, cue, speak, boom, panOf, banner, at, beam, log: LOG, bannerLow: () => (performance.now() < bannerEnd ? bannerY : 0), k: () => k, running: () => running});
   view.setWorld(0); w = Big.createBig(7, 0); w.nextWave = 1e9;   // behind the start card: the big rock
   try { view.warm(); } catch (e) { console.warn('minebot: warm-up skipped', e); }
   try { icons = view.icons(); dress(); buildPics(); } catch (e) { console.warn('minebot: no card pictures', e); }

@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { Vox, voxelMaterial } from '../kit/voxel.js';
 import { createBigView } from './view-base.js';
+import { REST } from './robot.js';
 
 const FW = 640, FH = 400, U = 0.0185;                      // world units -> 3D units
 const Z_AXIS = new THREE.Vector3(0, 0, 1);
@@ -170,9 +171,9 @@ export function createView(canvas, opts = {}) {
   let bot2 = null, eye2 = null; const st2 = { x: 0, z: 0, yaw: 0, look: new THREE.Vector3(1, 0, 0), blinkT: 0 }; let trT = 0; const trail = [], trailS = Array.from({ length: 9 }, () => { const f = glow(0, 0, 0, 0xff9a40, 1, 0.7); f.visible = false; return f; });
   /* the bot */
   const bot = (() => {
-    const { S, CX, CY, CZ, RX, SC } = BOT, root = new THREE.Group(), body = new THREE.Group(), OFF = new THREE.Vector3(-CX * S, 0, -CZ * S);
-    const bm = solid(botBody(), S, 5, 0.03); bm.position.copy(OFF); body.add(bm); root.add(body);
-    const legs = [[-5, -5], [5, -5], [-5, 5], [5, 5]].map(([dx, dz]) => { const p = new THREE.Group(), lm = solid(botLeg(), S, 7, 0.02); lm.position.set(-2 * S, -4 * S, -2 * S); p.add(lm); p.position.set((dx) * S, 4 * S, dz * S); root.add(p); return p; });
+    const { S, CX, CY, CZ, RX, SC } = BOT, root = new THREE.Group(), rig = new THREE.Group(), body = new THREE.Group(), OFF = new THREE.Vector3(-CX * S, 0, -CZ * S);
+    const bm = solid(botBody(), S, 5, 0.03); bm.position.copy(OFF); body.add(bm); rig.rotation.order = 'YXZ'; root.add(rig); rig.add(body);
+    const legs = [[-5, -5], [5, -5], [-5, 5], [5, 5]].map(([dx, dz]) => { const p = new THREE.Group(), lm = solid(botLeg(), S, 7, 0.02); lm.position.set(-2 * S, -4 * S, -2 * S); p.add(lm); p.position.set((dx) * S, 4 * S, dz * S); rig.add(p); return p; });
     const arm = new THREE.Group(), dm = solid(botDrill(), S, 9, 0.02); dm.position.set(0, -0.5 * S, -0.5 * S); arm.add(dm); arm.position.set((CX + 8 - CX) * S, (CY - 5 + 0.5) * S, (BOT.RZ + 3.2) * S); body.add(arm);
     const tip = new THREE.Object3D(); tip.position.set(13 * S, 0, 0); arm.add(tip);
     const lamp = new THREE.Mesh(new THREE.BoxGeometry(1.2 * S, 2 * S, 2.4 * S), new THREE.MeshBasicMaterial({ color: 0xfffbe0, toneMapped: false })); lamp.position.set(9.2 * S, (CY + BOT.RY) * S, 0); body.add(lamp);
@@ -183,7 +184,8 @@ export function createView(canvas, opts = {}) {
     const back = new THREE.Mesh(new THREE.CircleGeometry(5.6 * S, 28), new THREE.MeshBasicMaterial({ color: 0x072636 })); back.rotation.y = Math.PI / 2; back.position.set((RX - 4.6) * S, ey, 0); eye.add(back);
     const ball = new THREE.Mesh(new THREE.SphereGeometry(ER, 24, 18), new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0xc8d4e0 })); ball.position.set((RX - 3.6) * S, ey, 0); eye.add(ball);
     const flat = (r, col, off) => { const m = new THREE.Mesh(new THREE.CircleGeometry(r, 20), new THREE.MeshBasicMaterial({ color: col })); m.userData.off = off; eye.add(m); return m; };
-    const iris = flat(ER * 0.6, 0x7fd4ff, 1.03), pupil = flat(ER * 0.3, 0x000000, 1.06);       // iris light blue, pupil black, both laid on the white ball
+    const dome = (r, R, col, off) => { const m = flat(r, col, off); m.geometry.dispose(); m.geometry = new THREE.SphereGeometry(R, 22, 5, 0, 6.2832, 0, Math.asin(r / R)).rotateX(Math.PI / 2).translate(0, 0, -R); return m; }, iris = dome(ER * 0.6, ER * 1.03, 0x7fd4ff, 1.03), pupil = dome(ER * 0.3, ER * 1.05, 0x000000, 1.05);   // bent like the ball, so the lids close over them
+          // iris light blue, pupil black, both laid on the white ball
     const glass = new THREE.Mesh(new THREE.CircleGeometry(5.0 * S, 24), new THREE.MeshBasicMaterial({ color: 0xbfeaff, transparent: true, opacity: 0.1, depthWrite: false })); glass.rotation.y = Math.PI / 2; glass.position.set((RX + 1.0) * S, ey, 0); eye.add(glass);
     // two half shells in front of the ball, in the body's colour: they only cover from above (upper) and from below (lower)
     const lidMat = new THREE.MeshLambertMaterial({ color: 0x1cc9c2, emissive: 0x0a4a50, side: THREE.DoubleSide });
@@ -198,7 +200,7 @@ export function createView(canvas, opts = {}) {
       const [v, L] = botBasket(n); const a = oreSolid(v, S, 6, 0.04), b = oreLit(L, S, 6); oreMade = [a, b]; [a, b].forEach((m) => { m.position.copy(OFF); ore.add(m); }); };
     setOre(0);
     root.scale.setScalar(SC); scene.add(root);
-    return { root, body, legs, arm, tip, eye, ore, setLids, iris, pupil, ball, setOre, lampL, lamp, ER, OFF, ex, ey, S };
+    return { root, rig, lampGlow, body, legs, arm, tip, eye, ore, setLids, iris, pupil, ball, setOre, lampL, lamp, ER, OFF, ex, ey, S };
   })();
   const mkSign = (draw) => { const c = document.createElement('canvas'); c.width = c.height = 96; draw(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false, depthWrite: false, fog: false })); sp.scale.set(0.55, 0.55, 1); sp.visible = false; sp.renderOrder = 9; scene.add(sp); return sp; };
   const inkText = (g, txt, x, y, size, col) => { g.font = `700 ${size}px Chakra, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 8; g.strokeStyle = '#06101f'; g.strokeText(txt, x, y); g.fillStyle = col; g.fillText(txt, x, y); };
@@ -206,8 +208,12 @@ export function createView(canvas, opts = {}) {
   const signs = (() => { const zzz = mkSign((g) => { inkText(g, 'Z', 26, 66, 44, '#9fb0ff'); inkText(g, 'z', 52, 44, 36, '#b9c6ff'); inkText(g, 'z', 74, 24, 28, '#d6defe'); }),
     bang = mkSign((g) => { g.fillStyle = '#ff4a3a'; g.strokeStyle = '#06101f'; g.lineWidth = 7; g.beginPath(); g.arc(48, 48, 34, 0, 7); g.fill(); g.stroke(); inkText(g, '!', 48, 50, 56, '#ffffff'); }),
     drop = mkSign((g) => { g.fillStyle = '#6fd8ff'; g.strokeStyle = '#06101f'; g.lineWidth = 7; g.beginPath(); g.moveTo(48, 10); g.bezierCurveTo(78, 46, 76, 80, 48, 84); g.bezierCurveTo(20, 80, 18, 46, 48, 10); g.fill(); g.stroke(); g.fillStyle = '#ffffffcc'; g.beginPath(); g.ellipse(38, 56, 5, 10, 0.4, 0, 7); g.fill(); });
-    signsRef.zzz = zzz; signsRef.bang = bang; signsRef.drop = drop;
-    return (mood, T) => { const p = bot.root.position, bob = Math.sin(T * 5) * 0.04; zzz.visible = mood === 'tired'; bang.visible = mood === 'scared'; drop.visible = mood === 'scared';
+    const heart = mkSign((g) => { g.fillStyle = '#ff5a8a'; g.strokeStyle = '#06101f'; g.lineWidth = 7; g.beginPath(); g.moveTo(48, 82); g.bezierCurveTo(8, 54, 6, 18, 28, 14); g.bezierCurveTo(40, 12, 48, 24, 48, 30); g.bezierCurveTo(48, 24, 56, 12, 68, 14); g.bezierCurveTo(90, 18, 88, 54, 48, 82); g.fill(); g.stroke(); g.fillStyle = '#ffffffcc'; g.beginPath(); g.ellipse(29, 32, 6, 9, 0.6, 0, 7); g.fill(); }), hearts = [0, 1, 2].map(() => { const s = heart.clone(); s.material = heart.material.clone(); s.visible = false; scene.add(s); return s; });
+    signsRef.zzz = zzz; signsRef.bang = bang; signsRef.drop = drop; signsRef.heart = heart; hearts.forEach((s, i) => { signsRef['h' + i] = s; });
+    return (mood, T, P, act, at) => { const big1 = bot.root.scale.x / BOT.SC;
+      heart.visible = P.sign === 'heart'; if (heart.visible) heart.position.set(bot.root.position.x, bot.root.position.y + 2.55 * big1 + Math.abs(Math.sin(T * 5.2)) * 0.1, bot.root.position.z);
+      const love = act === 'pat' || act === 'tickle'; hearts.forEach((s, i) => { const u = love ? (at - i * 0.12) / 0.95 : -1; s.visible = u > 0 && u < 1; if (!s.visible) return; s.position.set(bot.root.position.x + ((i - 1) * 0.75 + Math.sin(u * 7 + i) * 0.12) * big1, bot.root.position.y + (1.6 + u * 1.7) * big1, bot.root.position.z + 0.3); s.material.opacity = Math.min(1, (1 - u) * 3); });
+      if (P.sign === 'heart' || love) mood = 'happy'; else if (P.sign === 'bang') mood = 'scared'; else if (act && mood === 'tired') mood = 'happy'; const p = bot.root.position, bob = Math.sin(T * 5) * 0.04; zzz.visible = mood === 'tired'; bang.visible = mood === 'scared'; drop.visible = mood === 'scared';
       const q = bot.root.scale.x / BOT.SC; zzz.position.set(p.x + 0.55 * q, p.y + 2.05 * q + bob + (Math.sin(T * 1.5) * 0.06), p.z); bang.position.set(p.x - 0.25 * q, p.y + 2.15 * q + bob, p.z); drop.position.set(p.x + 0.5 * q, p.y + (1.75 - ((T * 1.4) % 1) * 0.25) * q, p.z); drop.material.opacity = 1 - ((T * 1.4) % 1) * 0.6; }; })();
   // dust: ten puffs in ONE points draw (rgba per puff), instead of ten sprites
   bot.root.traverse((o) => { if (o.material && o.material.fog !== undefined) o.material.fog = false; }); baseG.traverse((o) => { if (o.material && o.material.fog !== undefined) o.material.fog = false; });
@@ -320,6 +326,8 @@ export function createView(canvas, opts = {}) {
   const st = { x: null, z: 0, yaw: 0, ph: 0, mine: 0, spin: 0, blink: 3, blinkT: 0, a: 0.3, c: 0.2, pup: 0.28, hurt: 0, last: 0, speed: 0, look: new THREE.Vector3(1, 0, 0), dustT: 0, cargo: -1 };
   const smooth = (cur, to, dt, k) => cur + (to - cur) * (1 - Math.exp(-k * dt));
   view.mood = 'happy';
+  // how it feels (robot.js): a pose laid over walking and digging
+  view.soul = null; let P = REST; const isOn = () => !!(big && big.on);
   // the robot's own improvements, on the robot: a bigger drill with a gold collar, a second ore box on its back, tracks with a glowing strip
   const fitted = {drill: false, cargo: false, tracks: false, scan: 0};
   function fitParts(b) {
@@ -332,7 +340,7 @@ export function createView(canvas, opts = {}) {
     if (b.tracks && !fitted.tracks) { fitted.tracks = true; for (const l of bot.legs) { l.scale.x *= 1.3; l.scale.z *= 1.3; const strip = new THREE.Mesh(new THREE.BoxGeometry(0.05 * bot.S * 10, 0.9 * bot.S * 10, 0.05 * bot.S * 10), new THREE.MeshBasicMaterial({ color: 0xffb347 })); strip.position.y = -0.2 * bot.S * 10; l.add(strip); } }
   }
   view.update = function (w, dt, now, running) {
-    const d = w.drone, T = now / 1000, act = running ? d.act : 'IDLE';
+    const d = w.drone, T = now / 1000, act = running ? d.act : 'IDLE'; const soul = isOn() ? view.soul : null; P = soul ? soul.tick(dt) : REST;
     if (bot.dish) bot.dish.rotation.y = T * 1.6;
     // -- the scanner: a ring runs out from the robot when a scanner is fitted, then again every five seconds; the first ring lights the rocks up as it passes them
     const sn = (w.bot.scan ? 1 : 0) + (w.bot.deep ? 1 : 0) + (w.bot.far ? 1 : 0); if (sn !== scanS.n) { if (sn > scanS.n) { scanS.at = T; scanS.x = d.x; scanS.y = d.y; scanS.first = sn === 1; scanS.next = T + 5; } scanS.n = sn; if (!sn) scanRing.visible = false; }
@@ -392,7 +400,7 @@ export function createView(canvas, opts = {}) {
     const camAng = Math.atan2(-(cam.position.z - st.z), cam.position.x - st.x);
     let heading = st.yaw; const working = target && Math.hypot(target.x - d.x, target.y - d.y) < (act === 'SHOOT' || act === 'GUARD' ? 120 : 44);
     if (moving) heading = Math.atan2(-(st.z - pz), st.x - px); else if (working) { const tp = pos(target.x, target.y); heading = Math.atan2(-(tp.z - st.z), tp.x - st.x); }
-    const wantYaw = heading + Math.max(-1.5, Math.min(1.5, wrap(camAng - heading))) * (working ? 0.85 : 0.8);
+    let wantYaw = heading + Math.max(-1.5, Math.min(1.5, wrap(camAng - heading))) * (working ? 0.85 : 0.8); if (P.face) wantYaw += wrap(camAng - wantYaw) * P.face;
     if (lookExtra && lookExtra.yaw != null && lookFn && lookExtra.kind !== 'drone') st.yaw += wrap(lookExtra.yaw - st.yaw) * (1 - Math.exp(-8 * dt)); else
     st.yaw = view.forceYaw != null ? view.forceYaw : st.yaw + wrap(wantYaw - st.yaw) * (1 - Math.exp(-7 * dt));
     st.mine = smooth(st.mine, (act === 'MINE' || act === 'RICH') && working && !moving ? 1 : 0, dt, 8);
@@ -401,12 +409,14 @@ export function createView(canvas, opts = {}) {
     const wob = moving ? 1 : 0.0; bot.body.rotation.z = smooth(bot.body.rotation.z, Math.sin(st.ph) * 0.09 * wob, dt, 18); bot.body.rotation.x = Math.sin(st.ph * 0.5) * 0.02 * wob;
     bot.body.position.y = (moving ? Math.abs(Math.sin(st.ph)) * 0.05 : Math.sin(T * 2) * 0.012) + 0.0 + st.mine * Math.sin(T * 38) * 0.01;
     bot.legs.forEach((l, i) => { const sgn = (i === 0 || i === 3) ? 1 : -1; l.rotation.z = moving ? Math.sin(st.ph) * 0.65 * sgn : smooth(l.rotation.z, 0, dt, 12); l.rotation.x = moving ? Math.cos(st.ph) * 0.18 * sgn : smooth(l.rotation.x, 0, dt, 12); });
-    st.spin += dt * (st.mine > 0.5 ? 16 : act === 'SHOOT' ? 5 : moving ? 2 : 0.6); bot.arm.rotation.x = st.spin; bot.arm.rotation.z = -0.05 - st.mine * 0.12;
+    {   // the pose: squash, jump, lean, somersault about its middle; at the drill it leans in and works with its whole body
+      const f = P.flip * 6.2832, cy = BOT.CY * BOT.S, g = bot.rig, wide = 1 / Math.sqrt(P.sy), dig = isOn() ? st.mine : 0; g.scale.set(wide, P.sy * (1 - dig * 0.035 * (1 + Math.sin(T * 11))), wide); g.rotation.set(P.roll, P.yaw, P.pitch + f - dig * (0.07 + 0.05 * Math.sin(T * 11))); g.position.set(Math.sin(f) * cy, P.y / 0.44 + cy - Math.cos(f) * cy, 0); bot.lampGlow.visible = P.lamp !== 0; }
+    st.spin += dt * (P.lamp === 0 ? 0 : st.mine > 0.5 ? 16 : act === 'SHOOT' ? 5 : moving ? 2 : 0.6); bot.arm.rotation.x = st.spin; bot.arm.rotation.z = -0.05 - st.mine * 0.12;
     fitParts(w.bot);
     // -- the second drone: the same robot in orange, on its own route (bought for $900)
     if (w.drone2) {
       const d2 = w.drone2, q = pos(d2.x, d2.y);
-      if (!bot2) { bot.setLids(0, 0.25, 0); bot2 = bot.root.clone(true);   // the clone keeps the lids as they were: cloned with open eyes it always looks awake
+      if (!bot2) { bot.setLids(0, 0.25, 0); bot.rig.position.set(0, 0, 0); bot.rig.rotation.set(0, 0, 0); bot.rig.scale.setScalar(1); bot2 = bot.root.clone(true);   // the clone keeps the lids as they were: cloned with open eyes it always looks awake
         bot2.traverse((o) => { if (o.material) { o.material = o.material.clone(); if (o.material.color) o.material.color.setHSL(0.07, 0.95, 0.72); } }); glow(0, 0.7, 0, 0xff9a40, 2.6, 0.4, bot2); 
       { const pairs = new Map(); const walk = (a, b) => { pairs.set(a, b); a.children.forEach((c, i) => walk(c, b.children[i])); }; walk(bot.root, bot2); eye2 = { ball: pairs.get(bot.ball), iris: pairs.get(bot.iris), pupil: pairs.get(bot.pupil) }; eye2.ball.material.color.setHex(0xffffff); eye2.iris.material.color.setHex(0x7fd4ff); eye2.pupil.material.color.setHex(0x000000); }   // the orange tint is for the body, not the eye   // the clone gets its own iris and pupil to move
       scene.add(bot2); st2.x = q.x; st2.z = q.z; }
@@ -430,19 +440,19 @@ export function createView(canvas, opts = {}) {
     bot.setOre(Math.max(0, Math.min(10, Math.round(d.cargo * 10 / ((opts.cap || 10) + (w.bot && w.bot.cargo ? 14 : 0))))));
     // the face: mood = what he is doing and how he is
     const hurt = d.hull < 40, mood = view.forceMood || (act === 'FLEE' || hurt ? 'scared' : act === 'SHOOT' || act === 'GUARD' ? 'fierce' : act === 'IDLE' ? 'tired' : 'happy'), M = { happy: [0, 0.25, 0, 1], fierce: [0.35, 0, 0.5, 1], scared: [0, 0, 0, 0.4], tired: [0.55, 0, 0, 1] }[mood]; view.mood = mood;
-    st.a = smooth(st.a, M[0], dt, 12); st.c = smooth(st.c, M[1], dt, 12); st.tilt = smooth(st.tilt || 0, M[2], dt, 12); st.pup = smooth(st.pup, M[3], dt, 12);
+    const own = P.lidU != null || P.lidL != null || P.pup != null; st.a = smooth(st.a, P.lidU ?? M[0], dt, own ? 34 : 12); st.c = smooth(st.c, P.lidL ?? (M[1] && isOn() ? M[1] + st.mine * 0.14 : M[1]), dt, own ? 34 : 12); st.tilt = smooth(st.tilt || 0, M[2], dt, 12); st.pup = smooth(st.pup, P.pup ?? M[3], dt, own ? 26 : 12);
     st.blink -= dt; if (st.blink < 0) { st.blinkT = 0.17; st.blink = 2.2 + Math.random() * 3.4; } st.blinkT = Math.max(0, st.blinkT - dt);
     const bl = st.blinkT > 0 ? Math.sin((1 - st.blinkT / 0.17) * Math.PI) : 0;
     bot.setLids(Math.min(1.15, st.a + bl * 1.1), st.c, st.tilt);
     const trem = mood === 'scared' ? Math.sin(T * 70) * 0.012 : 0; bot.eye.position.z = trem; bot.eye.position.y = mood === 'scared' ? Math.sin(T * 83) * 0.006 : 0;
-    const lampCol = mood === 'fierce' ? 0xff3a2a : 0xfffbe0; if (bot.lamp.material.color.getHex() !== lampCol) bot.lamp.material.color.setHex(lampCol);
-    signs(mood, T);
+    const lampCol = P.lamp === 0 ? 0x2a2a30 : mood === 'fierce' ? 0xff3a2a : 0xfffbe0; if (bot.lamp.material.color.getHex() !== lampCol) bot.lamp.material.color.setHex(lampCol);
+    signs(mood, T, P, soul && soul.act, soul ? soul.time : 0);
     // where he looks: at the thing he works on, with a pull toward the camera
     const lookW = new THREE.Vector3(Math.cos(camAng), 0.1, -Math.sin(camAng)); if (target) { const tp = pos(target.x, target.y); lookW.lerp(new THREE.Vector3(tp.x - st.x, -0.1, tp.z - st.z).normalize(), 0.5); }
-    const c = Math.cos(-st.yaw), s = Math.sin(-st.yaw); let lx = lookW.x * c + lookW.z * s, lz = -lookW.x * s + lookW.z * c; const L = new THREE.Vector3(Math.max(0.7, lx), lookW.y * 0.5, lz * 0.7).normalize(); st.look.lerp(L, 1 - Math.exp(-9 * dt));
+    const c = Math.cos(-st.yaw), s = Math.sin(-st.yaw); let lx = lookW.x * c + lookW.z * s, lz = -lookW.x * s + lookW.z * c; const L = new THREE.Vector3(Math.max(0.7, lx), lookW.y * 0.5, lz * 0.7).normalize(); if (P.gw) { L.lerp(tmpV.set(1, P.gy, P.gx), P.gw).normalize(); } st.look.lerp(L, 1 - Math.exp(-(P.gw ? 20 : 9) * dt));
     const bc = bot.ball.position, ER = bot.ER;
     for (const m of [bot.iris, bot.pupil]) { m.position.copy(bc).addScaledVector(st.look, ER * m.userData.off); m.quaternion.setFromUnitVectors(Z_AXIS, st.look); }
-    bot.pupil.scale.setScalar(st.pup);
+    bot.pupil.scale.set(st.pup, st.pup, st.pup * st.pup);
     // dust behind his feet while he walks
     st.dustT -= dt; if (moving && st.dustT <= 0) { st.dustT = 0.09; const dd = dust.find((x) => x.t > 0.6); if (dd) { dd.t = 0; dd.p.set(st.x - Math.cos(st.yaw) * 0.5, 0.12, st.z + Math.sin(st.yaw) * 0.5); dd.v.set(-Math.cos(st.yaw) * 0.25 + (Math.random() - 0.5) * 0.2, 0.3, Math.sin(st.yaw) * 0.25 + (Math.random() - 0.5) * 0.2); } }
     dust.forEach((dd, i) => { if (dd.t <= 0.6) { dd.t += dt; dd.p.addScaledVector(dd.v, dt); } const a = dd.t > 0.6 ? 0 : 0.55 * (1 - dd.t / 0.6); dustPos[i * 3] = dd.p.x; dustPos[i * 3 + 1] = dd.p.y; dustPos[i * 3 + 2] = dd.p.z; dustCol[i * 4] = 0.9; dustCol[i * 4 + 1] = 0.76; dustCol[i * 4 + 2] = 0.66; dustCol[i * 4 + 3] = a; });
@@ -453,7 +463,7 @@ export function createView(canvas, opts = {}) {
     blobs.visible = ql >= 2 || isBig;
     if (blobs.visible) {   // soft shadows: the bot, the pirates and the turrets
       let n = 0; const put = (x, z, sx, sz) => { if (n >= 64) return; blobD.position.set(x, 0.025, z); blobD.scale.set(sx, 1, sz); blobD.updateMatrix(); blobs.setMatrixAt(n++, blobD.matrix); };
-      if (ql >= 2) put(st.x, st.z, isBig ? 1.15 : 2.1, isBig ? 1 : 1.8);
+      if (ql >= 2) { const hi = 1 - Math.min(0.6, P.y * 0.6); put(st.x, st.z, (isBig ? 1.15 : 2.1) * hi, (isBig ? 1 : 1.8) * hi); }
       if (isBig) big.shadows(put, w, ql >= 2);
       for (const g of pirMap.values()) put(g.px, g.pz, 1.15, 0.9);
       for (const g of turMap.values()) put(g.x, g.z, 1.0, 1.0);

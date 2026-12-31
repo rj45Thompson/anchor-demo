@@ -131,7 +131,7 @@ export function createBigView({scene, cam, glow, solid, lit, voxelMaterial, glow
     for (const k of FOE_KINDS) flush(foes[k].s); flush(eyes);
   }
   const api = {
-    get on() { return root.visible; }, root, mode: 'robot', burst, camS, mem, slams: [], pops: [], introS: null, falls, fight: null, killS: null, wide: 0, plate: 0, foeR: (k) => foes[k].r,
+    get on() { return root.visible; }, root, mode: 'robot', burst, camS, mem, slams: [], pops: [], introS: null, hello: null, near: false, falls, fight: null, killS: null, wide: 0, plate: 0, foeR: (k) => foes[k].r,
     // where the picture goes in a fight: the side with the most of them near, and it stays there until another side is clearly worse
     lookAtFight(w) {
       const n = [0, 0, 0, 0], r = [0, 0, 0, 0], c = [0, 0, 0, 0]; for (const p of w.pirates) { const d = Math.hypot(p.x - BASE.x, p.y - BASE.y); if (d > 400) continue; const s = sideAt(p), v = d < 200 ? 2 : 1; n[s] += v; r[s] += d; c[s]++; }
@@ -142,7 +142,7 @@ export function createBigView({scene, cam, glow, solid, lit, voxelMaterial, glow
     },
     // this one is beaten: it tumbles away from what hit it
     fall(p) { const q = mem.get(p); if (!q || falls.length > 26) return; const a = Math.atan2(q.z - BZ, q.x - BX), v = p.kind === 'boss' ? 0 : p.kind === 'runner' ? 3.2 : p.kind === 'raider' ? 2.2 : 1.5, k = q.back || 0; falls.push({kind: p.kind, x: q.x + Math.cos(a) * k, z: q.z + Math.sin(a) * k, y: FHIGH[p.kind], ry: q.ry, vx: Math.cos(a) * v, vz: Math.sin(a) * v, t: 0, s: p.id % 2 ? 1 : -1, h: p.kind === 'boss' ? 2.6 : 0.8, px: p.x, py: p.y}); },
-    make(li) { if (!made[li]) root.add(made[li] = makeGround(li, {solid, lit, glow})); for (const k in made) made[k].visible = +k === li; level = li; railSig = 'x'; mem.clear(); falls.length = api.slams.length = api.pops.length = 0; api.introS = api.fight = api.killS = null; fightS = -1; gunYaw.clear(); return LOOK[li]; },
+    make(li) { if (!made[li]) root.add(made[li] = makeGround(li, {solid, lit, glow})); for (const k in made) made[k].visible = +k === li; level = li; railSig = 'x'; mem.clear(); falls.length = api.slams.length = api.pops.length = 0; api.introS = api.hello = api.fight = api.killS = null; fightS = -1; gunYaw.clear(); return LOOK[li]; },
     show(v) { root.visible = v; }, ring() { ringT = 0; }, kick(n) { camS.kick = Math.max(camS.kick, n); },
     // two pictures: near the robot with the sky behind it, and the whole ring of the base from above. pan: the player drags the picture about
     camera(dt, rx, rz, sw, sh, low = 0) {
@@ -151,14 +151,18 @@ export function createBigView({scene, cam, glow, solid, lit, voxelMaterial, glow
         cam.fov = up ? 58 : 46; cam.aspect = sw / sh; cam.position.set(m[0], m[1], m[2]); cam.lookAt(m[3], m[4], m[5]); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); return m; }
       const asp = sw / sh, up = asp < 1, want = api.mode === 'base' ? 1 : 0; camS.k += (want - camS.k) * (1 - Math.exp(-5.5 * dt)); const k = camS.k, e = k * k * (3 - 2 * k), f = 1 - Math.exp(-6 * dt), far = Math.hypot(rx - camS.x, rz - camS.z) > 9; camS.x += (rx - camS.x) * (far ? 1 : f); camS.z += (rz - camS.z) * (far ? 1 : f);
       const rob = up ? [camS.x, 5.6, camS.z + 7.4, camS.x, 0.6, camS.z - 0.6] : [camS.x, 4.0, camS.z + 6.6, camS.x, 0.9, camS.z - 1.2], bas = up ? [BX, 14.2, BZ + 9.2, BX, 0, BZ + 1.1] : [BX, 9.0, BZ + 7.4, BX, 0, BZ + 0.55];
+      // it feels something: the picture comes nearer to see its face
+      camS.n = (camS.n || 0) + ((api.near ? 1 : 0) - (camS.n || 0)) * (1 - Math.exp(-3.5 * dt)); if (camS.n > 0.004) { const c = up ? [camS.x, 3.7, camS.z + 4.9, camS.x, 0.6, camS.z - 0.2] : [camS.x, 2.5, camS.z + 3.9, camS.x, 0.7, camS.z - 0.5]; for (let i = 0; i < 6; i++) rob[i] += (c[i] - rob[i]) * camS.n; }
       // while they are close the picture goes to the side where the fight is, near enough to see who is who; the last one of a wave gets it alone for a second
       const F = api.fight, K = api.killS, ease = 1 - Math.exp(-3 * dt); camS.w += (api.wide - camS.w) * ease; camS.f += ((F ? 1 : 0) - camS.f) * ease; if (F) { camS.fx += (F[0] - camS.fx) * ease; camS.fz += (F[1] - camS.fz) * ease; } if (camS.f > 0.004) { const x = BX + camS.fx, z = BZ + camS.fz, m = 1 + camS.w * (up ? 0.3 : 0.35), c = up ? [x, 8.8 * m, z + 5.9 * m, x, camS.w * 0.5, z + 0.7] : [x, 5.7 * m, z + 5.1 * m, x, camS.w * 0.6, z + 0.35]; for (let i = 0; i < 6; i++) bas[i] += (c[i] - bas[i]) * camS.f; }
       if (K) { K.t += dt; if (K.t > 1.5) api.killS = null; const u = Math.min(1, K.t / 0.22) * Math.min(1, Math.max(0, (1.5 - K.t) / 0.45)), v = u * u * (3 - 2 * u) * 0.8, n = K.far || 1, c = up ? [K.x, 4.6 * n, K.z + 4.4 * n, K.x, 0.4 * n, K.z] : [K.x, 2.7 * n, K.z + 3.7 * n, K.x, 0.45 * n, K.z]; for (let i = 0; i < 6; i++) bas[i] += (c[i] - bas[i]) * v; }
       const m = rob.map((v, i) => v + (bas[i] - v) * e);
       // a plate with advice stands at the left edge (sideways): the picture moves over until the base is clear of it
       { const lx = m[3] - m[0], ly = m[4] - m[1], lz = m[5] - m[2], L = Math.hypot(lx, ly, lz), dep = Math.max(1, ((BX - m[0]) * lx - m[1] * ly + (BZ - m[2]) * lz) / L), pu = sh / 0.9326 / dep, left = sw / 2 + (BX - m[0]) * pu - 2.8 * pu; let to = 0; if (!up && api.plate && k > 0.5 && !K && left + 5.6 * pu > 0) to = Math.max(0, Math.min(sw * 0.32, api.plate + 8 - left)); camS.px += (to - camS.px) * ease; if (camS.px > 0.5) { const d = camS.px * L * 0.9326 / sh; m[0] -= d; m[3] -= d; } }
+      // the first look at the robot: near, at the height of its eye, slowly back; then over into the usual picture
+      let fv = 0; if (api.hello) { const h = api.hello; h.t += dt; if (h.t > h.len) h.out += dt / 0.9; if (h.out >= 1) api.hello = null; else { const o = h.out, u = 1 - o * o * (3 - 2 * o), q = Math.min(1, h.t / h.len), d = (up ? 3.2 : 2.75) + q * 0.45, c = [rx + 0.5 - q * 0.3, 0.72 + q * 0.12, rz + d, rx, up ? 0.6 : 0.4, rz]; for (let i = 0; i < 6; i++) m[i] += (c[i] - m[i]) * u; fv = u; } }
       if (camS.kick > 0.002) { m[0] += (Math.random() - 0.5) * camS.kick; m[1] += (Math.random() - 0.5) * camS.kick; camS.kick *= Math.exp(-9 * dt); }
-      cam.fov = up ? 56 : 50; cam.aspect = asp; cam.position.set(m[0], m[1], m[2]); cam.lookAt(m[3], m[4], m[5]); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); return m;
+      cam.fov = (up ? 56 : 50) - fv * 10; cam.aspect = asp; cam.position.set(m[0], m[1], m[2]); cam.lookAt(m[3], m[4], m[5]); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); return m;
     },
     focus() { if (api.introS) return [X(api.introS.p.x), Z(api.introS.p.y)]; const k = camS.k; return [camS.x + (BX + camS.fx * camS.f - camS.x) * k, camS.z + (BZ + camS.fz * camS.f - camS.z) * k]; },
     update(w, dt, T) {

@@ -13,7 +13,7 @@ A world more than ten times the ground of the small rock (2220 x 1340 against 64
 | The Old Freighter (68 m) | the landmark; only a few star cores | dome steps |
 | Ruby Rift (118 m) | ruby, dark and deep; slow without the bigger drill | every third step, second robot |
 
-Quick to cross: a rail to each place, paid in ore, makes the ride about three times faster. If the steps you want need an ore you have none of, and copper lies idle for 15 s, one yellow button says SEND IT TO SILVER RIDGE (or whichever place has the missing ore). The robot stays there until that step is paid, then comes home (`sendFor`, `errandStep`, `STUCK` in base.js).
+Quick to cross: a rail to each place, paid in ore, makes the ride about three times faster. If the steps you want need an ore you have none of, and copper lies idle for 15 s, one yellow button says SEND IT TO SILVER RIDGE (or whichever place has the missing ore). The robot stays there until that step is paid, then comes home. It is not sent for ruby or star cores before wave 4, and it leaves them when the next wave asks for silver or nobody pays the step for 12 s (`sendFor`, `errandStep`, `STUCK` in base.js).
 
 The small map, a blue HOME arrow and a red arrow to the base are always on screen.
 
@@ -65,7 +65,7 @@ RUST ROCK, 60 first runs each, 6 waves:
 | normal | 43 % | 5 (2 to 6) | 5.1 |
 | quick | 48 % | 5 (3 to 6) | 5.3 |
 | random | 7 % | 4 (3 to 6) | 4.3 |
-| strong | 92 % | 6 (5 to 6) | 5.1 |
+| strong | 93 % | 6 (5 to 6) | 5.1 |
 | advised | 63 % | 6 (3 to 6) | 5.2 |
 | guns only | 0 % | 2 (2 to 3) | 2.6 |
 | walls only | 0 % | 3 (3 to 3) | 3.7 |
@@ -95,8 +95,8 @@ Going on, all 12 waves won (median waves beaten, runs lost before wave 6 counted
 
 | Workshop steps | normal, RUST | strong, RUST | normal, NIGHT | strong, NIGHT |
 |---|---|---|---|---|
-| 5 | 38 % (10) | 88 % (12) | 20 % (10) | 97 % (12) |
-| 10 | 55 % (12) | 93 % (12) | 62 % (12) | 95 % (12) |
+| 5 | 38 % (10) | 92 % (12) | 20 % (10) | 97 % (12) |
+| 10 | 55 % (12) | 100 % (12) | 62 % (12) | 100 % (12) |
 
 The "only" and "no" rows are the strong player with one kind of building, or without one.
 
@@ -108,20 +108,23 @@ No building wins alone. A plan is worth more than quick hands: the same hands wi
 | run | weak, RUST | normal, RUST | strong, RUST | weak, NIGHT | normal, NIGHT | strong, NIGHT |
 |---|---|---|---|---|---|---|
 | 1 | 2.7, 0 %, 0 | 4.9, 38 %, 0 | 5.9, 92 %, 0 | 2.0, 0 %, 0 | 5.1, 57 %, 0 | 5.6, 78 %, 0 |
-| 2 | 3.1, 0 %, 1 | 5.8, 83 %, 3 | 6.0, 95 %, 6 | 2.0, 0 %, 1 | 5.7, 78 %, 6 | 6.0, 100 %, 6 |
-| 3 | 5.6, 68 %, 3 | 6.0, 98 %, 8 | 6.0, 100 %, 10 | 3.4, 3 %, 2 | 6.0, 98 %, 10 | 5.9, 98 %, 10 |
-| 4 | 5.8, 87 %, 8 | 6.0, 100 %, 11 | 6.0, 98 %, 13 | 3.9, 25 %, 4 | 6.0, 98 %, 12 | 6.0, 100 %, 13 |
-| 5 | 5.7, 72 %, 11 | 5.9, 95 %, 14 | 6.0, 100 %, 15 | 5.3, 68 %, 6 | 5.8, 95 %, 14 | 6.0, 100 %, 15 |
-| 6 | 5.8, 80 %, 12 | 6.0, 98 %, 15 | 6.0, 100 %, 15 | 5.5, 78 %, 10 | 6.0, 100 %, 15 | 6.0, 100 %, 15 |
-| 7 | 5.8, 87 %, 14 | 6.0, 98 %, 15 | 6.0, 100 %, 15 | 5.3, 75 %, 12 | 6.0, 100 %, 15 | 6.0, 98 %, 15 |
+| 2 | 3.1, 0 %, 1 | 5.8, 83 %, 3 | 6.0, 100 %, 6 | 2.0, 0 %, 1 | 5.7, 78 %, 6 | 6.0, 100 %, 6 |
+| 3 | 5.6, 68 %, 3 | 6.0, 98 %, 8 | 6.0, 100 %, 10 | 5.6, 68 %, 2 | 6.0, 98 %, 10 | 6.0, 100 %, 10 |
+| 4 | 5.8, 87 %, 8 | 6.0, 100 %, 11 | 6.0, 100 %, 13 | 5.9, 95 %, 7 | 6.0, 98 %, 12 | 6.0, 100 %, 13 |
+| 5 | 5.7, 72 %, 11 | 5.9, 95 %, 14 | 6.0, 100 %, 15 | 6.0, 98 %, 11 | 5.8, 95 %, 14 | 6.0, 100 %, 15 |
+| 6 | 5.8, 80 %, 12 | 6.0, 98 %, 15 | 6.0, 100 %, 15 | 6.0, 100 %, 13 | 6.0, 100 %, 15 | 6.0, 100 %, 15 |
+| 7 | 5.8, 87 %, 14 | 6.0, 98 %, 15 | 6.0, 100 %, 15 | 6.0, 98 %, 15 | 6.0, 100 %, 15 | 6.0, 100 %, 15 |
 
-First win, median: on RUST ROCK (60 people) weak run 3, normal run 2, strong run 1; on NIGHT SIDE from nothing (40) weak run 5, normal run 1, strong run 1. The weak player takes the weaker pirates when they are offered.
+First win, median: on RUST ROCK (60 people) weak run 3, normal run 2, strong run 1; on NIGHT SIDE from nothing (40) weak run 3 (68 % by then), normal run 1, strong run 1. The weak player takes the weaker pirates when they are offered.
 
 ### Weaker pirates
-After two lost runs on a rock that was never held, the end card offers TRY IT WITH WEAKER PIRATES (`EASE`: plates 42 %, bite 70 %), after four a second step (30 %, 55 %); a side that is not ready is then not punished. The pay is the same; one tap on the start card turns it off. Before the offer a weak player wins no run, with it 68 % and more.
+After two lost runs on a rock that was never held, the end card offers TRY IT WITH WEAKER PIRATES (`EASE`: plates 42 %, bite 70 %), after four a second step (30 %, 55 %); a side that is not ready is then not punished. The pay is the same; one tap on the start card turns it off. Before the offer a weak player wins no run, with it 68 % and more. NIGHT SIDE has its own (`LEVELS[1].ease`: plates 37 %, bite 60 %): what stopped a weak player there was not the plates but the cloaked ones, so with the weaker pirates the dome's own lights find them (`glow`). First runs are the same as before for everybody. The random buyer wins no first run there; with the workshop and the offer it wins by run 3, before this change and after it.
 
 ### In the real game
 First runs in the browser, speed 2: a robot that follows the advice line won wave 6 with a whole dome in all three window sizes (390 x 844 and 844 x 390 by touch, 1280 x 720 with the mouse), went on and fell in wave 10. A robot that buys any tile at random lost all of 5 runs in wave 4 or 5. No real phone was used.
+
+## Digby
+The robot is somebody (`robot.js`: acts, poses and voice, no three.js in it; `ui-base.js` says when, `view3d.js` puts the pose on the model, one more group `rig` between the root and the body). The first run ever opens with it asleep: one eye, a look to both sides, it sees you, it hops (4.6 s, the rock's clock waits, a tap skips it). Later runs: a short wave. It leans into the drill, hops when a rock is dug out, stares at a new ore, nods at what you build, jumps when they come, dances when a wave is beaten, and the picture comes nearer for the moments that need its face. In the first run, when the gun stands and the first load is home, it waits to be praised; a tap on it is a pat (a somersault, hearts, and once a run 3 copper it had kept back). The rule cards open with the button, on the big rocks no longer with a tap on the robot. Its voice is a recorded marimba tone, bent (`tools/make_robot_voice.py`).
 
 ## The dome in danger
 It cannot fall faster than 2.5 s from whole to half and about 5 s from half to nothing (`HOLD`). At half and at a quarter: a banner, an alarm, and one big button. `rescue()` guesses for every answer (repair, pulse, dome layer, gun, mortar, robot home) how many seconds it buys and the button shows the best; what buys less than 1.5 s is never shown, and when nothing helps the line above says when the pulse is ready. `node minebot/checks/base-rescue.mjs` plays every answer out from real fights. 90 fights a player, five kinds of player, one of them never taught to guard: the button buys 3.4 s on average, at least 1 s in 92 %, and is within 1 s of the best answer in 94 %. In 47 % of the moments nothing left would buy 1.5 s, and no button is shown.

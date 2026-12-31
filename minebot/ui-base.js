@@ -2,6 +2,7 @@
 // hit looks like, the pause card, the workshop, and what is kept between runs. index.html owns the loop and the robot's rule cards; it calls this module.
 import {BASE, nearest, dist} from './game.js';
 import * as B from './base.js';
+import {createRobot, HELLO, NEAR} from './robot.js';
 import {createPunch} from '../core/punch/punch.js';
 
 const $ = (s) => document.querySelector(s), el = (tag, o = {}, ...kids) => { const e = document.createElement(tag); for (const k in o) if (k === 'class') e.className = o[k]; else if (k.startsWith('on')) e[k] = o[k]; else if (k === 'html') e.innerHTML = o[k]; else e.setAttribute(k, o[k]); e.append(...kids); return e; };
@@ -11,7 +12,7 @@ const COL = {home: '#d98a4a', silver: '#cfe0f5', geode: '#3fe0c4', wreck: '#ffb3
 const PLATES = {raider: [0xa02a38, 0x6a1a2a, 0x161824], runner: [0x86d81e, 0x4c8a10, 0xb4f03a], armour: [0x5678e0, 0x3a56b8, 0xdfe6f5], sneak: [0x55409a, 0x2a1e50, 0xb060ff], ram: [0x4e4660, 0xffc030, 0x2a2630], boss: [0x9a1c30, 0xd8a030, 0x15131e, 0xffb03a]};
 
 /* ---------- what is kept ---------- */
-const fresh = () => ({v: 1, credit: 0, perks: {}, best: {}, wins: {}, runs: 0, snap: null, losses: {}, ease: {}, full: {}});
+const fresh = () => ({v: 1, credit: 0, perks: {}, best: {}, wins: {}, runs: 0, snap: null, losses: {}, ease: {}, full: {}, pats: 0});
 export function loadBase() { try { const s = JSON.parse(localStorage.getItem(SAVE)); if (s && s.v === 1) return {...fresh(), ...s}; } catch { /* blocked or broken: a clean start */ } return fresh(); }
 export const saveBase = (s) => { try { localStorage.setItem(SAVE, JSON.stringify(s)); } catch { /* storage blocked: this visit only */ } };
 
@@ -65,6 +66,23 @@ export function createBaseUi(G) {   // G: {w(), view, cue, boom, banner, at, log
   function introEnd() { if (!intro) return; intro = null; freeze = 0; if (big()) big().introS = null; app.classList.remove('intro'); bossE.className = ''; if (W && !W.over) mode('base', 0); }
   function introTick(dt) { if (!intro) return; intro.t += dt; if (intro.t >= 0.62 && !intro.down) { intro.down = true; bossE.className = 'on'; G.cue('bossland'); hit(1); freeze = Math.max(freeze, 2.0); big()?.burst(intro.p.x, intro.p.y, 0.1, 40, [0xa87048, 0x6a4a34, 0xffd166, 0x8a5640], 1.7); } if (intro.t >= 2.7) introEnd(); }
   app.addEventListener('pointerdown', (e) => { if (intro && intro.t > 0.4) { e.preventDefault(); e.stopPropagation(); introEnd(); } }, true);
+  /* ---------- the robot is somebody: Digby (robot.js has what it feels, here is when) ---------- */
+  const soul = createRobot((n) => { const d = W?.drone; G.speak(n, d ? G.panOf(d.x, d.y) : 0); }); G.view.soul = soul; let meet = null, oreWas = 0, begged = false, patAt = -99, home1 = false;
+  // the first run opens with it asleep: 4.6 s that are its own, the rock's clock waits, a tap ends it. After that it only waves
+  function hello(kept, then) { soul.stop(); begged = home1 = false; oreWas = 1e9; if (kept) return false; if (keep.runs || keep.met || !big()) { soul.play('hi', 0.25); return false; } keep.met = 1; saveBase(keep); meet = {t: 0, then}; big().hello = {t: 0, out: 0, len: HELLO}; freeze = HELLO; soul.play('hello'); bossE.className = 'nice'; bossE.innerHTML = '<div>DIGBY<small>It digs. You build the base.</small></div>'; app.classList.add('hello'); return true; }
+  function meetEnd() { if (!meet) return; const f = meet.then; meet = null; freeze = 0; bossE.className = ''; app.classList.remove('hello'); soul.stop('hello'); if (big()?.hello) big().hello.len = 0; if (W && f) f(); }
+  function meetTick(dt) { if (!meet) return; meet.t += dt; freeze = Math.max(freeze, 0.2); if (meet.t > 3.6 && !meet.on) { meet.on = true; bossE.className = 'nice on'; } if (meet.t > HELLO) meetEnd(); }
+  app.addEventListener('pointerdown', (e) => { if (meet && meet.t > 0.5) { e.preventDefault(); e.stopPropagation(); meetEnd(); } }, true);
+  // a tap on the robot is a pat. The first one of a run it answers with three copper it had kept back
+  function pat() {
+    if (!W || W.over || meet || !G.running()) return false; const first = soul.act === 'beg', now = performance.now() / 1000, ok = first || now - patAt > 6; if (ok) { soul.stop(); patAt = now; } soul.play(ok ? 'pat' : 'tickle'); keep.pats = (keep.pats || 0) + 1; saveBase(keep); G.log.push(W.t, 'PAT');
+    const n = B.pat(W); if (n) { say('+' + n + ' COPPER', W.drone.x, W.drone.y - 105, '#ffb347', 26); G.cue('pickup'); tell('Digby had kept ' + n + ' copper back for you.', 4); } else if (first) told = 0; return true;
+  }
+  function feel() { if (big()) big().near = NEAR.has(soul.act) && !W.pirates.length;   // what it notices by itself: a rock dug out, the first load at home
+    const act = W.drone.act, n = W.ore.length; if (n < oreWas && (act === 'MINE' || act === 'RICH') && !W.pirates.length) soul.play('crack'); oreWas = n;
+    const quiet = !W.pirates.length && B.warnIn(W) > 14; if (home1 && !begged && !keep.pats && quiet && W.wave < 3 && W.big.sides.some((s) => s.gun[0]) && !soul.act) { begged = big()?.mode === 'robot' && soul.play('beg'); if (begged) tell('Digby brought its first load home. Tap Digby: well done!', 9); }
+    if (soul.act === 'beg' && (!quiet || soul.time > 14)) soul.stop('beg');
+  }
   let finale = 0;
   let told = 0, tellText = ''; const tell = (s, secs) => { tellText = s; told = performance.now() + secs * 1000; };
 
@@ -108,7 +126,7 @@ export function createBaseUi(G) {   // G: {w(), view, cue, boom, banner, at, log
   /* ---------- what happens becomes something to see and hear ---------- */
   function event(e) {
     if (e.msg) G.log.push(W.t, e.msg);
-    if (e.built) { const b = e.built, up = b.lvl > 0; big()?.burst(b.x, b.y, 0.2, 12, [0x8a96b8, 0xffd166, 0xdfe6f5], 0.8); G.boom('levelup', b.x, b.y, 60); G.cue('turret'); say(up ? (b.kind === 'dome' ? 'DOME' : B.BUILD[b.kind].name.toUpperCase()) + ' STEP ' + (b.lvl + 1) : b.kind.toUpperCase(), b.x, b.y - 20, ['#57f287', '#ffd166', '#ff8ab0', '#ff8ab0'][b.lvl], 22); hit(0.3); lastBuilt = b; seen['b_' + b.kind] = true; }
+    if (e.built) { const b = e.built, up = b.lvl > 0; big()?.burst(b.x, b.y, 0.2, 12, [0x8a96b8, 0xffd166, 0xdfe6f5], 0.8); G.boom('levelup', b.x, b.y, 60); G.cue('turret'); say(up ? (b.kind === 'dome' ? 'DOME' : B.BUILD[b.kind].name.toUpperCase()) + ' STEP ' + (b.lvl + 1) : b.kind.toUpperCase(), b.x, b.y - 20, ['#57f287', '#ffd166', '#ff8ab0', '#ff8ab0'][b.lvl], 22); hit(0.3); lastBuilt = b; seen['b_' + b.kind] = true; soul.play('nod'); }
     if (e.fixed) { say('+' + e.fixed + ' HULL', BASE.x, BASE.y - 70, '#57f287', 26); G.boom('pickup', BASE.x, BASE.y, 90); seen.fix = true; }
     if (e.pulse != null) { big()?.ring(); G.cue('discharge'); G.boom('discharge', BASE.x, BASE.y, 200); hit(0.8); seen.pulse = true; }
     if (e.rail) { G.cue('turret'); G.cue('levelup'); G.banner('RAIL LAID', 'to ' + B.LV(W).zones[e.rail].name, true); }
@@ -120,10 +138,10 @@ export function createBaseUi(G) {   // G: {w(), view, cue, boom, banner, at, log
     if (e.wrecked) { G.boom('explosion', e.wrecked.x, e.wrecked.y, 110); G.cue('drone'); say('ROBOT DOWN', e.wrecked.x, e.wrecked.y - 20, '#ff6b6b', 26); hit(0.7); }
     if (e.aim) { fxs.push({kind: 'aim', p: e.aim, t: 0}); G.cue('wave'); }
     if (e.slam) { fxs.length = 0; big()?.burst(e.slam.x, e.slam.y, 0.1, 22, [0xff7a2a, 0x3a2a2a, 0xffd166], 1.4); G.boom('explosion', e.slam.x, e.slam.y, 130); hit(0.85); }
-    if (e.warn) { const s = e.warn.map((f) => B.SIDES[f.side]).join(' + '); G.banner((e.warn.length > 1 ? '' : 'FROM THE ') + s, whoText(e.warn), false); seen.warned = W.t; if (camAuto || big()?.mode === 'base') mode('base', 0); fight = true; }
+    if (e.warn) { soul.play('fright'); const s = e.warn.map((f) => B.SIDES[f.side]).join(' + '); G.banner((e.warn.length > 1 ? '' : 'FROM THE ') + s, whoText(e.warn), false); seen.warned = W.t; if (camAuto || big()?.mode === 'base') mode('base', 0); fight = true; }
     if (e.alarm) { alarm = e.alarm; if (!sosPick()) G.banner(e.alarm > 1 ? 'DOME ALMOST GONE' : 'DOME AT HALF', '', false); mode('base', 0); fight = true; if (navigator.vibrate) try { navigator.vibrate(e.alarm > 1 ? [80, 60, 80] : 60); } catch { /* not allowed yet */ } }
     if (e.wave) { G.boom('discharge', BASE.x, BASE.y, 1); const b = W.pirates.filter((p) => p.kind === 'boss'); if (b.length) introStart(b[0], b.length); else G.banner('WAVE ' + e.wave, whoText(B.planOf(W, e.wave)), false); const u = W.big.unmet; if (u) u.word = lackOf(u); if (!u || e.wave > 1) tell(u ? unmetText(u) + '. The guns there hit weakly.' : readyText(e.wave, ' ready. Everything there hits much harder.'), 5); }
-    if (e.cleared) { if (e.cleared < B.lastOf(W)) G.banner('WAVE ' + e.cleared + ' BEATEN', B.warnIn(W) > 8 ? 'next in ' + Math.ceil(B.warnIn(W)) + ' s, from the ' + B.planOf(W, W.wave + 1).map((f) => B.SIDES[f.side].toLowerCase()).join(' and ') : '', true); W.big.side = null; fight = false; if (finale) mode('base', 1.7); else if (camAuto) mode('robot', 0); camAuto = true; keep.best[W.big.level] = Math.max(keep.best[W.big.level] || 0, e.cleared); snap(); }
+    if (e.cleared) { soul.play('cheer', finale || big()?.mode === 'base' ? 2.1 : 0.2); if (e.cleared < B.lastOf(W)) G.banner('WAVE ' + e.cleared + ' BEATEN', B.warnIn(W) > 8 ? 'next in ' + Math.ceil(B.warnIn(W)) + ' s, from the ' + B.planOf(W, W.wave + 1).map((f) => B.SIDES[f.side].toLowerCase()).join(' and ') : '', true); W.big.side = null; fight = false; if (finale) mode('base', 1.7); else if (camAuto) mode('robot', 0); camAuto = true; keep.best[W.big.level] = Math.max(keep.best[W.big.level] || 0, e.cleared); snap(); }
   }
   const NAMES = {raider: 'raiders', runner: 'runners', armour: 'armoured', sneak: 'cloaked', ram: 'rams', boss: 'THE CAPTAIN'};
   const whoText = (plan) => { const n = {}; for (const f of plan) for (const k in f.who) n[k] = (n[k] || 0) + f.who[k]; return Object.entries(n).map(([k, v]) => (k === 'boss' ? NAMES.boss : v + ' ' + NAMES[k])).join(', '); };
@@ -139,14 +157,14 @@ export function createBaseUi(G) {   // G: {w(), view, cue, boom, banner, at, log
     if (running && d.cargo > (dugWas ?? d.cargo) + 1e-6 && mineT <= 0 && big()?.mode === 'robot') { mineT = 0.15; G.cue('mine'); const o = nearest(d, W.ore); if (o) { big()?.burst(o.x, o.y, 0.2, near ? 3 : 1, {copper: [0xf08c05, 0xffd24d], silver: [0xe6f4ff, 0x8fb8dc], ruby: [0xb6020b, 0xff2b42], core: [0x5affea, 0xffd166]}[o.kind], 0.7); if (Math.random() < 0.5) G.boom('sparks', o.x, o.y, 40); } } dugWas = d.cargo;
     // unloading: what comes in is said in its own colour
     for (const k of B.KINDS) { const v = g.dug[k], was = stockWas[k] ?? v; if (v > was + 1e-6) { sellAcc = sellAcc || {}; sellAcc[k] = (sellAcc[k] || 0) + v - was; sellT = 0.3; } stockWas[k] = v; }
-    if (sellAcc && (sellT -= dt) <= 0) { let i = 0; for (const k in sellAcc) { const n = Math.round(sellAcc[k]); if (n < 1) continue; say('+' + n + ' ' + (k === 'core' ? 'STAR CORE' : k.toUpperCase()), d.x, d.y - 30 - 34 * i++, {copper: '#ffb347', silver: '#dff1ff', ruby: '#ff6f95', core: '#5affea'}[k], 26); const s = hud.querySelector(`[data-k=${k}]`); s.classList.remove('pop'); void s.offsetWidth; s.classList.add('pop'); if (k !== 'copper' && !seen['ore_' + k]) seen['ore_' + k] = true; } if (i) { G.cue('pickup'); G.boom('pickup', d.x, d.y, 44); } sellAcc = null; }
+    if (sellAcc && (sellT -= dt) <= 0) { let i = 0; for (const k in sellAcc) { const n = Math.round(sellAcc[k]); if (n < 1) continue; say('+' + n + ' ' + (k === 'core' ? 'STAR CORE' : k.toUpperCase()), d.x, d.y - 30 - 34 * i++, {copper: '#ffb347', silver: '#dff1ff', ruby: '#ff6f95', core: '#5affea'}[k], 26); const s = hud.querySelector(`[data-k=${k}]`); s.classList.remove('pop'); void s.offsetWidth; s.classList.add('pop'); home1 = true; if (k !== 'copper' && !seen['ore_' + k]) { seen['ore_' + k] = true; soul.play('wow'); } } if (i) { G.cue('pickup'); G.boom('pickup', d.x, d.y, 44); } sellAcc = null; }
     // what is heard comes from where it stands: every gun in its turn, plates on the wall, the mortars, the Captain's tread
     if (running && !intro) {
       const biting = W.pirates.filter((p) => p.bite?.kind === 'wall' && p.kind !== 'ram'); if (biting.length && (wallT -= dt) <= 0) { wallT = 0.2 + Math.random() * 0.12; const b = biting[turn++ % biting.length]; G.cue('wallhit', 1, {pan: G.panOf(b.x, b.y), rate: 0.9 + Math.random() * 0.2}); big()?.burst(b.bite.x + (b.x - b.bite.x) * 0.7, b.bite.y + (b.y - b.bite.y) * 0.7, 0.3, 2, [0xc3cde4, 0xffd166], 0.6); }
       for (const s of g.sides) for (const b of s.mortar) if (b?.shot && b.shot !== shots.get(b)) { shots.set(b, b.shot); G.cue('mortar', 1, {pan: G.panOf(b.x, b.y)}); big()?.burst(b.x, b.y, 0.7, 3, [0xffc060, 0x8a8090], 0.5); }
       const boss = W.pirates.find((p) => p.kind === 'boss'); if (boss && (treadT -= dt) <= 0) { treadT = 1.05; G.cue('tread', 1, {pan: G.panOf(boss.x, boss.y)}); }
       for (const p of big()?.slams.splice(0) || []) { G.cue('ramhit', 1, {pan: G.panOf(p.x, p.y)}); if (slamT > W.t && slamT < W.t + 1) continue; slamT = W.t + 0.5; big()?.burst(p.x + (BASE.x - p.x) * 0.12, p.y + (BASE.y - p.y) * 0.12, 0.3, 7, [0xc3cde4, 0x7a86a6, 0xffd166], 0.9); hit(0.35); }
-    } introTick(dt); for (const [x, y] of big()?.pops.splice(0) || []) { G.boom('explosion-small', x, y, 110); hit(0.3); }
+    } introTick(dt); meetTick(dt); if (running && !meet) feel(); for (const [x, y] of big()?.pops.splice(0) || []) { G.boom('explosion-small', x, y, 110); hit(0.3); }
     if (running && gunT <= 0) { let t = d.fire && turn % 3 === 0 && d; if (t) { turn++; G.boom('sparks', d.fire.x, d.fire.y, 46); } else { const l = []; for (const s of g.sides) for (const b of s.gun) if (b?.fire && b.hp > 0) l.push(b); if (l.length) { t = l[turn++ % l.length]; G.boom('sparks', t.fire.x, t.fire.y, 40); G.cue('turret', 0.75, {pan: G.panOf(t.x, t.y), rate: [1.15, 1, 0.82][t.lvl]}); } } if (t) gunT = 0.2; }
     if (W.base.hull < wasHull - 1e-6 && running) { if (hurtT <= 0) { hurtT = 0.5; G.boom('explosion-small', BASE.x + (Math.random() - 0.5) * 60, BASE.y + (Math.random() - 0.5) * 50, 60); hit(0.45); edge = 0.6; } } wasHull = W.base.hull; if (edge > 0) edge -= dt;
     for (const f of fxs) f.t += dt;
@@ -219,7 +237,7 @@ export function createBaseUi(G) {   // G: {w(), view, cue, boom, banner, at, log
     let sideBox = null; if (base && !G.bannerLow() && !W.pirates.length) { const f = B.frontOf(W), a = f * Math.PI / 2, p = G.view.project(BASE.x + Math.cos(a) * 240, BASE.y + Math.sin(a) * (f % 2 ? 236 : 240), 0), t = B.SIDES[f] + (W.big.side != null ? ' (YOU CHOSE)' : ''); g.font = '700 15px Chakra Petch,sans-serif'; g.lineWidth = 4; g.strokeStyle = '#000c'; const lx = Math.max(60, Math.min(sw - 60, p[0])), ly = Math.max(70, Math.min(sh - 120, p[1])); g.strokeText(t, lx, ly); g.fillStyle = '#ffd166'; g.fillText(t, lx, ly); sideBox = [lx, ly, g.measureText(t).width / 2 + 4, 16]; }
     // off the picture: the way home (blue) and where they are (red)
     const arrow = (x, y, col, label, r = 13) => { const p = G.view.project(x, y, 0.3), v = p[2] != null && p[2] < 0, cx = sw / 2, cy = sh / 2, m = 46, top = sh < 520 ? 74 : sw < 520 ? 250 : 96, bot = sw < 520 ? 330 : 116; let dx = p[0] - cx, dy = p[1] - cy; if (v) { dx = -dx; dy = Math.abs(dy) + 100; } if (!v && p[0] > 20 && p[0] < sw - 20 && p[1] > top - 30 && p[1] < sh - 60) return; const s = Math.min(Math.abs((cx - m) / (dx || 1e-6)), Math.abs((dy < 0 ? cy - top : cy - bot + (sh - 2 * cy)) / (dy || 1e-6))), ax = cx + dx * s, ay = cy + dy * s, a = Math.atan2(dy, dx); g.save(); g.translate(ax, ay); g.fillStyle = '#04050bd0'; g.beginPath(); g.arc(0, 0, r + 9, 0, 7); g.fill(); g.rotate(a); g.fillStyle = col; g.beginPath(); g.moveTo(r + 5, 0); g.lineTo(-r * 0.5, -r * 0.8); g.lineTo(-r * 0.1, 0); g.lineTo(-r * 0.5, r * 0.8); g.fill(); g.restore(); if (label) { g.font = '700 15px Chakra Petch,sans-serif'; g.lineWidth = 4; g.strokeStyle = '#000c'; g.strokeText(label, ax, ay + r + 23); g.fillStyle = col; g.fillText(label, ax, ay + r + 23); } };
-    if (!base && V) { arrow(BASE.x, BASE.y, '#7df3ff', 'HOME ' + Math.round(dist(W.drone, BASE) / 10) + ' m'); const n = W.pirates.length ? nearest(BASE, W.pirates) : null; if (n) arrow(n.x, n.y, '#ff5a63', W.pirates.length + ' AT THE BASE', 11); }
+    if (!base && V && !V.near) { arrow(BASE.x, BASE.y, '#7df3ff', 'HOME ' + Math.round(dist(W.drone, BASE) / 10) + ' m'); const n = W.pirates.length ? nearest(BASE, W.pirates) : null; if (n) arrow(n.x, n.y, '#ff5a63', W.pirates.length + ' AT THE BASE', 11); }
     // the words that fly up: under the banner while one is shown, off the mini map and the stores, and never on another word (then the smaller news waits, or is left out)
     const low = Math.max(sw < 520 ? 104 : 58, G.bannerLow() + 6), drawn = []; for (const f of floats) f.t += dt; for (let i = floats.length - 1; i >= 0; i--) if (floats[i].t > 1.25) floats.splice(i, 1);
     if (sideBox) drawn.push(sideBox); let news = 0; for (const f of [...floats].sort((a, b) => b.size - a.size)) {
@@ -259,10 +277,10 @@ export function createBaseUi(G) {   // G: {w(), view, cue, boom, banner, at, log
   const open = (lv) => lv === 0 || (keep.best[lv - 1] || 0) >= 6;
   return {
     keep, event, watch, draw, hud: hudTick, tapField, pauseCard, workshop, finish, further, lesson, openMap, closeSheet, open, costHtml, snap,
-    save: () => saveBase(keep), get intro() { return !!intro; }, // how fast the rock's clock runs: digging goes by quickly, the last twelve seconds before a wave and the fight itself do not, and the last hit of a wave is slow
+    save: () => saveBase(keep), get intro() { return !!(intro || meet); }, hello, pat, soul, // how fast the rock's clock runs: digging goes by quickly, the last twelve seconds before a wave and the fight itself do not, and the last hit of a wave is slow
     get pace() { if (!W) return 1; if (finale > 0.35) return 0.25; const n = B.warnIn(W); return !W.pirates.length && n !== null && n > 12 ? 1.5 : 1; }, get frozen() { return freeze > 0; }, get held() { return !sheet.hidden; }, get alarmed() { return !sos.hidden || !send.hidden || performance.now() < sentT; },
     setIcons(i) { icons = i; for (const k of B.KINDS) document.documentElement.style.setProperty('--ic-' + k, `url(${i['ore_' + k]})`); for (const k of ['wall', 'gun', 'mortar', 'trap', 'lamp']) btn[k].querySelector('img').src = i[k]; btn.dome.querySelector('img').src = i.base; btn.fix.querySelector('img').src = i.fix; btn.pulse.querySelector('img').src = i.pulse; camShown = ''; },
-    enter(w) { W = w; alarm = 0; picked = null; sendSig = ''; introEnd(); app.classList.add('big'); for (const e of [hud, bar]) e.hidden = false; floats.length = fxs.length = 0; seen = {}; stockWas = {}; dugWas = null; sellAcc = null; wasHull = w.base.hull; camAuto = true; camHold = 0; fight = false; freeze = 0; edge = 0; barSig = ''; told = 0; finale = 0; shown.clear(); stage1 = null; mode('robot', 0); },
-    leave() { introEnd(); W = null; sos.hidden = send.hidden = true; redE.style.opacity = redWas = 0; app.classList.remove('big'); for (const e of [hud, bar, mini, cam]) e.hidden = true; hint.textContent = ''; hint._t = ''; },
+    enter(w) { W = w; alarm = 0; picked = null; sendSig = ''; introEnd(); if (meet) { meet.then = null; meetEnd(); } soul.stop(); app.classList.add('big'); for (const e of [hud, bar]) e.hidden = false; floats.length = fxs.length = 0; seen = {}; stockWas = {}; dugWas = null; sellAcc = null; wasHull = w.base.hull; camAuto = true; camHold = 0; fight = false; freeze = 0; edge = 0; barSig = ''; told = 0; finale = 0; shown.clear(); stage1 = null; mode('robot', 0); },
+    leave() { introEnd(); if (meet) { meet.then = null; meetEnd(); } soul.stop(); W = null; sos.hidden = send.hidden = true; redE.style.opacity = redWas = 0; app.classList.remove('big'); for (const e of [hud, bar, mini, cam]) e.hidden = true; hint.textContent = ''; hint._t = ''; },
   };
 }

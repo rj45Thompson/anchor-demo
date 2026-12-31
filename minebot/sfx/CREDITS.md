@@ -50,3 +50,5 @@ Sonniss #GameAudioGDC 2019: royalty-free for use in games, no attribution requir
 | ui-3.mp3 | 0.01 | -27.1 | -2.2 | Kenney (CC0): click_002.ogg |
 
 pirate_die-3: a synthesised sub-bass sine layer (own work) was added after the build to restore the low end.
+
+The robot (bot*.mp3, by `minebot/tools/make_robot_voice.py`): Sonniss GDC 2019: 3maze - UI FX/marimba_tone_007.wav (bent) and 3maze - Electric Motors/rotator_motor_012.wav (wound up).

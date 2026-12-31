@@ -89,6 +89,8 @@ body:has(#app.big) #cover.end #cEnd p{margin-left:auto;margin-right:auto;max-wid
 #bossin{position:absolute;inset:0;z-index:6;pointer-events:none;display:none}#app.intro #bossin{display:block}#bossin::before,#bossin::after{content:'';position:absolute;left:0;right:0;height:11%;background:#04050c}#bossin::before{top:0}#bossin::after{bottom:0;height:27%}@media(orientation:portrait){#bossin::after{height:24%}}
 #bossin div{position:absolute;left:5%;top:75.5%;z-index:1;max-width:90%;font-size:clamp(32px,10cqmin,76px);font-weight:700;letter-spacing:.05em;line-height:1;color:#fff;text-shadow:0 4px 0 #000,0 0 30px #ff3a4a;opacity:0}#bossin small{display:block;font-size:max(.3em,15px);letter-spacing:.05em;color:#ffd166;text-shadow:0 2px 0 #000;margin-top:6px}#bossin.on div{opacity:1;animation:bossn .35s cubic-bezier(.2,1.4,.4,1)}@keyframes bossn{0%{opacity:0;transform:translateX(-40%)}}
 #app.intro #bhud,#app.intro #bbar,#app.intro #mini,#app.intro #cambtn,#app.intro #hint,#app.intro #teach,#app.intro #sos,#app.intro #banner,#app.intro #brain{visibility:hidden}
+#app.hello #bhud,#app.hello #bbar,#app.hello #mini,#app.hello #cambtn,#app.hello #hint,#app.hello #teach,#app.hello #sos,#app.hello #banner,#app.hello #brain{visibility:hidden}
+#app.hello #bossin{display:block}#bossin.nice div{text-shadow:0 4px 0 #000,0 0 30px #1cc9c2}
 
 /* only what is of use now is on the screen, and no word is smaller than 14 px */
 #bbar button[hidden],#stores span[hidden],#bhud .stat[hidden],#cambtn[hidden]{display:none}
@@ -120,3 +122,6 @@ body:has(#bsheet:not([hidden])) :is(#fsBack,#fsTab){visibility:hidden}
 /* the Captain is beaten: two ways on, side by side */
 #cover.choice #fix,#cover.choice #start{line-height:1.05;min-height:64px;width:100%;margin:4px 0}#cover.choice #fix{border-image-source:url(ui/btn.svg);color:#fff}#cover.choice #fix small,#cover.choice #start small{display:block;font-size:14px;font-weight:600;letter-spacing:0}
 @media(orientation:portrait){#cover.choice .card{display:flex;flex-direction:column}#cover.choice #start{order:1}#cover.choice #fix{order:2}#cover.choice .pair,#cover.choice #best{order:3}}
+/* upright the banner stands beside the small map, on its own dark ground, and its second line is broken rather than cut; before there is a map it has the whole width */
+@media(orientation:portrait){#app.big #banner{left:132px;right:6px;padding:3px 6px 5px;background:#05071099}#app.big #banner small{max-width:200px;margin-left:auto;margin-right:auto;text-wrap:balance}#app.big #banner.show{animation-name:sweepup}#app.big.w1 #banner{left:6px}#app.big.w1 #banner small{max-width:none}}
+@keyframes sweepup{0%{opacity:0;transform:translateY(-10px)}14%{opacity:1;transform:none}78%{opacity:1}100%{opacity:0;transform:translateY(8px)}}

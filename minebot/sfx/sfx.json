@@ -168,6 +168,38 @@
    "gain": 0.22,
    "loop": true,
    "bus": "music"
+  },
+  "bot": {
+   "files": [
+    "bot-1.mp3"
+   ],
+   "gain": 0.5,
+   "pitch": 0.015,
+   "max": 6
+  },
+  "bot_up": {
+   "files": [
+    "bot_up-1.mp3"
+   ],
+   "gain": 0.5,
+   "pitch": 0.015,
+   "max": 6
+  },
+  "bot_dn": {
+   "files": [
+    "bot_dn-1.mp3"
+   ],
+   "gain": 0.5,
+   "pitch": 0.015,
+   "max": 6
+  },
+  "bot_hum": {
+   "files": [
+    "bot_hum-1.mp3"
+   ],
+   "gain": 0.5,
+   "pitch": 0.02,
+   "max": 1
   }
  }
 }
