@@ -55,7 +55,11 @@ Rules for every tool: plain module, no build step, works alone, no game words in
 ## Hit feel (punch)   *young*
 - One call that freezes, shakes, squashes, pops a number, throws sparks and buzzes the phone, all scaled by how hard the hit was.
 - A player notices: hits feel the same weight in every game; a finisher is heavier than a jab; a phone buzzes on a big hit.
-- Lives at `core/punch/` (plain module, node test, 2D and 3D demo pages). It calls `kit/juice.js` (2D), `anim` createImpact and `vfx/lib/fx.js` (3D) and returns the hit-stop in seconds for the game to apply to its own clock. No game uses it yet. See `core/punch/README.md`.
+- Lives at `core/punch/` (plain module, node test, 2D and 3D demo pages). It calls `kit/juice.js` (2D), `anim` createImpact and `vfx/lib/fx.js` (3D) and returns the hit-stop in seconds for the game to apply to its own clock. Coconuts, Beach Keeper, the party games and Minebot use it; `core/punch/list.test.mjs` keeps the list. See `core/punch/README.md`.
+
+## The first minute (first)   *young*
+
+One hand shows the gesture, a new player gets more time until the first success, help comes back after failures. `core/first/`, see its README.
 
 ## Cuttable rocks   *young*
 - Rocks made of cubes that get holes where the beam hits, break into loose pieces and show hidden gems.

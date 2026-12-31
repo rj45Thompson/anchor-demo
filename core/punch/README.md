@@ -21,3 +21,7 @@ const r = punch({point: [x, y, z], power: 0.8, dir: {x: 0, y: 0, z: -1}, frame})
 - Seeded: the colour of the sparks, the offset of the number and the choice of spark effect come from a seeded generator: same seed and same calls, same choices. (The particles `juice.burst` itself draws still use `Math.random`; that is kit/juice.js.)
 
 Not done: no sound (call your sound with `r.big` / power yourself); no camera shake in 3D beyond what createImpact does; the weights are one fixed feel, not per-game settings (pass your own numbers to juice directly if a game needs a different feel).
+
+## In the games
+- `shake.js` (`Shake`): `shake.add(px)` and `shake.draw(camera, w, h, dt, render)` shift the drawn picture of a three.js camera for 0.28 s; touches and signs stay where they are. Give it to createPunch as `juice: { shake: (px) => shake.add(px * 0.6), pop }`.
+- Used by Coconuts, Beach Keeper, the party games and Minebot. `node core/punch/list.test.mjs` prints which action games still have to do it, and fails when one of the others stops calling it.

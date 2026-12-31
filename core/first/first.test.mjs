@@ -1,0 +1,15 @@
+// node core/first/first.test.mjs
+import { First, gestureAt } from './first.js';
+let n = 0, bad = 0; const ok = (c, m) => { n++; if (!c) { bad++; console.log('FAIL ' + m); } };
+const box = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) }; }, run = (f, s, near = false) => { for (let i = 0; i < s * 60; i++) { f.slow(near); f.tick(1 / 60); } };
+{ const s = box(), f = new First({ key: 'a', store: s }); ok(f.show, 'a new player sees the hand at once'); f.touch(); ok(!f.show, 'it steps aside while they try'); run(f, 4.5); ok(f.show, 'it is back after 4 s without a touch'); f.touch(); f.win(); run(f, 30); ok(!f.show, 'after a success it stays away');
+  const g = new First({ key: 'a', store: s }); ok(g.known && !g.show, 'the next visit does not teach again'); g.miss(); g.miss(); ok(!g.show, 'two failures are no trouble'); g.miss(); ok(g.show && g.trouble, 'three in a row bring the hand back'); g.win(); ok(!g.show, 'one success and it is gone');
+  ok(new First({ key: 'b', store: s }).show, 'another game teaches its own'); }
+{ const f = new First({ store: null }); run(f, 1, true); ok(Math.abs(f.k - 0.5) < 0.02, 'the clock slows while the chance is there'); run(f, 1); ok(f.k === 1, 'and runs normally in between'); run(f, 20, true); ok(f.k === 1, 'only as long as the budget lasts'); f.start(); run(f, 0.5, true); f.win(); run(f, 1, true); ok(f.k === 1, 'never after the first success'); ok(new First({ store: null }).start().k === 1, 'a round starts at full speed'); }
+{ const f = new First({ store: null }); let last = 1, jump = 0; for (let i = 0; i < 240; i++) { f.slow(i % 80 < 40); f.tick(1 / 60); jump = Math.max(jump, Math.abs(f.k - last)); last = f.k; } ok(jump < 0.09, 'the clock never jumps (' + jump.toFixed(3) + ')'); }
+{ const f = new First({ store: null }); f.miss('late'); f.miss('late'); ok(f.why === '', 'no words before the third time'); f.miss('late'); f.miss('far'); ok(f.why === 'late', 'the reason that keeps coming is named'); f.win(); ok(f.why === '', 'a success wipes it'); }
+{ const f = new First({ key: 'x', store: { getItem() { throw 1; }, setItem() { throw 1; } } }); f.win(); ok(f.done, 'closed storage never throws'); }
+{ const p = [[0, 0], [100, 0], [100, 100]], a = gestureAt({ kind: 'stroke', path: p }, 0), z = gestureAt({ kind: 'stroke', path: p }, 1.3); ok(a.x === 0 && a.y === 0 && z.x === 100 && z.y === 100, 'a stroke goes from the first point to the last');
+  let far = 0, q = a; for (let t = 0; t < 1.45; t += 1 / 60) { const g = gestureAt({ kind: 'stroke', path: p }, t); far = Math.max(far, Math.hypot(g.x - q.x, g.y - q.y)); q = g; ok(Object.values(g).every(Number.isFinite), 'finite'); } ok(far < 12, 'it moves without a jump (' + far.toFixed(1) + ' px)');
+  let lo = 1, hi = 0; for (let t = 0; t < 0.9; t += 0.01) { const g = gestureAt({ kind: 'tap', at: [5, 6] }, t); lo = Math.min(lo, g.down); hi = Math.max(hi, g.down); } ok(lo < 0.05 && hi > 0.95, 'a tap goes down and up'); ok(gestureAt({ kind: 'hold', at: [5, 6] }, 1.2).down === 1, 'a hold stays down'); }
+console.log(`first: ${n} checks, ${bad} failed`); process.exit(bad ? 1 : 0);
