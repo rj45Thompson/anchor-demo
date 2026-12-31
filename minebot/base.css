@@ -78,3 +78,5 @@ body:has(#app.big) #cEnd img{display:none}@media(max-height:520px){body:has(#app
 @media(orientation:portrait){#bhud .wave{min-width:92px;padding-left:0;padding-right:0}#bhud .wave b{white-space:nowrap;font-size:14.5px}#bhud .wave small{font-size:11px;letter-spacing:-.02em}#app.big #banner{width:auto;box-sizing:border-box;padding:0 4px;transform-origin:50% 50%}#app.big #banner small{font-size:13px;letter-spacing:0;line-height:1.15;margin-top:2px}}
 #bred{position:absolute;inset:0;z-index:0;pointer-events:none;opacity:0;background:radial-gradient(circle farthest-corner,#ff203000 62%,#ff2030)}
 @media(max-height:520px) and (orientation:landscape){#app.big #banner small{letter-spacing:.06em;color:#ffe08a;text-shadow:0 0 3px #000,0 1px 2px #000,0 0 8px #000}}
+/* the workshop on a phone held sideways: two columns, so BACK is on the screen too */
+@media(max-height:520px) and (orientation:landscape){#bsheet .card.shop{width:min(780px,100%);display:grid;grid-template-columns:1fr 1fr;gap:6px 22px;align-items:center}#bsheet .card.shop>h3,#bsheet .card.shop>div:not(.perk){grid-column:1/3;margin:0}#bsheet .card.shop>button{margin:0}}
