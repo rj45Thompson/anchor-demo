@@ -167,7 +167,7 @@ audio.setEnabled(soundOn);
 audio.attach(() => ({ camera, views, game, state }));
 for (const t of ['pointerdown', 'keydown', 'touchend']) addEventListener(t, () => audio.unlock(), { capture: true });
 
-let W = 1, Hpx = 1, dpr = 1;
+let W = 1, Hpx = 1, dpr = 1, glass = 1;
 function resize() {
   W = Math.max(1, innerWidth); Hpx = Math.max(1, innerHeight);
   dpr = MAX ? Math.min(devicePixelRatio || 1, SHARP[sharp]) : 1;
@@ -176,7 +176,9 @@ function resize() {
   camera.aspect = W / Hpx;
   camera.fov = W < Hpx ? 78 : 62;
   camera.updateProjectionMatrix();
-  lensCanvas.width = Math.round(W * dpr); lensCanvas.height = Math.round(Hpx * dpr);
+  // the glass (words, hearts, blood) keeps its own sharpness: when it followed the picture's, the browser built all its paints anew in the middle of a floor (0.45 s)
+  glass = MAX ? Math.min(devicePixelRatio || 1, 2) : 1;
+  const gw = Math.round(W * glass), gh = Math.round(Hpx * glass); if (lensCanvas.width !== gw || lensCanvas.height !== gh) { lensCanvas.width = gw; lensCanvas.height = gh; }
 }
 addEventListener('resize', resize);
 
@@ -1094,7 +1096,7 @@ function tick(real, now) {
     }
   }
   if (drawing) renderer.render(scene, camera);
-  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.setTransform(glass, 0, 0, glass, 0, 0);
   g.clearRect(0, 0, W, Hpx);
   if (state === 'calib' || state === 'camtut') { hooks.hud(g, W, Hpx, Math.min(W, Hpx) / 100, T); lens.draw(g, W, Hpx, real, T, MAX_HP); return; }
   lens.draw(g, W, Hpx, frozen ? 0 : real, T, game ? game.hp : MAX_HP);
