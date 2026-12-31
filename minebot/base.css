@@ -109,3 +109,5 @@ body:has(#app.big) #cover.end #cEnd p{margin-left:auto;margin-right:auto;max-wid
 @media(orientation:portrait){#bhud #stores:not(.one){flex:1 1 100%!important;justify-content:space-around}#bhud #stores.one{margin-left:0;order:0}#app.big #teach:not(.two){grid-template-columns:minmax(0,1fr) 176px}#app.big #teach:not(.two) .go{width:140px}#app.big:has(#brain.open) #sos{bottom:calc(clamp(250px,42%,420px) + 58px)}}
 @media(max-height:520px) and (orientation:landscape){.place{min-height:44px;border-width:5px}.place button{min-height:40px}.place button[data-rail] br{display:none}.place button[data-rail] small{display:inline;margin-right:3px}.place button[data-rail]{min-width:88px;white-space:nowrap}.place small{white-space:nowrap}#places{gap:0}.place{min-height:42px;border-width:4px}#bclose{margin-top:4px;min-height:40px}#app.big:has(#brain.open) #sos{left:34%}}
 #fsPrompt,#fsBack{font-size:14px!important}
+#fsBack,#fsTab{left:max(6px,env(safe-area-inset-left))!important;top:max(4px,env(safe-area-inset-top))!important}
+body:has(#bsheet:not([hidden])) :is(#fsBack,#fsTab){visibility:hidden}
