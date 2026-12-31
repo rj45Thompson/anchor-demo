@@ -11,6 +11,10 @@ const norm = (a) => { const l = Math.hypot(...a); return a.map((v) => v / l); },
 /** A place of the court as [right, up] from the middle of the picture, in tangents of the angle, and its distance. */
 export function seen(cam, p) { const f = norm(cam.at.map((v, i) => v - cam.pos[i])), r = norm(cross(f, [0, 1, 0])), u = cross(r, f), d = p.map((v, i) => v - cam.pos[i]), z = dot(d, f); return [dot(d, r) / z, dot(d, u) / z, z]; }
 const near = (v, to, dt, s) => v + (to - v) * (1 - Math.exp(-dt / s)), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+/** Sideways: how far down the picture may be used (1 = the edge). Lower than this the landing place would lie under the stick and the buoys. */
+export const LOW = 0.8;
+/** Sideways the pause button stands in the upper right corner: right of and above this (parts of half the picture) no ball is shown. */
+export const CORNER = [0.84, 0.66];
 export class Framing {
   constructor() { this.x = this.lift = 0; this.zoom = 1; this.vx = this.vl = this.vz = 0; }
   /** The things that have to be seen now: [must, wish], each a list of places. */
@@ -23,11 +27,13 @@ export class Framing {
   /** The frame that holds them all: closest lens, least way from `x0`. If it cannot, your kid wins. low, mag: the dive and the push-in of a super slam, which may only take the room that is left. */
   solve(must, wish, x0, { portrait, aspect, low = 0, mag = 1 }) {
     const up = portrait ? 1 : 0, N = portrait ? NEAR.port : NEAR.land, base = (portrait ? N.half / aspect : Math.max(7.2 / 24 / aspect, N.half)) / mag, all = [...must, ...wish]; let x = x0, lift = 0, zoom = 1;
-    const mx = 0.93, top = portrait ? 0.8 : 0.93, bot = portrait ? 0.62 : 0.9;   // upright the lower part belongs to the thumbs, the upper edge to the score
+    const mx = 0.93, top = portrait ? 0.8 : 0.93, bot = portrait ? 0.62 : LOW;   // the lower part belongs to the thumbs, upright the upper edge to the score
     const box = (P) => { const cam = stand(x, lift, up, low), q = P.map((p) => seen(cam, p)); return { l: Math.min(...q.map((v) => v[0])), r: Math.max(...q.map((v) => v[0])), b: Math.min(...q.map((v) => v[1])), t: Math.max(...q.map((v) => v[1])), z: q[0][2] }; };
     for (let k = 0; k < 7; k++) {
       const a = box(all); zoom = clamp(Math.max((a.r - a.l) / 2 / (base * aspect * mx), (a.t - a.b) / (base * (top + bot))), 1, N.max * mag); const w = base * aspect * mx * zoom, up1 = base * top * zoom, dn = base * bot * zoom;
-      const push = (B) => { let dx = B.r > w ? B.r - w : 0, dy = B.t > up1 ? B.t - up1 : 0; if (B.l < -w + dx) dx = B.l + w; if (B.b < -dn + dy) dy = B.b + dn; x += dx * a.z * 0.95; lift += dy * a.z; }; push(a); push(box(must)); }
+      const push = (B) => { let dx = B.r > w ? B.r - w : 0, dy = B.t > up1 ? B.t - up1 : 0; if (B.l < -w + dx) dx = B.l + w; if (B.b < -dn + dy) dy = B.b + dn; x += dx * a.z * 0.95; lift += dy * a.z; }; push(a);
+      if (!portrait) { const cam = stand(x, lift, up, low), wide = base * aspect * zoom, high = base * zoom; let dx = 0; for (const p of wish) { const s = seen(cam, p); if (s[1] > high * CORNER[1]) dx = Math.max(dx, (s[0] - wide * CORNER[0]) * s[2]); } x += dx; }
+      push(box(must)); }
     return { x: clamp(x, -11, 11), lift: clamp(lift, -3, 4), zoom };
   }
   update(m, dt, o) {

@@ -231,6 +231,14 @@ export function claimant(m, team) {
   return d(P[a]) <= d(P[c]) ? a : c;
 }
 
+// The camera looks across the court, so two kids at the same distance from the net stand in front of each other. The computer's kid keeps LANE metres (along the court) from the person it plays with.
+export const LANE = 2.1;
+function lane(p, mate, x) {
+  const s = sideOf(p.team);
+  if (mate.human === null || Math.abs(x - mate.x) >= LANE) return x;
+  const net = Math.abs(mate.x) - LANE, back = Math.abs(mate.x) + LANE, now = Math.abs(p.x) < Math.abs(mate.x);   // stay on the side where it is, if there is room
+  return s * (net >= 0.6 && (now || back > L - 0.3) ? net : Math.min(back, L + 0.6));
+}
 export function think(m, p, dt) {
   const b = m.ball, s = sideOf(p.team), out = {mx: 0, mz: 0, a: false, b: false}, ai = p.ai;
   const go = (x, z) => {
@@ -238,19 +246,20 @@ export function think(m, p, dt) {
     if (d > 0.12) { const k = Math.min(1, d / 0.5) / d; out.mx = dx * k; out.mz = dz * k; }
   };
   if (m.phase === 'serve') {
-    if (p.i !== m.server) return out;
+    if (p.i !== m.server) { const q = m.players[p.i ^ 1], x = lane(p, q, p.x); if (q.i !== m.server && x !== p.x) go(x, p.z); return out; }
     if (!b.tossed) { if (m.phaseT > 1.1) out.a = true; }
     else if (b.vy < 0 && b.y < 2.75) { out.a = true; out.mx = (m.rand() * 2 - 1); out.mz = (m.rand() * 2 - 1); }
     return out;
   }
+  if (m.phase === 'point') { const x = lane(p, m.players[p.i ^ 1], p.x); if (x !== p.x) go(x, p.z); return out; }
   if (m.phase !== 'rally') return out;
   if (ai.seen !== m.rally) {   // a new flight: take a moment to read it
     ai.seen = m.rally; ai.jumped = false;
     ai.delay = (0.07 + 0.3 * (1 - p.skill) + (b.hot ? 0.12 : 0)) * (0.7 + 0.6 * m.rand());
     ai.err = (m.rand() * 2 - 1) * 1.1 * (1 - p.skill);
   }
-  if (ai.delay > 0) { ai.delay -= dt; return out; }
   const mine = claimant(m, p.team) === p.i, mate = m.players[p.i ^ 1];
+  if (ai.delay > 0) { ai.delay -= dt; if (!mine) { const x = lane(p, mate, p.x); if (x !== p.x) go(x, p.z); } return out; }
   const land = whenAt(b, 1.2);
   if (mine && land) {
     if (m.poss === p.team && m.touches === 2) {
@@ -270,7 +279,8 @@ export function think(m, p, dt) {
         return out;
       }
     }
-    go(land.x + ai.err, land.z + ai.err * 0.5);
+    const near = mate.human !== null && Math.abs(land.x - mate.x) < 1.2 ? (land.x < mate.x ? -0.35 : 0.35) : 0;   // meets the ball from the side where the person is not
+    go(land.x + ai.err + near, land.z + ai.err * 0.5);
     const r = canReach(p, b);
     if (r >= 0 && b.vy < 2 && b.y < 2.15) out.a = true;
     const low = whenAt(b, 0.5);
@@ -283,7 +293,7 @@ export function think(m, p, dt) {
   // not mine: block at the net, or take up a position
   const theirs = m.poss === 1 - p.team;
   const front = Math.abs(p.x) < Math.abs(mate.x) || (mate.human !== null && Math.abs(mate.x) > 4);
-  if (theirs && m.touches === 2 && front) {
+  if (theirs && m.touches === 2 && front && (mate.human === null || Math.abs(mate.x) > 0.75 + LANE)) {   // a person at the net has the net
     const at = whenAt(b, 3.9);
     if (at && at.x * -s > 0 && at.x * -s < 2.6) {
       go(s * 0.75, at.z);
@@ -293,7 +303,8 @@ export function think(m, p, dt) {
   }
   let [wx, wz] = m.poss === p.team ? [s * 2.6, clamp(-mate.z * 0.8, -2.5, 2.5)] : [s * (front ? 2.9 : 6), front ? -1.3 : 1.3];
   // the camera looks across the court: a teammate waiting at the same distance from the net would be hidden behind the other
-  if (Math.abs(wx - mate.x) < 1.7) {
+  if (mate.human !== null) wx = lane(p, mate, wx);
+  else if (Math.abs(wx - mate.x) < 1.7) {
     const away = mate.x + (Math.abs(mate.x) < 3.2 ? s : -s) * 1.7;
     wx = s * clamp(away * s, 0.6, L - 0.5);
   }
@@ -325,7 +336,7 @@ export function step(m, inputs = [], dt = DT) {
   }
   for (const p of m.players) {
     let inp = p.human === null ? think(m, p, dt) : (inputs[p.human] || IDLE);
-    if (m.phase === 'point' || m.phase === 'over') inp = IDLE;
+    if ((m.phase === 'point' && (p.human !== null || m.players[p.i ^ 1].human === null)) || m.phase === 'over') inp = IDLE;
     if (p.heldA || p.heldB) { inp = {...inp, a: inp.a || !!p.heldA, b: inp.b || !!p.heldB}; p.heldA = p.heldB = false; }
     if (p.human !== null && m.phase === 'serve' && p.i === m.server && m.phaseT > SERVE_CLOCK)
       inp = {...inp, a: !b.tossed || (b.vy < 0 && b.y < 2.75)};

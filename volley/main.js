@@ -277,7 +277,7 @@ function startMatch(c) {
   call = null; padOwner = {};
   m.venue = c.cup ? [0, 1, 2, 3, 3][cup.round] : 0;
   versus = c.cup ? {t: 0} : null;
-  first.start(); ease = mode === 'solo' && !first.known ? new Ease() : null; autoSeen = 0;
+  first.start(); ease = mode === 'solo' && c.skill < 0.7 && helpOn() ? new Ease() : null; autoSeen = 0;
   did = {touches: 0, jumps: 0, out: 0, dives: 0, calls: 0};
   for (const p of m.players) p.skill = mode === 'versus' ? [0.45, 0.6, 0.75][Math.max(0, LEVELS.findIndex((l) => l.label === c.label))] : p.team ? c.skill : 0.78;   // versus: the level sets how good BOTH computer partners are, always alike
   fx.length = 0; trail.length = 0; line = ''; lineT = 0; screen = 'play'; focus = 0;
@@ -292,6 +292,9 @@ function slam(e, power, text, col) {
 }
 const first = new First({key: 'volley', idle: 3, wins: 8}), hand = new Hand({size: 60});
 let ease = null, autoSeen = 0;
+// the help is there until the first match is won, and comes back after a match that was lost badly (under a third of the points); inside a match it fades by itself as soon as somebody can play
+const helpOn = () => { try { return localStorage.getItem('slam.help') !== '0'; } catch { return true; } };
+function helpNext() { if (mode !== 'solo') return; const [a, b] = m.score, to = m.winner === 0 ? '0' : a * 3 < b ? '1' : ''; try { if (to) localStorage.setItem('slam.help', to); } catch { /* storage is closed: help next time too */ } }
 const comes = () => m && m.phase === 'rally' && claimant(m, 0) === 0 && !(m.poss === 0 && m.last === 0) && (whenAt(m.ball, m.touches === 2 && m.poss === 0 ? 3.9 : 2) || {t: 9}).t < 1.1;
 // a new player gets the finger on the red buoy at the moment a press is right: at their serve, and when the ring closes
 function showFirst(dt) {
@@ -332,7 +335,7 @@ function takeEvents() {
       case 'point': if (cfg && cfg.cup && m.winner === 0 && !m.cupSaved) { m.cupSaved = true; saveCup({team: cup.team, round: cup.round + 1}); }   // saved the moment the last point lands, not 2 s later at the result sign
         sfx('point'); slam({x: m.ball.x, y: 1.2, z: m.ball.z}, 0.5, '+1', e.team === (m.players[m.me || 0].team) ? 'gold' : 'coral'); cheer = 2; streakBanner(e.team); say(e.rally > 14 ? 'long' : e.why); call = {team: e.team, t: 0}; break;
       case 'over':
-        sfx('over'); screen = 'over'; focus = 0; cheer = 6; showEndSign();
+        helpNext(); sfx('over'); screen = 'over'; focus = 0; cheer = 6; showEndSign();
         stinger(mode === 'versus' || m.winner === m.players[m.me || 0].team ? 'win' : 'lose');
         if (cfg && cfg.cup && m.winner === 0 && !m.cupSaved) { m.cupSaved = true; saveCup({team: cup.team, round: cup.round + 1}); }
         overAt = clock;
@@ -399,7 +402,7 @@ cv.addEventListener('contextmenu', (e) => e.preventDefault());
 cv.addEventListener('pointerdown', (e) => {
   wake();
   cv.setPointerCapture(e.pointerId);
-  const x = e.clientX, y = e.clientY;
+  const x = e.clientX, y = e.clientY; tapGap = clock - tapT; tapT = clock;
   if (screen !== 'play') {
     const i = buttonAt(x, y);
     if (i >= 0) { down = i; focus = i; }
@@ -575,10 +578,10 @@ function buttonAt(x, y) {
   if (!FONT) return -1;
   return menuLayout().rects.findIndex((r) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h);
 }
-let overAt = -9;
+let overAt = -9, tapT = -9, tapGap = 9;
 function choose(i) {
   const it = menuItems()[i];
-  if (!it || (screen === 'over' && clock - overAt < 1)) return;   // a thumb still tapping HIT when the result comes must not skip it
+  if (!it || (screen === 'over' && (clock - overAt < 1 || (clock - overAt < 3 && tapGap < 0.7)))) return;   // a thumb still tapping HIT when the result comes must not skip it
   sfx('ui'); it.fn();
 }
 function menuKey(code) {
@@ -725,13 +728,14 @@ function drawHud() {
   if (touchy) {
     const art = (n, q) => g.drawImage(IMG[n], q.x - q.r, q.y - q.r, q.r * 2, q.r * 2);
     // see-through until a thumb is on them, so nobody plays behind a buoy
-    g.globalAlpha = btnTouch.hit !== null ? 0.9 : portrait ? 0.8 : 0.5;
+    const at = m.phase === 'rally' && !m.ball.held && whenAt(m.ball, 0.28), ringAt = at ? project(at.x, 0.05, at.z) : null, under = (q) => ringAt && Math.hypot(ringAt[0] - q.x, ringAt[1] - q.y) < q.r * 1.15;   // the landing ring is never hidden by a buoy
+    g.globalAlpha = under(P.hit) ? 0.25 : btnTouch.hit !== null ? 0.9 : portrait ? 0.8 : 0.5;
     art(btnTouch.hit !== null ? 'hit-down' : 'hit', P.hit);
-    g.globalAlpha = btnTouch.jump !== null ? 0.9 : portrait ? 0.8 : 0.5;
+    g.globalAlpha = under(P.jump) ? 0.25 : btnTouch.jump !== null ? 0.9 : portrait ? 0.8 : 0.5;
     art(btnTouch.jump !== null ? 'jump-down' : 'jump', P.jump);
     const c = stick.id !== null ? {x: stick.ox, y: stick.oy, r: P.stick.r} : P.stick;
     // when your kid walks in behind the stick, the stick gets out of the way (a thumb anywhere on the left still steers)
-    stickAlpha = kidBehind(c) ? (stick.id !== null ? 0.3 : 0.07) : stick.id !== null ? 0.8 : 0.5;
+    stickAlpha = kidBehind(c) || under(c) ? (stick.id !== null ? 0.3 : 0.07) : stick.id !== null ? 0.8 : 0.5;
     g.globalAlpha = stickAlpha;
     art('stick', c);
     art('knob', {x: c.x + stick.x * c.r * 0.55, y: c.y + stick.y * c.r * 0.55, r: c.r * 0.43});
@@ -747,7 +751,7 @@ function drawFx(dt) {
     const half = textW(f.word, size) / 2 + 6;
     g.globalAlpha = Math.min(1, a * 2.5);
     const [wx, wy] = f.px !== undefined ? [f.px, f.py - f.t * S * 0.9] : project(f.x, f.y + f.t * 0.9, f.z);
-    const cx = Math.min(W - half, Math.max(half, wx)), under = cx - half < hudBox.r + 6;   /* over the score plate: drop below it */
+    const cx = Math.min(W - half - (!portrait && wy < 76 ? 64 : 0), Math.max(half, wx)), under = cx - half < hudBox.r + 6;   /* over the score plate: drop below it */
     const fy = Math.max(under ? hudBox.b + size * 0.7 : size, wy); hudBox.wordY = fy; hudBox.wordL = cx - half;
     text(f.word, cx, fy, size, f.col);
   }
@@ -846,7 +850,7 @@ function drawMenus() {
     if (screen === 'over') text(`${m.score[0]} - ${m.score[1]}`, W / 2, r0.y - r0.h * 0.22, r0.h * 0.4, 'white');
     if (screen === 'online' && net) text(net.say, W / 2, r0.y - r0.h * 0.22, r0.h * 0.3, 'aqua', 'center', bw * 0.86);
     if (screen === 'over' && m.winner === 1 && did && mode === 'solo') {
-      const fs = Math.min(r0.h * 0.34, W * (portrait ? 0.042 : 0.026)), tip = advice(did, touchy), y = portrait ? top - fs * 1.4 : H - fs * 0.9;
+      const fs = Math.min(r0.h * 0.34, W * (portrait ? 0.042 : 0.026)), tip = advice(did, touchy), y = portrait ? top - fs * 0.9 - (endShown && top >= 72 ? 62 * Math.min(1, (top - 10) / 62) : 0) : H - fs * 0.9;   // upright above the stars
       text(tip, W / 2, y, fs, 'white', 'center', W * 0.96);
     }
     if (champs()) text(TEAMS[cup.team].name, W / 2, r0.y - r0.h * 0.22, r0.h * 0.4, 'aqua', 'center', bw * 0.8);
