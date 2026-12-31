@@ -114,7 +114,7 @@ function weather(V, vox) {
     if (rain.visible) { drop.forEach((d, i) => { d.y -= d.v * dt; d.x -= d.v * 0.16 * dt; if (d.y < -0.4) { d.y = 6.6; d.x = (rnd() - 0.4) * 11; } m4.compose(v1.set(d.x, d.y, d.z), tilt, one); rain.setMatrixAt(i, m4); }); rain.instanceMatrix.needsUpdate = true; } };
 }
 /** The whale rises (0.8 s), blows for three seconds and goes down again. */
-function drawWhale(V, R, dt) { const w = R.whale, a = w ? R.t - w.t : 99, on = a >= 0 && a < 6 && !V.missed; V.whale.visible = on; if (!on) return; const up = ease(a / 0.8) * (1 - ease((a - 4.6) / 1.1)), x = w.side * (V.por ? 0.9 : 2.6); V.whale.position.set(x, lerp(-2.4, V.whaleY ?? (V.por ? 1.8 : 2.2), up) + 0.08 * Math.sin(a * 3), SURF - 3.4); V.whale.rotation.set(-0.12 + 0.05 * Math.sin(a * 2.4), -w.side * 0.3, 0.05 * Math.sin(a * 2)); V.spout.set(x, V.whale.position.y + 1.2, SURF - 3.4);
+function drawWhale(V, R, dt) { const w = R.whale, a = w ? R.t - w.t : 99, on = a >= 0 && a < 6 && !V.missed; V.whale.visible = on; if (!on) return; const up = ease(a / 0.8) * (1 - ease((a - 4.6) / 1.1)), x = w.side * (V.por ? 0.9 : 2.6); V.whale.position.set(x, lerp(-2.4, 1.8, up) + 0.08 * Math.sin(a * 3), SURF - 3.4); V.whale.rotation.set(-0.12 + 0.05 * Math.sin(a * 2.4), -w.side * 0.3, 0.05 * Math.sin(a * 2)); V.spout.set(x, V.whale.position.y + 1.2, SURF - 3.4);
   if (dt && up > 0.6 && a < 4.4) for (let i = 0; i < 3; i++) V.spray(v1.set(x + (rnd() - 0.5) * 0.3, V.spout.y, SURF - 3.2), (rnd() - 0.5) * 2.2, 6 + 3 * rnd(), 0.4, 0.14 + 0.2 * rnd(), i ? 0xffffff : 0x7fe9fb, 1.1, 8); }
 
 // what a thing looks like: every sixth coconut is a beach ball (it counts the same); the pufferfish blows itself up at the top; the rules' mine is the jellyfish
