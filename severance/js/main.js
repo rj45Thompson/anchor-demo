@@ -353,7 +353,7 @@ function teach(real) {
     hand.show({ kind: 'stroke', path: [[x - r, y - r * 0.35], [x + r, y + r * 0.35]] }, real);
   } else if (state === 'play' && mode === 'dev' && game?.phase === 'creep' && game.enc?.look === 'asleep' && game.enc.p < 0.12 && !dev.down) hand.show({ kind: 'hold', at: [W / 2, Hpx * 0.6] }, real);
   else hand.show(null);
-  return first.slow(!!t);
+  const k = first.slow(!!t); return game?.phase === 'dark' ? 1 : k;   // in the dark the clock is not held back: whoever does nothing is bitten in time (within 20 s)
 }
 
 // ---- the slash ----
