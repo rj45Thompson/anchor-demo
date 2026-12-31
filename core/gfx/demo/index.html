@@ -1,0 +1,9 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><title>core/gfx: wet street, light beams, water, upscale</title>
+<style>html,body{margin:0;height:100%;background:#0a0c10;color:#e9eef2;font:15px/1.5 system-ui,sans-serif;overflow:hidden}canvas{display:block}#bar{position:fixed;left:12px;top:8px;text-shadow:0 1px 3px #000}#bar a{color:#ffd58a;display:inline-block;padding:10px 8px 10px 0}.shot #bar{display:none}</style>
+<script>
+// ?fx=street|beams|hangar|beach|pool|sea|upscale  &on=0 without the effect  &gl=1 the WebGL 2 fallback  &three=0.182.0 another three.js  &log=1 logarithmic depth  &t=6 stands still at second 6
+const V = new URLSearchParams(location.search).get('three') || '0.175.0', C = /^[\d.]+$/.test(V) ? 'https://cdn.jsdelivr.net/npm/three@' + V + '/' : '', im = document.createElement('script');
+im.type = 'importmap'; im.textContent = JSON.stringify({ imports: { three: C + 'build/three.webgpu.js', 'three/webgpu': C + 'build/three.webgpu.js', 'three/tsl': C + 'build/three.tsl.js', 'three/addons/': C + 'examples/jsm/' } }); document.head.append(im);
+</script></head>
+<body><div id="bar"></div><script type="module" src="demo.js"></script></body></html>
