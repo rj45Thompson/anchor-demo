@@ -1,0 +1,56 @@
+/* OPENARENA: cold steel plates (ui/*.svg, ours) over stills of the arenas themselves */
+@font-face{font-family:'Chakra Petch';font-weight:700;src:url(../dos/fonts/ChakraPetch-700.woff2) format('woff2')}
+@font-face{font-family:'Chakra Petch';font-weight:500;src:url(../dos/fonts/ChakraPetch-500.woff2) format('woff2')}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:#05080c;color:#dbe6ee;font:500 15px/1.35 'Chakra Petch',system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#game{position:fixed;inset:0}
+.plate{font:700 15px 'Chakra Petch',system-ui,sans-serif;letter-spacing:.06em;color:#e6f1f8;min-height:46px;padding:0 12px;border:9px solid transparent;border-image:url(ui/steel.svg) 9 fill;background:none;border-radius:0;cursor:pointer;touch-action:manipulation}
+.plate:hover{border-image-source:url(ui/steel-hover.svg)}
+.plate:active{border-image-source:url(ui/steel-down.svg)}
+.plate[aria-pressed=true]{border-image-source:url(ui/steel-on.svg);color:#06222e}
+.plate.go{border-image-source:url(ui/go.svg);color:#2b0d02;font-size:22px;min-height:56px;min-width:190px}
+.plate.go:hover{border-image-source:url(ui/go-hover.svg)}.plate.go:active{border-image-source:url(ui/go-down.svg)}
+.plate:focus-visible,.card:focus-visible{outline:3px solid #7fe0ff;outline-offset:1px}
+#intro{position:fixed;inset:0;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:12px;padding:18px max(16px,env(safe-area-inset-right)) 22px max(16px,env(safe-area-inset-left));background:#05080c url(ui/back.webp) center/cover no-repeat;text-align:center}
+h1{margin:0;font-size:clamp(28px,5vw,48px);letter-spacing:.16em;line-height:1;color:#fff;text-shadow:0 3px 0 #0b2a3a}
+header p{margin:6px 0 0;font-size:17px;color:#cfe3ef}
+#arenas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;width:min(820px,100%)}
+.card{position:relative;padding:0;border:12px solid transparent;border-image:url(ui/frame.svg) 12;background:#0a1118;cursor:pointer;color:#dbe6ee;font:700 18px 'Chakra Petch',system-ui,sans-serif;letter-spacing:.08em}
+.card img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover}
+.card b{display:block;padding:7px 4px 3px;background:#0a1118}
+.card:hover{border-image-source:url(ui/frame-hover.svg)}
+.card[aria-pressed=true]{border-image-source:url(ui/frame-on.svg);color:#ffd27a}
+#go{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:center}
+#skill{display:flex;gap:6px}
+#intro>p{margin:0;max-width:900px}.desk,.hand{font-size:15px;color:#cfe3ef}.note{color:#ffc9a6}.legal{font-size:13px;color:#a9bac6}.legal a{color:#7fe0ff}
+.hand{display:none}@media (pointer:coarse){.desk{display:none}.hand{display:block}}
+#status{position:fixed;inset:0;background:#05080c url(ui/back.webp) center/cover no-repeat;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:8px;padding-bottom:12vh;z-index:5}
+#status b{font-size:18px;letter-spacing:.06em;text-shadow:0 2px 0 #000;text-align:center;padding:0 16px}
+#status span{width:min(480px,76vw);height:30px;border:9px solid transparent;border-image:url(ui/steel-down.svg) 9 fill}
+#status i{display:block;height:100%;width:0;background:#ff9a35}
+#status.bad span{display:none}
+.sheet{position:fixed;z-index:6;left:50%;bottom:7vh;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;border:12px solid transparent;border-image:url(ui/panel.svg) 12 fill;padding:4px 14px 8px;max-width:96vw}
+.sheet h2{margin:0;font-size:24px;letter-spacing:.08em;white-space:nowrap}.sheet .row{display:flex;gap:10px;justify-content:center}
+#paused{bottom:auto;top:50%;transform:translate(-50%,-50%)}
+#top{position:fixed;z-index:4;top:max(6px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;gap:6px;opacity:.7}
+#top:hover{opacity:1}#top .plate{font-size:13px;min-height:44px;padding:0 6px}
+body:not(.touch) #top{display:none}
+#pad{position:fixed;inset:0;z-index:3;touch-action:none}
+#lookzone,#stickzone{position:absolute;touch-action:none;bottom:0}
+#lookzone{inset:0}#stickzone{left:0;width:42%;height:72%}
+#stick{position:absolute;left:calc(22px + env(safe-area-inset-left));bottom:58px;width:132px;height:132px;background:url(ui/stick.svg) center/contain no-repeat;opacity:.6}
+#stick i{position:absolute;left:50%;top:50%;width:60px;height:60px;margin:-30px;background:url(ui/knob.svg) center/contain no-repeat}
+#pad button{position:absolute;padding:0;border:0;background:center/contain no-repeat;touch-action:none;opacity:.8}
+#pad button.on{opacity:1;transform:scale(.94)}
+#bFire{width:92px;height:92px;right:calc(26px + env(safe-area-inset-right));bottom:70px;background-image:url(ui/fire.svg)!important}
+#bJump{width:70px;height:70px;right:calc(128px + env(safe-area-inset-right));bottom:52px;background-image:url(ui/jump.svg)!important}
+#bGun{width:62px;height:62px;right:calc(128px + env(safe-area-inset-right));bottom:134px;background-image:url(ui/gun.svg)!important}
+#bZoom{width:56px;height:56px;right:calc(44px + env(safe-area-inset-right));bottom:172px;background-image:url(ui/zoom.svg)!important}
+@media (orientation:landscape) and (max-height:480px){
+  #intro{padding-top:8px;gap:7px}h1{font-size:24px}header{display:flex;gap:16px;align-items:center}header p{margin:0;font-size:15px}
+  #arenas{width:min(500px,64%)}.card{border-width:9px;font-size:14px}.card b{padding:3px 2px 0}.card img{aspect-ratio:2/1}
+  .plate{min-height:44px}.plate.go{min-height:48px;font-size:20px;min-width:150px}.sheet{bottom:3vh}
+}
+/* upright: the picture on top, the thumbs below it */
+@media (orientation:portrait) and (pointer:coarse){#game{bottom:auto;height:58%}#stick{bottom:90px}#bFire{bottom:112px;right:18px}#bJump{bottom:88px;right:116px}#bGun{bottom:172px;right:112px}#bZoom{bottom:216px;right:36px}.sheet{bottom:12vh}#paused{top:44%}}
+@media (orientation:portrait) and (max-width:760px){#intro{padding-top:60px}#arenas{grid-template-columns:1fr;width:min(330px,100%)}.sheet h2{white-space:normal;text-align:center}.sheet .plate.go{min-width:0;font-size:17px}.sheet{width:94vw}}

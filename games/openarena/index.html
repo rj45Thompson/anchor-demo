@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<script src="../../gameui/safestore.js"></script>
+<script src="../../arcade/fit.js" data-orient="landscape"></script>
+<title>OPENARENA</title>
+<link rel="icon" href="data:,">
+<link rel="preload" href="../dos/fonts/ChakraPetch-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="arena.css">
+</head>
+<body>
+<div id="game" aria-label="OpenArena"></div>
+
+<div id="pad" hidden>
+  <div id="lookzone"></div>
+  <div id="stickzone"><div id="stick"><i></i></div></div>
+  <button type="button" id="bFire" data-on="+attack" data-off="-attack" data-look aria-label="FIRE"></button>
+  <button type="button" id="bJump" data-on="+moveup" data-off="-moveup" data-look aria-label="JUMP"></button>
+  <button type="button" id="bGun" data-on="weapnext" aria-label="NEXT GUN"></button>
+  <button type="button" id="bZoom" data-on="+zoom" data-off="-zoom" data-look aria-label="ZOOM"></button>
+</div>
+<div id="top" hidden><button type="button" id="pause" class="plate">PAUSE</button><button type="button" id="mute" class="plate">SOUND ON</button></div>
+
+<div id="paused" class="sheet" hidden><h2>PAUSED</h2><div class="row"><button type="button" id="resume" class="plate go">RESUME</button><button type="button" id="quit" class="plate">ARENAS</button></div></div>
+<div id="over" class="sheet" hidden><h2 id="overHead"></h2><div class="row"><button type="button" id="again" class="plate go">PLAY AGAIN</button><button type="button" id="other" class="plate"></button></div></div>
+<div id="status" hidden><b></b><span><i></i></span></div>
+
+<main id="intro">
+  <header><h1>OPENARENA</h1><p>You against three fighters. First to ten wins.</p></header>
+  <div id="arenas" role="group" aria-label="Arena">
+    <button type="button" class="card" data-map="oa_rpg3dm2" aria-pressed="true"><img src="ui/oa_rpg3dm2.webp" alt="" width="384" height="216"><b>THE BASE</b></button>
+    <button type="button" class="card" data-map="wrackdm17" aria-pressed="false"><img src="ui/wrackdm17.webp" alt="" width="384" height="216"><b>OVER THE MOON</b></button>
+  </div>
+  <div id="go">
+    <div id="skill" role="group" aria-label="Fighters"><button type="button" class="plate" data-skill="1">EASY</button><button type="button" class="plate" data-skill="3">MEDIUM</button><button type="button" class="plate" data-skill="5">HARD</button></div>
+    <button type="button" id="start" class="plate go">PLAY</button>
+  </div>
+  <p class="desk">W A S D walk · mouse look · click fire · right click zoom · Space jump · C duck · wheel or 1 to 9 guns · Tab score · Esc pause</p>
+  <p class="hand">Left thumb walks · right thumb looks, also on FIRE · walk over guns and armour to take them</p>
+  <p class="note">Violent: shooting, and blood when somebody is hit. Fighters are robots, skeletons and soldiers.</p>
+  <p class="legal">OpenArena 0.8.8 by the OpenArena team, <a href="data/COPYING.txt" target="_blank" rel="noopener">GPL-2.0</a>, <a href="data/CREDITS.txt" target="_blank" rel="noopener">credits</a>; two arenas and three fighters of it · engine: Quake3.js, GPL-2.0, <a href="engine/README.txt" target="_blank" rel="noopener">source</a>. Not made or endorsed by id Software. No id Software art, maps or sounds.</p>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

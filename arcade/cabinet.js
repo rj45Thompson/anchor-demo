@@ -209,6 +209,13 @@ export const SCREENS = {
     label(g, 'WITH A GRAPPLING HOOK', 128, 116, 20, '#fff', 200);
     label(g, 'VIOLENT', 128, 142, 15, '#d8b98a');
   },
+  // OpenArena: the picture is ui/cam-openarena.webp (a still of the free game's own arena); this stands in until it is loaded
+  openarena(g, t) {
+    g.fillStyle = '#05080c'; g.fillRect(0, 0, 256, 192); g.fillStyle = '#33454f'; g.fillRect(28, 26, 200, 60); g.fillStyle = '#101a22'; g.fillRect(34, 32, 188, 48);
+    label(g, 'OPENARENA', 128, 58, 34, '#7fe0ff', 176);
+    label(g, 'BEAT THE BOTS', 128, 116, 20, '#fff', 200);
+    label(g, 'VIOLENT', 128, 142, 15, '#ffc9a6');
+  },
   // no id logo or game art here: Quake's licence keeps those inside the game, so this is stone blocks, a torch and plain lettering
   quake(g, t) {
     g.fillStyle = '#0f0b08'; g.fillRect(0, 0, 256, 192);

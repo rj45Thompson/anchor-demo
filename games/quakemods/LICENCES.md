@@ -16,7 +16,7 @@ The mods cabinet (this folder) ships LibreQuake (free/) and our own hook, and no
 | Jailbreak | Quake 1 original not found; Q3JB for Quake 3 | None found | Quake / Quake 3 | Not shipped. The idea can be made again as our own |
 | Hook v2.2, Morning Star grapple 1.09b | | No permission to hand out in the readme parts read | Full Quake | Not shipped. Player may bring it |
 | [ioquake3](https://github.com/ioquake/ioq3) (Quake 3 engine) | main | GPL-2.0 | Its web build needs the emsdk; game data separate | May ship. No ready web build found |
-| [lrusso/Quake3](https://github.com/lrusso/Quake3) (Quake 3 engine for browsers) | main | GPL-2.0; its DEMO.pk3 is id's and is NOT covered | The player's own pk3 files, or free data | Engine may ship, never the demo. No multiplayer |
-| [OpenArena](https://sourceforge.net/projects/oarena/) (free Quake 3 data) | 0.8.8 | GPL by its project pages; its COPYING file must be read first | A Quake 3 engine | Probably may ship; 425 MB, so only a cut-down part |
+| [lrusso/Quake3](https://github.com/lrusso/Quake3) (Quake 3 engine for browsers) | main | GPL-2.0; its DEMO.pk3 is id's and is NOT covered | The player's own pk3 files, or free data | Shipped with OpenArena's data (games/openarena/engine), never the demo. Bots, no multiplayer |
+| [OpenArena](https://sourceforge.net/projects/oarena/) (free Quake 3 data) | 0.8.8 | GPL-2.0 (the COPYING file in openarena-0.8.8.zip, read 2026-12-31, with CREDITS) | A Quake 3 engine | Shipped: two arenas and three fighters, 36 MB, unchanged files (games/openarena/data/build.py) |
 
 What WebQuake plays: mods for the first Quake (progs.dat version 6, levels version 29), one player. Not QuakeWorld (`qwprogs.dat`), not mods for newer engines.

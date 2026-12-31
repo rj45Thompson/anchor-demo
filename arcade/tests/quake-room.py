@@ -71,7 +71,7 @@ with sync_playwright() as p:
             room(pg, f'{tag}: the Quake room'); pg.wait_for_function('__arcade.hall.ready', timeout=30000)
             pg.wait_for_function("__arcade.near===null||true"); pg.wait_for_timeout(2500); shot(pg, f'quake-room-{tag}')
             ids = pg.evaluate("import('../arcade/places.js').then(m=>m.PLACED.map(s=>s.cab.id))")
-            ok(ids == ['quake', 'quakemods'], f'{tag}: the Quake room stands {ids}')
+            ok(ids == ['quake', 'quakemods', 'openarena'], f'{tag}: the Quake room stands {ids}')
             # the Quake cabinet: walk up, the prompt names it, its page opens
             q = pg.evaluate("import('../arcade/places.js').then(m=>m.PLACED[0].front)")
             pg.evaluate(f"__arcade.lobby.place({q['x']},{q['z']},Math.PI)"); pg.wait_for_function("__arcade.near==='quake'", timeout=5000)
@@ -94,6 +94,17 @@ with sync_playwright() as p:
             fr = pg.frame_locator('#arcGame iframe'); fr.locator('#pickBase').wait_for(timeout=15000); pg.wait_for_timeout(1500); ok('LibreQuake with the hook' in fr.locator('#why').inner_text(), f'{tag}: the mods page is not ready to play'); shot(pg, f'quake-mods-page-{tag}')
             if touch and not pg.is_visible('#arcClose'): press('#arcTab')
             press('#arcClose'); pg.wait_for_selector('#arcGame iframe', state='detached', timeout=8000); room(pg, f'{tag}: CLOSE returns from the mods page', 'quakemods')
+            # OpenArena on the other side: the prompt, the page, and the match starts inside the arcade's frame
+            m = pg.evaluate("import('../arcade/places.js').then(m=>m.PLACED[2].front)")
+            pg.evaluate(f"__arcade.lobby.place({m['x']},{m['z']},Math.PI)"); pg.wait_for_function("__arcade.near==='openarena'", timeout=5000)
+            ok('OPENARENA' in pg.inner_text('#hubAct'), f'{tag}: the prompt at OpenArena: {pg.inner_text("#hubAct")}'); shot(pg, f'openarena-{tag}')
+            pg.wait_for_timeout(500); press('#hubAct'); pg.wait_for_selector('#arcGame iframe', state='attached', timeout=15000)
+            ok('/games/openarena/' in pg.get_attribute('#arcGame iframe', 'src'), f'{tag}: OpenArena opens the wrong page')
+            fr = pg.frame_locator('#arcGame iframe'); fr.locator('#start').wait_for(timeout=15000); (fr.locator('#start').tap if touch else fr.locator('#start').click)(); fr.locator('#top').wait_for(state='visible' if touch else 'attached', timeout=60000)
+            pg.wait_for_function("document.querySelector('#arcGame iframe').contentWindow.__arena.state().playing", timeout=60000); pg.wait_for_timeout(2500); shot(pg, f'openarena-page-{tag}')
+            if not touch: pg.keyboard.press('Escape'); pg.wait_for_function("document.querySelector('#arcGame iframe').contentWindow.__arena.state().paused", timeout=5000)   # the game holds the mouse until Esc
+            if touch and not pg.is_visible('#arcClose'): press('#arcTab')
+            press('#arcClose'); pg.wait_for_selector('#arcGame iframe', state='detached', timeout=8000); room(pg, f'{tag}: CLOSE returns from OpenArena', 'openarena')
             # the way back: the door
             back = pg.evaluate("import('../arcade/places.js').then(m=>m.DOOR.front)")
             pg.evaluate(f"__arcade.lobby.place({back['x']},{back['z']},Math.PI)"); pg.wait_for_function("__arcade.near==='arcade'", timeout=5000)

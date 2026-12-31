@@ -10,3 +10,4 @@ ui/cam-quakemods.webp and games/quakemods/ui/*.webp (the QUAKE MODS cabinet, 12-
 games/quakemods/free/ and ui/free.webp, ui/loading.webp: LibreQuake v0.10-beta (BSD-3; program GPL-2), see games/quakemods/free/LICENCE.txt.
 
 the walks and standing poses of the people in the lobby (walkstyle.js, anim/clips/styles/): 100STYLE by Ian Mason, Sebastian Starke and Taku Komura, CC BY 4.0, changed; their small gestures and standing pose: ACCAD Open Motion Project, The Ohio State University, CC BY 3.0; the plain walk under them: CMU Graphics Lab Motion Capture Database, NSF EIA-0196217. Details: anim/CREDITS.md.
+ui/cam-openarena.webp and games/openarena/ui/*.webp: stills taken in OpenArena 0.8.8 (GPL-2, openarena.ws) running in games/openarena; its ui/*.svg plates and buttons are drawn in code for this site. Data and engine: games/openarena/engine/README.txt.
