@@ -318,8 +318,9 @@ function greet(dt) {
   if (!greeter) {
     if (!prewarm.finished) return;   // it is the first kind to be drawn: its programs are ready from here on
     greeter = new MonsterView(scene, { id: -3, kind: 'flayed', from: 'dark', lane: 0, u: 0, state: 'coming', t: 0, lost: {} }, frameFor(0), gore);
-    greeter.play('zombie_walk'); greeter.t0 = 0;
+    greeter.play('zombie_walk'); greeter.t0 = 0; const v = greeter; scene.remove(v.root); bake(v.root).then(() => { if (greeter === v) { v.ready = true; scene.add(v.root); } });
   }
+  if (!greeter.ready) return;
   const f = world.frameAt(5.4 + (W < Hpx ? 3.4 : 2.7)), v = greeter; v.t0 += dt;
   v.root.visible = true; v.track.speed = 0.05 + 0.2 * Math.pow(Math.max(0, Math.sin(v.t0 * 0.7)), 12);
   v.root.position.copy(f.pos).addScaledVector(f.right, W < Hpx ? -0.1 : -0.7);
@@ -535,12 +536,13 @@ function endSlides() {
   go ? go() : toTitle();
 }
 $('how-go').onclick = () => (slide + 1 < SLIDES.length ? showSlide(slide + 1) : endSlides());
+$('how-pic').onclick = () => $('how-go').click();   // a tap on the picture is enough
 $('how-skip').onclick = () => endSlides();
 $('opt-how').onclick = () => { afterSlides = null; showSlide(0); };
 $('warn-go').onclick = () => { store.set('warned', true); afterWarning(); };
-// swipe play is taught while you play (a hand shows the cut, the first DON'T MOVE forgives once). On camera there is no finger to show it with: there the two slides come first
+// the two slides come before the very first game, once, whichever way it is played (the owner asked for them, 12-17). After them the hand teaches the cut and the hold in play
 function afterWarning() {
-  if (way !== 'swipe' && !store.get('dmtut', false)) { afterSlides = begin; return showSlide(0); }
+  if (!store.get('dmtut', false)) { afterSlides = begin; return showSlide(0); }
   begin();
 }
 const begin = () => {
