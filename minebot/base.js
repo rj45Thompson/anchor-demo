@@ -51,8 +51,8 @@ export const BIGFROM = {drill: 1, scan: 2, cargo: 3, tracks: 4, second: 5};
 /* ---------- who comes ---------- */
 export const FOES = {
   raider: {name: 'Raider', hp: 44, sp: 42, dps: 6.5, scrap: 2},
-  runner: {name: 'Runner', hp: 20, sp: 84, dps: 4.5, scrap: 1, gun: [0.25, 0.4, 0.7]},
-  armour: {name: 'Armoured', hp: 105, sp: 30, dps: 10, scrap: 4, gun: [0.25, 0.45, 0.95]},
+  runner: {name: 'Runner', hp: 20, sp: 84, dps: 4.5, scrap: 1, gun: [0.15, 0.25, 0.5]},
+  armour: {name: 'Armoured', hp: 105, sp: 30, dps: 10, scrap: 4, gun: [0.1, 0.25, 0.7]},
   sneak: {name: 'Cloaked', hp: 48, sp: 47, dps: 10, scrap: 3, cloak: true, climbs: true},
   ram: {name: 'Ram', hp: 150, sp: 34, dps: 8, wall: 34, scrap: 4, gun: [0.6, 0.75, 0.9]},
   boss: {name: 'The Captain', hp: 900, sp: 22, dps: 26, scrap: 30, gun: [0.5, 0.65, 0.85], blast: 0.55, boss: true, shell: 5.5, blow: 62},
@@ -67,7 +67,7 @@ export const PLAN = [
 export const planOf = (w, n) => (PLAN[n - 1] || PLAN[PLAN.length - 1]).map(([f, who]) => { const m = {...who}; if (LV(w).sneak && n > 2 && m.raider > 2) { const k = Math.floor(m.raider / 2); m.raider -= k; m.sneak = (m.sneak || 0) + k; } return {side: LV(w).fronts[f], who: m}; });
 // they come over the plain at a run and slow down where the fight is
 export const RUSH = {r: 330, x: 1.6};
-export const TUNE = {boss: 1.6, boss2: 2.7, hpUp: 1.6, far: 5.5, late: 0.5, dpsUp: 0.18, gunBite: 8, held: 4.2, domeFix: 1.5, trapRun: 2.6, led: 1.5};
+export const TUNE = {boss: 1.6, boss2: 2.7, hpUp: 2, far: 5.5, late: 0.5, dpsUp: 0.38, gunBite: 8, held: 4.2, domeFix: 1.5, trapRun: 4, crack: 1.8, led: 1.5, guard: 2.6, home: 5};
 export const LV = (w) => LEVELS[w.big.level];
 // the last wave of this run: the Captain in wave 6 wins it; who goes on after that (goOn) plays to wave 12
 export const lastOf = (w) => (w.big.on ? LV(w).waves : LV(w).win);
@@ -90,7 +90,7 @@ export const PERKS = {
 
 /* ---------- making the world ---------- */
 // offered after two lost runs on a rock that was never held: the pirates come with weaker plates and bite less. The pay stays the same; one tap turns it off again
-export const EASE = [{hp: 1, dps: 1}, {hp: 0.55, dps: 0.75}, {hp: 0.36, dps: 0.6}];
+export const EASE = [{hp: 1, dps: 1}, {hp: 0.42, dps: 0.7}, {hp: 0.3, dps: 0.55}];
 export const easeOffer = (losses, wins, now = 0) => (!wins && now < EASE.length - 1 && losses >= 2 * (now + 1) ? now + 1 : 0);
 export function createBig(seed = 1, level = 0, perks = {}, ease = 0) {
   const w = createWorld(seed), L = LEVELS[level];
@@ -182,7 +182,8 @@ export function rescue(w) {
   { const q = nextOf(w, 'dome', f); if (q && afford(w, q.cost)) { const max = DOME.hp[q.lvl] + g.extra; out.push({do: 'dome', secs: (hull + max - g.max) / rate(max) - left, cost: q.cost}); } }
   // a new gun or mortar thins them out: the share of the bite it takes away in the time that is left
   for (const k of ['gun', 'mortar']) { const q = nextOf(w, k, f); if (!q || !afford(w, q.cost)) continue; const d = k === 'gun' ? BUILD.gun.dps[q.lvl] - (q.lvl ? BUILD.gun.dps[q.lvl - 1] : 0) : (BUILD.mortar.dmg[q.lvl] - (q.lvl ? BUILD.mortar.dmg[q.lvl - 1] : 0)) / BUILD.mortar.every * Math.min(3, n * 0.4); out.push({do: k, secs: Math.min(left, d * mul(w) * left / Math.max(1, hp) * left * 0.5), cost: q.cost}); }
-  { const d = dist(w.drone, BASE), t = d / speedOf(w); if (d > 170 && t < left - 1) out.push({do: 'home', secs: Math.min(3, 1 + ((w.drone.hold || {}).copper || 0) * TUNE.domeFix / R)}); }
+  // the robot on guard shoots harder and points the guns: worth much while they are few, nothing against a crowd (or when it stands guard already)
+  if (w.drone.act !== 'GUARD') { const d = dist(w.drone, BASE), t = Math.max(0, d - 130) / speedOf(w); let guns = 0; for (const s of g.sides) for (const b of s.gun) if (b && b.hp > 0) guns++; const rem = left - t; if (rem > 0.8) out.push({do: 'home', secs: Math.min(9, TUNE.home * rem * (1 + guns) * Math.min(1, 4 / n) / Math.max(300, hp) * 100)}); }
   return out.filter((q) => q.secs >= LEAST).sort((a, b) => b.secs - a.secs);
 }
 export function layRail(w, z) { const R = LV(w).zones[z] && LV(w).zones[z].rail; if (!R || w.big.rails[z] || !afford(w, R)) return false; pay(w, R); w.big.rails[z] = {at: w.t}; w.events.push({t: w.t, msg: 'Rail laid to ' + LV(w).zones[z].name + '.', rail: z}); return true; }
@@ -228,6 +229,7 @@ const mul = (w) => 1 + KIT.ammo * (w.big.perks.ammo || 0);
 const cheapUp = (w) => { const s = threat(w); let b = null, bc = 1e9; for (const k of ['gun', 'mortar', 'wall', 'trap']) { const n = nextOf(w, k, s); if (n && n.lvl > 0 && afford(w, n.cost)) { const c = KINDS.reduce((a, q) => a + (n.cost[q] || 0) * PAY[q], 0); if (c < bc) { bc = c; b = k; } } } return b && {k: b, s}; };
 const gunFree = (w) => { const s = threat(w), n = nextOf(w, 'gun', s); return n && n.lvl === 0 && afford(w, n.cost) ? s : -1; };
 Object.assign(HOOK, {
+  guard: () => TUNE.guard,
   travel, step: stepBig,
   canBuild: (w) => gunFree(w) >= 0, canUpgrade: (w) => !!cheapUp(w),
   ruleBuild: (w) => { const s = gunFree(w); if (s >= 0) build(w, 'gun', s); }, ruleUpgrade: (w) => { const u = cheapUp(w); if (u) build(w, u.k, u.s); },
@@ -286,7 +288,7 @@ function stepBig(w, rules, dt) {
     for (const b of g.sides[s].mortar) { if (!b || b.hp <= 0) continue; b.cool -= dt; if (b.cool > 0) continue; let best = null, bn = 0; for (const p of w.pirates) { if (p.cloak) continue; const d = dist(p, b); if (d > BUILD.mortar.range || d < BUILD.mortar.min) continue; let n = 0; for (const q of w.pirates) if (dist(p, q) < BUILD.mortar.blast) n += Math.min(q.hp, BUILD.mortar.dmg[b.lvl]) ; if (n > bn) { bn = n; best = p; } }
       if (best) { b.cool = BUILD.mortar.every; const F = 0.7, to = best.stun > 0 ? BASE : BASE, a = Math.atan2(to.y - best.y, to.x - best.x), v = blocked(w, best) ? 0 : best.sp * best.slow * F * 0.8; g.sparks.push({x: best.x + Math.cos(a) * v, y: best.y + Math.sin(a) * v, fx: b.x, fy: b.y, t: F, len: F, dmg: BUILD.mortar.dmg[b.lvl] * M}); b.shot = w.t; } else b.cool = 0.2; }
   }
-  for (let i = g.sparks.length - 1; i >= 0; i--) { const s = g.sparks[i]; s.t -= dt; if (s.t > 0) continue; g.sparks.splice(i, 1); for (const p of w.pirates) { const d = dist(p, s); if (d < BUILD.mortar.blast) p.hp -= s.dmg * (p.bite && p.bite.kind === 'wall' ? TUNE.held : 1) * (d < 18 ? 1 : 0.75) * (p.kind === 'armour' ? 1.25 : FOES[p.kind].blast || 1); } w.events.push({t: w.t, blast: s}); }
+  for (let i = g.sparks.length - 1; i >= 0; i--) { const s = g.sparks[i]; s.t -= dt; if (s.t > 0) continue; g.sparks.splice(i, 1); for (const p of w.pirates) { const d = dist(p, s); if (d < BUILD.mortar.blast) p.hp -= s.dmg * (p.bite && p.bite.kind === 'wall' ? TUNE.held : 1) * (d < 18 ? 1 : 0.75) * (p.kind === 'armour' ? TUNE.crack : FOES[p.kind].blast || 1); } w.events.push({t: w.t, blast: s}); }
   /* the pirates */
   for (const p of w.pirates) {
     if (p.stun > 0) { p.stun -= dt; continue; }

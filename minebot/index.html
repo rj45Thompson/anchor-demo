@@ -309,7 +309,8 @@ function learn(c, a) {
   const at = rules.findIndex((r) => r.c === 'always'), dig = a === 'RICH' ? rules.findIndex((r) => r.a === 'MINE') : -1;
   if (dig >= 0) { rules[dig].a = 'RICH'; save(); drawRules(); return; }   // the rich-ore rule takes the place of the plain mining rule
   const sell = rules.findIndex((r) => r.a === 'SELL'); dullT = 0;
-  rules.splice(a === 'SHOOT' || a === 'FLEE' || at < 0 ? 0 : a === 'GUARD' && sell >= 0 ? sell : at, 0, {c, a}); save(); drawRules();
+  // on the big rock guarding comes before shooting: a robot on guard shoots too, harder, and does not run after the first one it sees
+  rules.splice(a === 'SHOOT' || a === 'FLEE' || at < 0 || (a === 'GUARD' && w.big) ? 0 : a === 'GUARD' && sell >= 0 ? sell : at, 0, {c, a}); save(); drawRules();
   if (a === 'UPGRADE') { if (!$('#brain').classList.contains('open')) $('#rbtn')?.click(); const row = $('#rules').querySelector('.rule[data-i="' + rules.findIndex((r) => r.a === 'UPGRADE') + '"]'); if (row) { row.classList.add('glow'); row.scrollIntoView?.({block: 'nearest'}); } }
 }
 const pickLabel = (k) => w.big ? IMPROVE[k].name + '<small>' + ui.costHtml(Big.BIGPRICE[k]) + ' ' + ({drill: 'Digs twice as fast, ruby too', scan: 'Knows the rich rocks'}[k] || IMPROVE[k].line) + '</small>' : IMPROVE[k].name + ' $' + IMPROVE[k].price + '<small>' + IMPROVE[k].line + '</small>', cardKey = (o) => o && o.a + (o.choices ? o.choices.join() : '');

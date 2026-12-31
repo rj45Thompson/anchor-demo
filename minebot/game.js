@@ -178,7 +178,7 @@ export function drive(w, d, rules, dt, SPD, MINE, CAPW) {
   } else if (d.act === 'GUARD') {   // stands on the side the wave comes from and shoots whoever comes in range
     const spot = w.big ? HOOK.guardSpot(w, d) : {x: BASE.x + 60, y: BASE.y}, p = nearest(d, w.pirates);
     if (w.big && dist(d, spot) > 200) HOOK.travel(w, d, spot, dt, SPD); else go(d, spot, dt, SPD);
-    if (p && !p.cloak && dist(d, p) < T.drone.range * 1.45) { p.hp -= T.drone.dps * (w.big ? 2.6 : 1) * (w.big ? HOOK.shot(w, p) : 1) * dt; d.fire = {x: p.x, y: p.y}; } else if (w.big && dist(d, spot) < 30) HOOK.mend(w, d, dt);   // nobody in range: it mends what is broken
+    if (p && !p.cloak && dist(d, p) < T.drone.range * 1.45) { p.hp -= T.drone.dps * (w.big ? HOOK.guard() : 1) * (w.big ? HOOK.shot(w, p) : 1) * dt; d.fire = {x: p.x, y: p.y}; } else if (w.big && dist(d, spot) < 30) HOOK.mend(w, d, dt);   // nobody in range: it mends what is broken
   } else if (d.act === 'SHOOT') {
     const p = nearest(d, w.pirates);
     if (p) { if (dist(d, p) > T.drone.range * 0.9) go(d, p, dt, SPD); else { p.hp -= T.drone.dps * (w.big ? HOOK.shot(w, p) : 1) * dt; d.fire = {x: p.x, y: p.y}; } }

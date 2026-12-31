@@ -3,8 +3,8 @@ import {STARTER, step, save as saveFor} from '../game.js';
 import * as B from '../base.js';
 const N = +process.argv[2] || 60, LVL = +process.argv[3] || 0;
 const c = (x) => x.map(([a, b]) => ({c: a, a: b}));
-const GUARDS = c([['enemy_near', 'SHOOT'], ['hull_low', 'REPAIR'], ['wave_soon', 'GUARD'], ['cargo_full', 'SELL'], ['always', 'MINE']]);
-const FIGHT = c([['enemy_near', 'SHOOT'], ['hull_low', 'REPAIR'], ['wave_soon', 'GUARD'], ['cargo_full', 'SELL'], ['can_improve', 'IMPROVE'], ['always', 'MINE']]);
+const GUARDS = c([['wave_soon', 'GUARD'], ['enemy_near', 'SHOOT'], ['hull_low', 'REPAIR'], ['cargo_full', 'SELL'], ['always', 'MINE']]);
+const FIGHT = c([['wave_soon', 'GUARD'], ['enemy_near', 'SHOOT'], ['hull_low', 'REPAIR'], ['cargo_full', 'SELL'], ['can_improve', 'IMPROVE'], ['always', 'MINE']]);
 // every = seconds between two looks at the base; slip = how often the look leads to nothing
 export const PLAYERS = {
   // heed = how often a look follows the advice line (needs() in base.js) before anything else; learn = the wave from which the robot was taught to guard (the card with the button comes in wave 2)
@@ -14,23 +14,26 @@ export const PLAYERS = {
   quick: {rules: STARTER, every: 1.4, slip: 0, heed: 0, learn: 2, kinds: ['gun', 'wall', 'mortar', 'trap', 'lamp', 'dome'], sites: ['home'], pulse: 1, fixAt: 0.5, rails: [], improve: ['drill', 'cargo']},
   strong: {rules: FIGHT, every: 2.5, slip: 0.08, heed: 1, kinds: ['gun', 'wall', 'mortar', 'gun', 'trap', 'lamp', 'dome'], sites: ['home', 'silver', 'ruby', 'wreck'], pulse: 0.95, fixAt: 0.45, rails: ['silver', 'ruby', 'wreck'], improve: ['drill', 'cargo', 'second', 'tracks'], ahead: true},
 };
-const only = (k) => ({...PLAYERS.strong, kinds: Array.isArray(k) ? k : [k]});
+// the same quick hands, but they follow the advice line: what the plan alone is worth
+PLAYERS.advised = {...PLAYERS.quick, heed: 1};
+export const rulesOf = (P, w) => (P.learn && w.wave >= P.learn ? (P.improve.length > 1 && P.heed ? FIGHT : GUARDS) : P.rules);
+const only = (k) => ({...PLAYERS.strong, strict: true, kinds: Array.isArray(k) ? k : [k]});
 export const ONE = {'guns only': only('gun'), 'walls only': only('wall'), 'mortars only': only('mortar'), 'traps only': only(['trap', 'lamp']), 'no walls': only(['gun', 'mortar', 'gun', 'trap', 'lamp', 'dome']), 'no guns': only(['wall', 'mortar', 'trap', 'lamp', 'dome'])};
 export function play(P, seed, lvl = LVL, log, perks = {}, ease = 0, each, far = false) {
   const w = B.createBig(seed, lvl, perks, ease), r = (() => { let a = seed * 7919 + 5; return () => ((a = (a * 16807) % 2147483647) - 1) / 2147483646; })(); let next = 6;
   for (let i = 0; i < 40000 && !w.over; i++) {
-    step(w, P.learn && w.wave >= P.learn ? (P.improve.length > 1 && P.heed ? FIGHT : GUARDS) : P.rules); if (each) each(w); if (far && w.over === 'won' && B.goOn(w)) w.half = {t: w.t, pay: B.worth(w)}; if (w.t < next) continue; next = w.t + P.every * (0.7 + 0.6 * r()); if (r() < P.slip) continue;
+    step(w, rulesOf(P, w)); if (each) each(w); if (far && w.over === 'won' && B.goOn(w)) w.half = {t: w.t, pay: B.worth(w)}; if (w.t < next) continue; next = w.t + P.every * (0.7 + 0.6 * r()); if (r() < P.slip) continue;
     const g = w.big, S = g.stock, fight = w.pirates.length > 0, near = w.pirates.filter((p) => B.sideAt(p) >= 0 && Math.hypot(p.x - 100, p.y - 200) < 230).length;
     if (near > 2 && g.pulse >= 1 && r() < P.pulse) B.pulse(w);
     // mends when the worst machine (or the wall, or the dome) is below what this player still puts up with
     let worst = w.base.hull / g.max; for (const q of g.sides) for (const k in q) for (const b of q[k]) if (b) worst = Math.min(worst, b.hp / b.max + (k === 'wall' ? 0.15 : 0)); if (1 - worst > P.fixAt && S.copper > 6) B.repair(w);
     if (!w.saving && !fight) { const o = P.improve.find((k) => !w.bot[k]); if (o && (g.on || o === 'drill' || w.wave >= 3)) saveFor(w, o); }
-    const hold = P.ahead && w.saving && !fight && w.wave > 0 && (g.on ? w.wave < 9 : w.wave < 3) && B.warnIn(w) > 14, spare = (cost) => !hold || Object.keys(cost).every((k) => S[k] - cost[k] >= (B.BIGPRICE[w.saving][k] || 0));   // a good player saves for the robot while it is quiet
+    const hold = P.ahead && w.saving && !B.needs(w).length && !fight && w.wave > 0 && (g.on ? w.wave < 9 : w.wave < 3) && B.warnIn(w) > 14, spare = (cost) => !hold || Object.keys(cost).every((k) => S[k] - cost[k] >= (B.BIGPRICE[w.saving][k] || 0));   // a good player saves for the robot while it is quiet
     // rails first when the place is wanted
     for (const z of P.rails) if (!g.rails[z] && (g.on || z === 'silver') && (w.wave >= (z === 'silver' ? 1 : z === 'ruby' ? 4 : 5)) && !fight) B.layRail(w, z);
     // build for the sides that come next
     const fronts = fight ? [B.threat(w)] : w.wave >= B.lastOf(w) ? [] : P.ahead || B.warnIn(w) < 12 || !w.wave ? B.planOf(w, w.wave + 1).map((x) => x.side) : B.planOf(w, w.wave).map((x) => x.side);
-    let did = 0, kept = null; if (!fight && r() < (P.heed || 0)) for (const q of B.needs(w)) { const n = B.nextOf(w, q.kind, q.side); if (B.afford(w, n.cost)) { B.build(w, q.kind, q.side); did++; } else { kept = n.cost; } break; }
+    let did = 0, kept = null; if (!fight && r() < (P.heed || 0)) for (const q of B.needs(w)) { if (P.strict && !P.kinds.includes(q.kind)) continue; const n = B.nextOf(w, q.kind, q.side); if (B.afford(w, n.cost)) { B.build(w, q.kind, q.side); did++; } else { kept = n.cost; } break; }
     for (const s of P.heed ? fronts : [B.frontOf(w)]) for (let pass = 0; pass <= (P.top ?? 2) && did < 2; pass++) for (const k of P.kinds) { if (did >= 2) break; if (k === 'lamp' && !P.ahead && w.wave < (B.LV(w).dark ? 1 : 7)) continue; const n = B.nextOf(w, k, s); if (!n || n.lvl !== (k === 'dome' ? n.lvl : pass) || (k === 'dome' && w.wave < 3) || !spare(n.cost) || kept && Object.keys(n.cost).some((o) => kept[o] && S[o] - n.cost[o] < kept[o])) continue; if (B.afford(w, n.cost)) { B.build(w, k, s); did++; } }
     // the yellow button: it sends the robot for the ore every step is waiting for
     if (B.canSend(w)) B.sendFor(w);
@@ -53,7 +56,7 @@ if (process.argv[1].endsWith('base-balance.mjs')) {
   const a = table(PLAYERS), b = table(ONE); let bad = 0; const ok = (v, m) => { console.log((v ? 'ok   ' : 'FAIL ') + m); if (!v) bad++; };
   ok(a.weak.past2 >= 0.9, 'a weak player beats the first two waves'); ok(a.weak.win < 0.05 && a.weak.med < a.normal.med, 'and does not win');
   ok(a.normal.med >= 4 && a.normal.med <= 5, 'a normal player beats 4 or 5 of the 6 waves in a first run'); ok(a.normal.win >= 0.1 && a.normal.win <= 0.6, 'and wins some of them');
-if (!LVL) ok(a.quick.win >= 0.35 && a.quick.win <= 0.65, 'quick taps without a plan win about half of the first runs'); ok(a.strong.win >= a.quick.win + 0.1, 'a plan wins more than quick taps'); ok(a.strong.win <= 0.95, 'and still not every time'); for (const k of ['guns only', 'walls only', 'mortars only', 'traps only']) ok(b[k].win <= 0.1, k + ' does not win'); if (!LVL) ok(b['no walls'].win < a.strong.win && b['no guns'].win < a.strong.win, 'leaving a building out costs wins');   // on the night side the cloaked climb walls, so there the lamp carries that weight
+if (!LVL) ok(a.quick.win >= 0.35 && a.quick.win <= 0.65, 'quick taps without a plan win about half of the first runs'); ok(a.advised.win >= a.quick.win + 0.15, 'the same quick hands win clearly more often when they follow the advice'); ok(a.strong.win >= a.quick.win + 0.05, 'and a slower planner wins more than quick taps'); ok(a.strong.win <= 0.95, 'and still not every time'); for (const k of ['guns only', 'walls only', 'mortars only', 'traps only']) ok(b[k].win <= 0.1, k + ' does not win'); if (!LVL) ok(b['no walls'].win < a.strong.win && b['no guns'].win < a.strong.win, 'leaving a building out costs wins');   // on the night side the cloaked climb walls, so there the lamp carries that weight
   const kit = (n) => ({crate: n, hull: n, crew: n, ammo: n, plan: n}), two = {normal: PLAYERS.normal, strong: PLAYERS.strong};
   console.log('going on to wave 12, with five workshop steps:'); const f = table(two, {far: true, perks: kit(1)}); console.log('and with ten:'); const h = table(two, {far: true, perks: kit(2)});
   ok(f.normal.on >= 9, 'a normal player who goes on gets to wave 10'); ok(h.normal.win / h.normal.six >= 0.35, 'and with more workshop beats wave 12 in more than a third of them'); ok(f.normal.win / f.normal.six <= 0.5, 'but not at once');
