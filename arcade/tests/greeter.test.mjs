@@ -2,13 +2,14 @@
 import {readFileSync} from 'node:fs';
 import {CABINETS} from '../room.js';
 import {MACHINES3D} from '../play3d/list.js';
+import {SCHOOL} from '../school.js';   // the Lab's machines stand on the same floor (Minebot)
 import {PUZZLE_IDS, CAMERA_IDS} from '../puzzleroom.js';
 import * as G from '../greeter-logic.js';
 
 let bad = 0;
 const check = (c, what) => { if (!c) bad++; console.log((c ? 'ok   ' : 'FAIL ') + what); };
-const known = new Set([...CABINETS, ...MACHINES3D].map((c) => c.id));
-const byId = Object.fromEntries([...CABINETS, ...MACHINES3D].map((c) => [c.id, c]));
+const known = new Set([...SCHOOL, ...CABINETS, ...MACHINES3D].map((c) => c.id));
+const byId = Object.fromEntries([...SCHOOL, ...CABINETS, ...MACHINES3D].map((c) => [c.id, c]));
 
 check(Object.keys(G.GAMES).every((id) => known.has(id)), 'every game the greeter names is a real cabinet or machine');
 check(Object.keys(G.GAMES).every((id) => !byId[id].broken), 'it never names an out-of-order machine');

@@ -417,18 +417,8 @@ export const SCREENS = {
   },
   // the game's own cover (thumbs/swarmbreak.jpg): the neon plate buttons
   swarmbreak(g, t) { swarmbreakPic(g, t); },
-  minebot(g, t) {
-    g.fillStyle = '#05050f'; g.fillRect(0, 0, 256, 192);
-    g.fillStyle = '#ffffff66'; for (let i = 0; i < 24; i++) g.fillRect((i * 61) % 256, (i * 37) % 192, 1.5, 1.5);
-    g.fillStyle = '#7a6a4c'; g.beginPath(); g.arc(70, 120, 34, 0, 7); g.fill(); g.fillStyle = '#ffd166'; for (const [x, y] of [[58, 112], [82, 128], [66, 134]]) g.fillRect(x, y, 5, 5);
-    const dx = 120 + Math.sin(t * 1.4) * 14, dy = 92 + Math.cos(t * 1.1) * 8;
-    g.fillStyle = '#ffd166'; g.beginPath(); g.arc(dx, dy, 9, 0, 7); g.fill();
-    const px = 205 - ((t * 20) % 40), py = 70;
-    g.fillStyle = '#ff4d5e'; g.beginPath(); g.moveTo(px, py - 9); g.lineTo(px + 9, py + 7); g.lineTo(px - 9, py + 7); g.fill();
-    if (Math.floor(t * 3) % 2) { g.strokeStyle = '#ffd166'; g.lineWidth = 2; g.beginPath(); g.moveTo(dx, dy); g.lineTo(px, py); g.stroke(); }
-    g.fillStyle = '#ffd166'; g.font = '900 15px sans-serif'; g.textAlign = 'center'; g.fillText('PROGRAM AN AI', 128, 24); g.fillText('TO MINE AN ASTEROID', 128, 42);
-    label(g, 'PRESS PLAY', 128, 178, 16, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
-  },
+  // the game's own picture (thumbs/minebot.jpg): the Captain at the base
+  minebot(g, t) { minebotPic(g, t); },
   dragrace(g, t) {
     g.fillStyle = '#1a0d22'; g.fillRect(0, 0, 256, 192);
     g.fillStyle = '#35303f'; g.fillRect(0, 70, 256, 100);
@@ -472,6 +462,7 @@ const partygamesPic = pic('../thumbs/party-games.jpg');
 const hockeyPic = pic('../thumbs/hockey.jpg');
 const beachkeeperPic = pic('../thumbs/beachkeeper.jpg');
 const coconutsPic = pic('../thumbs/coconuts.jpg');
+const minebotPic = pic('../thumbs/minebot.jpg');
 const wobbletowerPic = pic('../thumbs/wobbletower.jpg');
 const hurdlePic = pic('../thumbs/party-hurdle.jpg');
 const sumoPic = pic('../thumbs/sumo.jpg');

@@ -41,6 +41,7 @@ export const GAMES = {
   hockey:     {mood: ['funny'], solo: 1, friends: 1, phone: 1, line: 'Chunky ice hockey: pass, check and shoot for the cup.'},
   beachkeeper: {mood: ['funny', 'any'], solo: 1, friends: 1, phone: 1, line: 'Catch the smashes with your bare hands, alone or in a shoot-out for two.'},
   coconuts:   {mood: ['funny', 'any'], solo: 1, friends: 1, phone: 1, line: 'Cut a whole line of coconuts with one stroke. Two can take turns.'},
+  minebot:    {mood: ['any'], solo: 1, friends: 0, phone: 1, line: 'Teach a robot to mine an asteroid and build a base that holds six waves of pirates.'},
   volley:     {mood: ['funny'], solo: 1, friends: 1, phone: 1, line: 'Beach volleyball with a friend or the computer.'},
   jukebox:    {mood: ['funny', 'any'], solo: 1, friends: 1, phone: 1, line: 'A rhythm game, solo or a whole band on your phones.'},
   claw:       {mood: ['funny'], solo: 1, friends: 0, phone: 1, line: 'The free claw machine on the floor. Grab a prize.'},

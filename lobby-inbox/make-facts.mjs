@@ -2,8 +2,9 @@
 import {writeFileSync} from 'node:fs';
 import {CABINETS} from '../arcade/room.js';
 import {MACHINES3D} from '../arcade/play3d/list.js';
+import {SCHOOL} from '../arcade/school.js';
 import {GAMES, roomOf, ROOM_NAME} from '../arcade/greeter-logic.js';
-const title = Object.fromEntries([...CABINETS, ...MACHINES3D].map((c) => [c.id, c.title]));
+const title = Object.fromEntries([...SCHOOL.map((c) => ({id: c.id, title: c.sign || c.title})), ...CABINETS, ...MACHINES3D].map((c) => [c.id, c.title]));
 const TITLES = {}, lines = [];
 for (const id of Object.keys(GAMES)) {
   const g = GAMES[id], r = roomOf(id);
