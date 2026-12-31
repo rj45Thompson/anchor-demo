@@ -1,6 +1,6 @@
 // Gem Brawl: no fighter or drum may cover the board's cells (the top row decides the game). Opens ?demo at three sizes and asks window.__overlap(): [] is green.
 // Run through the shared browser line: node games-polish/turn.mjs run browser puzzle "gembrawl overlap" 5 -- node puzzle/fight/overlap.check.mjs <base url>
-import { chromium } from 'file:///D:/code/Tami/.opus-tools/agi_proto/starfighter/node_modules/playwright-core/index.mjs';
+const { chromium } = await import(process.env.PLAYWRIGHT || process.env.PW || 'playwright');
 const base = process.argv[2] || 'https://rj45thompson.github.io/anchor-demo'; let bad = 0;
 const b = await chromium.launch({ channel: 'chrome', args: ['--use-gl=angle', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 for (const [w, h] of [[390, 844], [360, 740], [844, 390]]) {

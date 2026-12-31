@@ -1,6 +1,6 @@
 // node banner_check.mjs <root> <outdir> : Number Rush fires "N IN A ROW" and "+5 CLEAR!" at once (both formats, several seats); banners one at a time, 0.2 s apart, <=12 % high, never over boards/chips; gains inside the screen
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
-const { chromium } = await import('file:///D:/code/Tami/.opus-tools/agi_proto/starfighter/node_modules/playwright-core/index.mjs');
+const { chromium } = await import(process.env.PLAYWRIGHT || process.env.PW || 'playwright');
 const [,, ROOT, OUT, wait, ...games] = process.argv;
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.glb': 'model/gltf-binary', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.wasm': 'application/wasm', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav' };
 const LIVE = /^https?:/.test(ROOT);

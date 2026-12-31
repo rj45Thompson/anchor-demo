@@ -2,7 +2,7 @@
 // node minebot/tests/gl_leak.browser.mjs <repo dir> <seconds>   (inside a browser turn; the last list shows who made the buffers still alive)
 // usage: node glleak.mjs <dir> <seconds>   counts WebGL buffers created minus deleted in minebot, and the stacks of the creators
 import {startServe} from '../../kit/serve.mjs';
-const {chromium} = await import('file:///D:/code/Tami/.opus-tools/agi_proto/starfighter/node_modules/playwright-core/index.mjs');
+const {chromium} = await import(process.env.PLAYWRIGHT || process.env.PW || 'playwright');
 const [dir, secs = '70'] = process.argv.slice(2), srv = await startServe({dir, minutes: 12}), base = srv.url.replace(/\/$/, '');
 const b = await chromium.launch({executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--mute-audio']});
 const p = await (await b.newContext({viewport: {width: 844, height: 390}, hasTouch: true, isMobile: true})).newPage(), errs = [];

@@ -3,7 +3,7 @@
 // The game's clock runs three times as fast in the fights (each frame says 48 ms), real time at the start of a flight and from the bombs to the end screen; a steady robot shoots everything down.
 import {startServe} from '../../kit/serve.mjs';
 import fs from 'node:fs';
-const {chromium} = await import('file:///D:/code/Tami/.opus-tools/agi_proto/starfighter/node_modules/playwright-core/index.mjs');
+const {chromium} = await import(process.env.PLAYWRIGHT || process.env.PW || 'playwright');
 const [dir, out, form = 'phone', ...rest] = process.argv.slice(2), snaps = rest.includes('snap'), N = +(rest.find((x) => /^\d+$/.test(x)) || 5), phone = form === 'phone'; fs.mkdirSync(out, {recursive: true});
 const srv = await startServe({dir, minutes: 12});
 const b = await chromium.launch({executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true, args: ['--enable-unsafe-webgpu', '--ignore-gpu-blocklist', '--use-angle=d3d11', '--mute-audio', '--autoplay-policy=no-user-gesture-required']});

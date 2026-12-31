@@ -2,7 +2,7 @@
 // Green = 0 page errors, the game still draws frames afterwards, and a bomb laid after the pictures arrived blows too.
 // node bomber/tests/late_vfx.browser.mjs [old]      (PW=file:///.../playwright-core/index.mjs to point at another playwright-core; CHROME=path to chrome)
 import {startServe} from '../../kit/serve.mjs';
-const {chromium} = await import(process.env.PW || 'file:///D:/code/Tami/.opus-tools/agi_proto/starfighter/node_modules/playwright-core/index.mjs');
+const {chromium} = await import(process.env.PLAYWRIGHT || process.env.PW || 'playwright');
 const srv = await startServe({dir: new URL('../..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'), minutes: 6}), base = srv.url.replace(/\/$/, '');
 const browser = await chromium.launch({executablePath: process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true, args: ['--ignore-gpu-blocklist']});
 const ctx = await browser.newContext({viewport: {width: 1100, height: 650}}), page = await ctx.newPage(), errs = [];

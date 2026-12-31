@@ -1,7 +1,7 @@
 // Tidewall on the REAL page: a bot-played campaign fast-forwarded (30 ticks a frame, the real frame loop in between) through every phase an island
 // change touches. It must see Island and the next Claim, no page error, no hint-strip contradiction (window.__hintBad), no stopped game.
 //   node tidewall/tests/pagerun.mjs [url]     (run it in the browser turn line: node C:/Users/r_jay/.claude/games-polish/turn.mjs run browser <who> "<job>" 10 -- node tidewall/tests/pagerun.mjs)
-import { chromium } from 'file:///D:/code/Tami/.opus-tools/agi_proto/starfighter/node_modules/playwright-core/index.mjs';
+const { chromium } = await import(process.env.PLAYWRIGHT || process.env.PW || 'playwright');
 import { createServer } from 'http'; import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..'), arg = process.argv[2];
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.glb': 'model/gltf-binary', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.woff2': 'font/woff2' };

@@ -2,7 +2,7 @@
 // node undertow/tests/frame_throw.browser.mjs <repo dir> undertow/ "start()"    (inside a browser turn)
 // one throw inside a frame must not stop the game: usage node framethrow.mjs <dir> <path e.g. /undertow/> <startJs>
 import {startServe} from '../../kit/serve.mjs';
-const {chromium} = await import('file:///D:/code/Tami/.opus-tools/agi_proto/starfighter/node_modules/playwright-core/index.mjs');
+const {chromium} = await import(process.env.PLAYWRIGHT || process.env.PW || 'playwright');
 const [dir, path, startJs = ''] = process.argv.slice(2), srv = await startServe({dir, minutes: 5}), base = srv.url.replace(/\/$/, '');
 const browser = await chromium.launch({executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true, args: ['--ignore-gpu-blocklist']});
 const page = await (await browser.newContext({viewport: {width: 900, height: 600}})).newPage(), errs = [];

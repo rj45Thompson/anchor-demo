@@ -1,5 +1,5 @@
 // Gem Brawl sideways: picture of a round (OUT=<dir>) and the rival's next-pair icons against the rival's score number. node puzzle/fight/tests_shot.mjs
-import { chromium } from 'file:///D:/code/Tami/.opus-tools/agi_proto/starfighter/node_modules/playwright-core/index.mjs';
+const { chromium } = await import(process.env.PLAYWRIGHT || process.env.PW || 'playwright');
 import { createServer } from 'http'; import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..'), out = process.env.OUT || '.';
 const T = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.glb': 'model/gltf-binary', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.woff2': 'font/woff2', '.svg': 'image/svg+xml' };

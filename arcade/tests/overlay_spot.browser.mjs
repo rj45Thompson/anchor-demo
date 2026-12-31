@@ -2,7 +2,7 @@
 // node arcade/tests/overlay_spot.browser.mjs <repo dir> <label>   (inside a browser turn)
 // overlay.js: arcFit.spot (the costly page read) must run rarely during play, and CLOSE must still be placed and work. usage: node overlay_spot.mjs <dir> <label>
 import {startServe} from '../../kit/serve.mjs';
-const {chromium} = await import('file:///D:/code/Tami/.opus-tools/agi_proto/starfighter/node_modules/playwright-core/index.mjs');
+const {chromium} = await import(process.env.PLAYWRIGHT || process.env.PW || 'playwright');
 const [dir, label] = process.argv.slice(2), srv = await startServe({dir, minutes: 5}), base = srv.url.replace(/\/$/, '');
 const browser = await chromium.launch({executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true, args: ['--ignore-gpu-blocklist']});
 const ctx = await browser.newContext({viewport: {width: 1000, height: 600}}), page = await ctx.newPage(), errs = [];

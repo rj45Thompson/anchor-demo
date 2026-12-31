@@ -14,7 +14,7 @@
 // Like scenery.js, the three/webgpu namespace comes from the caller and its node functions from THREE.TSL, so the pure parts
 // (no three, no DOM) run in node: test/weather.test.mjs.
 
-// ---------------------------------------------------------------- READ from Elami (D:/code/Tami/Tami/Assets, files named)
+// ---------------------------------------------------------------- READ from our Unity project (its Assets folder, files named)
 const PACK = 'Lana Studio/Environment VFX pack';
 export const ELAMI = {
   rain: {                                             // Prefabs/Rain/Rain_heavy.prefab, emitter "Rain_heavy"

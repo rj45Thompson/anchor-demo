@@ -1,5 +1,5 @@
 // Tidewall on the real page, phone size: a finger that is lost (app switch, call, rotation) never sends pointerup; every lost finger must be let go. usage: node tidewall/tests/blur_page.mjs [old]  ('old' serves tidewall/app/input.js from git origin/main to show the test fails there)
-import { chromium } from 'file:///D:/code/Tami/.opus-tools/agi_proto/starfighter/node_modules/playwright-core/index.mjs';
+const { chromium } = await import(process.env.PLAYWRIGHT || process.env.PW || 'playwright');
 import { createServer } from 'http'; import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url'; import { execSync } from 'child_process';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..'), old = process.argv[2] === 'old';
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.glb': 'model/gltf-binary', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.woff2': 'font/woff2', '.svg': 'image/svg+xml' };

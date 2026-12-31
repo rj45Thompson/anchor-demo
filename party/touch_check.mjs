@@ -1,6 +1,6 @@
 // node touch_check.mjs <root> <outdir>: Party Room title screen: players 1-4, KID MODE, MORE, BACK at least 44 px high, nothing overlaps, everything on screen, the join code card stays off the fruit band (upright)
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
-const { chromium } = await import('file:///D:/code/Tami/.opus-tools/agi_proto/starfighter/node_modules/playwright-core/index.mjs');
+const { chromium } = await import(process.env.PLAYWRIGHT || process.env.PW || 'playwright');
 const [,, ROOT, OUT, wait, ...games] = process.argv;
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.glb': 'model/gltf-binary', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.wasm': 'application/wasm', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav' };
 const LIVE = /^https?:/.test(ROOT);

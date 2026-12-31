@@ -1,6 +1,6 @@
 // Gem Brawl with 3 and 4 players on a wide screen (B76): the right-hand fighter stands beside the last board, not on it, and not on that board's name; the fighters of the middle boards are not drawn on top of each other. Run in the browser turn line:
 //   node puzzle/fight/page_crowd.test.mjs [root]
-import { chromium } from 'file:///D:/code/Tami/.opus-tools/agi_proto/starfighter/node_modules/playwright-core/index.mjs';
+const { chromium } = await import(process.env.PLAYWRIGHT || process.env.PW || 'playwright');
 import { createServer } from 'http'; import fs from 'fs'; import path from 'path';
 const root=process.argv[2]||path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/,'$1')),'..','..'); const PFX='x';
 const types={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.webp':'image/webp','.glb':'model/gltf-binary','.mp3':'audio/mpeg','.woff2':'font/woff2'};

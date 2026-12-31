@@ -3,7 +3,7 @@
 // The 2D hoops card (arcade/hoopsgame.js, a token game the hall no longer reaches since hoops moved to the Party Room) is driven as a module in the hall page.
 // node arcade/tests/pad-machines.browser.mjs [claw,hoops,skee,whack]     (inside a browser turn; PW=file:///.../playwright-core/index.mjs, CHROME=path)
 import {startServe} from '../../kit/serve.mjs';
-const {chromium} = await import(process.env.PW || 'file:///D:/code/Tami/.opus-tools/agi_proto/starfighter/node_modules/playwright-core/index.mjs');
+const {chromium} = await import(process.env.PLAYWRIGHT || process.env.PW || 'playwright');
 const srv = await startServe({dir: new URL('../..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'), minutes: 9}), base = srv.url.replace(/\/$/, ''), ids = (process.argv[2] || 'claw,hoops,skee,whack').split(',');
 const browser = await chromium.launch({executablePath: process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true, args: ['--ignore-gpu-blocklist']});
 const out = []; let bad = 0; const ok = (name, good, extra = '') => { out.push((good ? 'ok   ' : 'FAIL ') + name + (extra ? '  ' + extra : '')); if (!good) bad++; };

@@ -1,6 +1,6 @@
 // node party/fit-check.mjs <root> <outdir> : every button's label must fit its plank at 360x740 (and 390x844, 844x390); also takes the menu pictures.
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
-const { chromium } = await import('file:///D:/code/Tami/.opus-tools/agi_proto/starfighter/node_modules/playwright-core/index.mjs');
+const { chromium } = await import(process.env.PLAYWRIGHT || process.env.PW || 'playwright');
 const [,, ROOT = '.', OUT = 'for-rj/party-world/menu'] = process.argv; fs.mkdirSync(OUT, { recursive: true });
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.glb': 'model/gltf-binary', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg' };
 const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html'; const f = path.join(ROOT, p); fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); } else { r.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' }); r.end(d); } }); }).listen(0);

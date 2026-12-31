@@ -3,7 +3,7 @@
 // node heap.mjs <dir> <snapshots:0|1> <seconds>   plays Bakudan Bash match after match and reads the JS heap (after GC) every 30 s; optional heap snapshots at 120 s and 300 s, compared by constructor
 import {startServe} from '../../kit/serve.mjs';
 import fs from 'node:fs';
-const {chromium} = await import('file:///D:/code/Tami/.opus-tools/agi_proto/starfighter/node_modules/playwright-core/index.mjs');
+const {chromium} = await import(process.env.PLAYWRIGHT || process.env.PW || 'playwright');
 const [dir, snaps = '0', secs = '420'] = process.argv.slice(2), srv = await startServe({dir, minutes: 14}), base = srv.url.replace(/\/$/, '');
 const b = await chromium.launch({executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio', '--js-flags=--expose-gc']});
 const ctx = await b.newContext({viewport: {width: 844, height: 390}, hasTouch: true, isMobile: true}), p = await ctx.newPage(), errs = [];

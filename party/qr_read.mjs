@@ -1,6 +1,6 @@
 // node qr_read.mjs <root> <outdir>: opens the real join card (ADD PHONES, real relay) upright at device scale 2 and tries to DECODE the code from the screenshot (BarcodeDetector); reports size and result
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
-const { chromium } = await import('file:///D:/code/Tami/.opus-tools/agi_proto/starfighter/node_modules/playwright-core/index.mjs');
+const { chromium } = await import(process.env.PLAYWRIGHT || process.env.PW || 'playwright');
 const [,, ROOT, OUT, wait, ...games] = process.argv;
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.glb': 'model/gltf-binary', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.wasm': 'application/wasm', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav' };
 const LIVE = /^https?:/.test(ROOT);

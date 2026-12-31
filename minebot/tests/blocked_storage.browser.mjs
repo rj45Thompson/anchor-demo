@@ -2,7 +2,7 @@
 // node minebot/tests/blocked_storage.browser.mjs <repo dir> minebot/    (inside a browser turn)
 // storage blocked (private tab / strict setting): the page must still load and run. usage: node blocked_ls.mjs <dir> <path> 
 import {startServe} from '../../kit/serve.mjs';
-const {chromium} = await import('file:///D:/code/Tami/.opus-tools/agi_proto/starfighter/node_modules/playwright-core/index.mjs');
+const {chromium} = await import(process.env.PLAYWRIGHT || process.env.PW || 'playwright');
 const [dir, path] = process.argv.slice(2), srv = await startServe({dir, minutes: 5}), base = srv.url.replace(/\/$/, '');
 const browser = await chromium.launch({executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true, args: ['--ignore-gpu-blocklist']});
 const page = await (await browser.newContext({viewport: {width: 1000, height: 650}})).newPage(), errs = [];

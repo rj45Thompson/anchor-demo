@@ -1,5 +1,5 @@
 // Pop Stack: the INCOMING sign only for rocks that really arrive (28 s untouched in the KIT match: no sign; injected arrivals: the sign with the right block count, on the player and on the second rival). Browser turn line: node puzzle/panel/page_incoming.test.mjs [root]
-import { chromium } from 'file:///D:/code/Tami/.opus-tools/agi_proto/starfighter/node_modules/playwright-core/index.mjs';
+const { chromium } = await import(process.env.PLAYWRIGHT || process.env.PW || 'playwright');
 import { createServer } from 'http'; import fs from 'fs'; import path from 'path';
 const root=process.argv[2]||path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/,'$1')),'..','..'); const PFX='x';
 const types={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.webp':'image/webp','.glb':'model/gltf-binary','.mp3':'audio/mpeg','.woff2':'font/woff2'};
