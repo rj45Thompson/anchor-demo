@@ -67,6 +67,7 @@ const fighter = new Actor(THREE, root, clips);
 fighter.play('guard');
 fighter.hit({ part: 'head', dir: { x: 0, y: 0, z: 1 }, power: 0.8 });
 fighter.update(dt);   // every frame</code></pre></div>
+<p>Looking for a move? <a href="../animlib/">The animation library</a> shows every clip on a fighter.</p>
 <div class="tool" id="ragdoll"><h3>Ragdoll</h3>
 <p class="path"><code>core/ragdoll/ragdoll.js</code> <code>core/ragdoll/human.js</code></p>
 <p>A fifteen-point human body in plain maths. The joints have limits, and the same start always gives the same fall, so a fall can be tested without a browser.</p>
