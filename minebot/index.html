@@ -159,7 +159,7 @@ button.go{color:#1b1230;border-image-source:url(ui/go.svg)}button.go:hover{borde
     <div id="banner"></div>
     <div id="now"><b id="act"></b><span id="why"></span><span id="log"></span></div>
     <div id="lookLbl" hidden><b></b><span></span></div>
-    <div id="teach" hidden><img id="teachimg" alt=""><span></span><button type="button" class="go" id="teachgo">Teach it to shoot</button><button type="button" class="go" id="teachgo2" hidden></button></div>
+    <div id="teach" hidden><button type="button" id="teachx" aria-label="not now"></button><img id="teachimg" alt=""><span></span><button type="button" class="go" id="teachgo">Teach it to shoot</button><button type="button" class="go" id="teachgo2" hidden></button></div>
   </div>
   <div id="brain">
     <header><h2>DRONE BRAIN<small>The top rule that fits wins.</small></h2><button type="button" id="speed">x1</button><button type="button" id="pause">PAUSE</button><button type="button" id="snd">SOUND</button></header>
@@ -310,6 +310,9 @@ function learn(c, a) {
 }
 const pickLabel = (k) => w.big ? IMPROVE[k].name + '<small>' + ui.costHtml(Big.BIGPRICE[k]) + ' ' + ({drill: 'Digs twice as fast, ruby too', scan: 'Knows the rich rocks'}[k] || IMPROVE[k].line) + '</small>' : IMPROVE[k].name + ' $' + IMPROVE[k].price + '<small>' + IMPROVE[k].line + '</small>', cardKey = (o) => o && o.a + (o.choices ? o.choices.join() : '');
 const chosen = (k) => { if (!saveFor(w, k)) return; if (!rules.some((r) => r.a === 'IMPROVE')) learn('can_improve', 'IMPROVE'); quiet = performance.now() + 7000; banner('SAVING FOR', IMPROVE[k].name, true); };
+// NOT NOW: the card goes away and this offer stays away for a minute and a half
+const shut = {}; $('#teachx').onclick = () => { if (!offered) return; shut[cardKey(offered)] = performance.now() + 90000; cue('ui'); };
+const offerOpen = () => { const o = offer(); return o && !(shut[cardKey(o)] > performance.now()) && !(w.big && ui.alarmed) ? o : null; };
 $('#teachgo2').onclick = () => chosen($('#teachgo2').dataset.pick);
 $('#teachgo').onclick = () => { const o = offered; if (o && o.choices) { chosen($('#teachgo').dataset.pick); return; } if (!o || rules.some((r) => r.a === o.a && (o.a !== 'MINE' || r.c === o.c))) return; learn(o.c, o.a); quiet = performance.now() + 7000; banner('LESSON LEARNED', ACTIONS[o.a], true); };
 
@@ -382,7 +385,9 @@ function bankLine(won, banked, prevBest, record) {
   $('#best').textContent = 'Best score on this device: $' + Math.max(banked, prevBest).toLocaleString('en-US');
 }
 let bannerN = 0;
+let bannerEnd = 0;
 function banner(big, small, good) {
+  bannerEnd = performance.now() + 2100;
   cue(big === 'CONTRACT COMPLETE' ? 'win' : big === 'BASE LOST' ? 'lose' : 'wave');
   const b = $('#banner'); { const h = $(w.big ? '#bhud' : '#hud').getBoundingClientRect(), st = b.offsetParent?.getBoundingClientRect(); if (st) b.style.top = Math.round(h.bottom - st.top + 8) + 'px'; } b.textContent = big; if (small) { const s = document.createElement('small'); s.textContent = small; b.appendChild(s); }
   b.classList.remove('show'); b.classList.toggle('good', !!good); void b.offsetWidth; b.classList.add('show'); bannerN++;
@@ -582,7 +587,7 @@ function hud() {
   put($c('#sDrone'), String(Math.max(0, Math.round(d.hull)))); bar('#bDrone', d.hull / 100, d.hull < 40);
   put($c('#sBase'), String(Math.max(0, Math.round(w.base.hull)))); bar('#bBase', w.base.hull / 100, w.base.hull < 40);
   }
-  const o = offer();
+  const o = offerOpen();
   if (cardKey(o) !== cardKey(offered)) { offered = o; $('#teach').classList.toggle('two', !!(o && o.choices && o.choices[1])); offeredAt = performance.now(); if (o) { if (icons) $('#teachimg').src = icons[ICON[o.a]] || ''; $('#teach span').textContent = o.why; if (o.choices) $('#teachgo').innerHTML = pickLabel(o.choices[0]); else $('#teachgo').textContent = o.say; $('#teachgo').dataset.pick = o.choices ? o.choices[0] : ''; const g2 = $('#teachgo2'); g2.hidden = !(o.choices && o.choices[1]); if (o.choices && o.choices[1]) { g2.innerHTML = pickLabel(o.choices[1]); g2.dataset.pick = o.choices[1]; } } }
   const tg = $c('#teach'); if (tg.hidden !== !o) tg.hidden = !o;
   const rows = $c('#rules').children;
@@ -659,7 +664,7 @@ if (view) {
   const brain = $('#brain'), flip = (on) => { brain.classList.toggle('open', on === undefined ? !brain.classList.contains('open') : on); rb.textContent = brain.classList.contains('open') ? 'CLOSE' : 'RULES'; setTimeout(fit, 0); };
   flipFn = flip; rb.onclick = () => { autoFolded = false; flip(); };
   $('#app').addEventListener('pointerdown', (e) => { if (!$('#cover').hidden || !$('#sheet').hidden || e.target.closest('#brain,#teach,#bsheet,button')) return; const p = view.botScreen(), r = stage.getBoundingClientRect(), dx = e.clientX - r.left - p[0], dy = e.clientY - r.top - p[1]; if (w.big && view.big && view.big.mode === 'base') { if (brain.classList.contains('open')) flip(false); else ui.tapField(e.clientX - r.left, e.clientY - r.top); return; } if (Math.hypot(dx, dy) < Math.max(44, 30 * k)) { flip(); handsOff = 0; } else if (brain.classList.contains('open')) flip(false); });
-  ui = createBaseUi({view, cue, boom, banner, at, beam, log: LOG, k: () => k, running: () => running});
+  ui = createBaseUi({view, cue, boom, banner, at, beam, log: LOG, bannerLow: () => (performance.now() < bannerEnd ? $c('#banner').getBoundingClientRect().bottom - stage.getBoundingClientRect().top : 0), k: () => k, running: () => running});
   view.setWorld(0); w = Big.createBig(7, 0); w.nextWave = 1e9;   // behind the start card: the big rock
   try { view.warm(); } catch (e) { console.warn('minebot: warm-up skipped', e); }
   try { icons = view.icons(); dress(); buildPics(); } catch (e) { console.warn('minebot: no card pictures', e); }

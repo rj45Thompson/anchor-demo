@@ -448,10 +448,11 @@ export function createView(canvas, opts = {}) {
     // sparks at the drill tip while mining
     sparks.visible = st.mine > 0.5; if (sparks.visible) { bot.tip.getWorldPosition(sparks.position); sparks.rotation.y += dt * 9; sparks.scale.setScalar((0.7 + Math.random() * 0.5) * (isBig ? 0.6 : 1)); }
     if (rot) follow.z += (Math.max(-3.2, Math.min(3.2, st.z * 0.6)) - follow.z) * (1 - Math.exp(-1.6 * dt)); else follow.x += (Math.max(-2.6, Math.min(2.6, st.x * 0.45)) - follow.x) * (1 - Math.exp(-1.6 * dt));
+    blobs.visible = ql >= 2 || isBig;
     if (blobs.visible) {   // soft shadows: the bot, the pirates and the turrets
       let n = 0; const put = (x, z, sx, sz) => { if (n >= 64) return; blobD.position.set(x, 0.025, z); blobD.scale.set(sx, 1, sz); blobD.updateMatrix(); blobs.setMatrixAt(n++, blobD.matrix); };
-      put(st.x, st.z, isBig ? 1.15 : 2.1, isBig ? 1 : 1.8);
-      if (isBig) big.shadows(put, w);
+      if (ql >= 2) put(st.x, st.z, isBig ? 1.15 : 2.1, isBig ? 1 : 1.8);
+      if (isBig) big.shadows(put, w, ql >= 2);
       for (const g of pirMap.values()) put(g.px, g.pz, 1.15, 0.9);
       for (const g of turMap.values()) put(g.x, g.z, 1.0, 1.0);
       blobs.count = n; blobs.instanceMatrix.needsUpdate = true;

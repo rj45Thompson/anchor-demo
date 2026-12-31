@@ -45,33 +45,51 @@ RUST ROCK, 60 runs each:
 
 | Player | Won | Waves beaten (median, lowest to highest) | Past wave 3 | Minutes |
 |---|---|---|---|---|
-| weak | 0 % | 6 (3 to 7) | 100 % | 6.1 |
-| normal | 0 % | 9 (3 to 11) | 100 % | 8.9 |
-| strong | 63 % | 12 (8 to 12) | 100 % | 11.0 |
-| guns only | 0 % | 9 (7 to 9) | 100 % | 8.9 |
-| walls only | 0 % | 6 (4 to 7) | 100 % | 6.3 |
-| mortars only | 0 % | 9 (5 to 10) | 100 % | 9.0 |
-| traps only | 0 % | 5 (4 to 7) | 100 % | 5.6 |
-| no walls | 27 % | 10 (7 to 12) | 100 % | 10.1 |
-| no guns | 52 % | 12 (6 to 12) | 100 % | 11.1 |
+| weak | 0 % | 6 (3 to 7) | 100 % | 6.2 |
+| normal | 0 % | 9 (3 to 11) | 100 % | 9.0 |
+| strong | 67 % | 12 (8 to 12) | 100 % | 11.0 |
+| guns only | 0 % | 9 (7 to 9) | 100 % | 9.0 |
+| walls only | 0 % | 6 (4 to 7) | 100 % | 6.4 |
+| mortars only | 0 % | 9 (9 to 11) | 100 % | 9.1 |
+| traps only | 0 % | 5 (5 to 7) | 100 % | 5.6 |
+| no walls | 38 % | 10 (7 to 12) | 100 % | 9.9 |
+| no guns | 42 % | 10 (6 to 12) | 100 % | 10.0 |
 
 NIGHT SIDE, 60 runs each:
 
 | Player | Won | Waves beaten (median, lowest to highest) | Past wave 3 | Minutes |
 |---|---|---|---|---|
-| weak | 0 % | 5 (2 to 7) | 98 % | 5.9 |
-| normal | 0 % | 8 (3 to 10) | 100 % | 8.5 |
-| strong | 65 % | 12 (8 to 12) | 100 % | 11.4 |
-| guns only | 0 % | 7 (5 to 9) | 100 % | 7.4 |
-| walls only | 0 % | 4 (3 to 6) | 100 % | 5.7 |
-| mortars only | 0 % | 9 (5 to 9) | 100 % | 9.3 |
+| weak | 0 % | 5 (2 to 7) | 98 % | 5.8 |
+| normal | 0 % | 9 (3 to 10) | 100 % | 9.4 |
+| strong | 70 % | 12 (8 to 12) | 100 % | 11.4 |
+| guns only | 0 % | 7 (5 to 9) | 100 % | 7.5 |
+| walls only | 0 % | 4 (3 to 6) | 100 % | 4.8 |
+| mortars only | 0 % | 9 (4 to 9) | 100 % | 9.5 |
 | traps only | 0 % | 5 (4 to 7) | 100 % | 5.8 |
-| no walls | 47 % | 11 (7 to 12) | 100 % | 11.5 |
-| no guns | 50 % | 12 (6 to 12) | 100 % | 11.6 |
+| no walls | 52 % | 12 (7 to 12) | 100 % | 11.5 |
+| no guns | 32 % | 10 (6 to 12) | 100 % | 10.3 |
 
 The "only" and "no" rows are the strong player with one kind of building, or without one.
 
 No building wins alone. On NIGHT SIDE walls matter less because the cloaked climb them; there it is the lamp.
+
+## Several runs, workshop credit kept
+`node minebot/checks/base-campaign.mjs [people] [level] [runs] [players]`: the same player again and again, who never plays better, only buys the cheapest thing in the workshop. A cell is mean waves beaten of 12, runs won, steps bought.
+
+| run | normal, RUST ROCK | normal, NIGHT SIDE | weak, RUST ROCK | strong, RUST ROCK |
+|---|---|---|---|---|
+| 1 | 9.2, 2 %, 0 | 8.4, 0 %, 0 | 6.2, 0 %, 0 | 10.9, 53 %, 0 |
+| 2 | 10.2, 22 %, 5 | 10.2, 33 %, 5 | 6.4, 0 %, 3 | 11.8, 93 %, 11 |
+| 3 | 10.9, 52 %, 9 | 10.7, 30 %, 8 | 6.6, 0 %, 5 | 12.0, 100 %, 15 |
+| 4 | 11.6, 77 %, 15 | 11.6, 73 %, 11 | 6.8, 0 %, 7 | 12.0, 100 %, 15 |
+| 5 | 11.8, 87 %, 15 | 11.7, 83 %, 15 | 7.2, 0 %, 9 | 12.0, 100 %, 15 |
+| 6 | 11.7, 85 %, 15 | 11.5, 75 %, 15 | 7.5, 0 %, 10 | 12.0, 100 %, 15 |
+| 7 | 11.6, 78 %, 15 | 11.1, 55 %, 15 | 7.8, 0 %, 11 | 12.0, 100 %, 15 |
+
+The middle normal player holds RUST ROCK for the first time in run 3 (97 of 100 by run 5) and NIGHT SIDE in run 4. A weak player, who never moves the robot out of the home field, gains about a quarter wave a run and does not win in seven.
+
+## The dome in danger
+It cannot fall faster than 2.5 s from whole to half and about 5 s from half to nothing (`HOLD`). At half and at a quarter: a banner, an alarm, and one big button with what helps most now (repair, else pulse, else build, else call the robot home).
 
 ## Play log
 `playlog.js`: every wave, build, repair, choice, long frame, kept on the device. SEND MY GAME LOG (pause card, end card) opens the phone's share sheet or copies it.

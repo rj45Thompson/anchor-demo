@@ -12,21 +12,27 @@ const FSIZE = {raider: 0.05, runner: 0.052, armour: 0.055, sneak: 0.052, ram: 0.
 
 export function createBigView({scene, cam, glow, solid, lit, voxelMaterial, glowTex, oreGeo}) {
   const root = new THREE.Group(); root.visible = false; scene.add(root);
-  const D = new THREE.Object3D(), M = new THREE.Matrix4(), HEAD = new THREE.Matrix4(), col = new THREE.Color(), BX = X(BASE.x), BZ = Z(BASE.y);
-  const add = (o) => { root.add(o); return o; }, litMat = () => new THREE.MeshBasicMaterial({vertexColors: true, fog: false, toneMapped: false}), soft = (color, opacity, o = {}) => new THREE.MeshBasicMaterial({color, transparent: true, opacity, depthWrite: false, fog: false, ...o}), ADD = {blending: THREE.AdditiveBlending};
+  const D = new THREE.Object3D(), col = new THREE.Color(), BX = X(BASE.x), BZ = Z(BASE.y);
+  const add = (o) => { root.add(o); return o; }, soft = (color, opacity, o = {}) => new THREE.MeshBasicMaterial({color, transparent: true, opacity, depthWrite: false, fog: false, ...o}), ADD = {blending: THREE.AdditiveBlending};
   const mesh = (geo, mat, n) => { const m = new THREE.InstancedMesh(geo, mat, n); m.frustumCulled = false; m.count = 0; return add(m); };
-  // one material for all plates and one for all lights: the renderer then has nothing to switch between two of them
-  const PLATE = voxelMaterial(THREE), LIGHT = litMat(), FOEM = voxelMaterial(THREE); FOEM.fog = false;
-  const inst = (v, size, n, isLit, center = false) => { const m = mesh(v.geometry(THREE, {size, jitter: isLit ? 0 : 0.04, seed: 5, center}), isLit ? LIGHT : PLATE, n); if (!isLit) { m.castShadow = m.receiveShadow = true; for (let i = 0; i < n; i++) m.setColorAt(i, col.setRGB(1, 1, 1)); } return m; };
+  const inst = (geo, n, mat, shadow) => { const m = mesh(geo, mat, n); m.castShadow = !!shadow; m.receiveShadow = true; for (let i = 0; i < n; i++) m.setColorAt(i, col.setRGB(1, 1, 1)); return m; };
+  // plates and lights of one model in ONE geometry, so a pirate or a gun is one draw: a glow value on every corner says how much of the light falling on it counts
+  const glowMat = (o) => { const m = voxelMaterial(THREE, o); m.onBeforeCompile = (q) => { q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nattribute float glow; varying float vGlow;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = glow;'); q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vGlow;').replace('#include <opaque_fragment>', 'outgoingLight = mix(outgoingLight, diffuseColor.rgb * 1.9, vGlow);\n#include <opaque_fragment>'); }; m.customProgramCacheKey = () => 'mb-glow'; return m; };
+  // parts: [blocks, size, glows, matrix, origin]
+  const whole = (parts) => { const P = [], N = [], C = [], G = [], I = []; for (const [v, size, isLit, mat, center = false] of parts) { const g = v.geometry(THREE, {size, jitter: isLit ? 0 : 0.04, seed: 5, center}), at = P.length / 3; if (mat) g.applyMatrix4(mat); for (const k of [[P, 'position'], [N, 'normal'], [C, 'color']]) for (const x of g.attributes[k[1]].array) k[0].push(x); const n = g.attributes.position.count; for (let i = 0; i < n; i++) G.push(isLit ? 1 : 0); if (g.index) for (const i of g.index.array) I.push(at + i); else for (let i = 0; i < n; i++) I.push(at + i); g.dispose(); }
+    const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); o.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); o.setAttribute('color', new THREE.Float32BufferAttribute(C, C.length / (P.length / 3))); o.setAttribute('glow', new THREE.Float32BufferAttribute(G, 1)); o.setIndex(I); return o; };
+  const shift = (x, y, z, rz = 0) => new THREE.Matrix4().makeRotationZ(rz).setPosition(x, y, z), PLATE = glowMat(), FOEM = glowMat({fog: false});
   const flush = (m) => { m.visible = m.count > 0; if (!m.count) return; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; };
   const push = (m, x, y, z, ry = 0, s = 1, rz = 0, sy = s) => { if (m.count >= m.instanceMatrix.count) return -1; D.position.set(x, y, z); D.rotation.set(0, ry, rz); D.scale.set(s, sy, s); D.updateMatrix(); m.setMatrixAt(m.count, D.matrix); return m.count++; };
   const pushM = (m, mat) => { if (m.count >= m.instanceMatrix.count) return -1; m.setMatrixAt(m.count, mat); return m.count++; };
   /* what stands on the sides */
-  const S = {wall: [0, 1, 2].map((l) => { const [a, b] = wallVox(l); return [inst(a, 0.06, 28), inst(b, 0.06, 28, true)]; }), gun: [0, 1, 2].map((l) => { const [a, h, b] = gunVox(l); return [inst(a, 0.06, 8, false, 'bottom'), inst(h, 0.06, 8), inst(b, 0.06, 8, true)]; }),
-    mortar: [0, 1, 2].map((l) => { const [a, h, b] = mortarVox(l); return [inst(a, 0.058, 4), inst(h, 0.058, 4), inst(b, 0.058, 4, true)]; }), trap: [0, 1, 2].map((l) => { const [a, b] = coilVox(l); return [inst(a, 0.055, 20), inst(b, 0.055, 20, true)]; }), lamp: [0, 1].map((l) => { const [a, b] = lampVox(l); return [inst(a, 0.055, 4), inst(b, 0.055, 4, true)]; })};
-  const everyInst = [S.wall, S.gun, S.mortar, S.trap, S.lamp].flat(2);
-  for (const l of [...S.trap, ...S.lamp]) l[0].castShadow = false;   // thin things: their shadow is a speck, its draw is not
-  const foes = {}; for (const k of FOE_KINDS) { const [a, b] = foeVox(k), n = k === 'boss' ? 3 : 40, bb = a.bounds(), q = FSIZE[k], cx = (bb.min[0] + bb.max[0] + 1) / 2, cz = (bb.min[2] + bb.max[2] + 1) / 2, s = inst(a, q, n), l = inst(b, q, n, true); for (const m of [s, l]) m.geometry.translate(-cx * q, 0, -cz * q); s.material = FOEM; foes[k] = {s, l, r: (bb.max[0] - bb.min[0]) * q / 2}; }
+  const S = {wall: [0, 1, 2].map((l) => { const [a, b] = wallVox(l); return inst(whole([[a, 0.06], [b, 0.06, 1]]), 28, PLATE, true); }),
+    gun: [0, 1, 2].map((l) => { const [a, h, b] = gunVox(l), up = shift(-0.18, 0.2 + l * 0.05, -0.18); return inst(whole([[a, 0.06, 0, null, 'bottom'], [h, 0.06, 0, up], [b, 0.06, 1, up]]), 8, PLATE, true); }),
+    mortar: [0, 1, 2].map((l) => { const [a, h, b] = mortarVox(l), up = shift(0, 0.16, 0, -0.42); return inst(whole([[a, 0.058], [h, 0.058, 0, up], [b, 0.058, 1, up]]), 4, PLATE); }), trap: [0, 1, 2].map((l) => { const [a, b] = coilVox(l); return inst(whole([[a, 0.055], [b, 0.055, 1]]), 20, PLATE); }), lamp: [0, 1].map((l) => { const [a, b] = lampVox(l); return inst(whole([[a, 0.055], [b, 0.055, 1]]), 4, PLATE); })};
+  const everyInst = [S.wall, S.gun, S.mortar, S.trap, S.lamp].flat();
+  // only the heavy ones throw a real shadow; the small ones get a soft spot (shadows(), one draw for all of them)
+  const HEAVY = {armour: 1, ram: 1, boss: 1}, foes = {}; let eyes = null;
+  for (const k of FOE_KINDS) { const [a, b] = foeVox(k), n = k === 'boss' ? 3 : 40, bb = a.bounds(), q = FSIZE[k], mid = shift(-(bb.min[0] + bb.max[0] + 1) / 2 * q, 0, -(bb.min[2] + bb.max[2] + 1) / 2 * q); foes[k] = {s: inst(whole([[a, q, 0, mid], [b, q, 1, mid]]), n, FOEM, HEAVY[k]), r: (bb.max[0] - bb.min[0]) * q / 2}; if (k === 'sneak') eyes = inst(whole([[b, q, 1, mid]]), 20, FOEM); }
   const oreM = {}; for (const k of KINDS) oreM[k] = mesh(k === 'core' ? coreVox().geometry(THREE, {size: 0.045, jitter: 0, seed: 3, center: 'bottom'}) : oreGeo(k), new THREE.MeshBasicMaterial({vertexColors: true, toneMapped: false}), 48);
   /* bits that fly: plates of broken pirates and walls */
   const NB = 220, bits = Array.from({length: NB}, () => ({t: 9, life: 0})), bitM = mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({fog: false}), NB); for (let i = 0; i < NB; i++) bitM.setColorAt(i, col.set(0xffffff)); let bi = 0;
@@ -42,7 +48,7 @@ export function createBigView({scene, cam, glow, solid, lit, voxelMaterial, glow
   const sideM = add(new THREE.Mesh(new THREE.RingGeometry(3.98, 4.08, 40, 1, -Math.PI / 4 + 0.05, Math.PI / 2 - 0.1).rotateX(-Math.PI / 2), soft(0xffd166, 0.75))); sideM.position.set(BX, 0.03, BZ);
   /* rails */
   const railM = {slp: mesh(new THREE.BoxGeometry(0.1, 0.05, 0.5), new THREE.MeshLambertMaterial({color: 0x6a4a34}), 420), bar: mesh(new THREE.BoxGeometry(1, 0.05, 0.05), new THREE.MeshLambertMaterial({color: 0xb9c6e0}), 840), post: mesh(new THREE.BoxGeometry(0.07, 0.5, 0.07), new THREE.MeshLambertMaterial({color: 0x55607f}), 90), top: mesh(new THREE.BoxGeometry(0.11, 0.09, 0.11), new THREE.MeshBasicMaterial({color: 0x7df3ff, toneMapped: false}), 90)}, railAll = Object.values(railM);
-  let odd = false, oddT = 0, level = -1, railSig = 'x'; const made = {}, mem = new Map(), gunYaw = new Map(), camS = {x: BX, z: BZ, k: 0, kick: 0, sx: 0, sy: 0};
+  let odd = false, oreN = false, oddT = 0, level = -1, railSig = 'x'; const made = {}, mem = new Map(), gunYaw = new Map(), camS = {x: BX, z: BZ, k: 0, kick: 0, sx: 0, sy: 0};
   function rails(w) {
     let sig = '', grow = false; for (const z in w.big.rails) { const a = Math.min(1, (w.t - w.big.rails[z].at) / 1.2); if (a < 1) grow = true; sig += z + a.toFixed(2); } if (sig === railSig) return; railSig = grow ? 'x' : sig;
     for (const m of railAll) m.count = 0;
@@ -67,30 +73,30 @@ export function createBigView({scene, cam, glow, solid, lit, voxelMaterial, glow
     const grow = (b) => { const a = w.t - b.at; return a < 0.45 ? 0.35 + 1.5 * a + 0.35 * Math.sin(a * 7) : 1; }, tint = (m, i, b) => { if (i < 0) return; const q = b.hp <= 0 ? 0.3 : 0.62 + 0.38 * Math.min(1, b.hp / b.max * 1.3); m.setColorAt(i, col.setRGB(q, q, q)); };
     for (let s = 0; s < 4; s++) {
       const Q = w.big.sides[s], a0 = s * Math.PI / 2;
-      { const b = Q.wall[0]; if (b) { const [m, l] = S.wall[b.lvl], dn = b.hp <= 0, gr = grow(b); for (let i = -3; i <= 3; i++) { const a = a0 + i * 0.205, x = BX + Math.cos(a) * BUILD.wall.r * U, z = BZ + Math.sin(a) * BUILD.wall.r * U, ry = -a + Math.PI / 2, low = dn ? 0.28 + hash(i, s, 2) * 0.2 : gr; tint(m, push(m, x, 0, z, ry + (dn ? (hash(i, s) - 0.5) * 0.5 : 0), 1, 0, low), b); if (!dn) push(l, x, 0, z, ry, 1, 0, low); } } }
+      { const b = Q.wall[0]; if (b) { const m = S.wall[b.lvl], dn = b.hp <= 0, gr = grow(b); for (let i = -3; i <= 3; i++) { const a = a0 + i * 0.205, x = BX + Math.cos(a) * BUILD.wall.r * U, z = BZ + Math.sin(a) * BUILD.wall.r * U, ry = -a + Math.PI / 2, low = dn ? 0.28 + hash(i, s, 2) * 0.2 : gr; tint(m, push(m, x, 0, z, ry + (dn ? (hash(i, s) - 0.5) * 0.5 : 0), 1, 0, low), b); } } }
       for (const b of Q.gun) if (b) {
-        const [m, h, l] = S.gun[b.lvl], x = X(b.x), z = Z(b.y), dn = b.hp <= 0, t = b.fire, s2 = [1.15, 1.3, 1.45][b.lvl] * grow(b); let yaw = gunYaw.get(b) ?? -a0;
-        yaw += t ? wrap(Math.atan2(-(Z(t.y) - z), X(t.x) - x) - yaw) * (1 - Math.exp(-14 * dt)) : wrap(-a0 - yaw) * (1 - Math.exp(-2 * dt)); gunYaw.set(b, yaw); tint(m, push(m, x, 0, z, 0, s2), b);
-        D.position.set(x, (dn ? 0.05 : 0.2 + b.lvl * 0.05) * s2 + 0.03, z); D.rotation.set(dn ? 0.5 : 0, yaw, 0); D.scale.setScalar(s2); D.updateMatrix(); M.copy(D.matrix).multiply(HEAD.makeTranslation(-0.18 + (t ? -0.05 * Math.max(0, Math.sin(T * 38)) : 0), 0, -0.18)); tint(h, pushM(h, M), b); if (!dn) pushM(l, M);
+        const m = S.gun[b.lvl], x = X(b.x), z = Z(b.y), dn = b.hp <= 0, t = b.fire, s2 = [1.15, 1.3, 1.45][b.lvl] * grow(b); let yaw = gunYaw.get(b) ?? -a0;
+        yaw += t ? wrap(Math.atan2(-(Z(t.y) - z), X(t.x) - x) - yaw) * (1 - Math.exp(-14 * dt)) : wrap(-a0 - yaw) * (1 - Math.exp(-2 * dt)); gunYaw.set(b, yaw);
+        { const kick = t ? -0.035 * Math.max(0, Math.sin(T * 38)) : 0; D.position.set(x + Math.cos(yaw) * kick, dn ? -0.06 : 0, z - Math.sin(yaw) * kick); D.rotation.set(dn ? 0.3 : 0, yaw, 0); D.scale.setScalar(s2); D.updateMatrix(); tint(m, pushM(m, D.matrix), b); }
       }
-      for (const b of Q.mortar) if (b) { const [m, h, l] = S.mortar[b.lvl], x = X(b.x), z = Z(b.y), gr = grow(b) * 1.05, dn = b.hp <= 0, sh = Math.max(0, 1 - (w.t - (b.shot ?? -9)) * 4); tint(m, push(m, x, 0, z, 0, gr), b); D.position.set(x, 0.16 - sh * 0.1, z); D.rotation.set(0, -a0, dn ? -1.4 : -0.42); D.scale.setScalar(gr); D.updateMatrix(); tint(h, pushM(h, D.matrix), b); if (!dn) pushM(l, D.matrix); }
-      { const b = Q.trap[0]; if (b) { const [m, l] = S.trap[b.lvl], gr = grow(b), py = 0.42 + b.lvl * 0.1, hot = w.pirates.some((p) => p.zap > w.t - 0.15 && Math.abs(wrap(Math.atan2(p.y - BASE.y, p.x - BASE.x) - a0)) < 0.8), P = (i) => [BX + Math.cos(a0 + i * 0.29) * BUILD.trap.r * U, BZ + Math.sin(a0 + i * 0.29) * BUILD.trap.r * U]; for (let i = -2; i <= 2; i++) { const [x, z] = P(i); push(m, x, 0, z, 0, gr); push(l, x, 0, z, 0, gr); if (i < 2) { arcs(x, z, ...P(i + 1), py, hot); if (hot) arcs(x, z, ...P(i + 1), py * 0.7, hot); } } } }
-      { const b = Q.lamp[0], on = !!b && b.hp > 0; pools[s].visible = on; lampG[s].visible = on; if (b) { const [m, l] = S.lamp[b.lvl], x = X(b.x), z = Z(b.y), gr = grow(b); tint(m, push(m, x, 0, z, a0, gr, on ? 0 : 0.5), b); if (on) { push(l, x, 0, z, a0, gr); pools[s].position.set(BX + Math.cos(a0) * 3.9, 0.035, BZ + Math.sin(a0) * 3.9); pools[s].scale.set(7.4 + b.lvl, 1, 7.4 + b.lvl); lampG[s].position.set(x, 1.0 + b.lvl * 0.22, z); } } }
+      for (const b of Q.mortar) if (b) { const m = S.mortar[b.lvl], x = X(b.x), z = Z(b.y), gr = grow(b) * 1.05, dn = b.hp <= 0, sh = Math.max(0, 1 - (w.t - (b.shot ?? -9)) * 4); D.position.set(x, dn ? -0.08 : 0, z); D.rotation.set(0, -a0, dn ? -0.3 : 0); D.scale.set(gr, gr * (1 - sh * 0.22), gr); D.updateMatrix(); tint(m, pushM(m, D.matrix), b); }
+      { const b = Q.trap[0]; if (b) { const m = S.trap[b.lvl], gr = grow(b), py = 0.42 + b.lvl * 0.1, hot = w.pirates.some((p) => p.zap > w.t - 0.15 && Math.abs(wrap(Math.atan2(p.y - BASE.y, p.x - BASE.x) - a0)) < 0.8), P = (i) => [BX + Math.cos(a0 + i * 0.29) * BUILD.trap.r * U, BZ + Math.sin(a0 + i * 0.29) * BUILD.trap.r * U]; for (let i = -2; i <= 2; i++) { const [x, z] = P(i); push(m, x, 0, z, 0, gr); if (i < 2) { arcs(x, z, ...P(i + 1), py, hot); if (hot) arcs(x, z, ...P(i + 1), py * 0.7, hot); } } } }
+      { const b = Q.lamp[0], on = !!b && b.hp > 0; pools[s].visible = on; lampG[s].visible = on; if (b) { const m = S.lamp[b.lvl], x = X(b.x), z = Z(b.y), gr = grow(b); tint(m, push(m, x, 0, z, a0, gr, on ? 0 : 0.5), b); if (on) { pools[s].position.set(BX + Math.cos(a0) * 3.9, 0.035, BZ + Math.sin(a0) * 3.9); pools[s].scale.set(7.4 + b.lvl, 1, 7.4 + b.lvl); lampG[s].position.set(x, 1.0 + b.lvl * 0.22, z); } } }
     }
     for (const m of everyInst) flush(m); flush(arcM);
   }
   function pirates(w, dt, T) {
-    for (const k of FOE_KINDS) { foes[k].s.count = 0; foes[k].l.count = 0; } let cg = 0; const live = new Set(w.pirates);
+    for (const k of FOE_KINDS) foes[k].s.count = 0; eyes.count = 0; let cg = 0; const live = new Set(w.pirates);
     for (const p of w.pirates) {
       let q = mem.get(p); const x = X(p.x), z = Z(p.y); if (!q) { q = {x, z, ry: Math.atan2(-(BZ - z), BX - x), hp: p.hp, f: 0}; mem.set(p, q); }
       q.x += (x - q.x) * (1 - Math.exp(-16 * dt)); q.z += (z - q.z) * (1 - Math.exp(-16 * dt)); if (p.hp < q.hp - 1e-3) q.f = 0.1; q.f -= dt; q.hp = p.hp;
       const to = p.bite || BASE; q.ry += wrap(Math.atan2(-(Z(to.y) - z), X(to.x) - x) - q.ry) * (1 - Math.exp(-7 * dt));
       const F = foes[p.kind], lunge = p.bite ? Math.max(0, Math.sin(T * 11 + p.id)) * 0.13 : 0, st = p.stun > 0, px = q.x + Math.cos(q.ry) * lunge, pz = q.z - Math.sin(q.ry) * lunge, y = FHIGH[p.kind] + Math.sin(T * 3.2 + p.id) * 0.05, rz = st ? Math.sin(T * 30 + p.id) * 0.18 : Math.sin(T * 2.1 + p.id) * 0.05;
-      if (p.cloak) { push(F.l, px, y, pz, q.ry, 1, rz); if (cg < cloakG.length) { const s = cloakG[cg++]; s.visible = true; s.position.set(px, y + 0.1, pz); s.material.opacity = 0.22 + 0.14 * Math.sin(T * 5 + p.id); } continue; }   // cloaked: only its eyes and a violet shimmer
-      const i = push(F.s, px, y, pz, q.ry, 1, rz); push(F.l, px, y, pz, q.ry, 1, rz); if (i >= 0) F.s.setColorAt(i, q.f > 0 ? col.setRGB(3, 2.6, 2.2) : st ? col.setRGB(0.6, 1.1, 1.6) : p.slow < 1 ? col.setRGB(0.75, 1, 1.35) : col.setRGB(1.12, 1.12, 1.12));
+      if (p.cloak) { push(eyes, px, y, pz, q.ry, 1, rz); if (cg < cloakG.length) { const s = cloakG[cg++]; s.visible = true; s.position.set(px, y + 0.1, pz); s.material.opacity = 0.22 + 0.14 * Math.sin(T * 5 + p.id); } continue; }   // cloaked: only its eyes and a violet shimmer
+      const i = push(F.s, px, y, pz, q.ry, 1, rz); if (i >= 0) F.s.setColorAt(i, q.f > 0 ? col.setRGB(3, 2.6, 2.2) : st ? col.setRGB(0.6, 1.1, 1.6) : p.slow < 1 ? col.setRGB(0.75, 1, 1.35) : col.setRGB(1.12, 1.12, 1.12));
     }
     for (; cg < cloakG.length; cg++) cloakG[cg].visible = false; for (const p of mem.keys()) if (!live.has(p)) mem.delete(p);
-    for (const k of FOE_KINDS) { flush(foes[k].s); flush(foes[k].l); }
+    for (const k of FOE_KINDS) flush(foes[k].s); flush(eyes);
   }
   const api = {
     get on() { return root.visible; }, root, mode: 'robot', burst, camS, mem,
@@ -105,10 +111,10 @@ export function createBigView({scene, cam, glow, solid, lit, voxelMaterial, glow
     },
     focus() { const k = camS.k; return [camS.x + (BX - camS.x) * k, camS.z + (BZ - camS.z) * k]; },
     update(w, dt, T) {
-      const g = w.big; rails(w); shellM.count = 0; const [fx, fz] = api.focus(); odd = !odd; oddT += dt;   // the ore and the base are set out on alternate frames, what moves (pirates, shells, bits) on every one
-      if (odd) { for (const k of KINDS) oreM[k].count = 0;
+      const g = w.big; rails(w); shellM.count = 0; const [fx, fz] = api.focus(); odd = !odd; oddT += dt;   // the base is set out on every second frame and the ore on every fourth, what moves (pirates, shells, bits) on every one
+      if (odd && (oreN = !oreN)) { for (const k of KINDS) oreM[k].count = 0;
       for (const o of w.ore) { const x = X(o.x), z = Z(o.y); if (Math.hypot(x - fx, z - fz) > 15) continue; const age = w.t - (o.born || 0), pop = age < 0.5 && o.born ? age * 2 : 1, core = o.kind === 'core'; push(oreM[o.kind], x, 0.02 + (core ? 0.12 + Math.sin(T * 2 + o.x) * 0.05 : 0), z, o.x + (core ? T : 0), (0.75 + Math.min(1.5, o.amt / 70)) * pop * (core ? 1.3 : 1)); }
-      for (const k of KINDS) flush(oreM[k]); } else { sides(w, oddT, T); oddT = 0; }
+      for (const k of KINDS) flush(oreM[k]); } else if (!odd) { sides(w, oddT, T); oddT = 0; }
       pirates(w, dt, T);
       for (const s of g.sparks) { const u = 1 - s.t / s.len; push(shellM, X(s.fx + (s.x - s.fx) * u), 0.5 + Math.sin(u * Math.PI) * 2.1, Z(s.fy + (s.y - s.fy) * u), T * 9, 1.1); } flush(shellM);
       let n = 0; for (const b of bits) {
@@ -119,7 +125,8 @@ export function createBigView({scene, cam, glow, solid, lit, voxelMaterial, glow
       const dr = 1.02 + g.dome * 0.09; shield.visible = g.dome > 0 || ringT < 0.7; shield.scale.set(dr, dr * 0.92, dr); shield.material.opacity = 0.05 + g.dome * 0.035 + (ringT < 0.7 ? 0.5 * (1 - ringT / 0.7) : 0);
       const front = frontOf(w), plan = camS.k > 0.3; sideM.visible = plan; pads.count = 0; if (plan) { sideM.rotation.y = -front * Math.PI / 2; sideM.material.opacity = 0.45 + 0.3 * Math.sin(T * 4); for (const k in BUILD) g.sides[front][k].forEach((b, i) => { if (b) return; const q = spot(k, front, i); push(pads, X(q.x), 0.05, Z(q.y), 0, k === 'wall' ? 1.5 : 1 + 0.06 * Math.sin(T * 5)); }); } flush(pads);
     },
-    shadows(put, w) { for (const [p, q] of mem) if (!p.cloak) put(q.x, q.z, foes[p.kind].r * 2.6, foes[p.kind].r * 2); for (const s of w.big.sides) for (const k of ['gun', 'mortar']) for (const b of s[k]) if (b) put(X(b.x), Z(b.y), 0.9, 0.9); },
+    // soft spots under what has no real shadow (every: no real shadows at all on this device)
+    shadows(put, w, every) { for (const [p, q] of mem) if (!p.cloak && (every || !HEAVY[p.kind])) put(q.x, q.z, foes[p.kind].r * 2.6, foes[p.kind].r * 2); for (const s of w.big.sides) for (const k of every ? ['gun', 'mortar'] : ['mortar']) for (const b of s[k]) if (b) put(X(b.x), Z(b.y), 0.9, 0.9); },
     icons(shot) {
       const out = {}, grp = (parts) => { const g = new THREE.Group(); for (const [v, size, isLit, y, rz] of parts) { const m = isLit ? lit(v, size) : solid(v, size, 5); m.position.y = y || 0; m.rotation.z = rz || 0; g.add(m); } return g; };
       { const [a, b] = wallVox(1), g = new THREE.Group(); for (const [dx, ry] of [[-0.5, 0.25], [0, 0], [0.5, -0.25]]) { const q = grp([[a, 0.06], [b, 0.06, true]]); q.position.set(dx, 0, Math.abs(dx) * -0.15); q.rotation.y = ry; g.add(q); } out.wall = shot(g, 0.35, 1.7, 0.45); }
@@ -132,7 +139,7 @@ export function createBigView({scene, cam, glow, solid, lit, voxelMaterial, glow
       return out;
     },
     // every model once, far below the ground, so the first pirate of a kind does not cost a long frame
-    warm() { const all = [...everyInst, ...FOE_KINDS.flatMap((k) => [foes[k].s, foes[k].l]), ...KINDS.map((k) => oreM[k]), bitM, shellM, arcM, ...railAll, pads]; D.position.set(0, -60, 0); D.rotation.set(0, 0, 0); D.scale.setScalar(1); D.updateMatrix(); for (const m of all) { m.setMatrixAt(0, D.matrix); m.count = 1; m.visible = true; } return () => all.forEach((m) => { m.count = 0; m.visible = false; }); },
+    warm() { const all = [...everyInst, ...FOE_KINDS.map((k) => foes[k].s), eyes, ...KINDS.map((k) => oreM[k]), bitM, shellM, arcM, ...railAll, pads]; D.position.set(0, -60, 0); D.rotation.set(0, 0, 0); D.scale.setScalar(1); D.updateMatrix(); for (const m of all) { m.setMatrixAt(0, D.matrix); m.count = 1; m.visible = true; } return () => all.forEach((m) => { m.count = 0; m.visible = false; }); },
   };
   return api;
 }

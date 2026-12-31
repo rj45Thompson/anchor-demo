@@ -38,8 +38,8 @@ export const BOUNDS = {x0: -780, x1: 1440, y0: -560, y1: 780};
 // one button each. A tap builds the next free place on the chosen side; when all its places are full the same button upgrades (step 2 silver, step 3 ruby).
 export const BUILD = {
   wall: {name: 'Wall', line: 'Holds them in the crossfire: guns hit harder there', slots: 1, r: 132, cost: [{copper: 14}, {copper: 26}, {copper: 34, silver: 14}], hp: [280, 620, 1700]},
-  gun: {name: 'Gun', line: 'Fast, one at a time. Armour shrugs it off', slots: 2, r: 104, cost: [{copper: 24}, {copper: 26, silver: 14}, {silver: 16, ruby: 18}], hp: [80, 130, 280], range: 190, dps: [17, 30, 70]},
-  mortar: {name: 'Mortar', line: 'Slow blast. Best on swarms and armour', slots: 1, r: 74, cost: [{copper: 22, silver: 16}, {copper: 22, silver: 26}, {silver: 22, ruby: 24}], hp: [90, 140, 210], range: 300, min: 45, dmg: [38, 64, 150], blast: 46, every: 2.5},
+  gun: {name: 'Gun', line: 'Fast, one at a time. Armour shrugs it off', slots: 2, r: 104, cost: [{copper: 24}, {copper: 26, silver: 14}, {silver: 16, ruby: 18}], hp: [80, 130, 280], range: 190, dps: [17, 30, 76]},
+  mortar: {name: 'Mortar', line: 'Slow blast. Best on swarms and armour', slots: 1, r: 74, cost: [{copper: 22, silver: 16}, {copper: 22, silver: 26}, {silver: 22, ruby: 24}], hp: [90, 140, 210], range: 300, min: 45, dmg: [38, 64, 162], blast: 46, every: 2.5},
   trap: {name: 'Coil trap', line: 'Slows and burns everything that crosses it', slots: 1, r: 160, cost: [{copper: 12, silver: 12}, {copper: 14, silver: 20}, {silver: 18, ruby: 16}], hp: [1, 1, 1], slow: [0.5, 0.42, 0.34], dps: [7, 12, 28], band: 28},
   lamp: {name: 'Lamp', line: 'Shows cloaked ones. Guns here hit harder', slots: 1, r: 126, cost: [{copper: 10, silver: 6}, {silver: 16, ruby: 6}], hp: [50, 110], boost: [1.15, 1.4], reach: 330},
 };
@@ -64,7 +64,7 @@ const PLAN = [
   [[1, {runner: 14, sneak: 5}], [2, {ram: 2, sneak: 4}]], [[0, {armour: 6, raider: 5}], [1, {ram: 3, runner: 10}], [2, {sneak: 6}]], [[0, {armour: 6, ram: 3}], [1, {raider: 9}], [2, {runner: 14}], [3, {sneak: 6}]], [[1, {boss: 1, armour: 6, ram: 2}], [0, {boss: 1, runner: 12}], [3, {raider: 8, sneak: 5}]],
 ];
 export const planOf = (w, n) => (PLAN[n - 1] || PLAN[PLAN.length - 1]).map(([f, who]) => { const m = {...who}; if (LV(w).sneak && n > 1 && m.raider > 2) { const k = Math.floor(m.raider / 2); m.raider -= k; m.sneak = (m.sneak || 0) + k; } return {side: LV(w).fronts[f], who: m}; });
-export const TUNE = {hpUp: 0.38, late: 0.24, dpsUp: 0.09, gunBite: 8, held: 4.2};
+export const TUNE = {hpUp: 0.36, late: 0.24, dpsUp: 0.09, gunBite: 8, held: 4.2, domeFix: 1.5};
 export const LV = (w) => LEVELS[w.big.level];
 
 /* ---------- prices ---------- */
@@ -73,19 +73,22 @@ export const pay = (w, c) => { for (const k in c) w.big.stock[k] -= c[k]; };
 export const missing = (w, c) => { const o = {}; for (const k in c || {}) { const d = c[k] - (w.big.stock[k] || 0); if (d > 1e-6) o[k] = Math.ceil(d); } return o; };
 
 /* ---------- the shop on the ground: company perks bought with credit between runs ---------- */
+// what one step of each is worth. A normal player keeps enough credit for two or three steps a run, and holds Rust Rock after three to five runs (checks/base-campaign.mjs)
+export const KIT = {copper: 30, silver: 14, hull: 60, plate: 0.2, dig: 0.15, ammo: 0.25, price: 0.1};
 export const PERKS = {
-  crate: {name: 'Supply crate', line: '+20 copper and +6 silver at the start', price: [60, 140, 260]},
-  hull: {name: 'Thicker dome', line: '+40 dome hull', price: [80, 160, 300]},
-  crew: {name: 'Better drill bits', line: 'Digs 10% faster', price: [80, 180, 320]},
-  ammo: {name: 'Hot ammo', line: 'Everything you build hits 6% harder', price: [100, 220, 380]},
+  crate: {name: 'Supply crate', line: '+30 copper and +14 silver at the start', price: [40, 90, 160]},
+  hull: {name: 'Thicker plates', line: '+60 dome hull, all you build is 20% tougher', price: [50, 100, 170]},
+  crew: {name: 'Better drill bits', line: 'Digs 15% faster', price: [50, 100, 170]},
+  ammo: {name: 'Hot ammo', line: 'Everything you build hits 25% harder', price: [60, 110, 180]},
+  plan: {name: 'Good plans', line: 'Everything you build costs 10% less', price: [70, 120, 190]},
 };
 
 /* ---------- making the world ---------- */
 export function createBig(seed = 1, level = 0, perks = {}) {
   const w = createWorld(seed), L = LEVELS[level];
   w.ore = []; w.hidden = []; w.money = 0; w.nextWave = L.first;
-  const start = {...L.start}; start.copper += 20 * (perks.crate || 0); start.silver += 6 * (perks.crate || 0);
-  w.big = {level, stock: start, dug: {copper: 0, silver: 0, ruby: 0, core: 0}, site: 'home', rails: {}, side: null, dome: 0, max: DOME.hp[0] + 40 * (perks.hull || 0), extra: 40 * (perks.hull || 0), pulse: 0.5, perks: {...perks}, kills: {}, built: 0, shells: [], sparks: [], bossN: 0,
+  const start = {...L.start}; start.copper += KIT.copper * (perks.crate || 0); start.silver += KIT.silver * (perks.crate || 0);
+  w.big = {level, stock: start, dug: {copper: 0, silver: 0, ruby: 0, core: 0}, site: 'home', rails: {}, side: null, dome: 0, max: DOME.hp[0] + KIT.hull * (perks.hull || 0), extra: KIT.hull * (perks.hull || 0), pulse: 0.5, perks: {...perks}, kills: {}, built: 0, shells: [], sparks: [], bossN: 0,
     sides: [0, 1, 2, 3].map(() => ({wall: [null], gun: [null, null], mortar: [null], trap: [null], lamp: [null]}))};
   w.base.hull = w.big.max; Object.assign(w.drone, off(BIGDOCK, 0));
   for (const z in L.zones) for (let i = 0; i < L.zones[z].stock; i++) spawnIn(w, z);
@@ -109,12 +112,13 @@ export function spot(kind, side, i = 0) {
 }
 const all = (w, f) => { for (let s = 0; s < 4; s++) for (const k in BUILD) w.big.sides[s][k].forEach((b, i) => { if (b) f(b, k, s, i); }); };
 // the next thing this button does on this side: {slot, lvl, cost} or null when it is all done
+const cut = (w, c) => { const k = 1 - KIT.price * (w.big.perks.plan || 0); if (k === 1) return c; const o = {}; for (const q in c) o[q] = q === 'core' ? c[q] : Math.max(1, Math.round(c[q] * k)); return o; };
 export function nextOf(w, kind, side) {
-  if (kind === 'dome') { const n = w.big.dome; return DOME.cost[n] ? {lvl: n + 1, cost: DOME.cost[n]} : null; }
+  if (kind === 'dome') { const n = w.big.dome; return DOME.cost[n] ? {lvl: n + 1, cost: cut(w, DOME.cost[n])} : null; }
   const list = w.big.sides[side][kind], B = BUILD[kind], free = list.findIndex((b) => !b);
-  if (free >= 0) return {slot: free, lvl: 0, cost: B.cost[0]};
+  if (free >= 0) return {slot: free, lvl: 0, cost: cut(w, B.cost[0])};
   let best = -1; list.forEach((b, i) => { if (b.lvl < B.cost.length - 1 && (best < 0 || b.lvl < list[best].lvl)) best = i; });
-  return best < 0 ? null : {slot: best, lvl: list[best].lvl + 1, cost: B.cost[list[best].lvl + 1]};
+  return best < 0 ? null : {slot: best, lvl: list[best].lvl + 1, cost: cut(w, B.cost[list[best].lvl + 1])};
 }
 // the side a tap builds on: the one the player picked, else where the next (or this) wave comes from
 export const frontOf = (w) => w.big.side ?? threat(w);
@@ -127,7 +131,7 @@ export function build(w, kind, side = frontOf(w)) {
   const n = nextOf(w, kind, side); if (!n || !afford(w, n.cost) || w.over) return null;
   pay(w, n.cost); w.big.built++;
   if (kind === 'dome') { const was = w.big.max; w.big.dome = n.lvl; w.big.max = DOME.hp[n.lvl] + w.big.extra; w.base.hull += w.big.max - was; w.events.push({t: w.t, msg: 'The dome grows a layer.', built: {kind, side, lvl: n.lvl, x: BASE.x, y: BASE.y}}); return {kind, lvl: n.lvl}; }
-  const p = spot(kind, side, n.slot), hp = BUILD[kind].hp[n.lvl], b = w.big.sides[side][kind][n.slot] || (w.big.sides[side][kind][n.slot] = {...p, kind, side, i: n.slot, born: w.t, cool: 0});
+  const p = spot(kind, side, n.slot), hp = Math.round(BUILD[kind].hp[n.lvl] * (1 + KIT.plate * (w.big.perks.hull || 0))), b = w.big.sides[side][kind][n.slot] || (w.big.sides[side][kind][n.slot] = {...p, kind, side, i: n.slot, born: w.t, cool: 0});
   b.lvl = n.lvl; b.max = hp; b.hp = hp; b.at = w.t;
   w.events.push({t: w.t, msg: BUILD[kind].name + (n.lvl ? ' raised to step ' + (n.lvl + 1) : ' built') + ' on the ' + SIDES[side].toLowerCase() + ' side.', built: {kind, side, lvl: n.lvl, x: p.x, y: p.y}});
   return b;
@@ -140,11 +144,11 @@ export function repair(w) {
   const S = w.big.stock; if (damage(w) < 1 || S.copper < 1 || w.over) return 0; let used = 0;
   const put = (o, key, max, per) => { const m = Math.min(S.copper * per, max - o[key]); if (m <= 0) return; o[key] += m; used += m; S.copper = Math.max(0, S.copper - m / per); };
   const list = []; all(w, (b) => { if (b.hp < b.max) list.push(b); });
-  if (w.base.hull < w.big.max * 0.5) put(w.base, 'hull', w.big.max, FIX);
-  list.sort((a, b) => a.hp / a.max - b.hp / b.max).forEach((b) => put(b, 'hp', b.max, price(b))); put(w.base, 'hull', w.big.max, FIX);
+  if (w.base.hull < w.big.max * 0.5) put(w.base, 'hull', w.big.max, TUNE.domeFix);
+  list.sort((a, b) => a.hp / a.max - b.hp / b.max).forEach((b) => put(b, 'hp', b.max, price(b))); put(w.base, 'hull', w.big.max, TUNE.domeFix);
   w.events.push({t: w.t, msg: 'Repaired.', fixed: Math.round(used)}); return used;
 }
-export const repairCost = (w) => { let n = Math.max(0, w.big.max - w.base.hull) / FIX; all(w, (b) => { n += (b.max - b.hp) / price(b); }); return Math.ceil(n); };
+export const repairCost = (w) => { let n = Math.max(0, w.big.max - w.base.hull) / TUNE.domeFix; all(w, (b) => { n += (b.max - b.hp) / price(b); }); return Math.ceil(n); };
 export function pulse(w) {
   if (w.big.pulse < 1 || w.over) return false; w.big.pulse = 0; let n = 0;
   for (const p of w.pirates) { const d = dist(p, BASE); if (d > PULSE.r) continue; n++; p.hp -= PULSE.dmg * (1 + w.big.dome * 0.5); p.stun = p.kind === 'boss' ? 1.2 : PULSE.stun; p.shown = 3; if (p.kind !== 'boss') { const a = angOf(p), k = Math.min(PULSE.r + 20, d + 55); Object.assign(p, at(a, k)); } if (p.aim) p.aim = null; }
@@ -170,7 +174,7 @@ function travel(w, d, to, dt, speed) {
 function onLine(d, Z) { const L = dist(BASE, Z), ux = (Z.x - BASE.x) / L, uy = (Z.y - BASE.y) / L, s = (d.x - BASE.x) * ux + (d.y - BASE.y) * uy, l = Math.abs(-(d.x - BASE.x) * uy + (d.y - BASE.y) * ux); return s > 110 && s < L && l < 70; }
 
 /* ---------- what the rule list asks (game.js calls these) ---------- */
-const mul = (w) => 1 + 0.06 * (w.big.perks.ammo || 0);
+const mul = (w) => 1 + KIT.ammo * (w.big.perks.ammo || 0);
 const cheapUp = (w) => { const s = threat(w); let b = null, bc = 1e9; for (const k of ['gun', 'mortar', 'wall', 'trap']) { const n = nextOf(w, k, s); if (n && n.lvl > 0 && afford(w, n.cost)) { const c = KINDS.reduce((a, q) => a + (n.cost[q] || 0) * PAY[q], 0); if (c < bc) { bc = c; b = k; } } } return b && {k: b, s}; };
 const gunFree = (w) => { const s = threat(w), n = nextOf(w, 'gun', s); return n && n.lvl === 0 && afford(w, n.cost) ? s : -1; };
 Object.assign(HOOK, {
@@ -182,7 +186,7 @@ Object.assign(HOOK, {
   waveSoon: (w) => { const n = warnIn(w); return (n !== null && n < 3 && !w.pirates.length) || w.pirates.some((p) => dist(p, BASE) < 340); },
   hurt: (w) => damage(w) > 1,
   field: (w, d) => { const z = w.big.site; if (z === 'auto') return w.ore; const l = w.ore.filter((o) => o.zone === z); return l.length ? l : w.ore.filter((o) => o.zone === 'home'); },
-  digRate: (w, o) => ((LV(w).zones[o.zone] || {}).hard && !w.bot.drill ? LV(w).zones[o.zone].hard : 1) * (o.kind === 'core' ? 0.22 : 1) * (1 + 0.1 * (w.big.perks.crew || 0)),
+  digRate: (w, o) => ((LV(w).zones[o.zone] || {}).hard && !w.bot.drill ? LV(w).zones[o.zone].hard : 1) * (o.kind === 'core' ? 0.22 : 1) * (1 + KIT.dig * (w.big.perks.crew || 0)),
   store: (w, d, m) => { const h = d.hold || {}, tot = KINDS.reduce((a, k) => a + (h[k] || 0), 0); if (tot <= 1e-9) return; for (const k of KINDS) if (h[k]) { const q = Math.min(h[k], m * h[k] / tot); h[k] -= q; w.big.stock[k] += q; w.big.dug[k] += q; w.earned += q * PAY[k]; } },
   mend: (w, d, dt) => { if (d.hull < 100) { d.hull = Math.min(100, d.hull + 18 * dt); return; } let b = null; all(w, (o) => { if (o.hp < o.max && (!b || o.hp / o.max < b.hp / b.max)) b = o; }); if (w.base.hull < w.big.max && (!b || w.base.hull / w.big.max < b.hp / b.max)) w.base.hull = Math.min(w.big.max, w.base.hull + 9 * dt); else if (b) b.hp = Math.min(b.max, b.hp + 12 * dt); },
   guardSpot: (w, d) => ({...at(threat(w) * 90 * deg + (d.second ? 0.5 : -0.12), 112), guard: true}),
@@ -201,7 +205,9 @@ function land(w) {
   }
   w.events.push({t: w.t, msg: 'Wave ' + n + ': ' + count + ' pirates from the ' + planOf(w, n).map((x) => SIDES[x.side].toLowerCase()).join(' and ') + '.', wave: n});
 }
-const hitB = (w, b, n) => { if (b === w.base || b === BASE) w.base.hull -= n; else { const was = b.hp; b.hp = Math.max(0, b.hp - n); if (was > 0 && b.hp <= 0) w.events.push({t: w.t, msg: BUILD[b.kind].name + ' down on the ' + SIDES[b.side].toLowerCase() + ' side. Repair brings it back.', down: b}); } };
+// the dome gives way slowly, however many bite at it: at least 2.5 s from whole to half and about 5 s from half to nothing, and copper put into it buys more. Time to read the warning and to do something
+export const HOLD = {whole: 1 / 5, half: 1 / 12};
+const hitB = (w, b, n) => { if (b === w.base || b === BASE) { n = Math.min(n, w.big.room ?? 0); w.big.room -= n; w.base.hull -= n; } else { const was = b.hp; b.hp = Math.max(0, b.hp - n); if (was > 0 && b.hp <= 0) w.events.push({t: w.t, msg: BUILD[b.kind].name + ' down on the ' + SIDES[b.side].toLowerCase() + ' side. Repair brings it back.', down: b}); } };
 
 function stepBig(w, rules, dt) {
   w.t += dt; w.events.length = 0; const g = w.big, L = LV(w);
@@ -211,6 +217,7 @@ function stepBig(w, rules, dt) {
     if (w.nextWave - w.t <= 12 && was !== w.wave + 1) { g.warned = w.wave + 1; w.events.push({t: w.t, msg: 'Pirates on the way.', warn: planOf(w, w.wave + 1)}); }
     if (w.t >= w.nextWave) { g.held = 0; land(w); }
   }
+  { const v = w.big.max * (w.base.hull > w.big.max / 2 ? HOLD.whole : HOLD.half); g.room = Math.min(v, (g.room ?? v) + v * dt); }
   g.pulse = Math.min(1, g.pulse + dt / PULSE.every);
   const drones = w.drone2 ? [w.drone, w.drone2] : [w.drone], main = w.drone, SPD = speedOf(w), MINE = mineOf(w), CAPW = capOf(w);
   for (const d of drones) { w.drone = d; drive(w, d, rules, dt, SPD, MINE, CAPW); } w.drone = main;
@@ -251,6 +258,8 @@ function stepBig(w, rules, dt) {
   if (!w.pirates.length && w.base.hull > 0 && w.base.hull < g.max) w.base.hull = Math.min(g.max, w.base.hull + 1.5 * dt);
   for (const z in L.zones) { const Z = L.zones[z]; if (Z.once) continue; let n = 0; for (const o of w.ore) if (o.zone === z) n++; if (n < Z.stock && w.rand() < dt * (z === 'home' ? 0.42 : 0.2)) spawnIn(w, z); }
   if (w.wave > 0 && !w.pirates.length && g.cleared !== w.wave) { g.cleared = w.wave; w.events.push({t: w.t, msg: 'Wave ' + w.wave + ' beaten.', cleared: w.wave}); }
+  // said once each time it falls that far; mending it above the line arms the warning again
+  { const f = w.base.hull / g.max, a = f <= 0.25 ? 2 : f <= 0.5 ? 1 : 0; if (a > (g.alarm || 0) && f > 0) w.events.push({t: w.t, msg: 'The dome is at ' + (a > 1 ? 'a quarter.' : 'half.'), alarm: a}); if (a > (g.alarm || 0) || f > (g.alarm > 1 ? 0.33 : 0.58)) g.alarm = a; }
   if (w.base.hull <= 0) { w.base.hull = 0; w.over = 'lost'; w.events.push({t: w.t, msg: 'The dome is gone.'}); }
   else if (w.wave >= L.waves && !w.pirates.length) { w.over = 'won'; w.events.push({t: w.t, msg: 'Rock held.'}); }
   return w;
@@ -259,7 +268,7 @@ function stepBig(w, rules, dt) {
 function blocked(w, p) { if (FOES[p.kind].climbs) return null; const b = w.big.sides[sideAt(p)].wall[0]; return b && b.hp > 0 && dist(p, BASE) > BUILD.wall.r - 6 ? b : null; }
 
 /* ---------- what a run is worth, and what is kept ---------- */
-export const worth = (w) => Math.round(KINDS.reduce((a, k) => a + w.big.dug[k] * PAY[k], 0) * 0.12 + w.kills + (w.big.cleared || 0) * 6);
+export const worth = (w) => Math.round(KINDS.reduce((a, k) => a + w.big.dug[k] * PAY[k], 0) * 0.12 + w.kills + (w.big.cleared || 0) * 20);
 export const keeps = (w) => Math.round(worth(w) * (w.over === 'won' ? 1.5 : 0.6));   // a lost run still pays: three fifths of it
 // a run waits between two waves: plain data in, the same world out
 export function pack(w) { const o = {}; for (const k in w) if (typeof w[k] !== 'function' && !['events', 'pirates', 'tgt', 'ore'].includes(k)) o[k] = w[k]; const c = JSON.parse(JSON.stringify(o, (k, v) => (k === 'rich' || k === 'fire' || k === 'bite' ? undefined : v))); c.ore = w.ore.map((q) => ({...q})); return c; }

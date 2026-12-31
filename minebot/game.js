@@ -137,7 +137,7 @@ function richest(w, d, list, SPD, MINE, CAPW) {
 // one drone follows its first doable rule (w.drone is swapped to it, so every rule reads the right one)
 export function drive(w, d, rules, dt, SPD, MINE, CAPW) {
   const DK = dockOf(w); d.fire = null;
-  const i = decide(w, rules); d.rule = i; d.act = i < 0 ? 'IDLE' : rules[i].a;
+  const i = decide(w, rules); d.rule = i; d.act = i < 0 ? 'IDLE' : rules[i].a; if (w.big && w.big.recall > w.t) { d.rule = -1; d.act = 'GUARD'; }   // called home by hand (big rock, dome in danger)
   (w.spent || (w.spent = {}))[d.act] = (w.spent[d.act] || 0) + dt;   // for the end card: what the shift was spent on
   const home = dist(d, BASE) < DK + 6;
   const baseAct = d.act === 'SELL' || d.act === 'REPAIR' || d.act === 'BUILD' || d.act === 'UPGRADE' || d.act === 'IMPROVE';

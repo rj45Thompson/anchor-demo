@@ -12,8 +12,8 @@ export const PLAYERS = {
 };
 const only = (k) => ({...PLAYERS.strong, kinds: Array.isArray(k) ? k : [k]});
 export const ONE = {'guns only': only('gun'), 'walls only': only('wall'), 'mortars only': only('mortar'), 'traps only': only(['trap', 'lamp']), 'no walls': only(['gun', 'mortar', 'gun', 'trap', 'lamp', 'dome']), 'no guns': only(['wall', 'mortar', 'trap', 'lamp', 'dome'])};
-export function play(P, seed, lvl = LVL, log) {
-  const w = B.createBig(seed, lvl), r = (() => { let a = seed * 7919 + 5; return () => ((a = (a * 16807) % 2147483647) - 1) / 2147483646; })(); let next = 6;
+export function play(P, seed, lvl = LVL, log, perks = {}) {
+  const w = B.createBig(seed, lvl, perks), r = (() => { let a = seed * 7919 + 5; return () => ((a = (a * 16807) % 2147483647) - 1) / 2147483646; })(); let next = 6;
   for (let i = 0; i < 40000 && !w.over; i++) {
     step(w, P.rules); if (w.t < next) continue; next = w.t + P.every * (0.7 + 0.6 * r()); if (r() < P.slip) continue;
     const g = w.big, S = g.stock, fight = w.pirates.length > 0, near = w.pirates.filter((p) => B.sideAt(p) >= 0 && Math.hypot(p.x - 100, p.y - 200) < 230).length;
@@ -43,7 +43,7 @@ export function table(set) { const out = {}; for (const [n, P] of Object.entries
 if (process.argv[1].endsWith('base-balance.mjs')) {
   const a = table(PLAYERS), b = table(ONE); let bad = 0; const ok = (v, m) => { console.log((v ? 'ok   ' : 'FAIL ') + m); if (!v) bad++; };
   ok(a.weak.past3 >= 0.9, 'a weak player beats the first three waves'); ok(a.weak.win < 0.05 && a.weak.med < a.normal.med, 'and does not win');
-  ok(a.normal.med >= 7 && a.normal.med <= 9, 'a normal player reaches about two thirds'); ok(a.normal.win <= 0.35, 'and rarely wins at the first try');
+  ok(a.normal.med >= 7 && a.normal.med <= 10, 'a normal player beats 7 to 10 of the 12 waves in a first run'); ok(a.normal.win <= 0.2, 'and rarely wins at the first try');
   ok(a.strong.win >= (LVL ? 0.5 : 0.6) && a.strong.win <= 0.95, 'a strong player can win, not every time'); for (const k of ['guns only', 'walls only', 'mortars only', 'traps only']) ok(b[k].win <= 0.1, k + ' does not win'); if (!LVL) ok(b['no walls'].win < a.strong.win && b['no guns'].win < a.strong.win, 'leaving a building out costs wins');   // on the night side the cloaked climb walls, so there the lamp carries that weight
   process.exit(bad ? 1 : 0);
 }
