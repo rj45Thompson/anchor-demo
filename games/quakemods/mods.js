@@ -2,7 +2,7 @@
 // The files are read into this page and kept in this browser (IndexedDB); there is no upload anywhere. SPDX-License-Identifier: GPL-2.0-only
 import {readBase, readMod} from './files.js';
 import {installHook} from './hook.js';
-import {LEVELS, DIR, load, join} from './free/free.js';
+import {LEVELS, KIT, DIR, load, join} from './free/free.js';
 
 const $ = (s) => document.querySelector(s), HERE = new URL('./', import.meta.url).href;
 const pick = {base: null, mod: null, hook: localStorage.getItem('quakemods.hook') !== '0'};
@@ -29,7 +29,7 @@ function show() {
   const theirs = (base ? [['start', 'start']] : LEVELS).filter(([m]) => !mine.some(([n]) => n === m)), first = mine.some(([m]) => m === 'start') ? [['start', 'start'], ...mine.filter(([m]) => m !== 'start'), ...theirs] : [...mine, ...theirs];
   sel.replaceChildren(...first.map(([m, t]) => new Option(t, m))); $('#mapRow').hidden = first.length < 2; for (const v of mod ? [was] : [was, last]) if (v && first.some(([m]) => m === v) && (!mine.length || mine.some(([m]) => m === v))) { sel.value = v; break; }
   $('#start').disabled = !engine;
-  $('#why').textContent = !engine ? 'Getting ready.' : [mod ? mod.name : base ? 'Quake' : 'LibreQuake', hook ? 'with the hook' : ''].filter(Boolean).join(' ') + (base ? '. Ready.' : '. About 13 MB to load.');
+  $('#why').textContent = !engine ? 'Getting ready.' : [mod ? mod.name : base ? 'Quake' : 'LibreQuake', hook ? 'with the hook' : ''].filter(Boolean).join(' ') + (base ? '. Ready.' : KIT.includes(sel.value) && !mod ? '. A hard level: you start with armour and two better guns.' : '. About 13 MB to load.');
   $('#forget').hidden = !(base || mod);
 }
 const bytes = (list) => Promise.all([...list].map(async (f) => ({path: f.webkitRelativePath || f.name, bytes: new Uint8Array(await f.arrayBuffer())})));
@@ -52,7 +52,7 @@ $('#inDir').onchange = (e) => take('#tMod', 'mod', e.target, readMod);
 if (matchMedia('(pointer: coarse)').matches) $('#pickDir').hidden = true;   // phones have no folder picker
 const NONE = $('#tMod .say').textContent;
 $('#dropBase').onclick = () => { pick.base = null; keep('base', null); show(); };
-$('#map').onchange = (e) => { if (!pick.base && !pick.mod) localStorage.setItem('quakemods.level', e.target.value); };
+$('#map').onchange = (e) => { if (!pick.base && !pick.mod) localStorage.setItem('quakemods.level', e.target.value); show(); };
 $('#dropMod').onclick = () => { pick.mod = null; keep('mod', null); say('#tMod', NONE); show(); };
 $('#hookOn').onclick = () => { pick.hook = !pick.hook; localStorage.setItem('quakemods.hook', pick.hook ? '1' : '0'); show(); };
 $('#forget').onclick = () => { pick.base = pick.mod = null; keep('base', null); keep('mod', null); say('#tMod', NONE); show(); };

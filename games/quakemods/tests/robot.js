@@ -67,14 +67,15 @@ window.__bot = (() => {
     if (ms[0]) { if (foe !== ms[0]) { foe = ms[0]; foeSince = now; fights++; } const hp = foe.v_float[E.health]; if (hp !== tick.hp) { tick.hp = hp; foeSince = now; } if (now - foeSince > 4) skip.set(foe, now + 12); /* no harm done for a while: it is behind something, go on */ look(sub(mid(foe), eye)); want.fire = true; since = now; if (bot.careful) dodge(o, len(sub(mid(foe), eye)), now); return; }
     foe = null;
     if (bot.careful) hurt(e, now);
+    if (goal.straight) { const d = sub(goal.at, o); look([d[0], d[1], 0]); want.w = Math.hypot(d[0], d[1]) > 4; want.jump = now % 0.6 < 0.3; since = now; return; }   /* no plan: hop on towards it */
     if (!path.length || now > plan) { const f = find(goal.at, goal.near); plan = now + 6; path = f.path || []; if (!f.path) { log.push(`no way to ${goal.name} from ${o.map(Math.round)} (${f.n} looked at, nearest ${f.close[1].map(Math.round)})`); plan = now + 2; return; } }
     while (path.length > 1 && Math.hypot(path[0].p[0] - o[0], path[0].p[1] - o[1]) < 20 && Math.abs(path[0].p[2] - o[2]) < 40) path.shift();
     const p = path[0], d = sub(p.p, o), flat = Math.hypot(d[0], d[1]);
     if (p.how === 'lift' && flat < 30) return;                              // stand still on the lift
     look([d[0], d[1], wet(o) ? d[2] * 2 : 0]); want.w = flat > 4 || wet(o); if (d[2] > 20 || wet(o) && d[2] > -5) want.jump = now % 0.6 < 0.3;
-    const g = len(sub(goal.at, o)); if (len(sub(o, tick.o || [0, 0, 0])) > 20) { tick.o = o; since = now; } if (now - since > 1.5) { want.jump = now % 0.8 < 0.3; } if (now - since > 4) { path = []; plan = 0; since = now; log.push(`stuck at ${o.map(Math.round)} going to ${p.p.map(Math.round)}`); }
+    const g = len(sub(goal.at, o)); if (len(sub(o, tick.o || [0, 0, 0])) > 20) { tick.o = o; since = now; } if (now - since > 1.5) { want.jump = now % 0.8 < 0.3; want[now % 1.6 < 0.8 ? 'r' : 'l'] = true; }   /* caught on a door's edge: shuffle */ if (now - since > 4) { path = []; plan = 0; since = now; log.push(`stuck at ${o.map(Math.round)} going to ${p.p.map(Math.round)}`); }
   }
   setInterval(() => { try { if (SV.server.active && CL.cls.signon === 4) tick(); } catch (x) { log.push(String(x.stack).slice(0, 200)); } }, 16);
-  const bot = {careful: false, want, log, get fights() { return fights; }, go(name, at, near) { goal = {name, at, near}; path = []; plan = 0; }, at: () => v(me(), E.origin), info: () => ({at: v(me(), E.origin).map(Math.round), hp: me().v_float[E.health], items: me().v_float[E.items], left: path.length, kills: PR.globals_float[PR.globalvars.killed_monsters], total: PR.globals_float[PR.globalvars.total_monsters], level: PR.GetString(PR.globals_int[PR.globalvars.mapname]), foe: foe && str(foe, E.classname)}), find, live, str, v};
+  const bot = {careful: false, want, log, get fights() { return fights; }, go(name, at, near, straight) { goal = {name, at, near, straight}; path = []; plan = 0; }, at: () => v(me(), E.origin), info: () => ({at: v(me(), E.origin).map(Math.round), hp: me().v_float[E.health], items: me().v_float[E.items], left: path.length, kills: PR.globals_float[PR.globalvars.killed_monsters], total: PR.globals_float[PR.globalvars.total_monsters], level: PR.GetString(PR.globals_int[PR.globalvars.mapname]), foe: foe && str(foe, E.classname)}), find, live, str, v};
   return bot;
 })();

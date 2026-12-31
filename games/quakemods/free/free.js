@@ -19,6 +19,19 @@ function add(name, bytes) {
   memory[`${DIR}/pak${shelf.pack.length}.pak`] = bytes; shelf.pack.push([{name: `maps/${name}.bsp`, filepos: 0, filelen: bytes.byteLength}]);
 }
 
+/** the levels that are too hard for bare hands, and the kit: 100 health, the yellow armour, the double shotgun and the nailgun with shells and nails */
+export const KIT = NAMES.slice(3, 8);
+function kit(p) {   // p: what the engine hands the player at the start of a level (items, health, armour, shells, nails, rockets, cells, weapon, armour kind)
+  if (!KIT.includes(SV.server.worldmodel?.name.slice(5, -4)) || p[0] !== 4097 || p[2] || p[3] > 25 || p[4] || p[5]) return;   // 4097 = the axe and the first gun: he brings more himself, so nothing is given
+  p[0] = 4097 | 2 | 4 | 16384; p[1] = 100; p[2] = 150; p[3] = 50; p[4] = 100; p[7] = 2; p[8] = 60;
+}
+
+// level 4 starts between two walls that close in 9 seconds, and the way out only opens after 6: here the walls go at half their speed
+function slowWalls() {
+  if (SV.server.worldmodel?.name !== 'maps/lq_e0m4.bsp') return; const speed = ED.FindField('speed')?.ofs, E = PR.entvars;
+  for (let i = 1; speed && i < SV.server.num_edicts; i++) { const e = SV.server.edicts[i]; if (!e.free && PR.GetString(e.v_int[E.targetname]) === 'door_squisher1' && PR.GetString(e.v_int[E.classname]) === 'door' && e.v_float[speed] === 20) e.v_float[speed] = 10; }
+}
+
 /** before the engine starts: the common part and the first level. seen(percent) shows how far it is */
 export async function load(mem, first, bar) {
   memory = mem; const sizes = await (await fetch(HERE + 'sizes.json')).json(), need = NAMES.includes(first) ? first : null, all = sizes['base.gz'] + (need ? sizes[need + '.gz'] : 0); let n = 0;
@@ -29,6 +42,9 @@ export async function load(mem, first, bar) {
 export function join(w, say) {
   const {Cmd, COM} = w; shelf = COM.searchpaths.find((s) => s.filename === DIR); for (const x of wait) add(...x); wait = [];
   (async () => { for (const n of NAMES) await level(n).catch((e) => console.warn('librequake: later', e)); })();
+  // ours, not LibreQuake's: whoever jumps in at level 4 or later with only the first gun gets what a player who walked there would have (KIT below)
+  const spawn = Cmd.functions.find((f) => f.name === 'spawn'), born = spawn.command;
+  spawn.command = () => { if (Cmd.client === true && !Host.client.spawned && !SV.server.loadgame) { kit(Host.client.spawn_parms); slowWalls(); } born(); };
   const has = (n) => COM.searchpaths.some((s) => s.pack.some((p) => p.some((f) => f.name === `maps/${n}.bsp`)));
   for (const f of Cmd.functions) if (['map', 'changelevel', 'load'].includes(f.name)) {
     const run = f.command;

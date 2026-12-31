@@ -8,7 +8,7 @@
 <title>OPENARENA</title>
 <link rel="icon" href="data:,">
 <link rel="preload" href="../dos/fonts/ChakraPetch-700.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="arena.css">
+<link rel="stylesheet" href="arena.css?v=2">
 </head>
 <body>
 <div id="game" aria-label="OpenArena"></div>
@@ -21,17 +21,23 @@
   <button type="button" id="bGun" data-on="weapnext" aria-label="NEXT GUN"></button>
   <button type="button" id="bZoom" data-on="+zoom" data-off="-zoom" data-look aria-label="ZOOM"></button>
 </div>
+<canvas id="trail" aria-hidden="true"></canvas>
+<div id="marks" aria-hidden="true"></div>
+<div id="score" hidden></div>
+<div id="word" role="status" hidden></div>
 <div id="top" hidden><button type="button" id="pause" class="plate">PAUSE</button><button type="button" id="mute" class="plate">SOUND ON</button></div>
 
 <div id="paused" class="sheet" hidden><h2>PAUSED</h2><div class="row"><button type="button" id="resume" class="plate go">RESUME</button><button type="button" id="quit" class="plate">ARENAS</button></div></div>
-<div id="over" class="sheet" hidden><h2 id="overHead"></h2><div class="row"><button type="button" id="again" class="plate go">PLAY AGAIN</button><button type="button" id="other" class="plate"></button></div></div>
+<div id="over" class="sheet" hidden><h2 id="overHead"></h2><div id="overTable" class="table"></div><div class="row"><button type="button" id="again" class="plate go">PLAY AGAIN</button><button type="button" id="other" class="plate"></button></div></div>
+<div id="tab" class="sheet" hidden><div class="table"></div></div>
 <div id="status" hidden><b></b><span><i></i></span></div>
 
 <main id="intro">
-  <header><h1>OPENARENA</h1><p>You against three fighters. First to ten wins.</p></header>
+  <header><h1>OPENARENA</h1><p>Pick an arena. Alone against three fighters, or in a team.</p></header>
   <div id="arenas" role="group" aria-label="Arena">
-    <button type="button" class="card" data-map="oa_rpg3dm2" aria-pressed="true"><img src="ui/oa_rpg3dm2.webp" alt="" width="384" height="216"><b>THE BASE</b></button>
-    <button type="button" class="card" data-map="wrackdm17" aria-pressed="false"><img src="ui/wrackdm17.webp" alt="" width="384" height="216"><b>OVER THE MOON</b></button>
+    <button type="button" class="card" data-map="oa_rpg3dm2" aria-pressed="true"><img src="ui/oa_rpg3dm2.webp" alt="" width="384" height="216"><b>THE BASE</b><i>First to ten wins</i></button>
+    <button type="button" class="card" data-map="wrackdm17" aria-pressed="false"><img src="ui/wrackdm17.webp" alt="" width="384" height="216"><b>OVER THE MOON</b><i>First to ten wins</i></button>
+    <button type="button" class="card" data-map="ps9ctf" aria-pressed="false"><img src="ui/ps9ctf.webp" alt="" width="384" height="216"><b>CAPTURE THE FLAG</b><i>Two teams, 3 flags win</i></button>
   </div>
   <div id="go">
     <div id="skill" role="group" aria-label="Fighters"><button type="button" class="plate" data-skill="1">EASY</button><button type="button" class="plate" data-skill="3">MEDIUM</button><button type="button" class="plate" data-skill="5">HARD</button></div>
@@ -40,8 +46,10 @@
   <p class="desk">W A S D walk · mouse look · click fire · right click zoom · Space jump · C duck · wheel or 1 to 9 guns · Tab score · Esc pause</p>
   <p class="hand">Left thumb walks · right thumb looks, also on FIRE · walk over guns and armour to take them</p>
   <p class="note">Violent: shooting, and blood when somebody is hit. Fighters are robots, skeletons and soldiers.</p>
-  <p class="legal">OpenArena 0.8.8 by the OpenArena team, <a href="data/COPYING.txt" target="_blank" rel="noopener">GPL-2.0</a>, <a href="data/CREDITS.txt" target="_blank" rel="noopener">credits</a>; two arenas and three fighters of it · engine: Quake3.js, GPL-2.0, <a href="engine/README.txt" target="_blank" rel="noopener">source</a>. Not made or endorsed by id Software. No id Software art, maps or sounds.</p>
+  <p class="legal">OpenArena 0.8.8 by the OpenArena team, <a href="data/COPYING.txt" target="_blank" rel="noopener">GPL-2.0</a>, <a href="data/CREDITS.txt" target="_blank" rel="noopener">credits</a>; three arenas and three fighters of it · engine: Quake3.js, GPL-2.0, <a href="engine/README.txt" target="_blank" rel="noopener">source</a>. Not made or endorsed by id Software. No id Software art, maps or sounds.</p>
 </main>
-<script src="app.js"></script>
+<script src="board.js?v=2"></script>
+<script src="flags.js?v=2"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>

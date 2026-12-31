@@ -1,8 +1,8 @@
 """Plays whole matches in a real Chrome, and looks at the page round them. A small robot plays: keys and the engine's turn on a PC, three real fingers on a phone.
-  python tests/play.py <folder for the stills> [pc|phone|page] [oa_rpg3dm2|wrackdm17]      (from the site's root; needs playwright and Chrome)"""
+  python tests/play.py <folder for the stills> [pc|phone|upright|page] [oa_rpg3dm2|wrackdm17|ps9ctf]      (from the site's root; needs playwright and Chrome)"""
 import functools, http.server, os, socketserver, sys, threading, time
 from playwright.sync_api import sync_playwright
-OUT = sys.argv[1].rstrip('/') + '/'; WHAT = sys.argv[2:] or ['page', 'pc', 'phone']; os.makedirs(OUT, exist_ok=True)
+OUT = sys.argv[1].rstrip('/') + '/'; WHAT = sys.argv[2:] or ['page', 'pc', 'phone', 'upright']; ARENAS = [m for m in ('oa_rpg3dm2', 'wrackdm17', 'ps9ctf') if m in WHAT] or ['oa_rpg3dm2', 'wrackdm17', 'ps9ctf']; os.makedirs(OUT, exist_ok=True)
 class H(http.server.SimpleHTTPRequestHandler):
     def log_message(s, *a): pass
 class S(socketserver.ThreadingTCPServer): daemon_threads = True
@@ -15,7 +15,8 @@ def check(ok, what):
 # what a player sees: himself and the nearest living fighter the engine shows him
 SEE = """(()=>{const p=quake3.peek().cl.snap.ps;let b=null,bd=1e9;for(const o of __arena.foes()){const d=Math.hypot(o[0]-p.origin[0],o[1]-p.origin[1],o[2]-p.origin[2]);if(d<bd){bd=d;b=o}}
 let a=0,q=0;if(b){const dx=b[0]-p.origin[0],dy=b[1]-p.origin[1];a=((Math.atan2(dy,dx)*57.2958-p.viewangles[1]+540)%360+360)%360-180;q=-Math.atan2(b[2]-p.origin[2]-8,Math.hypot(dx,dy))*57.2958-p.viewangles[0]}
-return {pm:p.pm_type,o:[...p.origin],pitch:p.viewangles[0],foe:!!b,d:bd,a,q,gun:p.weapon,hp:p.stats[0],kills:p.persistant[0]}})()"""
+let w=null,c=null;if(__arena.state().map==='ps9ctf'&&p.pm_type!==5&&p.persistant[3]===1){const f=__arena.flags();c={say:f.say[0],score:f.score,carry:f.carry};let i=1;while(i<f.way.length-1&&Math.hypot(f.way[i][0]-p.origin[0],f.way[i][1]-p.origin[1])<70)i++;const q=f.way[i]||f.to;w=((Math.atan2(q[1]-p.origin[1],q[0]-p.origin[0])*57.2958-p.viewangles[1]+540)%360+360)%360-180}
+return {w,c,pm:p.pm_type,o:[...p.origin],pitch:p.viewangles[0],foe:!!b,d:bd,a,q,gun:p.weapon,hp:p.stats[0],kills:p.persistant[0]}})()"""
 FRAME = "new Promise(r=>{const f=[];let l=performance.now();(function g(){const q=performance.now();f.push(q-l);l=q;if(f.length<240)requestAnimationFrame(g);else{f.sort((a,b)=>a-b);r({mid:f[120],p95:f[228],max:f[239]})}})()})"
 def page(b, w, h, phone=False):
     c = b.new_context(viewport={'width': w, 'height': h}, has_touch=phone, is_mobile=phone, device_scale_factor=3 if phone else 1); pg = c.new_page(); pg.errs = []
@@ -26,8 +27,8 @@ def begin(pg, arena, phone=False):
     t = time.time(); hit = (lambda s: pg.tap(s)) if phone else (lambda s: pg.click(s))
     hit(f'[data-map={arena}]'); hit('[data-skill="1"]'); hit('#start'); pg.wait_for_function('__arena.state().playing', timeout=90000); return time.time() - t
 clampv = lambda v, m: max(-m, min(m, v))
-def match(pg, tag, hands, limit=660):
-    t = time.time(); shots = 0; last = [0, 0, 0]; still = 0; n = 0; side = 1; frame = None
+def match(pg, tag, hands, limit=780):
+    said = set(); carried = 0; t = time.time(); shots = 0; last = [0, 0, 0]; still = 0; n = 0; side = 1; frame = None
     while time.time() - t < limit:
         s = pg.evaluate(SEE); n += 1
         if s['pm'] == 5: break
@@ -36,12 +37,16 @@ def match(pg, tag, hands, limit=660):
         if n % 14 == 0: side = -side
         if s['foe']: go = 'b' if s['d'] < 180 else 'f'; ways = go + ('r' if side > 0 else 'l'); a, q = s['a'], s['q']
         else: ways = 'f'; a, q = (110 if still > 5 else 0), -s['pitch']
+        if s['w'] is not None:   # two teams: go where the gold arrows lead, and shoot on the way
+            if s['c']['say'] not in said: said.add(s['c']['say']); print('     ', round(time.time() - t), s['c'], flush=True); pg.screenshot(path=f'{OUT}{tag}-say{len(said)}.png')
+            carried += s['c']['carry']; w = s['w']; ways = ('f' if abs(w) < 67 else 'b' if abs(w) > 113 else '') + ('l' if 22 < w < 158 else 'r' if -158 < w < -22 else '')
+            if not s['foe'] or s['d'] > 1100: s['foe'] = False; a, q = w, -s['pitch']; ways = 'f' if abs(w) < 70 else ''
         hands(ways, clampv(a, 60) * .6, clampv(q, 30) * .5, s['foe'] and abs(s['a']) < 14, still > 3 or (s['foe'] and n % 24 < 2), False)
         if s['foe'] and s['d'] < 700 and abs(s['a']) < 12 and shots < 4 and time.time() - t > 8 + shots * 12: pg.screenshot(path=f'{OUT}{tag}-play{shots}.png'); shots += 1
         if n == 200: frame = pg.evaluate(FRAME)
         time.sleep(.045)
     hands('', 0, 0, False, False, False); used = time.time() - t; s = pg.evaluate(SEE)
-    check(s['pm'] == 5, f'{tag}: a whole match, {used:.0f} s, to the score table; my kills {s["kills"]}; frame ms {frame}')
+    check(s['pm'] == 5, f'{tag}: a whole match, {used:.0f} s, to the score table; my kills {s["kills"]}; frame ms {frame}' + (f'; {pg.evaluate("__arena.flags().score")}, flag in hand {carried} looks' if said else ''))
     time.sleep(2.5); check(pg.is_visible('#again'), f'{tag}: the end panel: {pg.inner_text("#overHead")}'); pg.screenshot(path=f'{OUT}{tag}-end.png')
 def pc_hands(pg):
     down = set(); keys = {'f': 'w', 'b': 's', 'l': 'a', 'r': 'd'}; gun = [False]
@@ -54,8 +59,8 @@ def pc_hands(pg):
         if fire != gun[0]: (pg.mouse.down if fire else pg.mouse.up)(); gun[0] = fire
     return hands
 def phone_hands(pg):
-    cdp = pg.context.new_cdp_session(pg); mid = lambda s: (lambda b: (b['x'] + b['width'] / 2, b['y'] + b['height'] / 2))(pg.locator(s).bounding_box())
-    stick, fire_at, jump_at = mid('#stick'), mid('#bFire'), mid('#bJump'); look_at = (stick[0] + 330, 150); st = {'mode': None, 'x': 0, 'y': 0}
+    cdp = pg.context.new_cdp_session(pg); mid = lambda s: (lambda b: (b['x'] + b['width'] / 2, b['y'] + b['height'] / 2))(pg.locator(s).bounding_box()); tall = pg.viewport_size['height'] > 700
+    stick, fire_at, jump_at = mid('#stick'), mid('#bFire'), mid('#bJump'); look_at = (300, 250) if tall else (stick[0] + 330, 150); st = {'mode': None, 'x': 0, 'y': 0}
     def send(kind, pts): cdp.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': [{'x': x, 'y': y, 'id': i} for i, x, y in pts]})
     def lift():
         if st.get('down'): send('touchEnd', [])
@@ -92,16 +97,18 @@ with sync_playwright() as p:
             if ph: pg.tap('#mute'); check(pg.evaluate('__arena.state().muted'), f'{tag}: sound off'); check(pg.evaluate("__arena.state().touch"), f'{tag}: pad shown')
             check(not pg.errs, f'{tag}: no errors {pg.errs[:5]}'); pg.context.close()
     if 'pc' in WHAT:
-        for m in [m for m in ('oa_rpg3dm2', 'wrackdm17') if m in WHAT or not {'oa_rpg3dm2', 'wrackdm17'} & set(WHAT)]:
+        for m in ARENAS:
             pg = page(b, 1280, 720); begin(pg, m); pg.mouse.move(640, 300); pg.mouse.down(); pg.mouse.up(); match(pg, 'pc-' + m, pc_hands(pg))
             if m == 'oa_rpg3dm2':
                 pg.click('#again'); time.sleep(4); s = pg.evaluate('__arena.state()'); check(not s['over'] and s['kills'] == 0 and pg.is_hidden('#over'), f'pc: PLAY AGAIN starts at 0 ({s["kills"]})')
             else:
-                pg.click('#other'); pg.wait_for_function('window.__arena&&__arena.state().playing', timeout=60000); check(pg.evaluate('__arena.state().map') == 'oa_rpg3dm2', 'pc: the other arena opens')
+                pg.click('#other'); pg.wait_for_function('window.__arena&&__arena.state().playing', timeout=60000); check(pg.evaluate('__arena.state().map') == {'wrackdm17': 'ps9ctf', 'ps9ctf': 'oa_rpg3dm2'}[m], 'pc: the next arena opens')
             check(not pg.errs, f'pc {m}: no errors {pg.errs[:5]}'); pg.context.close()
-    if 'phone' in WHAT:
-        pg = page(b, 844, 390, True); begin(pg, 'oa_rpg3dm2', True); time.sleep(.5); match(pg, 'phone', phone_hands(pg))
-        pg.tap('#again'); time.sleep(4); s = pg.evaluate('__arena.state()'); check(not s['over'] and s['kills'] == 0, f'phone: PLAY AGAIN starts at 0 ({s["kills"]})'); pg.screenshot(path=f'{OUT}phone-again.png')
-        check(not pg.errs, f'phone: no errors {pg.errs[:5]}'); pg.context.close()
+    for tag, w, h in (('phone', 844, 390), ('upright', 390, 844)):
+        if tag not in WHAT: continue
+        for m in ARENAS if ARENAS[1:] == [] or tag == 'phone' else ['oa_rpg3dm2']:
+            pg = page(b, w, h, True); begin(pg, m, True); time.sleep(.5); match(pg, f'{tag}-{m}', phone_hands(pg))
+            pg.tap('#again'); time.sleep(4); s = pg.evaluate('__arena.state()'); check(not s['over'] and s['kills'] == 0, f'{tag} {m}: PLAY AGAIN starts at 0 ({s["kills"]})'); pg.screenshot(path=f'{OUT}{tag}-again.png')
+            check(not pg.errs, f'{tag} {m}: no errors {pg.errs[:5]}'); pg.context.close()
     b.close()
 print('all ok' if not bad else f'{len(bad)} BAD: {bad}'); sys.exit(bool(bad))
