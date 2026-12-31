@@ -254,7 +254,7 @@ body.dragmode #hud-time,body.dragmode #minimap,body.dragmode #ghostpick,body.dra
 #dmini u{position:absolute;left:50%;bottom:calc(100% + var(--cw) * .2);transform:translateX(-50%);font:900 calc(var(--cw) * .24)/1 'Chakra Petch',system-ui,sans-serif;letter-spacing:.1em;text-decoration:none;color:#fff;text-shadow:0 0 4px #000,0 0 2px #000}
 #dmini b.jump{animation:miniJump .45s ease-out}
 @keyframes miniJump{0%{transform:translateY(0)}35%{transform:translateY(calc(var(--cw) * -.32))}70%{transform:translateY(calc(var(--cw) * .04))}100%{transform:translateY(0)}}
-@media (orientation:portrait){#dmini{left:10%;right:auto;width:80%;transform:none;top:65%}}   /* upright: 80 % of the width, in the empty road below the car, above GAS */
+@media (orientation:portrait){#dmini{left:10%;right:auto;width:80%;transform:none;top:65%}body.clutchmode #dmini{left:22%;width:70%;top:200px}}   /* upright: 80 % of the width, in the empty road below the car, above GAS */
 #dleds i{flex:1;height:clamp(14px,3.6vmin,34px);border-radius:clamp(3px,.8vmin,8px);background:#1d1d1d;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
 #dleds i:nth-child(-n+4).on{background:#3dff7a;box-shadow:0 0 8px #3dff7a}#dleds i:nth-child(n+5):nth-child(-n+8).on{background:#ffb020;box-shadow:0 0 8px #ffb020}#dleds i:nth-child(n+9).on{background:#ff3b30;box-shadow:0 0 8px #ff3b30}
 #dleds i.flash{background:#4aa8ff!important;box-shadow:0 0 12px #4aa8ff!important;animation:blink .12s steps(2) infinite}
@@ -371,6 +371,13 @@ body.clutchmode #dpedal{display:block;position:fixed;left:110px;top:96px;width:c
 #dslider .cpic .plate{transform-box:view-box;transform:translateX(calc(var(--d) * 9px))}
 #dpedal i,#dslider i{position:absolute;left:0;right:0;top:0;height:calc(var(--d) * 100%);background:linear-gradient(180deg,rgba(255,176,32,.15),rgba(255,176,32,.65));border-bottom:4px solid #ffb020}
 #dpedal b,#dslider b{position:absolute;left:0;right:0;bottom:6px;text-align:center;font-size:10px;letter-spacing:.12em;color:var(--dim);writing-mode:vertical-rl;transform:rotate(180deg);margin:0 auto;height:70%}
+/* 12-31 the clutch blinks while it has to be pressed (amber, PRESS) or let go (green, LET GO): about 2.5 times a second, steady with motion off */
+#dslider.cue-in,#dpedal.cue-in,#dslider.cue-out,#dpedal.cue-out{--cue:#ffb020;border:4px solid var(--cue) !important;animation:clutchcue .4s steps(1) infinite}
+#dslider.cue-out,#dpedal.cue-out{--cue:#3fdc7c}
+#dslider.cue-in::after,#dpedal.cue-in::after,#dslider.cue-out::after,#dpedal.cue-out::after{content:'PRESS';position:absolute;left:0;right:0;top:8px;text-align:center;font:800 16px/1.05 'Chakra Petch',sans-serif;color:#0a0a0a;background:var(--cue);padding:3px 0;z-index:2}
+#dslider.cue-out::after,#dpedal.cue-out::after{content:'LET GO'}#dpedal.cue-in::after,#dpedal.cue-out::after{font-size:12px;letter-spacing:0}
+@keyframes clutchcue{50%{border-color:rgba(255,255,255,.18);box-shadow:inset 0 0 0 200px rgba(255,255,255,.16)}}
+@media (prefers-reduced-motion:reduce){#dslider.cue-in,#dpedal.cue-in,#dslider.cue-out,#dpedal.cue-out{animation:none}}
 /* the gate's size, in one place: every layout that keeps clear of it reads --gate (UC-34.1; the owner 11-08: "a bit larger") */
 body{--gate:clamp(210px,33vmin,330px)}
 @media (pointer:coarse){body{--gate:clamp(170px,48vmin,320px)}}

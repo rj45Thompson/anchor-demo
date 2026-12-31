@@ -1858,6 +1858,8 @@ function tickDrag(dt) {
   const leds = document.querySelectorAll('#dleds i'), lit = Math.round(sl.fill * leds.length);
   leds.forEach((el, i) => { el.classList.toggle('on', i < lit); el.classList.toggle('flash', sl.shift); });
   $('hud-speed').querySelector('#shift').classList.toggle('on', sl.shift);
+  const cue = r.clutchMode && !r.bot && !r.selfDrive ? Sim.clutchCue({ gear: r.gate.gear, depth: r.pedal.depth, green: run.green, shift: sl.shift, done: run.done || !!r.over }) : null;   // the clutch blinks while it has something to ask
+  if (cue !== r.cueShown) { r.cueShown = cue; for (const id of ['dslider', 'dpedal']) { $(id).classList.toggle('cue-in', cue === 'in'); $(id).classList.toggle('cue-out', cue === 'out'); } }
   // the slip, once, at the line
   // filmed, it waits for the finish camera to see the car through the line and past it (about a second, UC-35.4)
   if (crossed) finishMoment(r);                                         // UC-44.4 the line

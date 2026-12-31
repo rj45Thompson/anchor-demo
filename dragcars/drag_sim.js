@@ -98,3 +98,14 @@ export const wheelDepth = (depth, deltaY, deltaMode = 0) => Math.max(0, Math.min
 export const SLIDER_FULL = 0.75;
 /** a slider's depth for a finger at y on a track from top (the pedal up) to bottom: the floor at SLIDER_FULL of the way down */
 export const sliderDepth = (y, top, bottom) => Math.max(0, Math.min(1, (y - top) / ((bottom - top) * SLIDER_FULL)));
+
+// 12-31 (the owner: "make the clutch blink so they know to press it"): what the clutch asks for right now. 'in' = press it, 'out' = let it
+// go, null = nothing. Neutral or before the green: in. The shift light: in, until the gear is changed. The green with a gear in: out.
+export function clutchCue({ gear, depth, green, shift, done }) {
+  if (done) return null;
+  const down = depth >= FULL_CLUTCH;
+  if (gear === 0 || green === null) return down ? null : 'in';
+  if (shift) return depth > CUE_OUT ? null : 'in';                     // half way: he is letting go at the launch (the revs flare) or already pressing
+  return depth > CUE_OUT ? 'out' : null;
+}
+export const CUE_OUT = 0.3;                                            // AUTHORED: less than this is a clutch on its way out by itself
