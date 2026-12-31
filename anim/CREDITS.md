@@ -1,6 +1,6 @@
 # Credits for the motion capture in anim/clips/
 
-Every clip is converted from one of two open databases. Each clip's exact source file is in its `source` field.
+Every clip except those in `clips/falls.json` is converted from one of two open databases. Each clip's exact source file is in its `source` field.
 
 ## ACCAD Open Motion Project, The Ohio State University
 - Clips: all of `clips/fight.json`.
@@ -14,6 +14,12 @@ Every clip is converted from one of two open databases. Each clip's exact source
 - Source: https://mocap.cs.cmu.edu
 - Terms, from their FAQ (https://mocap.cs.cmu.edu/faqs.php): "The motion capture data may be copied, modified, or redistributed without permission."
 - Acknowledgement they ask for: The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
+
+## Made by us with Kimodo (NVIDIA)
+- Clips: all of `clips/falls.json` (five falls, three get-ups, throw, smash, two victories, a taunt).
+- Made with the motion model Kimodo-SOMA-RP-v1.2, NVIDIA Open Model License, from a written sentence and a few key poses. The clips start and end on poses from the ACCAD and CMU captures above, so those credits count for them too.
+- To be open about it: the sentence is read by a text encoder that contains Meta Llama 3 material (Meta Llama 3 licence). Neither model is in this repository, only the clips that came out. As far as we know those are ours to use; we have not had the full terms checked by a lawyer.
+- Changes made: the way over the ground and the height of the flight taken out (the game moves the body), feet and hips lined up between falls and get-ups. Script: `tools/falls_pack.py`.
 
 ## The line to put in a game's credits screen
 > Motion capture: ACCAD Open Motion Project, The Ohio State University (CC BY 3.0); CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu, NSF EIA-0196217).

@@ -5,6 +5,8 @@ import {pick, nameFor} from './barks.js';
 
 export const DEPTH = 4.2;
 export const GRAV = 26;
+// seconds from a knock-down to the start of the get-up (the drawing reads it too, so the body begins to rise in time)
+export const lieTime = (f) => (f.stats ? 1.25 * 10 / f.stats.willpower : (KINDS[f.kind].boss ? 0.9 : 1.35)) + 0.45;
 // the jump has its own gravity (RJ 12-22: "jumps too high and unrealistic": it was 1.77 m, 0.74 s; a good standing jump is about 0.5-0.8 m). Short, low, committed, like Final Fight / Streets of Rage:
 // 0.07 s crouch, peak ~0.79 m after 0.26 s, a faster fall (1.35x), 0.48 s in the air, 0.10 s of knees-bent recovery. Knockdowns, coins and debris keep GRAV.
 export const JUMP = {vy: 6.1, vy1: 5.0, up: 23.7, down: 32, crouch: 0.07, land: 0.10, air: 0.48, foeKick: 6.4};
@@ -962,8 +964,7 @@ function fighterStep(g, f, dt) {
           g.events.push({type: 'thud', x: f.x, z: f.z});
         }
       }
-      const lie = f.stats ? 1.25 * 10 / f.stats.willpower : (KINDS[f.kind].boss ? 0.9 : 1.35);
-      if (f.y <= 0 && f.t > lie + 0.45) { set(f, 'getup'); f.vx = 0; }
+      if (f.y <= 0 && f.t > lieTime(f)) { set(f, 'getup'); f.vx = 0; }
       break;
     }
     case 'getup': if (f.t > 0.5) { set(f, 'idle'); f.inv = f.stats ? 1 : 0.35; } break;
