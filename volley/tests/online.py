@@ -29,6 +29,7 @@ with sync_playwright() as pw:
         return p
     def press(p, label):
         p.bring_to_front()
+        wait(p, f"window.__slam && window.__slam.buttons().some(b => b.label === '{label}')")   # six pages on one PC: a screen may take a moment
         b = next(x for x in p.evaluate('window.__slam.buttons()') if x['label'] == label)
         p.mouse.click(b['x'] + b['w'] / 2, b['y'] + b['h'] / 2); time.sleep(0.4)
     host = page()
@@ -55,7 +56,7 @@ with sync_playwright() as pw:
     time.sleep(1.2)
     guest.bring_to_front()
     check(wait(guest, "window.__slam.screen === 'over' && window.__slam.m.score.join() === '15,9'"), 'online: the score and the result reach the friend')
-    check(guest.evaluate('window.__slam.buttons().map(b => b.label).join()') == 'LEAVE', 'online: the friend gets LEAVE, the host decides the rematch')
+    check(guest.evaluate("window.__slam.buttons().map(b => b.label).filter(l => l !== 'TO THE ARCADE').join()") == 'LEAVE', 'online: the friend gets LEAVE, the host decides the rematch')
     press(host, 'REMATCH'); time.sleep(1.2)
     guest.bring_to_front()
     check(wait(guest, "window.__slam.screen === 'play' && window.__slam.m.score.join() === '0,0'"), 'online: a rematch starts for both')

@@ -257,6 +257,28 @@ export const PLACES = {
       for (const [x, z] of [[w + 2, 1.8], [-w - 2.2, 2.6], [w + 2.4, 4.6]]) { b.box(1.7, 0.75, 0.9, x, G, z, 0xb0683c, 0, 0.8); for (let k = 0; k < 5; k++) b.add(new T.SphereGeometry(0.34, 8, 6).translate(x - 0.62 + k * 0.31, G + 0.95 + (k % 2) * 0.16, z), [0x4f9a44, 0xf2c23a, 0x5aa850, 0xe86a7a, 0x4f9a44][k]); }
       const seats = []; for (const [z, p] of [[-D - 2.3, 0.75], [-D - 3.5, 0.6]]) for (let x = -w - 3; x < w + 3.2; x += 1.2) if (rnd() < p) seats.push({ x: x + (rnd() - 0.5) * 0.4, y: G, z: z + (rnd() - 0.5) * 0.3, s: 1.42, ry: (rnd() - 0.5) * 0.5 });
       root.add(b.mesh()); put('carA', -w - 7.6, -D - 4.3, 1.75, 1.2); put('carB', w + 6.4, -D - 4.2, 1.7, -1.35); return fans(seats); } },
+
+  // NUMBER RUSH: the classroom
+  classroom: { mood: { sky: ['#a8d8f0', '#dcefe8', '#fff4d8'], hemi: [0xfff8ea, 0xc0a888, 1.55], sun: [0xfff0cc, 2], fog: 0xe8e0c8 }, sign: [0x9a6636, 0xe0b070],
+    models: { chalkboard: U('arcade/models/low/chalkboard.glb') },
+    build({ T, S, root, D, LW, rnd, ctex, put, fans }) {
+      floor(T, root, ctex(256, 256, (x) => { for (let j = 0; j < 8; j++) { x.fillStyle = ['#c08a58', '#b67f4e', '#c89362', '#bb8553'][j % 4]; x.fillRect(0, j * 32, 256, 32); x.fillStyle = '#8f5f38'; x.fillRect(0, j * 32, 256, 2); x.fillRect((j * 97) % 256, j * 32, 2, 32); } }), 10, 6.6);
+      const b = bag(T), w = LW / 2, wz = -D - 7.4, C = [0xe5533c, 0x2f8fd8, 0xf2c23a, 0x3fae6a, 0x9a6ad0, 0xf0f0e8];
+      // the wall: cream above, green below, two windows, shelves with books
+      b.box(60, 15, 0.4, 0, G, wz - 0.25, 0xf4e6c4); b.box(60, 2.6, 0.2, 0, G, wz, 0x7fb08a); b.box(60, 0.22, 0.35, 0, G + 2.6, wz + 0.05, 0xfaf4e2);
+      for (const x of [-w - 5.4, w + 5.4]) { b.box(5, 4.4, 0.3, x, G + 3.3, wz + 0.05, 0xffffff); b.box(4.4, 3.8, 0.3, x, G + 3.6, wz + 0.1, 0x9fd8f4); b.box(4.4, 1.1, 0.32, x, G + 3.6, wz + 0.11, 0x8fc870); b.box(0.2, 3.8, 0.4, x, G + 3.6, wz + 0.12, 0xffffff); b.box(4.4, 0.2, 0.4, x, G + 5.4, wz + 0.12, 0xffffff); for (const k of [-1, 1]) b.box(0.8, 4.8, 0.4, x + k * 2.7, G + 3.1, wz + 0.3, 0xe5533c); }
+      for (const x of [-w + 0.4, w - 0.4]) { b.box(4.4, 5.6, 0.9, x, G, wz + 0.6, 0x8a5a34, 0, 0.8); for (let r = 0; r < 4; r++) { b.box(4, 1.12, 0.3, x, G + 0.2 + r * 1.34, wz + 1, 0x5f3c22); let u = -1.9; while (u < 1.7) { const q = 0.2 + rnd() * 0.16, h = 0.72 + rnd() * 0.3; if (rnd() < 0.9) b.box(q, h, 0.4, x + u + q / 2, G + 0.2 + r * 1.34, wz + 1.1, C[(rnd() * 6) | 0]); u += q + 0.03; } } }
+      // benches with desks where the class sits
+      const seats = []; for (let r = 0; r < 2; r++) for (let x = -w - 1.6; x < w + 2; x += 3.4) { const z = -D - 2.1 - r * 2.1; b.box(2.8, 0.18, 0.95, x, G + 0.86, z + 0.55, 0xe0b070); for (const k of [-1.2, 1.2]) b.box(0.16, 0.86, 0.8, x + k, G, z + 0.55, 0x6a7a86); b.box(2.6, 0.14, 0.6, x, G + 0.5, z - 0.35, 0xc88a4a); if (rnd() < 0.8) b.box(0.6, 0.09, 0.45, x + (rnd() - 0.5), G + 1.04, z + 0.55, C[(rnd() * 5) | 0], rnd()); for (const k of [-0.65, 0.65]) if (rnd() < 0.9) seats.push({ x: x + k, y: G + 0.5, z: z - 0.35, sit: true, s: 1.42, ry: (rnd() - 0.5) * 0.4 }); }
+      // the globe, big pencils, letter blocks
+      { const x = w + 3.6, z = -D + 0.2; b.cyl(0.9, 1.05, 0.3, x, G, z, 0x7a4a28, 16); b.cyl(0.12, 0.12, 1, x, G + 0.3, z, 0xd8a840, 8); b.add(new T.SphereGeometry(1.25, 20, 14).translate(x, G + 2.4, z), 0x3a94d8); for (const [a, e, s] of [[0.2, 0.3, 0.62], [1, -0.2, 0.7], [-0.9, 0.5, 0.55], [-0.5, -0.5, 0.45], [1.8, 0.5, 0.5]]) b.add(new T.SphereGeometry(s, 10, 8).scale(1, 1, 0.24).translate(0, 0, 1.17).rotateX(-e).rotateY(a).translate(x, G + 2.4, z), 0x6cc05a); b.add(new T.TorusGeometry(1.42, 0.08, 6, 24, 3.3).rotateZ(-1.9).translate(x, G + 2.4, z), 0xd8a840); }
+      const pencil = (x, z, c, ry) => { b.add(new T.CylinderGeometry(0.3, 0.3, 3, 6).translate(0, 0, 0).rotateZ(Math.PI / 2).rotateY(ry).translate(x, G + 0.3, z), c, 0.8); const d = new T.Vector3(Math.cos(ry), 0, -Math.sin(ry)); b.add(new T.ConeGeometry(0.3, 0.7, 6).rotateZ(-Math.PI / 2).rotateY(ry).translate(x + d.x * 1.85, G + 0.3, z + d.z * 1.85), 0xf0d0a0); b.add(new T.CylinderGeometry(0.3, 0.3, 0.4, 6).rotateZ(Math.PI / 2).rotateY(ry).translate(x - d.x * 1.7, G + 0.3, z - d.z * 1.7), 0xf08a9a); };
+      pencil(-w - 3.6, 2.6, 0xf2c23a, 0.9); pencil(w + 3.4, 3, 0x2f8fd8, 2.2);
+      const cubes = [[-w - 3.4, -D + 2.6, 0], [-w - 4.7, -D + 2.4, 1], [-w - 4, -D + 2.5, 2, 1.25], [w + 4.4, -D + 3, 3]]; for (const [x, z, k, y] of cubes) { b.box(1.2, 1.2, 1.2, x, G + (y || 0), z, C[k], (k - 1) * 0.2, 0.85); }
+      root.add(b.mesh()); put('chalkboard', -w - 4, -D - 1, 3.8, 0.5);
+      const face = (txt, x, y, z, ry, s) => { const m = new T.Mesh(new T.PlaneGeometry(s, s), new T.MeshBasicMaterial({ transparent: true, map: ctex(64, 64, (g) => { g.clearRect(0, 0, 64, 64); g.fillStyle = '#fff8e8'; g.font = '900 54px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, 32, 35); }) })); m.position.set(x, y, z); m.rotation.y = ry; root.add(m); };
+      cubes.forEach(([x, z, k, y], i) => { const ry = (k - 1) * 0.2; face(['+', '7', '2', '='][i], x + Math.sin(ry) * 0.62, G + (y || 0) + 0.6, z + Math.cos(ry) * 0.62, ry, 1.05); });
+      return fans(seats); } },
 };
 
 // what a place needs before it can be built; loaded once, on the first game that is played there
