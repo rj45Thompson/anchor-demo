@@ -1,5 +1,5 @@
 # The Quake room (RJ 12-21): the arcade's third room. A marked door at the front right of the hall leads to it (the school's is at the front left),
-# the Quake cabinet stands in it with QUAKE MODS (the player's own files) beside it, its link opens, and the door in the room leads back to the hall.
+# the Quake cabinet stands in it with QUAKE MODS (LibreQuake with a hook, or the player's own files) beside it, its link opens, and the door in the room leads back to the hall.
 #   py -3 arcade/tests/quake-room.py [screenshot-folder]
 import functools, http.server, pathlib, socketserver, sys, threading
 from playwright.sync_api import sync_playwright
@@ -91,7 +91,7 @@ with sync_playwright() as p:
             ok('QUAKE MODS' in pg.inner_text('#hubAct'), f'{tag}: the prompt at the mods cabinet: {pg.inner_text("#hubAct")}'); shot(pg, f'quake-mods-{tag}')
             pg.wait_for_timeout(500); press('#hubAct'); pg.wait_for_selector('#arcGame iframe', state='attached', timeout=15000)
             ok('/games/quakemods/' in pg.get_attribute('#arcGame iframe', 'src'), f'{tag}: the mods cabinet opens the wrong page')
-            fr = pg.frame_locator('#arcGame iframe'); fr.locator('#pickBase').wait_for(timeout=15000); ok('First pick your Quake' in fr.locator('#why').inner_text(), f'{tag}: the mods page does not say what it needs'); shot(pg, f'quake-mods-page-{tag}')
+            fr = pg.frame_locator('#arcGame iframe'); fr.locator('#pickBase').wait_for(timeout=15000); pg.wait_for_timeout(1500); ok('LibreQuake with the hook' in fr.locator('#why').inner_text(), f'{tag}: the mods page is not ready to play'); shot(pg, f'quake-mods-page-{tag}')
             if touch and not pg.is_visible('#arcClose'): press('#arcTab')
             press('#arcClose'); pg.wait_for_selector('#arcGame iframe', state='detached', timeout=8000); room(pg, f'{tag}: CLOSE returns from the mods page', 'quakemods')
             # the way back: the door

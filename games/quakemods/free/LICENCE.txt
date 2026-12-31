@@ -1,0 +1,2279 @@
+LIBREQUAKE v0.10-beta, https://github.com/lavenderdotpet/LibreQuake
+What is here: base.gz (program, art, models, sounds), start.gz and lq_e0m1-8.gz (the levels of episode 0), all from its lite.zip.
+Changed here: sounds above 22,050 Hz brought down to that; packed anew (see build.py). Everything else is as released.
+Art, models, levels, sounds: BSD 3-clause, the three texts below. Program (progs.dat) and gfx/pop.lmp: GNU GPL version 2, at the end; the program's source is
+progs-source.tar.gz in this folder. palette.lmp and some textures: public domain. LibreQuake does not endorse this site.
+
+
+==================== LIBREQUAKE ====================
+
+Copyright © 2019-2026
+Contributors to the LibreQuake project.  All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+  * Redistributions of source code must retain the above copyright
+    notice, this list of conditions and the following disclaimer.
+  * Redistributions in binary form must reproduce the above copyright
+    notice, this list of conditions and the following disclaimer in the
+    documentation and/or other materials provided with the distribution.
+  * Neither the name of the LibreQuake project nor the names of its
+    contributors may be used to endorse or promote products derived from
+    this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS “AS
+IS” AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED
+TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A
+PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER
+OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
+LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
+NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+For a list of contributors to the LibreQuake project, see the file
+CREDITS.
+
+For a list of resources used in the LibreQuake project, see the directory
+docs
+
+
+==================== FREEDOOM (parts used by LibreQuake) ====================
+
+Copyright © 2001-2023
+Contributors to the Freedoom project.  All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+  * Redistributions of source code must retain the above copyright
+    notice, this list of conditions and the following disclaimer.
+  * Redistributions in binary form must reproduce the above copyright
+    notice, this list of conditions and the following disclaimer in the
+    documentation and/or other materials provided with the distribution.
+  * Neither the name of the Freedoom project nor the names of its
+    contributors may be used to endorse or promote products derived from
+    this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS “AS
+IS” AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED
+TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A
+PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER
+OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
+LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
+NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+For a list of contributors to the Freedoom project, see the file
+CREDITS.
+
+
+==================== BLASPHEMER (parts used by LibreQuake) ====================
+
+
+
+COPYING.md:
+
+Copyright (c) 2024
+Contributors to the Blasphemer project.  All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+  * Redistributions of source code must retain the above copyright 
+    notice, this list of conditions and the following disclaimer.
+  * Redistributions in binary form must reproduce the above copyright 
+    notice, this list of conditions and the following disclaimer in the
+    documentation and/or other materials provided with the distribution.
+  * Neither the name of the Blasphemer team nor the names of its 
+    contributors may be used to endorse or promote products derived from
+    this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS
+IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED
+TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A
+PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER
+OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
+LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
+NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+For a list of contributors to the Blasphemer project, see the file
+CREDITS.
+
+#######
+
+==================== LEVELS, BY WHOM ====================
+
+# [Return to Index List](index.md)  
+![under construction header image](/screenshots/under_construction.png)  
+  
+## Episode 0 (WinQuake Compatible)  
+lq_e0m1 "Baseless Base Banter" - [@RandomBrushes](https://github.com/RandomBrushes)  
+lq_e0m2 "Cruel Cave Conundrum" - [@RandomBrushes](https://github.com/RandomBrushes)  
+lq_e0m3 "Mountainous Mining Menace" - [@RandomBrushes](https://github.com/RandomBrushes)  
+lq_e0m4 "Feint-Free Funtime" - [@RandomBrushes](https://github.com/RandomBrushes)  
+lq_e0m5 "Adequate Aquatic Adventure" - [@RandomBrushes](https://github.com/RandomBrushes)  
+lq_e0m6 "Great Greek Grinder" - [@RandomBrushes](https://github.com/RandomBrushes)  
+lq_e0m7 "Beyond Baneful Boundaries" - [@RandomBrushes](https://github.com/RandomBrushes)  
+lq_e0m8 "Satan's Smelly Spawn" - [@RandomBrushes](https://github.com/RandomBrushes)  
+  
+## Episode 1  
+lq_e1m1 "Rats Behind Bars" - [@adaya](https://github.com/adaya) [@Zungrysoft](https://github.com/Zungrysoft) [@RandomBrushes](https://github.com/RandomBrushes) [@lavenderdotpet](https://github.com/lavenderdotpet)  
+lq_e1m2 "The Feudal Anomaly" - [@Zungrysoft](https://github.com/Zungrysoft)  
+lq_e1m3 "Rogue's Passage" - [@Zungrysoft](https://github.com/Zungrysoft)  
+lq_e1m4 "Dismal Shores" - [@Zungrysoft](https://github.com/Zungrysoft)  
+lq_e1m5 "Gloomliths" - [@Zungrysoft](https://github.com/Zungrysoft)  
+lq_e1m6 [Claimed](https://github.com/lavenderdotpet/LibreQuake/issues/197) - Adam (･ᴗ･)  
+lq_e1m7 "Raging Core" - [@Nolcoz](https://github.com/Nolcoz), [@Zungrysoft](https://github.com/Zungrysoft)  
+lq_e1m8 "That's my Ex, Calibur!" - [@RandomBrushes](https://github.com/RandomBrushes)  
+  
+## Episode 2  
+lq_e2m1 [Claimed](https://github.com/lavenderdotpet/LibreQuake/issues/198) - [@sndein](https://github.com/sndein) (2026-06-30)  
+lq_e2m2 "Dirge of the Depths" - Squid V  
+lq_e2m3 "Corpse army" - [@Nolcoz](https://github.com/Nolcoz)  
+lq_e2m4 "Earth's Reclaiming" - [@Nolcoz](https://github.com/Nolcoz)  
+lq_e2m5 Echoes Of Decay" - [@Nolcoz](https://github.com/Nolcoz)  
+lq_e2m6 "The Pyre of Flesh" - [@RandomBrushes](https://github.com/RandomBrushes)  
+lq_e2m7 "The Reading of the Dead" - [@RandomBrushes](https://github.com/RandomBrushes)  
+  
+## Episode 3  
+lq_e3m1 "Rampant Reactor Rage" - [@RandomBrushes](https://github.com/RandomBrushes)  
+lq_e3m2 "Ghastly Greek Gorge" - [@RandomBrushes](https://github.com/RandomBrushes)  
+lq_e3m3 "Deep Myst" - [@Nolcoz](https://github.com/Nolcoz)  
+lq_e3m4 "Hounds of The Depths" - [@Nolcoz](https://github.com/Nolcoz)  
+lq_e3m5 "Drowned by The Past" - [@Nolcoz](https://github.com/Nolcoz)  
+lq_e3m6 "Holy Bloated Corpse" - [@Nolcoz](https://github.com/Nolcoz)  
+lq_e3m7 [Map Needed](https://github.com/lavenderdotpet/LibreQuake/issues/204)  
+  
+## Episode 4  
+lq_e4m1 "Damnation Station" - [@Zungrysoft](https://github.com/Zungrysoft)  
+lq_e4m2 "Glistening Metal" [Claimed](https://github.com/lavenderdotpet/LibreQuake/issues/205) - [@Zungrysoft](https://github.com/Zungrysoft)  
+lq_e4m3 "Will of the Machine" - [@Nolcoz](https://github.com/Nolcoz)  
+lq_e4m4 "Steel Forest" - [@Nolcoz](https://github.com/Nolcoz)  
+lq_e4m5 "Copper Citadel" - [@Nolcoz](https://github.com/Nolcoz)  
+lq_e4m6 [Claimed](https://github.com/lavenderdotpet/LibreQuake/issues/206) - [@jjelliott](https://github.com/jjelliott)  
+lq_e4m7 [Claimed](https://github.com/lavenderdotpet/LibreQuake/issues/207) - Adam (･ᴗ･)  
+lq_e4m8 [Map Needed](https://github.com/lavenderdotpet/LibreQuake/issues/208)  
+  
+## Misc  
+lq_start "The Arrival" - [@RandomBrushes](https://github.com/RandomBrushes), [@lavenderdotpet](https://github.com/lavenderdotpet)
+start_e0 "Tainted Tech Threshold" - [@RandomBrushes](https://github.com/RandomBrushes), [@lavenderdotpet](https://github.com/lavenderdotpet)  
+lq_end "At the End of Time" - [@kia100](https://github.com/kia100)  
+  
+## Deathmatch  
+lqdm1 "Solstice" - [@Zungrysoft](https://github.com/Zungrysoft)  
+lqdm2 "Torture Pit" - [@Zungrysoft](https://github.com/Zungrysoft)  
+lqdm3 "Hyperborea" - [@Zungrysoft](https://github.com/Zungrysoft)  
+lqdm4 "Psychofuge" - [@Zungrysoft](https://github.com/Zungrysoft)  
+lqdm5 "Transport Tubes" - [@Zungrysoft](https://github.com/Zungrysoft)  
+lqdm6 "Ghost Quarter" - [@Zungrysoft](https://github.com/Zungrysoft)  
+lqdm7 "Boomstick Basement" - [@Zungrysoft](https://github.com/Zungrysoft)  
+lqdm8 "Alichar Sector" - [@Zungrysoft](https://github.com/Zungrysoft)  
+lqdm9 "The Outlands" - [@Zungrysoft](https://github.com/Zungrysoft)  
+lqdm10 "Lucifer's Gambit" - [@Zungrysoft](https://github.com/Zungrysoft)  
+lqdm11 "The Wicked Night" - [@Zungrysoft](https://github.com/Zungrysoft)  
+lqdm12 "Javelin" - [@Zungrysoft](https://github.com/Zungrysoft)  
+lqdm13 "Death Provides No Return" - [@Zungrysoft](https://github.com/Zungrysoft)  
+
+
+==================== CONTRIBUTORS ====================
+
+# [Return to Index List](index.md)  
+![under construction header image](/screenshots/under_construction.png)  
+  
+### credit template  
+```  
+(only fill in the ones you wish to be listed)  
+N: Name  
+S: Screen Name  
+P: Pronouns  
+D: Discord  
+G: Git  
+W: Website  
+C: Contributions  
+```  
+  
+## Contributors  
+### (listed in alphabetical order)  
+  
+S: Akai  
+P: she/they/it  
+D: ff0064  
+G: @akai-x86  
+W: https://en.pronouns.page/@0xAkai  
+C: slope.map  
+  
+N: Arthur Biver  
+S: aDaya  
+D: .adaya5924  
+G: @adaya  
+W: https://linktr.ee/adaya1  
+C: Models, Textures, Sounds  
+  
+S: Ashat Maself  
+D: ashatmaself  
+G: @Flembrane  
+C: Sound effects  
+  
+N: Azure Midsummer  
+S: Millenia3D  
+P: she/they  
+D: millenia3d  
+G: @azure-midsummer  
+W: https://millenia3d.net/  
+C: Models, Textures  
+  
+S: Beak  
+D: beakmeister  
+C: textures (brick0)  
+  
+S: ZungryWare  
+D: zungryware  
+G: @Zungrysoft  
+W: https://zungrysoft.github.io/  
+C: Maps, Programming, Textures, Models, Configs, Management  
+  
+N: Cass Python  
+S: Owly  
+P: Any - she/he/they  
+D: owly.fans  
+G: @DynTylluan  
+W: https://owly.fans  
+C: Website and miscellaneous work  
+  
+S: Clay  
+C: Models, Textures  
+  
+S: dantescanline  
+D: dantscan  
+W: https://dantescanline.com/  
+C: readme, animation  
+  
+N: Emberlynn Bland  
+S: Ember  
+P: she/they  
+G: @deertears  
+W: https://goodnightgirl.bandcamp.com/  
+C: Teleport Sounds  
+  
+S: FK/Rat  
+C: Art  
+  
+S: flp  
+G: @pnahratow  
+C: Textures, Models, Flatpak, GitHub Actions, Code  
+  
+S: Futuretime23  
+D: futuretime23  
+G: @Futuretime23  
+W: https://www.youtube.com/@Futuretime23  
+C: Music  
+  
+S: giwake  
+P: they/them  
+G: @giwake  
+C: sound, models  
+  
+S: Immorpher  
+D: immorpher  
+G: https://github.com/Immorpher  
+W: https://docs.google.com/document/d/1NpE44Zec_SSxPytaojSozHmVc-tX75EDp4zNNtPzgmw/  
+C: Music & Sound  
+  
+N: Ivy Bowling  
+S: CypressImplex  
+P: she/they  
+G: @MotoLegacy  
+C: QuakeC source  
+W: https://patreon.com/cypressimplex  
+  
+N: Jack Folkner  
+S: Diplodokus  
+D: diplodokus  
+G: @diplodocus03  
+C: sound  
+  
+N: James Greenwood  
+S: Greenwood  
+D: greenwoodquake  
+W: https://alkalinequake.wordpress.com/  
+C: Textures, Maps  
+  
+N: James Lewis  
+S: therektafire  
+D: therektafire#6910  
+G: @TheRektafire  
+C: Maps, maphacks, sounds  
+  
+N: John S. Weekley  
+S: PRIMEVAL  
+D: jsw_primeval  
+W: https://johnsweekley.bandcamp.com/  
+C: Music  
+  
+N: Kiavash Zia  
+S: kia100  
+G: @kia100  
+C: GFX, maps, textures
+  
+S: knekko  
+G: coscholz1984  
+C: Sounds  
+  
+S: lavender.pet  
+P: it/she/they  
+D: lavender.pet  
+G: @lavenderdotpet  
+  
+C: textures, models, sounds, configs, management  
+  
+N: Marcel Schubert  
+S: Mr. M  
+D: mister_m._  
+G: @Mr-M818  
+C: models, concept art  
+  
+N: Marco Cawthorne  
+S: eukara  
+P: he/him  
+G: @eukara  
+W: https://icculus.org/~marco  
+C: misc  
+  
+M: Michael Markie  
+S: Markie Music  
+D: markiemusic  
+G: @MarkieMusic  
+W: https://www.markiemusic.com/  
+C: sound, music  
+  
+N: Mikko Uusitalo  
+S: NewHouse  
+D: _newhouse  
+W: https://bsky.app/profile/newhouseld.bsky.social  
+C: Concept art  
+  
+S: Nolcoz  
+D: nolcoz  
+G: @Nolcoz  
+C: Models, Animation, Maps, Textures  
+  
+S: Ospaggi  
+D: ospaggi  
+G: @Ospaggi  
+W: https://ospaggi.blogspot.com/  
+C: Sounds  
+  
+S: Rhoq  
+P: she / her  
+D: rhoq  
+C: textures  
+  
+S: riktoi  
+D: riktoi  
+C: Textures  
+  
+N: Rob  
+S: EGO DEATH  
+P: he/him  
+D: toiletmeat  
+W: https://twitter.com/Eg0_Death  
+C: Concept art  
+  
+S: Senn  
+D: _senn  
+W: http://senn.com.br/  
+C: Sounds  
+  
+S: Squid V.  
+D: squidvicious.  
+C: Level textures  
+  
+S: ValhaHazred  
+D: valhahazred  
+W: https://www.deviantart.com/valhahazred  
+C: Concept art, Story  
+  
+S: wiedo  
+P: He/Him  
+D: wiedo#5077  
+G: @wiedo84  
+W: wiedo.nl  
+
+
+==================== MODELS ====================
+
+# [Return to Index List](index.md)  
+![under construction header image](/screenshots/under_construction.png)  
+  
+# progs/ Models and sprites  
+  
+## Player  
+eyes.mdl - Fimbuk K.  
+player.mdl  - [@adaya](https://github.com/adaya), [@AlienWheelChair](https://github.com/AlienWheelChair)  
+  
+## Monsters  
+boss.mdl - [@Mr-M818](https://github.com/Mr-M818), [@Nolcoz](https://github.com/Nolcoz), [@pnahratow](https://github.com/pnahratow)  
+demon.mdl - [@Mr-M818](https://github.com/Mr-M818), [@lavenderdotpet](https://github.com/lavenderdotpet), Clay, [@Nolcoz](https://github.com/Nolcoz)  
+dog.mdl - [@Mr-M818](https://github.com/Mr-M818), [@pnahratow](https://github.com/pnahratow), [@Nolcoz](https://github.com/Nolcoz)  
+enforcer.mdl - [@azure-midsummer](https://github.com/azure-midsummer), Dr.Gajger, [@Nolcoz](https://github.com/Nolcoz)  
+fish.mdl - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+hknight.mdl - [@Mr-M818](https://github.com/Mr-M818), [@pnahratow](https://github.com/pnahratow), [@Nolcoz](https://github.com/Nolcoz), [ValhaHazred](https://www.deviantart.com/valhahazred)  
+knight.mdl - [@Mr-M818](https://github.com/Mr-M818), [@Nolcoz](https://github.com/Nolcoz), [ValhaHazred](https://www.deviantart.com/valhahazred)  
+ogre.mdl - [@lavenderdotpet](https://github.com/lavenderdotpet), [@azure-midsummer](https://github.com/azure-midsummer), [@Nolcoz](https://github.com/Nolcoz), [@Kebby-Quake](https://github.com/Kebby-Quake), [@Mr-M818](https://github.com/Mr-M818)  
+soldier.mdl - [@Nolcoz](https://github.com/Nolcoz), [@adaya](https://github.com/adaya)  
+oldone.mdl - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+shalrath.mdl - [@lavenderdotpet](https://github.com/lavenderdotpet), [@Nolcoz](https://github.com/Nolcoz), Clay  
+shambler.mdl - [@pnahratow](https://github.com/pnahratow), [@Mr-M818](https://github.com/Mr-M818) [@Nolcoz](https://github.com/Nolcoz)  
+soldier.mdl - [@Nolcoz](https://github.com/Nolcoz), [@adaya](https://github.com/adaya)  
+spawn.mdl - dantescanline, Clay  
+wizard.mdl - [@Mr-M818](https://github.com/Mr-M818), [@Nolcoz](https://github.com/Nolcoz), [ValhaHazred](https://www.deviantart.com/valhahazred)  
+zombie.mdl - Stabby, [@Nolcoz](https://github.com/Nolcoz), serecky  
+  
+## Gibs  
+gib1.mdl - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+gib2.mdl - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+gib3.mdl - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+h_demon.mdl - [@Mr-M818](https://github.com/Mr-M818), [@lavenderdotpet](https://github.com/lavenderdotpet), Clay, [@pnahratow](https://github.com/pnahratow)  
+h_dog.mdl - [@Mr-M818](https://github.com/Mr-M818), [@pnahratow](https://github.com/pnahratow), [@Nolcoz](https://github.com/Nolcoz)  
+h_guard.mdl - [@Nolcoz](https://github.com/Nolcoz)  
+h_hellkn.mdl - [@pnahratow](https://github.com/pnahratow), [@Nolcoz](https://github.com/Nolcoz), [ValhaHazred](https://www.deviantart.com/valhahazred)  
+h_knight.mdl - [@Nolcoz](https://github.com/Nolcoz), [ValhaHazred](https://www.deviantart.com/valhahazred)  
+h_mega.mdl - [@azure-midsummer](https://github.com/azure-midsummer), Dr.Gajger, [@pnahratow](https://github.com/pnahratow)  
+h_ogre.mdl - [@lavenderdotpet](https://github.com/lavenderdotpet), [@Nolcoz](https://github.com/Nolcoz) 
+h_player.mdl - [@adaya](https://github.com/adaya), [@pnahratow](https://github.com/pnahratow)  
+h_shal.mdl - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+h_shams.mdl - [@pnahratow](https://github.com/pnahratow)  
+h_wizard.mdl - [@Nolcoz](https://github.com/Nolcoz), [ValhaHazred](https://www.deviantart.com/valhahazred), [@pnahratow](https://github.com/pnahratow)  
+h_zombie.mdl - Stabby, [@Nolcoz](https://github.com/Nolcoz), serecky  
+zom_gib.mdl - [@pnahratow](https://github.com/pnahratow), [@Nolcoz](https://github.com/Nolcoz)
+  
+## Items  
+armor.mdl - [@adaya](https://github.com/adaya)  
+armorshard.mdl - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+backpack.mdl - [@pnahratow](https://github.com/pnahratow) [@lavenderdotpet](https://github.com/lavenderdotpet)  
+end1.mdl - [@lavenderdotpet](https://github.com/lavenderdotpet), [@Zungrysoft](https://github.com/Zungrysoft)  
+end2.mdl - [@lavenderdotpet](https://github.com/lavenderdotpet), [@Zungrysoft](https://github.com/Zungrysoft)  
+end3.mdl - [@lavenderdotpet](https://github.com/lavenderdotpet), [@Zungrysoft](https://github.com/Zungrysoft)  
+end4.mdl - [@lavenderdotpet](https://github.com/lavenderdotpet), [@Zungrysoft](https://github.com/Zungrysoft)  
+invisibl.mdl - [@Zungrysoft](https://github.com/Zungrysoft), Clay, [@Nolcoz](https://github.com/Nolcoz)  
+invulner.mdl - [@adaya](https://github.com/adaya)  
+quaddama.mdl - [@adaya](https://github.com/adaya), [@Nolcoz](https://github.com/Nolcoz)  
+suit.mdl - [@BryanHaley](https://github.com/BryanHaley)
+  
+## Weapons  
+g_axe.mdl - [@adaya](https://github.com/adaya), [@lavenderdotpet](https://github.com/lavenderdotpet) (for mods) {unused}  
+g_light.mdl - [@adaya](https://github.com/adaya)  
+g_nail.mdl - [@adaya](https://github.com/adaya)  
+g_nail2.mdl - [@adaya](https://github.com/adaya)  
+g_rock.mdl - [@adaya](https://github.com/adaya)  
+g_rock2.mdl - [@adaya](https://github.com/adaya)  
+g_shot.mdl - [@adaya](https://github.com/adaya)  
+g_shot1.mdl - [@adaya](https://github.com/adaya) (for mods) {unused}  
+v_axe.mdl - [@adaya](https://github.com/adaya), [@lavenderdotpet](https://github.com/lavenderdotpet)  
+v_light.mdl - [@adaya](https://github.com/adaya)  
+v_nail.mdl - [@adaya](https://github.com/adaya)  
+v_nail2.mdl - [@adaya](https://github.com/adaya)  
+v_rock.mdl - [@adaya](https://github.com/adaya)  
+v_rock2.mdl - [@adaya](https://github.com/adaya)  
+v_shot.mdl - [@adaya](https://github.com/adaya)  
+v_shot2.mdl - [@adaya](https://github.com/adaya)  
+  
+## Projectiles  
+grenade.mdl - [@adaya](https://github.com/adaya), [@Zungrysoft](https://github.com/Zungrysoft)  
+k_spike.mdl- [@Nolcoz](https://github.com/Nolcoz)  
+laser.mdl - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+lavaball.mdl - [@Zungrysoft](https://github.com/Zungrysoft)  
+missile.mdl - [@adaya](https://github.com/adaya), [@Zungrysoft](https://github.com/Zungrysoft)  
+s_spike.mdl - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+spike.mdl - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+v_spike.mdl - [@Nolcoz](https://github.com/Nolcoz)   
+w_spike.mdl - [@Nolcoz](https://github.com/Nolcoz)  
+## Keys  
+b_g_key.mdl - [@Zungrysoft](https://github.com/Zungrysoft), [@lavenderdotpet](https://github.com/lavenderdotpet)  
+b_s_key.mdl - [@Zungrysoft](https://github.com/Zungrysoft), [@lavenderdotpet](https://github.com/lavenderdotpet)  
+m_g_key.mdl - [@Zungrysoft](https://github.com/Zungrysoft)  
+m_s_key.mdl - [@Zungrysoft](https://github.com/Zungrysoft)  
+w_g_key.mdl - [@Zungrysoft](https://github.com/Zungrysoft)  
+w_s_key.mdl - [@Zungrysoft](https://github.com/Zungrysoft)  
+  
+## Health Pickups  
+b_bh10.bsp - [@Zungrysoft](https://github.com/Zungrysoft)  
+b_bh25.bsp - [@Zungrysoft](https://github.com/Zungrysoft)  
+b_bh100.bsp - [@Zungrysoft](https://github.com/Zungrysoft)  
+  
+## Ammo Pickups  
+b_batt0.bsp - [@Mr-M818](https://github.com/Mr-M818), [@Nolcoz](https://github.com/Nolcoz)  
+b_batt1.bsp - [@Mr-M818](https://github.com/Mr-M818), [@Nolcoz](https://github.com/Nolcoz)  
+b_nail0.bsp - [@Mr-M818](https://github.com/Mr-M818), [@Nolcoz](https://github.com/Nolcoz)  
+b_nail1.bsp - [@Mr-M818](https://github.com/Mr-M818), [@Nolcoz](https://github.com/Nolcoz)  
+b_rock0.bsp - [@Mr-M818](https://github.com/Mr-M818), [@Nolcoz](https://github.com/Nolcoz)  
+b_rock1.bsp - [@Mr-M818](https://github.com/Mr-M818), [@Nolcoz](https://github.com/Nolcoz)  
+b_shell0.bsp - [@Mr-M818](https://github.com/Mr-M818), [@Nolcoz](https://github.com/Nolcoz)  
+b_shell1.bsp - [@Mr-M818](https://github.com/Mr-M818), [@Nolcoz](https://github.com/Nolcoz)  
+  
+## Explosive Barrels  
+b_explob.bsp - [@Nolcoz](https://github.com/Nolcoz)  
+b_exbox2.bsp - [@Nolcoz](https://github.com/Nolcoz)  
+  
+## Misc  
+bolt.mdl - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+bolt2.mdl - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+bolt3.mdl - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+candle.mdl - [@sndein](https://github.com/sndein), [@lavenderdotpet](https://github.com/lavenderdotpet)  
+flame.mdl - Dr.Gajger, [@lavenderdotpet](https://github.com/lavenderdotpet)  
+flame2.mdl - Dr.Gajger, [@lavenderdotpet](https://github.com/lavenderdotpet)  
+flame3.mdl - [@sndein](https://github.com/sndein), [@lavenderdotpet](https://github.com/lavenderdotpet)  
+s_light.mdl - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+teleport.mdl - chillo (should be replaced)  
+  
+## Sprites  
+s_bubble.spr - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+s_explod.spr - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+s_light.spr - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+
+
+==================== SOUNDS AND MUSIC ====================
+
+# [Return to Index List](index.md)
+![under construction header image](/screenshots/under_construction.png)
+
+# Music  
+  
+track02.ogg - [@MarkieMusic](https://github.com/MarkieMusic)  
+track03.ogg - [@Immorpher](https://github.com/Immorpher)  
+track04.ogg - [@Futuretime23](https://github.com/Futuretime23)  
+track05.ogg - [@Immorpher](https://github.com/Immorpher)  
+track06.ogg - [@Immorpher](https://github.com/Immorpher)  
+track07.ogg - [@Futuretime23](https://github.com/Futuretime23)  
+track08.ogg - [@Futuretime23](https://github.com/Futuretime23)  
+track09.ogg - [@Futuretime23](https://github.com/Futuretime23)  
+track10.ogg - [@Immorpher](https://github.com/Immorpher)  
+track11.ogg - [@Futuretime23](https://github.com/Futuretime23)  
+  
+# Sounds  
+  
+## Brush Entities  
+  
+### buttons  
+airbut1.wav - [@Zungrysoft](https://github.com/Zungrysoft)  
+switch02.wav - [@Zungrysoft](https://github.com/Zungrysoft)  
+switch04.wav - [@Zungrysoft](https://github.com/Zungrysoft)  
+switch21.wav - [@Zungrysoft](https://github.com/Zungrysoft)  
+  
+### doors  
+airdoor1.wav - [@Zungrysoft](https://github.com/Zungrysoft)  
+airdoor2.wav - [@Zungrysoft](https://github.com/Zungrysoft)  
+basesec1.wav - [@Zungrysoft](https://github.com/Zungrysoft)  
+basesec2.wav - [@Zungrysoft](https://github.com/Zungrysoft)  
+basetry.wav - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+baseuse.wav - [@lavenderdotpet](https://github.com/lavenderdotpet), [@Zungrysoft](https://github.com/Zungrysoft)  
+ddoor1.wav - [@Zungrysoft](https://github.com/Zungrysoft)  
+ddoor2.wav - [@Zungrysoft](https://github.com/Zungrysoft)  
+doormv1.wav - [@Zungrysoft](https://github.com/Zungrysoft)  
+drclos4.wav - [@Zungrysoft](https://github.com/Zungrysoft)  
+hydro1.wav - [@freedoom](https://github.com/freedoom)  
+hydro2.wav - [@Ospaggi](https://github.com/Ospaggi)  
+latch2.wav - [@Zungrysoft](https://github.com/Zungrysoft)  
+medtry.wav - [@Zungrysoft](https://github.com/Zungrysoft)  
+meduse.wav - [@Zungrysoft](https://github.com/Zungrysoft)  
+runetry.wav - [@Zungrysoft](https://github.com/Zungrysoft)  
+runeuse.wav - [@Zungrysoft](https://github.com/Zungrysoft)  
+stndr1.wav - [@Zungrysoft](https://github.com/Zungrysoft)  
+stndr2.wav - [@Zungrysoft](https://github.com/Zungrysoft)  
+winch2.wav - [@Blasphemer](https://github.com/Blasphemer), [@Zungrysoft](https://github.com/Zungrysoft)  
+  
+### plats  
+medplat1.wav - [@Zungrysoft](https://github.com/Zungrysoft)  
+medplat2.wav - [@Zungrysoft](https://github.com/Zungrysoft)  
+plat1.wav - [@freedoom](https://github.com/freedoom)  
+plat2.wav - [@Ospaggi](https://github.com/Ospaggi)  
+train1.wav - [@Blasphemer](https://github.com/Blasphemer), [@Zungrysoft](https://github.com/Zungrysoft) (Dupe of doors/winch2.wav)  
+train2.wav - [@Zungrysoft](https://github.com/Zungrysoft)  
+  
+## Monsters  
+  
+### blob  
+death1.wav - [@Ospaggi](https://github.com/Ospaggi)  
+hit1.wav - [@Ospaggi](https://github.com/Ospaggi)  
+land1.wav - [@Ospaggi](https://github.com/Ospaggi)  
+sight1.wav - [@Ospaggi](https://github.com/Ospaggi)  
+  
+### boss1  
+death.wav - [@freedoom](https://github.com/freedoom) (temp)  
+out1.wav - [@freedoom](https://github.com/freedoom) (temp)  
+pain.wav - [@freedoom](https://github.com/freedoom) (temp)  
+sight1.wav - [@freedoom](https://github.com/freedoom) (temp)  
+throw.wav - [@Blasphemer](https://github.com/Blasphemer) (temp)  
+  
+### boss2  
+death.wav - [@freedoom](https://github.com/freedoom) (temp)  
+idle.wav - [@freedoom](https://github.com/freedoom) (temp)  
+pop2.wav - [@freedoom](https://github.com/freedoom) (temp)  
+sight.wav - [@freedoom](https://github.com/freedoom) (temp)  
+  
+### demon  
+ddeath.wav - [@Flembrane](https://github.com/Flembrane)  
+dhit2.wav - [@Blasphemer](https://github.com/Blasphemer)  
+djump.wav - [@Flembrane](https://github.com/Flembrane)  
+dland2.wav - [@Flembrane](https://github.com/Flembrane)  
+dpain1.wav - [@Flembrane](https://github.com/Flembrane)  
+idle1.wav - [@Flembrane](https://github.com/Flembrane)  
+sight2.wav - [@Flembrane](https://github.com/Flembrane)  
+  
+### dog  
+dattack.wav - [@Ospaggi](https://github.com/Ospaggi)  
+ddeath.wav - [@Ospaggi](https://github.com/Ospaggi)  
+dpain1.wav - [@Ospaggi](https://github.com/Ospaggi)  
+dsight.wav - [@Ospaggi](https://github.com/Ospaggi)  
+idle.wav - [@Ospaggi](https://github.com/Ospaggi)  
+  
+### enforcer  
+death1.wav - [@Flembrane](https://github.com/Flembrane)  
+enfire.wav - [@Flembrane](https://github.com/Flembrane)  
+enfstop.wav - [@Flembrane](https://github.com/Flembrane)  
+idle1.wav - [@Flembrane](https://github.com/Flembrane)  
+pain1.wav - [@Flembrane](https://github.com/Flembrane)  
+pain2.wav - [@Flembrane](https://github.com/Flembrane)  
+sight1.wav - [@Flembrane](https://github.com/Flembrane)  
+sight2.wav - [@Flembrane](https://github.com/Flembrane)  
+sight3.wav - [@Flembrane](https://github.com/Flembrane)  
+sight4.wav - [@Flembrane](https://github.com/Flembrane)  
+  
+### fish  
+bite.wav - [@diplodocus03](https://github.com/diplodocus03)  
+death.wav - [@diplodocus03](https://github.com/diplodocus03)  
+idle.wav - [@diplodocus03](https://github.com/diplodocus03)  
+  
+### hknight  
+attack1.wav - [@freedoom](https://github.com/freedoom) (temp)  
+death1.wav - [@freedoom](https://github.com/freedoom) (temp)  
+grunt.wav - [@freedoom](https://github.com/freedoom) (temp)  
+hit.wav - [Assets Needed: Biohell Warrior projectile hit sound #195](https://github.com/lavenderdotpet/LibreQuake/issues/195)  
+idle.wav - [@freedoom](https://github.com/freedoom) (temp)  
+pain1.wav - [@freedoom](https://github.com/freedoom) (temp)  
+sight1.wav - [@freedoom](https://github.com/freedoom) (temp)  
+/1.wav - [@freedoom](https://github.com/freedoom) (temp)  
+  
+### knight  
+idle.wav - [@diplodocus03](https://github.com/diplodocus03)  
+kdeath.wav - [@diplodocus03](https://github.com/diplodocus03)  
+khurt.wav - [@diplodocus03](https://github.com/diplodocus03)  
+ksight.wav - [@diplodocus03](https://github.com/diplodocus03)  
+sword1.wav - [@diplodocus03](https://github.com/diplodocus03)  
+sword2.wav - [@diplodocus03](https://github.com/diplodocus03)  
+  
+### ogre  
+ogdrag.wav - [@Blasphemer](https://github.com/Blasphemer) (temp)  
+ogdth.wav - [@freedoom](https://github.com/freedoom) (temp)  
+ogidle.wav - [@freedoom](https://github.com/freedoom) (temp)  
+ogidle2.wav - [@freedoom](https://github.com/freedoom) (temp)  
+ogpain1.wav - [@freedoom](https://github.com/freedoom) (temp)  
+ogsawatk.wav - [@freedoom](https://github.com/freedoom) (temp)  
+ogwake.wav - [@freedoom](https://github.com/freedoom) (temp)  
+  
+### shalrath  
+attack.wav - [@lavenderdotpet](https://github.com/lavenderdotpet), [@giwake](https://github.com/giwake)  
+attack2.wav - [@lavenderdotpet](https://github.com/lavenderdotpet), [@giwake](https://github.com/giwake)  
+death.wav - [@lavenderdotpet](https://github.com/lavenderdotpet), [@giwake](https://github.com/giwake)  
+idle.wav - [@lavenderdotpet](https://github.com/lavenderdotpet), [@giwake](https://github.com/giwake)  
+pain.wav - [@lavenderdotpet](https://github.com/lavenderdotpet), [@giwake](https://github.com/giwake)  
+sight.wav - [@lavenderdotpet](https://github.com/lavenderdotpet), [@giwake](https://github.com/giwake)  
+  
+### shambler  
+melee1.wav - [@wiedo84](https://github.com/wiedo84)  
+melee2.wav - [@wiedo84](https://github.com/wiedo84)  
+sattck1.wav - [@freedoom](https://github.com/freedoom) (temp)  
+sboom.wav - [@freedoom](https://github.com/freedoom) (temp)  
+sdeath.wav - [@wiedo84](https://github.com/wiedo84)  
+shurt2.wav - [@wiedo84](https://github.com/wiedo84)  
+sidle.wav - [@wiedo84](https://github.com/wiedo84)  
+smack.wav - [@freedoom](https://github.com/freedoom) (temp)  
+ssight.wav - [@wiedo84](https://github.com/wiedo84)  
+  
+### soldier  
+death1.wav - [@freedoom](https://github.com/freedoom)  
+idle.wav - [@freedoom](https://github.com/freedoom)  
+pain1.wav - [@freedoom](https://github.com/freedoom)  
+pain2.wav - [@Donowa93](https://github.com/Donowa93)  
+sattck1.wav - [@MarkieMusic](https://github.com/MarkieMusic)  
+sight1.wav - [@freedoom](https://github.com/freedoom)  
+  
+### wizard  
+hit.wav - [@Flembrane](https://github.com/Flembrane)  
+wattack.wav - [@Flembrane](https://github.com/Flembrane)  
+wdeath.wav - [@Flembrane](https://github.com/Flembrane)  
+widle1.wav - [@Flembrane](https://github.com/Flembrane)  
+widle2.wav - [@Flembrane](https://github.com/Flembrane)  
+wpain.wav - [@Flembrane](https://github.com/Flembrane)  
+wsight.wav - [@Flembrane](https://github.com/Flembrane)  
+  
+### zombie  
+idle_w2.wav - [@Blasphemer](https://github.com/Blasphemer) (temp)  
+z_fall.wav - [@freedoom](https://github.com/freedoom) (temp)  
+z_gib.wav - [@Blasphemer](https://github.com/Blasphemer) (temp)  
+z_hit.wav - [@Blasphemer](https://github.com/Blasphemer) (temp)  
+z_idle.wav - [@Blasphemer](https://github.com/Blasphemer) (temp)  
+z_idle1.wav - [@Blasphemer](https://github.com/Blasphemer) (temp)  
+z_miss.wav - [@Blasphemer](https://github.com/Blasphemer) (temp)  
+z_pain.wav - [@Blasphemer](https://github.com/Blasphemer) (temp)  
+z_pain1.wav - [@freedoom](https://github.com/freedoom) (temp)  
+z_shot1.wav - [@Blasphemer](https://github.com/Blasphemer) (temp)  
+  
+## Miscellaneous  
+  
+### ambience  
+buzz1.wav - [@Ospaggi](https://github.com/Ospaggi)  
+comp1.wav - [@Ospaggi](https://github.com/Ospaggi)  
+drip1.wav - [@Ospaggi](https://github.com/Ospaggi)  
+drone6.wav - [@Zungrysoft](https://github.com/Zungrysoft)  
+fire1.wav - [@Zungrysoft](https://github.com/Zungrysoft)  
+fl_hum1.wav - [@Ospaggi](https://github.com/Ospaggi)  
+hum1.wav - [@Ospaggi](https://github.com/Ospaggi)  
+suck1.wav - [@Ospaggi](https://github.com/Ospaggi)  
+swamp1.wav - [@Zungrysoft](https://github.com/Zungrysoft)  
+swamp2.wav - [@Zungrysoft](https://github.com/Zungrysoft)  
+thunder1.wav - [@Ospaggi](https://github.com/Ospaggi)  
+water1.wav - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+wind2.wav - [@Zungrysoft](https://github.com/Zungrysoft)  
+windfly.wav - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+  
+### items  
+armor1.wav - [@MarkieMusic](https://github.com/MarkieMusic)  
+damage.wav - [@MarkieMusic](https://github.com/MarkieMusic)  
+damage2.wav - [@MarkieMusic](https://github.com/MarkieMusic)  
+damage3.wav - [@MarkieMusic](https://github.com/MarkieMusic)  
+health1.wav - [@MarkieMusic](https://github.com/MarkieMusic)  
+inv1.wav - [@MarkieMusic](https://github.com/MarkieMusic)  
+inv2.wav - [@MarkieMusic](https://github.com/MarkieMusic)  
+inv3.wav - [@MarkieMusic](https://github.com/MarkieMusic)  
+itembk2.wav - [@MarkieMusic](https://github.com/MarkieMusic)  
+protect.wav - [@MarkieMusic](https://github.com/MarkieMusic)  
+protect2.wav - [@MarkieMusic](https://github.com/MarkieMusic)  
+protect3.wav - [@MarkieMusic](https://github.com/MarkieMusic)  
+r_item1.wav - [@MarkieMusic](https://github.com/MarkieMusic)  
+r_item2.wav - [@MarkieMusic](https://github.com/MarkieMusic)  
+suit.wav - [@MarkieMusic](https://github.com/MarkieMusic)  
+suit2.wav - [@MarkieMusic](https://github.com/MarkieMusic)  
+  
+### misc  
+basekey.wav - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+h2ohit1.wav - [@lavenderdotpet](https://github.com/lavenderdotpet) / CC0  
+medkey.wav - [@Zungrysoft](https://github.com/Zungrysoft)  
+menu1.wav - [@Immorpher](https://github.com/Immorpher)  
+menu2.wav - [@Immorpher](https://github.com/Immorpher)  
+menu3.wav - [@Immorpher](https://github.com/Immorpher)  
+null.wav - [@Zungrysoft](https://github.com/Zungrysoft)  
+outwater.wav - [@coscholz1984](https://github.com/coscholz1984)  
+power.wav - [@Zungrysoft](https://github.com/Zungrysoft)  
+r_tele1.wav - [@deertears](https://github.com/deertears)  
+t_tele2.wav - [@deertears](https://github.com/deertears)  
+t_tele3.wav - [@deertears](https://github.com/deertears)  
+t_tele4.wav - [@deertears](https://github.com/deertears)  
+t_tele5.wav - [@deertears](https://github.com/deertears)  
+runekey.wav - [@Zungrysoft](https://github.com/Zungrysoft)  
+secret.wav [@lavenderdotpet](https://github.com/lavenderdotpet), [@Zungrysoft](https://github.com/Zungrysoft)  
+talk.wav - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+trigger1.wav - [@Zungrysoft](https://github.com/Zungrysoft)  
+water1.wav - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+water2.wav - [@coscholz1984](https://github.com/coscholz1984)  
+  
+### weapons  
+ax1.wav - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+bounce.wav - [@MarkieMusic](https://github.com/MarkieMusic), [@lavenderdotpet](https://github.com/lavenderdotpet), [@diplodocus03](https://github.com/diplodocus03)  
+grenade.wav - [@MarkieMusic](https://github.com/MarkieMusic)  
+guncock.wav - [@MarkieMusic](https://github.com/MarkieMusic)  
+lhit.wav - [@MarkieMusic](https://github.com/MarkieMusic), [@Nolcoz](https://github.com/Nolcoz)  
+lock4.wav - [@MarkieMusic](https://github.com/MarkieMusic)  
+lstart.wav - [@MarkieMusic](https://github.com/MarkieMusic), [@Nolcoz](https://github.com/Nolcoz)  
+pkup.wav - [@MarkieMusic](https://github.com/MarkieMusic)  
+r_exp3.wav - [@freedoom](https://github.com/freedoom)  
+ric1.wav - [@MarkieMusic](https://github.com/MarkieMusic)  
+ric2.wav - [@MarkieMusic](https://github.com/MarkieMusic)  
+ric3.wav - [@MarkieMusic](https://github.com/MarkieMusic)  
+rocket1i.wav - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+sgun1.wav - [@adaya](https://github.com/adaya), [@freedoom](https://github.com/freedoom)  
+shotgn2.wav - [@MarkieMusic](https://github.com/MarkieMusic)  
+spike2.wav - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+tink1.wav - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+  
+## Player Character  
+  
+### player  
+axhit1.wav - [@wiedo84](https://github.com/wiedo84) (temp)  
+axhit2.wav - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+death1.wav  - [@wiedo84](https://github.com/wiedo84) (temp)  
+death2.wav - [@wiedo84](https://github.com/wiedo84) (temp)  
+death3.wav - [@wiedo84](https://github.com/wiedo84) (temp)  
+death4.wav - [@wiedo84](https://github.com/wiedo84) (temp)  
+death5.wav - [@wiedo84](https://github.com/wiedo84) (temp)  
+drown1.wav - [@wiedo84](https://github.com/wiedo84) (temp)  
+drown2.wav - [@wiedo84](https://github.com/wiedo84) (temp)  
+gasp1.wav - [@wiedo84](https://github.com/wiedo84) (temp)  
+gasp2.wav - [@wiedo84](https://github.com/wiedo84) (temp)  
+gib.wav- [@freedoom](https://github.com/freedoom)  
+h2odeath.wav - [@wiedo84](https://github.com/wiedo84) (temp)  
+h2ojump.wav - [@coscholz1984](https://github.com/coscholz1984)  
+inh2o.wav - [@coscholz1984](https://github.com/coscholz1984)  
+inlava.wav - [@coscholz1984](https://github.com/coscholz1984)  
+land.wav - [@wiedo84](https://github.com/wiedo84) (temp)  
+land2.wav - [@wiedo84](https://github.com/wiedo84) (temp)  
+lburn1.wav - [@wiedo84](https://github.com/wiedo84) (temp)  
+lburn2.wav - [@wiedo84](https://github.com/wiedo84) (temp)  
+pain1.wav - [@wiedo84](https://github.com/wiedo84) (temp)  
+pain2.wav - [@wiedo84](https://github.com/wiedo84) (temp)  
+pain3.wav - [@wiedo84](https://github.com/wiedo84) (temp)  
+pain4.wav - [@wiedo84](https://github.com/wiedo84) (temp)  
+pain5.wav - [@wiedo84](https://github.com/wiedo84) (temp)  
+pain6.wav - [@wiedo84](https://github.com/wiedo84) (temp)  
+plyrjmp8.wav - [@freedoom](https://github.com/freedoom)  
+slmbrn2.wav - [@coscholz1984](https://github.com/coscholz1984)  
+teledth1.wav - [@freedoom](https://github.com/freedoom)  
+tornoff2.wav - KennyNL (cc0) (temp)  
+udeath.wav - [@Ospaggi](https://github.com/Ospaggi), [@Ogrobastard](https://github.com/Ogrobastard)
+
+
+==================== PICTURES ====================
+
+# [Return to Index List](index.md)  
+![under construction header image](/screenshots/under_construction.png)  
+  
+# gfx.wad HUD Graphics   
+ANUM_0 - [@adaya](https://github.com/adaya)  
+ANUM_1 - [@adaya](https://github.com/adaya)  
+ANUM_2 - [@adaya](https://github.com/adaya)  
+ANUM_3 - [@adaya](https://github.com/adaya)  
+ANUM_4 - [@adaya](https://github.com/adaya)  
+ANUM_5 - [@adaya](https://github.com/adaya)  
+ANUM_6 - [@adaya](https://github.com/adaya)  
+ANUM_7 - [@adaya](https://github.com/adaya)  
+ANUM_8 - [@adaya](https://github.com/adaya)  
+ANUM_9 - [@adaya](https://github.com/adaya)  
+ANUM_MINUS - [@adaya](https://github.com/adaya)  
+BACKTILE - [@adaya](https://github.com/adaya)  
+CONCHARS - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+DISC - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+FACE1 - [@adaya](https://github.com/adaya)  
+FACE2 - [@adaya](https://github.com/adaya)  
+FACE3 - [@adaya](https://github.com/adaya)  
+FACE4 - [@adaya](https://github.com/adaya)  
+FACE5 - [@adaya](https://github.com/adaya)  
+FACE_INV2 - [@adaya](https://github.com/adaya)  
+FACE_INVIS - [@adaya](https://github.com/adaya)  
+FACE_INVUL1 - [@adaya](https://github.com/adaya)  
+FACE_INVUL2 - [@adaya](https://github.com/adaya)  
+FACEP1 - [@adaya](https://github.com/adaya)  
+FACEP2 - [@adaya](https://github.com/adaya)  
+FACEP3 - [@adaya](https://github.com/adaya)  
+FACEP4 - [@adaya](https://github.com/adaya)  
+FACEP5 - [@adaya](https://github.com/adaya)  
+FACE_QUAD - [@adaya](https://github.com/adaya)  
+IBAR - [@adaya](https://github.com/adaya)  
+INV2_LIGHTNG {all 7 frames} - [@Zungrysoft](https://github.com/Zungrysoft)  
+INV2_NAILGUN {all 7 frames} - [@Zungrysoft](https://github.com/Zungrysoft)  
+INV2_RLAUNCH {all 7 frames} - [@Zungrysoft](https://github.com/Zungrysoft)  
+INV2_SHOTGUN {all 7 frames} - [@Zungrysoft](https://github.com/Zungrysoft)  
+INV2_SNAILGUN {all 7 frames} - [@Zungrysoft](https://github.com/Zungrysoft)  
+INV2_SRLAUNCH {all 7 frames} - [@Zungrysoft](https://github.com/Zungrysoft)  
+INV2_SSHOTGUN {all 7 frames} - [@Zungrysoft](https://github.com/Zungrysoft)  
+INV_NAILS {unused}  
+INV_ROCKET {unused}  
+INV_SHELLS {unused}  
+IN_1  
+IN_2  
+IN_3  
+IN_4  
+IN_5  
+IN_6  
+IN_7  
+IN_8  
+NET - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+NUM_0 - [@adaya](https://github.com/adaya)  
+NUM_1 - [@adaya](https://github.com/adaya)  
+NUM_2 - [@adaya](https://github.com/adaya)  
+NUM_3 - [@adaya](https://github.com/adaya)  
+NUM_4 - [@adaya](https://github.com/adaya)  
+NUM_5 - [@adaya](https://github.com/adaya)  
+NUM_6 - [@adaya](https://github.com/adaya)  
+NUM_7 - [@adaya](https://github.com/adaya)  
+NUM_8 - [@adaya](https://github.com/adaya)  
+NUM_9 - [@adaya](https://github.com/adaya)  
+NUM_COLON - [@adaya](https://github.com/adaya)  
+NUM_MINUS - [@adaya](https://github.com/adaya)  
+NUM_/ - [@adaya](https://github.com/adaya)  
+OUT_1  
+OUT_2  
+OUT_3  
+OUT_4  
+OUT_5  
+OUT_6  
+OUT_7  
+OUT_8  
+RAM - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+SBA1_INVIS {all 6 frames} - [@Zungrysoft](https://github.com/Zungrysoft)  
+SBA1_INVUL {all 6 frames} - [@Zungrysoft](https://github.com/Zungrysoft)  
+SBA1_KEY1 {all 6 frames} - [@Zungrysoft](https://github.com/Zungrysoft)  
+SBA1_KEY2 {all 6 frames} - [@Zungrysoft](https://github.com/Zungrysoft)  
+SBA1_QUAD {all 6 frames} - [@Zungrysoft](https://github.com/Zungrysoft)  
+SBA1_SUIT {all 6 frames} - [@Zungrysoft](https://github.com/Zungrysoft)  
+SBAR - [@adaya](https://github.com/adaya)  
+SB_ARMOR1 - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+SB_ARMOR2 - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+SB_ARMOR3 - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+SB_CELLS - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+SB_NAILS - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+SB_ROCKET - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+SB_SHELLS - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+SB_SIGIL1 - [@Zungrysoft](https://github.com/Zungrysoft)  
+SB_SIGIL2 - [@Zungrysoft](https://github.com/Zungrysoft)  
+SB_SIGIL3 - [@Zungrysoft](https://github.com/Zungrysoft)  
+SB_SIGIL4 - [@Zungrysoft](https://github.com/Zungrysoft)  
+SCOREBAR - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+TURTLE - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+  
+# gfx/ Menu Graphics  
+bigbox.lmp - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+box_bl.lmp - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+box_bm.lmp - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+box_br.lmp - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+box_ml.lmp - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+box_mm.lmp - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+box_mm2.lmp - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+box_mr.lmp - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+box_tl.lmp - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+box_tm.lmp - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+box_tr.lmp - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+colormap.lmp - generated from palette.lmp with [erysdren/make_colormap](https://github.com/erysdren/make_colormap)  
+complete.lmp - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+conback.lmp - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+dim_drct.lmp - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+dim_ipx.lmp - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+dim_modm.lmp - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+dim_mult.lmp - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+dim_tcp.lmp - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+finale.lmp - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+help0.lmp - [@kia100](https://github.com/kia100)  
+help1.lmp - [@kia100](https://github.com/kia100)  
+help2.lmp - [@kia100](https://github.com/kia100)  
+help3.lmp - [@kia100](https://github.com/kia100)  
+help4.lmp - [@kia100](https://github.com/kia100)  
+help5.lmp - [@kia100](https://github.com/kia100)  
+inter.lmp - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+loading.lmp - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+mainmenu.lmp - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+menudot1.lmp - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+menudot2.lmp - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+menudot3.lmp - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+menudot4.lmp - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+menudot5.lmp - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+menudot6.lmp - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+menuplr.lmp - [@lavenderdotpet](https://github.com/lavenderdotpet)   
+mp_menu.lmp - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+netmen1.lmp - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+netmen2.lmp - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+netmen3.lmp - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+netmen4.lmp - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+netmen5.lmp - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+p_load.lmp - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+p_multi.lmp - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+p_option.lmp - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+p_save.lmp - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+palette.lmp - Public Domain  
+pause.lmp - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+qplaque.lmp - blank/transparent   
+ranking.lmp - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+sell.lmp - [@Zungrysoft](https://github.com/Zungrysoft)  
+sp_menu.lmp - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+ttl_cstm.lmp - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+ttl_main.lmp - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+ttl_sgl.lmp - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+vidmodes.lmp - [@lavenderdotpet](https://github.com/lavenderdotpet)  
+pop.lmp - Arkii (converted from the GPL Hexcode one in the engine)  
+
+
+==================== FREEDOOM CREDITS ====================
+
+[2023-10-07: This credits file contains entries some of which are now decades old. If you have contributed to Freedoom and want to update anything on here, please post an issue or reach out to any active maintainer!]
+
+[See the CREDITS-MUSIC file for specific track authors and titles.]
+
+N: Colin Phipps
+S: cph
+W: http://www.cph.demon.co.uk/
+D: binary lumps (playpal, colormap etc)
+
+N: Julian Aubourg
+S: Julian
+D: sprites, stories, textures
+
+S: Captain Mellow
+D: textures, music
+
+N: Nick Baker
+S: NightMare
+D: textures
+
+S: Tarin
+D: textures, sprites, website design, levels
+
+N: Andrew Stine
+S: Linguica
+D: textures
+
+N: Emmanuel Rousseau
+S: GodCells
+D: levels, sprites
+
+N: Andrew Bassett
+S: andrewb
+D: music
+
+S: ravage
+D: Sprites
+
+S: archvile46
+D: levels
+
+S: tony
+D: textures
+
+S: spaceforce
+D: levels
+
+S: CheapAlert
+S: gargoylol
+S: leileilol
+D: graphics, sounds, flats, sprites
+
+N: Michael T. Cole
+S: ShadowRunner
+D: levels
+
+N: Kurt Kesler
+D: sprites
+
+S: Isle
+D: textures
+
+N: Ola Bjorling
+S: Citrus
+D: textures
+
+S: ZarcyB
+D: textures
+
+S: diluted
+D: textures
+
+S: Espi
+D: (a lot of) textures
+
+N: Ralph Vickers
+S: Ralphis
+D: music
+
+S: Sir Fragsalot
+D: stories, sprites
+
+N: Jeremy Stepp
+D: textures
+
+N: Nicholai Main
+S: Oblivion
+D: levels, fog colormap
+
+S: KMan
+D: textures, sprites
+
+S: mystic
+D: levels
+
+N: Jon Rimmer
+S: Amtiskaw
+S: Jon_R
+W: http://destruct.alkali.org/
+D: textures
+
+N: Vincent Fong
+S: Vicious
+D: musics
+
+N: Toby Collins Jr.
+S: tobester
+D: music
+
+N: Andrew Francis
+S: locust
+D: textures
+
+S: AirRaid
+D: sprites, levels, textures
+
+S: Jayextee
+D: graphics, levels
+
+S: Enjay
+D: sounds
+
+N: Jonathan Dowland
+W: http://jmtd.net/
+D: Former admin, website, FTP host and nightlies; textures; scripts; levels; hires zealotism; sounds
+
+S: Malice Rancor
+D: sprites
+
+N: Dale Sells
+S: mmnpsrsoskl
+D: textures, graphics
+
+S: Meat_Head
+D: textures
+
+S: kaiser
+D: levels
+
+S: Slayer226
+D: textures
+
+S: Ebola
+D: textures, sprites
+
+S: Zeurkous
+D: sprites, textures
+
+N: Fredrik Johansson
+W: http://fredrikj.net/
+D: textures, sprites
+
+S: Lazer
+D: textures, levels
+
+N: Steve Dudzik
+S: Lut
+D: sprites, levels
+
+N: Joseph Chang
+D: sprites
+
+S: Csabo
+D: music
+
+S: Draconio
+D: sounds
+
+N: Dave Kiddell
+S: Mewse
+W: http://mewse.alkali.org/
+D: graphics, Mewse!
+
+S: Deathmaster213
+D: art/textures
+
+S: Hyena
+D: sounds, musics, sprites, levels
+
+S: Nrkn
+D: textures
+
+N: Tyler Pantella
+S: Pickle Hammer
+D: musics
+
+N: Alberto Bonis
+S: Saint of Killers
+D: sprites/art
+
+S: GeekMarine
+D: sprites, sounds
+
+N: Tom Robinson
+W: http://www.junked.org/
+D: A chunk of perl code
+
+N: Patrick "Amarande" Kalinauskas
+S: Amarande
+D: levels
+
+N: Sean Gauthier
+S: Cacodemon Leader
+D: levels
+
+N: Luke Cama
+S: Spike
+D: sounds
+
+S: Shaviro
+D: textures
+
+S: Nightfang
+D: sprites
+
+S: MDenham
+D: levels
+
+S: SpinSpyder
+D: sprites
+
+N: Jeremy Elder
+S: SgtCrispy
+D: sounds, levels
+
+S: Submerge
+D: sounds, sprites
+
+S: Adamizer
+D: aprites
+
+N: Andrew Apted
+D: graphics, levels, patches, sprites
+
+S: Zigmund
+D: levels
+
+S: kinkyfriend
+N: Patrick Westermark
+D: graphics
+
+S: Railgunner
+D: sprites, levels
+
+S: bastetfurry
+D: levels
+
+S: Lurker
+D: levels, sprites, sounds
+
+S: DarkStalker
+D: textures
+
+S: Scuba Steve
+D: sprites, graphics
+
+N: Kim Bach
+S: Torn
+D: levels
+
+N: Mike Watson
+S: Cyb
+W: http://cyb.alkali.org/
+D: levels, sprites, lumps
+
+N: Wouter van Oortmerssen
+S: Aardappel
+D: conceptual work and realisation
+
+N: Alex Mao
+S: Arioch
+D: long term server hosting
+
+N: Bill Koch
+S: Bloodshedder
+D: sounds
+
+N: Corwin Brence
+S: WildWeasel
+D: sounds
+
+S: WildMan
+N: Rick Clark
+D: levels
+
+S: sargebaldy
+N: Owen Lloyd
+D: levels
+
+N: David Aramant
+D: sprites
+
+S: Silverwyvern
+D: graphics (skies)
+
+S: mouse
+S: lilwhitemouse
+D: sprites
+
+N: Simon Howard
+S: fraggle
+W: https://soulsphere.org
+D: project admin, scripting, build system, textures, sprites, graphics, lumps, manual, patches
+
+N: Joe Dowland
+D: sounds
+
+N: Jim McDougald
+S: rellik
+D: FreeDM levels, graphics
+
+N: Jason Root
+S: hellbent
+D: FreeDM levels
+
+N: David Lawrence Ramsey
+S: dolorous
+D: sounds
+
+S: Catoptromancy
+D: levels, playtesting, bugfixes, textures
+
+S: muffins.exe
+D: sounds
+
+S: RjY
+W: http://rjy.org.uk/
+D: levels
+
+N: Claude A Freeman
+S: CSonicGo
+D: sounds
+
+N: Eric Baker
+S: The Green Herring
+D: levels
+
+S: Hawkwind
+D: levels
+
+S: acc
+D: levels
+
+S: Siggi
+D: levels
+
+N: Miguel Suarez Gomez
+S: Zok
+D: levels
+
+S: GhostlyDeath
+D: musics, PC speaker sounds
+
+N: Mark McGill-Smith
+S: TheMisterCat
+D: musics
+
+N: Matthew Cibulas
+S: RottKing
+D: sounds
+
+N: Colin Kelly
+S: bank
+D: sounds
+
+N: Delano Cuzzucoli
+S: Delano
+D: sprites
+
+N: Svante Ekholm
+S: xerent
+D: levels
+
+N: Benjamin Debski
+S: dabski
+D: levels
+
+N: G. Wessner
+S: Stilgar
+D: sounds
+
+S: Jute
+D: music
+
+N: Wesley D. Johnson
+D: levels
+
+N: Ulises Lozano
+S: Urric Hammersong
+D: sprites
+
+N: Andrew Rehberger
+S: Malinku
+D: levels
+
+S: Archfile
+D: levels
+
+S: Blastfrog
+D: graphics, sprites, sounds
+
+N: Brett Harrell
+S: Mechadon
+D: levels
+
+S: nivha
+D: levels
+
+S: hex11
+D: levels
+
+N: Luiz Henrique Gasparin Jerônimo
+S: Xindage
+D: levels, textures
+
+S: Mithran Denizen
+D: sprites
+
+S: Z86
+D: sprites
+
+N: Matt Cadirao
+S: horncomposer
+D: genmidi instruments
+
+S: BaronOfStuff
+W: https://www.youtube.com/user/BaronOfStuff
+D: sprites
+
+N: Josef Šustek
+S: Paar
+D: levels
+
+N: Dean Joseph
+S: deathz0r
+D: levels
+
+N: Alexandre-Xavier Labonté-Lamoureux
+S: AXDOOMER
+D: patches, levels, graphics, sprites
+
+N: Daniel Jewell
+S: Jewellds
+D: levels
+
+N: Adrian Cabrera
+S: raymoohawk
+W: http://raymoohawk.deviantart.com/
+D: sprites
+
+S: agaures
+D: sprites
+
+N: Mikael Haladyn
+S: nub_hat
+D: levels, musics
+
+S: CaptainW
+D: graphics
+
+N: Ilja Sara
+D: levels
+
+N: Mike Swanson
+S: chungy
+D: project admin, build system, repo maintenance
+
+N: Cray Elliott
+S: mp2e
+D: lumps (demos, playtesting)
+
+S: voltcom9
+D: level/episode names
+
+S: jmickle
+D: music
+
+S: doomkid
+D: freedm playtesting and demo participation
+
+S: mogul
+N: Jeremy Emerson
+D: music
+
+S: sergeant_mark_iv
+N: Marcos Abenante
+D: sprites
+
+S: bloax
+D: sprites
+
+S: undead003
+D: sounds
+
+S: angry_saint
+D: levels
+
+S: noose
+D: sprites
+
+S: mazmon
+N: Maz Hades
+D: sprites
+
+S: jaws_in_space
+N: Micah Petersen
+D: levels
+
+S: eriance
+N: Eric Ou
+W: http://amuscaria.deviantart.com/
+D: sprites
+
+S: zrrion
+N: Roth Smith
+W: http://zrrion.deviantart.com/
+D: sprites
+
+S: kracov
+N: Kracov Bolkonski
+W: http://kracov.org/
+D: graphics
+
+S: robotdog1
+D: sprites, patches
+
+S: cwolfru
+D: levels
+
+S: Jimmy
+N: James Paddock
+D: levels
+
+N: Michael Jurich
+D: levels
+
+S: LuckyPunk
+D: sprites
+
+S: Blueworrior
+N: Lola Harvey
+D: musics
+
+S: sajbear
+N: Kristian Nilsen
+W: http://sajber.info
+D: level
+
+S: Voros
+N: Ayub Ahmed
+D: textures, lumps
+
+S: Hexereticdoom
+N: Angel C.F.
+W: http://www.moddb.com/members/hexereticdoom
+D: sprites
+
+S: SeventhSentinel
+N: James Hall
+W: http://seventhsentinel.net23.net
+D: sounds
+
+S: Viscra Maelstrom
+D: musics
+
+S: bytebeats
+D: musics
+
+S: KevinHEZ
+N: Kevin Martins
+D: musics
+
+S: agenten
+W: https://twitch.tv/gajmegenten/profile
+D: textures
+
+S: pan-te
+D: levels
+
+S: YukiHerz
+N: Gabriel Antonio
+D: levels
+
+S: JudgeDeadd
+D: level names
+
+S: DragonMorpheus
+D: level names
+
+S: cr0wb4r
+D: level names
+
+N: Edgar Muniz Berlinck
+D: Appstream XML files
+
+S: Gentlepoke
+W: http://gpoke.com/
+D: level names
+
+S: Heng
+D: sprites
+
+S: uhbooh
+D: textures
+
+S: Litrivin
+D: textures
+
+S: jupiter_ex
+N: Matias M. Roldan
+D: musics, sounds
+
+N: Fernando Carmona Varo
+S: ferk
+D: graphics (titlepic)
+
+N: Kevin Caccamo
+S: Talon1024
+D: textures, flats, sounds
+
+S: BobFromReboot
+N: Bradley Lavigne
+D: musics
+
+S: Elon_Satoshi
+D: sounds
+
+S: Eradrop
+D: patches
+
+S: Hambourgeois
+D: flats, textures
+
+S: Jared Deberjerak
+D: textures
+
+S: Mortrixs
+D: E3M5
+
+S: GooseJelly
+N: Nathaniel Patasky
+D: buildcfg.txt, CREDITS, levels
+
+S: Craneo
+D: sprites (technospider reshade, minigunner, combat slug flash), textures
+
+S: northivanastan
+N: Ivan Stanton
+D: musics
+
+S: MothraMaster
+D: sprites: Zombieman/Shotgunners boots update
+
+S: Korp
+D: Sprites, Textures, Musics, buildcfg.txt, patches, sounds
+
+S: ajanddino
+N: Anthony Pierce
+D: musics
+
+N: Jaden LeMieux
+S: i"Red"MC
+D: Map balancing fixes, E3M4
+
+S: /dev/urandom
+D: graphics, patches, sprites
+
+S: AerialB
+D: COPYING.adoc
+
+S: basedSkeleton
+D: sprites
+
+S: boogiebogus
+D: buildcfg.txt, sprites
+
+S: Chexter
+D: patches
+
+S: ConsumingCritic
+D: levels
+
+S: Eonfge
+D: dist
+
+N: Erick Tenorio
+S: guynamederick
+D: graphics, levels, lumps, sounds, sprites
+
+N: Fabian Greffrath
+D: buildcfg.txt, graphics, levels, lumps
+
+S: Rei
+N: Reinaldo
+D: buildcfg.txt, lumps, manual, sounds, sprites, flats
+
+N: Hugo Locurcio
+D: buildcfg.txt, dist, manual
+
+N: Jason Yundt
+D: levels
+
+S: kitchen-ace
+D: levels, patches
+
+S: m
+D: levels, sounds, sprites, textures, manual
+
+S: mkrupczak3
+D: manual
+
+S: Mortrixs19
+D: levels
+
+N: Nicholas Zatkovich
+S: NickZ
+D: buildcfg.txt, COMPILING.adoc, CREDITS, .gitattributes, .github, .gitignore, graphics, levels, lumps, patches, scripts, sprites
+
+S: ObsidainPlague
+D: musics
+
+N: Perry Fraser
+S: perry
+D: levels
+
+N: Ada Mackiewicz
+S: Shinosarna
+D: buildcfg.txt, levels, sprites
+
+N: Steven Elliott
+D: buildcfg.txt, BUILD-SYSTEM.adoc, levels, Makefile, README.adoc, scripts, sprites
+
+N: Tyler True
+D: Makefile
+
+S: BeachThunder
+D: levels
+
+N: Clayton Sobrino
+D: patches
+
+N: Colton G. Rushton
+D: lumps
+
+S: drbugbait
+D: lumps
+
+S: igdegoo
+D: COPYING.adoc, lumps, musics
+
+S: inkoalawetrust
+D: levels
+
+S: MissLav
+D: patches
+
+S: unfa
+D: sounds
+
+N: William Breathitt Gray
+D: dist
+
+S: DOGB01
+D: levels
+
+S: arborix
+D: sprites
+
+S: Inuk
+D: levels
+
+S: GojiBerry
+D: sounds, musics, textures
+
+N: Jaden LeMieux
+S: iRedMC
+W: http://iredmc.us.to/
+D: levels, musics
+
+N: Cass Python
+S: Owly
+W: https://owly.fans
+D: Freedoom website
+
+S: Matzu
+D: musics
+
+S: ZeMystic
+D: musics
+
+S: R0rque
+D: musics
+
+S: rostuhan
+D: musics
+
+S: SuperDave938
+D: textures
+
+S: Cascade
+D: sprites
+
+S: Berubaretto
+D: levels
+
+N: Enzo Carozza
+S: uni
+D: CREDITS-MUSIC
+
+S: MoonDeLaAxel
+D: sounds, musics, textures
+
+S: klickach
+D: textures
+
+S: Magnolia
+D: sprites
+
+S: Anonymoister
+D: sprites
+
+N(A): Josephus Astartes
+s: DH4050
+D: musics
+
+
+==================== BLASPHEMER CREDITS ====================
+
+
+
+CREDITS.md:
+
+G. "Stilgar" Wessner - Graphics, Former Project Lead
+Jute Gyte - Music and Sound, Level Design, Former Project Lead
+Sodaholic - Sounds and Graphics, Former Project Maintainer, Former Project Lead
+Springy - Project Lead
+Cacowad - Level Design, Project Mantainer
+DooMAD - Graphics
+Blox - Graphics
+Eriance - Weapon Graphics
+Warfare - Graphics
+Leilei - Base Data, Graphics
+Esselfortium - Graphics
+Snarboo - Level Design
+Ryathaen - Level Design
+Owen "Sarge Baldy" Lloyd - Level Design
+Rellik - Level Design from FREEDM
+Hellbent - Level Design from FREEDM
+Mechadon - Font Graphics
+40oz - Graphics
+Espi - Graphics
+Airraid - Graphics
+Mellow - Graphics
+Fredrik - Graphics
+GreyGhost - Bugfixing, Data
+Skibbi - Tweaks
+Pawel "Nmn" Zarczynski - Graphics
+Neoworm - Graphics
+Printz - Graphics
+Clebardman - Weapon Graphics
+Artisticdude - Sounds
+Catoptromancy - Graphics Cleanup, Tester, Bugfix
+BethOfDeath - Graphics
+Lokito - Graphics
+Linguica - Graphics
+BigProjectAlone - Graphics
+HorrorMovieGuy - Graphics
+Suporma - Level Design
+Craneo - Level Design
+EttinGrinder - Level Design
+AntonR - Sounds, Sprites
+MrFlibble - Graphics
+GeorgePieVG - Scripts, Sprites
+Amuscaria - Sprites
+MoonDeLaAxel - Sounds
+KatherineCode - Sprites
+Desfar - Sprites
+ax34 - Music
+
+For detailed credits regarding who made which resources, refer to the file
+wadinfo.txt.
+
+#######
+
+
+==================== THE PROGRAM ====================
+
+# LibreProgsDeluxe
+
+This is mostly-vanilla, fully GPL Quake gamecode.
+
+It's based on [quakec-v1-01-clean](https://gitlab.com/quakec-v1-01-clean/quakec-v1-01-clean), which integrates bugfixes over the 1.01 GPL gamecode release.
+
+The goal of LibreProgsDeluxe is to provide a fully GPL gamecode with vanilla gameplay, minus some minor bugs present in the original gamecode. The "Deluxe" part of the name refers to relatively minor additions for mapping convenience to replace, e.g., some map hacks otherwise necessary with fully vanilla gamecode.
+
+
+the gpl2licence applys to the files listed below
+LibreQuake/qcsrc/
+LibreQuake/lq1/progs.dat
+LibreQuake/lq1/progs.lno
+
+
+
+==================== POP.LMP ====================
+
+this pop.lmp was generated with https://github.com/MissLavender-LQ/pop.lmp_generator
+
+pop.lmp falls under the gpl2 licence
+
+```
+Copyright (C) 1996-1997 Id Software, Inc.
+
+This program is free software; you can redistribute it and/or
+modify it under the terms of the GNU General Public License
+as published by the Free Software Foundation; either version 2
+of the License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+
+See the GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program; if not, write to the Free Software
+Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
+```
+
+
+==================== GNU GENERAL PUBLIC LICENSE 2 ====================
+
+		    GNU GENERAL PUBLIC LICENSE
+		       Version 2, June 1991
+
+ Copyright (C) 1989, 1991 Free Software Foundation, Inc.
+     59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
+ Everyone is permitted to copy and distribute verbatim copies
+ of this license document, but changing it is not allowed.
+
+			    Preamble
+
+  The licenses for most software are designed to take away your
+freedom to share and change it.  By contrast, the GNU General Public
+License is intended to guarantee your freedom to share and change free
+software--to make sure the software is free for all its users.  This
+General Public License applies to most of the Free Software
+Foundation's software and to any other program whose authors commit to
+using it.  (Some other Free Software Foundation software is covered by
+the GNU Library General Public License instead.)  You can apply it to
+your programs, too.
+
+  When we speak of free software, we are referring to freedom, not
+price.  Our General Public Licenses are designed to make sure that you
+have the freedom to distribute copies of free software (and charge for
+this service if you wish), that you receive source code or can get it
+if you want it, that you can change the software or use pieces of it
+in new free programs; and that you know you can do these things.
+
+  To protect your rights, we need to make restrictions that forbid
+anyone to deny you these rights or to ask you to surrender the rights.
+These restrictions translate to certain responsibilities for you if you
+distribute copies of the software, or if you modify it.
+
+  For example, if you distribute copies of such a program, whether
+gratis or for a fee, you must give the recipients all the rights that
+you have.  You must make sure that they, too, receive or can get the
+source code.  And you must show them these terms so they know their
+rights.
+
+  We protect your rights with two steps: (1) copyright the software, and
+(2) offer you this license which gives you legal permission to copy,
+distribute and/or modify the software.
+
+  Also, for each author's protection and ours, we want to make certain
+that everyone understands that there is no warranty for this free
+software.  If the software is modified by someone else and passed on, we
+want its recipients to know that what they have is not the original, so
+that any problems introduced by others will not reflect on the original
+authors' reputations.
+
+  Finally, any free program is threatened constantly by software
+patents.  We wish to avoid the danger that redistributors of a free
+program will individually obtain patent licenses, in effect making the
+program proprietary.  To prevent this, we have made it clear that any
+patent must be licensed for everyone's free use or not licensed at all.
+
+  The precise terms and conditions for copying, distribution and
+modification follow.
+
+		    GNU GENERAL PUBLIC LICENSE
+   TERMS AND CONDITIONS FOR COPYING, DISTRIBUTION AND MODIFICATION
+
+  0. This License applies to any program or other work which contains
+a notice placed by the copyright holder saying it may be distributed
+under the terms of this General Public License.  The "Program", below,
+refers to any such program or work, and a "work based on the Program"
+means either the Program or any derivative work under copyright law:
+that is to say, a work containing the Program or a portion of it,
+either verbatim or with modifications and/or translated into another
+language.  (Hereinafter, translation is included without limitation in
+the term "modification".)  Each licensee is addressed as "you".
+
+Activities other than copying, distribution and modification are not
+covered by this License; they are outside its scope.  The act of
+running the Program is not restricted, and the output from the Program
+is covered only if its contents constitute a work based on the
+Program (independent of having been made by running the Program).
+Whether that is true depends on what the Program does.
+
+  1. You may copy and distribute verbatim copies of the Program's
+source code as you receive it, in any medium, provided that you
+conspicuously and appropriately publish on each copy an appropriate
+copyright notice and disclaimer of warranty; keep intact all the
+notices that refer to this License and to the absence of any warranty;
+and give any other recipients of the Program a copy of this License
+along with the Program.
+
+You may charge a fee for the physical act of transferring a copy, and
+you may at your option offer warranty protection in exchange for a fee.
+
+  2. You may modify your copy or copies of the Program or any portion
+of it, thus forming a work based on the Program, and copy and
+distribute such modifications or work under the terms of Section 1
+above, provided that you also meet all of these conditions:
+
+    a) You must cause the modified files to carry prominent notices
+    stating that you changed the files and the date of any change.
+
+    b) You must cause any work that you distribute or publish, that in
+    whole or in part contains or is derived from the Program or any
+    part thereof, to be licensed as a whole at no charge to all third
+    parties under the terms of this License.
+
+    c) If the modified program normally reads commands interactively
+    when run, you must cause it, when started running for such
+    interactive use in the most ordinary way, to print or display an
+    announcement including an appropriate copyright notice and a
+    notice that there is no warranty (or else, saying that you provide
+    a warranty) and that users may redistribute the program under
+    these conditions, and telling the user how to view a copy of this
+    License.  (Exception: if the Program itself is interactive but
+    does not normally print such an announcement, your work based on
+    the Program is not required to print an announcement.)
+
+These requirements apply to the modified work as a whole.  If
+identifiable sections of that work are not derived from the Program,
+and can be reasonably considered independent and separate works in
+themselves, then this License, and its terms, do not apply to those
+sections when you distribute them as separate works.  But when you
+distribute the same sections as part of a whole which is a work based
+on the Program, the distribution of the whole must be on the terms of
+this License, whose permissions for other licensees extend to the
+entire whole, and thus to each and every part regardless of who wrote it.
+
+Thus, it is not the intent of this section to claim rights or contest
+your rights to work written entirely by you; rather, the intent is to
+exercise the right to control the distribution of derivative or
+collective works based on the Program.
+
+In addition, mere aggregation of another work not based on the Program
+with the Program (or with a work based on the Program) on a volume of
+a storage or distribution medium does not bring the other work under
+the scope of this License.
+
+  3. You may copy and distribute the Program (or a work based on it,
+under Section 2) in object code or executable form under the terms of
+Sections 1 and 2 above provided that you also do one of the following:
+
+    a) Accompany it with the complete corresponding machine-readable
+    source code, which must be distributed under the terms of Sections
+    1 and 2 above on a medium customarily used for software interchange; or,
+
+    b) Accompany it with a written offer, valid for at least three
+    years, to give any third party, for a charge no more than your
+    cost of physically performing source distribution, a complete
+    machine-readable copy of the corresponding source code, to be
+    distributed under the terms of Sections 1 and 2 above on a medium
+    customarily used for software interchange; or,
+
+    c) Accompany it with the information you received as to the offer
+    to distribute corresponding source code.  (This alternative is
+    allowed only for noncommercial distribution and only if you
+    received the program in object code or executable form with such
+    an offer, in accord with Subsection b above.)
+
+The source code for a work means the preferred form of the work for
+making modifications to it.  For an executable work, complete source
+code means all the source code for all modules it contains, plus any
+associated interface definition files, plus the scripts used to
+control compilation and installation of the executable.  However, as a
+special exception, the source code distributed need not include
+anything that is normally distributed (in either source or binary
+form) with the major components (compiler, kernel, and so on) of the
+operating system on which the executable runs, unless that component
+itself accompanies the executable.
+
+If distribution of executable or object code is made by offering
+access to copy from a designated place, then offering equivalent
+access to copy the source code from the same place counts as
+distribution of the source code, even though third parties are not
+compelled to copy the source along with the object code.
+
+  4. You may not copy, modify, sublicense, or distribute the Program
+except as expressly provided under this License.  Any attempt
+otherwise to copy, modify, sublicense or distribute the Program is
+void, and will automatically terminate your rights under this License.
+However, parties who have received copies, or rights, from you under
+this License will not have their licenses terminated so long as such
+parties remain in full compliance.
+
+  5. You are not required to accept this License, since you have not
+signed it.  However, nothing else grants you permission to modify or
+distribute the Program or its derivative works.  These actions are
+prohibited by law if you do not accept this License.  Therefore, by
+modifying or distributing the Program (or any work based on the
+Program), you indicate your acceptance of this License to do so, and
+all its terms and conditions for copying, distributing or modifying
+the Program or works based on it.
+
+  6. Each time you redistribute the Program (or any work based on the
+Program), the recipient automatically receives a license from the
+original licensor to copy, distribute or modify the Program subject to
+these terms and conditions.  You may not impose any further
+restrictions on the recipients' exercise of the rights granted herein.
+You are not responsible for enforcing compliance by third parties to
+this License.
+
+  7. If, as a consequence of a court judgment or allegation of patent
+infringement or for any other reason (not limited to patent issues),
+conditions are imposed on you (whether by court order, agreement or
+otherwise) that contradict the conditions of this License, they do not
+excuse you from the conditions of this License.  If you cannot
+distribute so as to satisfy simultaneously your obligations under this
+License and any other pertinent obligations, then as a consequence you
+may not distribute the Program at all.  For example, if a patent
+license would not permit royalty-free redistribution of the Program by
+all those who receive copies directly or indirectly through you, then
+the only way you could satisfy both it and this License would be to
+refrain entirely from distribution of the Program.
+
+If any portion of this section is held invalid or unenforceable under
+any particular circumstance, the balance of the section is intended to
+apply and the section as a whole is intended to apply in other
+circumstances.
+
+It is not the purpose of this section to induce you to infringe any
+patents or other property right claims or to contest validity of any
+such claims; this section has the sole purpose of protecting the
+integrity of the free software distribution system, which is
+implemented by public license practices.  Many people have made
+generous contributions to the wide range of software distributed
+through that system in reliance on consistent application of that
+system; it is up to the author/donor to decide if he or she is willing
+to distribute software through any other system and a licensee cannot
+impose that choice.
+
+This section is intended to make thoroughly clear what is believed to
+be a consequence of the rest of this License.
+
+  8. If the distribution and/or use of the Program is restricted in
+certain countries either by patents or by copyrighted interfaces, the
+original copyright holder who places the Program under this License
+may add an explicit geographical distribution limitation excluding
+those countries, so that distribution is permitted only in or among
+countries not thus excluded.  In such case, this License incorporates
+the limitation as if written in the body of this License.
+
+  9. The Free Software Foundation may publish revised and/or new versions
+of the General Public License from time to time.  Such new versions will
+be similar in spirit to the present version, but may differ in detail to
+address new problems or concerns.
+
+Each version is given a distinguishing version number.  If the Program
+specifies a version number of this License which applies to it and "any
+later version", you have the option of following the terms and conditions
+either of that version or of any later version published by the Free
+Software Foundation.  If the Program does not specify a version number of
+this License, you may choose any version ever published by the Free Software
+Foundation.
+
+  10. If you wish to incorporate parts of the Program into other free
+programs whose distribution conditions are different, write to the author
+to ask for permission.  For software which is copyrighted by the Free
+Software Foundation, write to the Free Software Foundation; we sometimes
+make exceptions for this.  Our decision will be guided by the two goals
+of preserving the free status of all derivatives of our free software and
+of promoting the sharing and reuse of software generally.
+
+			    NO WARRANTY
+
+  11. BECAUSE THE PROGRAM IS LICENSED FREE OF CHARGE, THERE IS NO WARRANTY
+FOR THE PROGRAM, TO THE EXTENT PERMITTED BY APPLICABLE LAW.  EXCEPT WHEN
+OTHERWISE STATED IN WRITING THE COPYRIGHT HOLDERS AND/OR OTHER PARTIES
+PROVIDE THE PROGRAM "AS IS" WITHOUT WARRANTY OF ANY KIND, EITHER EXPRESSED
+OR IMPLIED, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE.  THE ENTIRE RISK AS
+TO THE QUALITY AND PERFORMANCE OF THE PROGRAM IS WITH YOU.  SHOULD THE
+PROGRAM PROVE DEFECTIVE, YOU ASSUME THE COST OF ALL NECESSARY SERVICING,
+REPAIR OR CORRECTION.
+
+  12. IN NO EVENT UNLESS REQUIRED BY APPLICABLE LAW OR AGREED TO IN WRITING
+WILL ANY COPYRIGHT HOLDER, OR ANY OTHER PARTY WHO MAY MODIFY AND/OR
+REDISTRIBUTE THE PROGRAM AS PERMITTED ABOVE, BE LIABLE TO YOU FOR DAMAGES,
+INCLUDING ANY GENERAL, SPECIAL, INCIDENTAL OR CONSEQUENTIAL DAMAGES ARISING
+OUT OF THE USE OR INABILITY TO USE THE PROGRAM (INCLUDING BUT NOT LIMITED
+TO LOSS OF DATA OR DATA BEING RENDERED INACCURATE OR LOSSES SUSTAINED BY
+YOU OR THIRD PARTIES OR A FAILURE OF THE PROGRAM TO OPERATE WITH ANY OTHER
+PROGRAMS), EVEN IF SUCH HOLDER OR OTHER PARTY HAS BEEN ADVISED OF THE
+POSSIBILITY OF SUCH DAMAGES.
+
+		     END OF TERMS AND CONDITIONS
+
+	    How to Apply These Terms to Your New Programs
+
+  If you develop a new program, and you want it to be of the greatest
+possible use to the public, the best way to achieve this is to make it
+free software which everyone can redistribute and change under these terms.
+
+  To do so, attach the following notices to the program.  It is safest
+to attach them to the start of each source file to most effectively
+convey the exclusion of warranty; and each file should have at least
+the "copyright" line and a pointer to where the full notice is found.
+
+    <one line to give the program's name and a brief idea of what it does.>
+    Copyright (C) <year>  <name of author>
+
+    This program is free software; you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation; either version 2 of the License, or
+    (at your option) any later version.
+
+    This program is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with this program; if not, write to the Free Software
+    Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
+
+
+Also add information on how to contact you by electronic and paper mail.
+
+If the program is interactive, make it output a short notice like this
+when it starts in an interactive mode:
+
+    Gnomovision version 69, Copyright (C) year  name of author
+    Gnomovision comes with ABSOLUTELY NO WARRANTY; for details type `show w'.
+    This is free software, and you are welcome to redistribute it
+    under certain conditions; type `show c' for details.
+
+The hypothetical commands `show w' and `show c' should show the appropriate
+parts of the General Public License.  Of course, the commands you use may
+be called something other than `show w' and `show c'; they could even be
+mouse-clicks or menu items--whatever suits your program.
+
+You should also get your employer (if you work as a programmer) or your
+school, if any, to sign a "copyright disclaimer" for the program, if
+necessary.  Here is a sample; alter the names:
+
+  Yoyodyne, Inc., hereby disclaims all copyright interest in the program
+  `Gnomovision' (which makes passes at compilers) written by James Hacker.
+
+  <signature of Ty Coon>, 1 April 1989
+  Ty Coon, President of Vice
+
+This General Public License does not permit incorporating your program into
+proprietary programs.  If your program is a subroutine library, you may
+consider it more useful to permit linking proprietary applications with the
+library.  If this is what you want to do, use the GNU Library General
+Public License instead of this License.

@@ -150,7 +150,7 @@ export const DOOR = (() => {
   return mkDoor(to, ZONED ? -5.2 : BEACHY ? -11 : -3.0, ZONED ? 5.5 : BEACHY ? 7.6 : 5.4, 0.3, 1);   // the Party Room's gate stands off to the side, behind the start
 })();
 // the hall's second door, the Quake room's, at the front right
-export const QUAKE_DOOR = ROOM === 'hall' ? mkDoor({id: 'quakeroom', title: 'QUAKE ROOM', sub: 'THE 1996 SHOOTER, AND YOUR MODS', href: '../quake/', color: 0xe8801f}, 5.2, 5.5, -0.3, -1) : null;
+export const QUAKE_DOOR = ROOM === 'hall' ? mkDoor({id: 'quakeroom', title: 'QUAKE ROOM', sub: 'THE 1996 SHOOTER, AND MODS', href: '../quake/', color: 0xe8801f}, 5.2, 5.5, -0.3, -1) : null;
 // the camera games' room (12-22), at the front left of the school's door
 export const CAMERA_DOOR = ROOM === 'hall' ? mkDoor({id: 'cameraroom', title: 'CAMERA ROOM', sub: 'STAND UP, PROP YOUR PHONE, MOVE', href: '../arcade/?at=grabnight', color: 0xa855f7}, -10.4, 5.5, 0.3, 1) : null;
 // the third, the Puzzle room's, at the front middle

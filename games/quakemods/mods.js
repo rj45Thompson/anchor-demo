@@ -1,7 +1,8 @@
-// The QUAKE MODS cabinet: the player's own Quake and mod (files.js reads them), our hook (hook.js), the engine and touch controls of games/quake.
+// The QUAKE MODS cabinet: LibreQuake (free/), or the player's own Quake, and a mod (files.js reads them), our hook (hook.js), the engine and touch controls of games/quake.
 // The files are read into this page and kept in this browser (IndexedDB); there is no upload anywhere. SPDX-License-Identifier: GPL-2.0-only
 import {readBase, readMod} from './files.js';
 import {installHook} from './hook.js';
+import {LEVELS, DIR, load, join} from './free/free.js';
 
 const $ = (s) => document.querySelector(s), HERE = new URL('./', import.meta.url).href;
 const pick = {base: null, mod: null, hook: localStorage.getItem('quakemods.hook') !== '0'};
@@ -14,18 +15,21 @@ const keep = (key, value) => store('readwrite', (s) => value ? s.put(value, key)
 const kept = (key) => store('readonly', (s) => s.get(key)).catch(() => null);
 
 // ---------- the picker ----------
+const FREE = 'A free game by the LibreQuake team, in the style of Quake. Nine levels, real monsters.';
 const say = (tile, text, how = '') => { const p = $(tile + ' .say'); p.textContent = text; $(tile).dataset.how = how; };
 const MB = (g) => (g.paks.reduce((n, p) => n + p.length, 0) / 1e6).toFixed(0) || 0;
 function show() {
   const {base, mod, hook} = pick;
-  if (base) say('#tBase', `Full game found, ${MB(base)} MB.`, 'ok');
+  $('#tBase h2').textContent = base ? 'YOUR QUAKE' : 'LIBREQUAKE'; $('#tBase img').src = base ? 'ui/door.webp' : 'ui/free.webp'; $('#dropBase').hidden = !base; $('#pickBase').textContent = base ? 'PICK FILES' : 'USE MY QUAKE';
+  if (base) say('#tBase', `Full game found, ${MB(base)} MB.`, 'ok'); else say('#tBase', FREE);
   if (mod) say('#tMod', `${mod.name.toUpperCase()}: ${mod.code ? 'mod' : 'levels'}${mod.maps.length ? `, ${mod.maps.length} level${mod.maps.length > 1 ? 's' : ''}` : ''}.`, 'ok');
   $('#dropMod').hidden = !mod;
   $('#hookOn').textContent = hook ? 'HOOK IS ON' : 'HOOK IS OFF'; $('#hookOn').setAttribute('aria-pressed', hook); $('#tHook').dataset.how = hook ? 'ok' : '';
-  const maps = mod ? mod.maps : [], sel = $('#map'), first = mod && !maps.includes('start') && maps.length ? [...maps, 'start'] : ['start', ...maps.filter((m) => m !== 'start')];
-  sel.replaceChildren(...first.map((m) => new Option(m, m))); $('#mapRow').hidden = first.length < 2;
-  $('#start').disabled = !(base && engine);
-  $('#why').textContent = !base ? 'First pick your Quake.' : [mod ? mod.name : 'Quake', hook ? 'with the hook' : ''].filter(Boolean).join(' ') + '. Ready.';
+  const mine = (mod ? mod.maps : []).map((m) => [m, m]), sel = $('#map'), was = sel.value, last = localStorage.getItem('quakemods.level');
+  const theirs = (base ? [['start', 'start']] : LEVELS).filter(([m]) => !mine.some(([n]) => n === m)), first = mine.some(([m]) => m === 'start') ? [['start', 'start'], ...mine.filter(([m]) => m !== 'start'), ...theirs] : [...mine, ...theirs];
+  sel.replaceChildren(...first.map(([m, t]) => new Option(t, m))); $('#mapRow').hidden = first.length < 2; for (const v of mod ? [was] : [was, last]) if (v && first.some(([m]) => m === v) && (!mine.length || mine.some(([m]) => m === v))) { sel.value = v; break; }
+  $('#start').disabled = !engine;
+  $('#why').textContent = !engine ? 'Getting ready.' : [mod ? mod.name : base ? 'Quake' : 'LibreQuake', hook ? 'with the hook' : ''].filter(Boolean).join(' ') + (base ? '. Ready.' : '. About 13 MB to load.');
   $('#forget').hidden = !(base || mod);
 }
 const bytes = (list) => Promise.all([...list].map(async (f) => ({path: f.webkitRelativePath || f.name, bytes: new Uint8Array(await f.arrayBuffer())})));
@@ -34,7 +38,7 @@ async function take(tile, key, input, reader) {
   say(tile, 'Reading.');
   try {
     const got = await reader(await bytes(input.files));
-    if (key === 'base' && !got.full) throw new Error('That is the free shareware part. Mods need the full game: pick PAK1.PAK as well.');
+    if (key === 'base' && !got.full) throw new Error('That is the free shareware part. It may not be changed, so mods need the full game: pick PAK1.PAK as well.');
     pick[key] = got; await keep(key, got);
   } catch (e) { pick[key] = null; keep(key, null); show(); say(tile, e.message, 'bad'); input.value = ''; return; }
   input.value = ''; show();
@@ -46,24 +50,31 @@ $('#inBase').onchange = (e) => take('#tBase', 'base', e.target, readBase);
 $('#inMod').onchange = (e) => take('#tMod', 'mod', e.target, readMod);
 $('#inDir').onchange = (e) => take('#tMod', 'mod', e.target, readMod);
 if (matchMedia('(pointer: coarse)').matches) $('#pickDir').hidden = true;   // phones have no folder picker
-const NONE = [$('#tBase .say').textContent, $('#tMod .say').textContent];
-$('#dropMod').onclick = () => { pick.mod = null; keep('mod', null); say('#tMod', NONE[1]); show(); };
+const NONE = $('#tMod .say').textContent;
+$('#dropBase').onclick = () => { pick.base = null; keep('base', null); show(); };
+$('#map').onchange = (e) => { if (!pick.base && !pick.mod) localStorage.setItem('quakemods.level', e.target.value); };
+$('#dropMod').onclick = () => { pick.mod = null; keep('mod', null); say('#tMod', NONE); show(); };
 $('#hookOn').onclick = () => { pick.hook = !pick.hook; localStorage.setItem('quakemods.hook', pick.hook ? '1' : '0'); show(); };
-$('#forget').onclick = () => { pick.base = pick.mod = null; keep('base', null); keep('mod', null); say('#tBase', NONE[0]); say('#tMod', NONE[1]); show(); };
+$('#forget').onclick = () => { pick.base = pick.mod = null; keep('base', null); keep('mod', null); say('#tMod', NONE); show(); };
 
+const PAD = ['CTRL +attack', 'MOUSE1 +attack', 'SPACE +jump', 'ENTER +jump', 'UPARROW +forward', 'DOWNARROW +back', 'LEFTARROW +left', 'RIGHTARROW +right', ', +moveleft', '. +moveright', 'e "impulse 10"'].map((b) => `bind ${b}\n`).join('');
 // ---------- what games/quake/app.js asks for when PLAY is pressed ----------
-const folder = () => pick.mod ? (pick.mod.flag ? pick.mod.flag.slice(1) : 'mod-' + pick.mod.name.replace(/[^\w-]/g, '_').slice(0, 30)) : 'myquake';
+const home = () => pick.base ? 'myquake' : DIR, folder = () => pick.mod ? (pick.mod.flag ? pick.mod.flag.slice(1) : (pick.base ? 'mod-' : 'lq-') + pick.mod.name.replace(/[^\w-]/g, '_').slice(0, 30)) : home();
 window.QuakeOwn = {
   get save() { return folder(); },
-  get args() { return ' -basedir myquake' + (pick.mod ? pick.mod.flag ? ' ' + pick.mod.flag : ' -game ' + folder() : ''); },
+  get args() { return ` -basedir ${home()}` + (pick.mod ? pick.mod.flag ? ' ' + pick.mod.flag : ' -game ' + folder() : ''); },
   get map() { return $('#map').value || 'start'; },
-  get commands() { return pick.hook ? 'bind f +hook\nbind mouse2 +hook\n' : 'unbind f\n'; },
-  async ready(memory) {
+  // LibreQuake's own settings (and some mods') clear every key first: the ones the touch pad and this page's key list use are set again
+  get commands() { return PAD + (pick.hook ? 'bind f +hook\nbind mouse2 +hook\n' : 'unbind f\n'); },
+  async ready(memory, tell) {
     document.body.classList.toggle('hook', pick.hook);
     const put = (dir, g) => g.paks.forEach((p, i) => { memory[`${dir}/pak${i}.pak`] = p.buffer.byteLength === p.length ? p.buffer : p.slice().buffer; });
-    put('myquake', pick.base); if (pick.mod) put(folder(), pick.mod);
+    if (pick.base) put('myquake', pick.base); else await load(memory, this.map, (n) => { document.body.classList.add('filling'); $('#status').style.setProperty('--n', n + '%'); tell(`LIBREQUAKE ${n}%`); });
+    document.body.classList.remove('filling');
+    if (pick.mod) put(folder(), pick.mod);
     // the engine adds its own commands when it starts: ours go in right after
-    if (pick.hook) { const init = Host.InitLocal; Host.InitLocal = function () { init(); hookState = installHook(); }; }
+    const init = Host.InitLocal, {hook, base} = pick;
+    Host.InitLocal = function () { init(); if (hook) hookState = installHook(); if (!base) join(window, (text, again) => { if (text) tell(text, again); else $('#status').hidden = true; }); };
   },
 };
 

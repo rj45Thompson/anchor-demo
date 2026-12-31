@@ -770,7 +770,8 @@ S.LoadSound = function(s)
 			if (cue !== true)
 				break;
 			cue = false;
-			if (view.getUint32(p + 28, true) === 0x6b72616d)
+			// site change 2026-12: a short LIST chunk at the end of a file (LibreQuake has them) is no loop mark
+			if ((p + 32 <= data.byteLength) && (view.getUint32(p + 28, true) === 0x6b72616d))
 				samples = loopstart + view.getUint32(p + 24, true);
 			break;
 		}

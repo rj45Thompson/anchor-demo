@@ -1,6 +1,8 @@
-// node games/quakemods/tests/files.mjs   what the picker says about each kind of file, and that this folder ships nobody's game or mod
+// node games/quakemods/tests/files.mjs   what the picker says about each kind of file, and that this folder ships only the free game, with its papers
 import {readdirSync, readFileSync} from 'node:fs';
 import {build, zip} from './fixture.mjs';
+import {gunzipSync} from 'node:zlib';
+import {LEVELS} from '../free/free.js';
 import {pakList, makePak, readBase, readMod, read} from '../files.js';
 let bad = 0; const ok = (c, m) => { if (!c) bad++; console.log((c ? 'ok   ' : 'FAIL ') + m); };
 const says = async (p) => { try { await p; return ''; } catch (e) { return e.message; } }, enc = (s) => new TextEncoder().encode(s);
@@ -23,7 +25,11 @@ ok(/Quake 2/.test(await says(readMod([P('arena/gamex86.dll', enc('x'))]))) && /Q
 const newer = mod[0].bytes.slice(); newer[0] = 7; ok(/newer Quake engine/.test(await says(readMod([P('progs.dat', newer)]))), 'mod: a program for a newer engine is refused');
 ok(/No Quake mod/.test(await says(readMod([P('a.txt', enc('x'))]))), 'mod: something else is refused');
 const files = (d) => readdirSync(d, {withFileTypes: true}).flatMap((e) => e.isDirectory() ? files(new URL(e.name + '/', d)) : [e.name]), here = files(new URL('../', import.meta.url));
-ok(!here.some((n) => /\.(pak|bsp|mdl|wad|lmp|wav|dem|spr|pk3|zip|dat|exe|qvm)$/i.test(n)), 'the folder ships no game file and no mod');
+ok(!here.some((n) => /\.(pak|bsp|mdl|wad|lmp|wav|dem|spr|pk3|zip|dat|exe|qvm)$/i.test(n)), 'the folder ships no loose game file and no mod');
+const free = readdirSync(new URL('../free/', import.meta.url)), lic = readFileSync(new URL('../free/LICENCE.txt', import.meta.url), 'utf8'), sizes = JSON.parse(readFileSync(new URL('../free/sizes.json', import.meta.url)));
+ok(/Contributors to the LibreQuake project\. {2}All rights reserved/.test(lic) && /GNU GENERAL PUBLIC LICENSE/.test(lic) && /RandomBrushes/.test(lic) && free.includes('progs-source.tar.gz'), "the free game has its licences, its makers' names and its program's source beside it");
+ok(LEVELS.length === 9 && LEVELS.every(([m]) => sizes[m + '.gz'] === readFileSync(new URL(`../free/${m}.gz`, import.meta.url)).length), 'all nine levels are there, as long as the loading bar thinks');
+const base = gunzipSync(readFileSync(new URL('../free/base.gz', import.meta.url))), names = pakList(base).map((f) => f.name); ok(names.includes('progs.dat') && names.includes('gfx/pop.lmp') && !names.some((n) => /\.(lit|dem)$|^maps\/[^b]/.test(n)), 'the common part has the program and no level');
 const js = ['mods.js', 'files.js', 'hook.js'].map((n) => readFileSync(new URL('../' + n, import.meta.url), 'utf8')).join('');
 ok(!/XMLHttpRequest|sendBeacon|WebSocket|method: ?'(POST|PUT)/.test(js) && js.match(/fetch\(/g).length === 1 && js.includes("fetch(HERE + '../quake/index.html')"), "nothing is uploaded: the one fetch is this site's own page");
 console.log(bad ? 'FAIL ' + bad : 'quakemods files: ok'); process.exit(bad ? 1 : 0);

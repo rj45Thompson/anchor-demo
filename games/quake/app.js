@@ -6,7 +6,7 @@ import {unlha} from './lha.js';
 const ENGINE = ['Q', 'Def', 'CDAudio', 'Chase', 'CL', 'Cmd', 'COM', 'Console', 'CRC', 'Cvar', 'Draw', 'ED', 'GL', 'Host', 'IN', 'Key', 'M', 'Mod', 'MSG',
   'NET', 'NET_Loop', 'NET_WEBS', 'PF', 'PR', 'Protocol', 'R', 'S', 'Sbar', 'SCR', 'SV', 'Sys', 'SZ', 'V', 'Vec', 'VID', 'W'];
 const PACKAGE_BYTES = 9094045;
-// games/quakemods sets this before it loads this file: the player's own game files instead of the shareware package. Never set on the shareware page
+// games/quakemods sets this before it loads this file: LibreQuake or the player's own game files instead of the shareware package. Never set on the shareware page
 const OWN = window.QuakeOwn || null;
 
 const $ = (id) => document.getElementById(id);
@@ -64,7 +64,7 @@ async function boot() {
   window.QuakeSound.mute(muted);   // inside the tap, or a phone stays silent
   touch = touch || coarse;
   const [pak] = await Promise.all([OWN ? null : install(), ...ENGINE.map((n) => script(new URL(`engine/${n}.js`, import.meta.url).href))]);
-  if (OWN) await OWN.ready(COM.memory);
+  if (OWN) await OWN.ready(COM.memory, say);
   else COM.memory['id1/pak0.pak'] = pak.buffer;
   window.QuakePage = {
     args: (touch ? '?-nocdaudio -nomouse' : '?-nocdaudio') + (OWN ? OWN.args : ''),

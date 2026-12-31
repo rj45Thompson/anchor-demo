@@ -7,7 +7,7 @@ The files here are the source: the page runs them as they are, with no build ste
 
 Changed for this site, December 2026 (each change is marked "site change" in the file or listed here):
   COM.js  the pak comes from memory (installed in the browser from id's package), not from HTTP range requests
-  S.js    sound goes through Web Audio (../sound.js) instead of one <audio> element per sound
+  S.js    sound goes through Web Audio (../sound.js) instead of one <audio> element per sound; a sound file with a short LIST chunk loads
   Sys.js  no "are you sure you want to quit" prompt; quit and error screens belong to the page; the start
           arguments come from the page, not from the address bar; mouse buttons count only on the game picture
   SCR.js  the picture is drawn at no more than 2 pixels per CSS pixel
