@@ -9,7 +9,7 @@ export default { kidStall: 0,
       if (c.off) { for (let i = 0; i < 4; i++) if (c.off[i] && c.alive[i]) { c.alive[i] = 0; c.score[i] = 0; } if (!c.alive[c.holder]) { const l = [0, 1, 2, 3].filter((k) => c.alive[k]); if (l.length) { c.holder = l[0]; c.cd = .6; } } }   /* an empty seat (CPU off) is out from the start: the bomb never goes to it */
       for (let i = 0; i < 4; i++) { if (!c.alive[i]) continue; const want = inp[i].h && i !== c.holder && c.sta[i] > 0.05; c.hop[i] = want ? 1 : 0; c.sta[i] = Math.max(0, Math.min(1, c.sta[i] + (want ? -dt / 1.4 : dt / 2.2))); }
       const h = c.holder; c.fuse -= dt;
-      if (inp[h].a && c.cd <= 0) { const d = inp[h].x < -.4 ? -1 : 1, j = nxt(h, d); if (j >= 0) { c.holder = j; c.cd = .35; c.fuse -= .25; c.ev.push(['hit', j]); } else c.ev.push(['bad', h]); }
+      if (inp[h].a && c.cd <= 0) { const d = inp[h].x < -.4 ? -1 : 1, j = nxt(h, d); if (j >= 0) { c.holder = j; c.cd = .35; c.fuse -= .25; if (h === 0) c.learn = 0; else if (c.learn && j === 0) c.fuse = Math.max(c.fuse, 2.5); /* the first bomb a new player ever gets is not about to go off */ c.ev.push(['hit', j]); } else c.ev.push(['bad', h]); }
       if (c.fuse <= 0) { c.alive[h] = 0; c.score[h] = c.order * 10; c.order++; c.ev.push(['boom', h]); const left = [0, 1, 2, 3].filter((k) => c.alive[k]);
         if (left.length <= 1) { if (left.length) c.score[left[0]] = c.order * 10 + 5; c.done = true; } else { c.holder = left[Math.floor(r() * left.length)]; c.fuse = 3 + (left.length) * 1; c.cd = .6; } }
       if (c.t >= 60 && !c.done) { [0, 1, 2, 3].filter((k) => c.alive[k]).forEach((k) => (c.score[k] = c.order * 10)); c.done = true; } };
