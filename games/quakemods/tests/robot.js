@@ -41,14 +41,32 @@ window.__bot = (() => {
     return {path: null, n, close};
   }
   PR.ed_pos1 = PR.entvars.ED_POS1; const fld = (n) => ED.FindField(n)?.ofs; PR.ed_pos1 = fld('pos1'); PR.ed_pos2 = fld('pos2');
-  const want = {w: false, jump: false, fire: false}, sees = (a, e) => { const b = mid(e), t = SV.Move(a, [0, 0, 0], [0, 0, 0], b, 0, me()); return t.fraction > 0.97 || t.ent === e; };
+  const want = {w: false, jump: false, fire: false, l: false, r: false, b: false}, sees = (a, e) => { const b = mid(e), t = SV.Move(a, [0, 0, 0], [0, 0, 0], b, 0, me()); return t.fraction > 0.97 || t.ent === e; };
   function look(d) { const a = CL.state.viewangles; V.StopPitchDrift(); a[1] = Math.atan2(d[1], d[0]) * 180 / Math.PI; a[0] = Math.max(-70, Math.min(80, -Math.atan2(d[2], Math.hypot(d[0], d[1])) * 180 / Math.PI)); }
+  // the careful one: sideways while there is floor there, back when it is close
+  const safe = (o, x, y) => { const a = [o[0] + x, o[1] + y, o[2]]; if (tr(o, a).fraction < 0.9) return false; const d = down(a, 60); return !!d && !hot(d); };
+  function dodge(o, far, now) {
+    const y = CL.state.viewangles[1] * Math.PI / 180, right = [Math.sin(y), -Math.cos(y)], side = now % 1.4 < 0.7 ? 1 : -1;
+    if (safe(o, right[0] * side * 50, right[1] * side * 50)) want[side > 0 ? 'r' : 'l'] = true;
+    if (far < 260 && safe(o, -Math.cos(y) * 50, -Math.sin(y) * 50)) want.b = true;
+  }
+  // hurt: the nearest health it can walk to comes first, then the way on
+  let kept = null; const tried = new Set();
+  function hurt(e, now) {
+    if (kept && (e.v_float[E.health] > 75 || now > kept.till)) { goal = kept.goal; kept = null; path = []; plan = 0; }
+    if (kept || e.v_float[E.health] > 55 || now < hurt.next) return;
+    hurt.next = now + 8; const o = v(e, E.origin);
+    const box = live().filter((m) => str(m, E.classname) === 'item_health' && m.v_float[E.solid] === 1).map((m) => mid(m)).filter((at) => !tried.has(String(at))).sort((a, b) => len(sub(a, o)) - len(sub(b, o))).slice(0, 4).find((at) => find(at, 24).path);
+    if (box) { tried.add(String(box)); kept = {goal, till: now + 25}; goal = {name: 'health', at: box, near: 24}; path = []; plan = 0; log.push('health at ' + Math.round(e.v_float[E.health])); }
+  }
+  hurt.next = 0;
   function tick() {
-    const e = me(), now = SV.server.time, o = v(e, E.origin), eye = [o[0], o[1], o[2] + 22]; want.w = want.fire = want.jump = false;
+    const e = me(), now = SV.server.time, o = v(e, E.origin), eye = [o[0], o[1], o[2] + 22]; want.w = want.fire = want.jump = want.l = want.r = want.b = false;
     if (!goal || e.v_float[E.health] <= 0 || CL.state.intermission) return;
     const ms = live().filter((m) => (m.v_float[E.flags] & 32) && m.v_float[E.health] > 0 && !(skip.get(m) > now) && len(sub(mid(m), eye)) < 900 && sees(eye, m)).sort((a, b) => len(sub(mid(a), eye)) - len(sub(mid(b), eye)));
-    if (ms[0]) { if (foe !== ms[0]) { foe = ms[0]; foeSince = now; fights++; } const hp = foe.v_float[E.health]; if (hp !== tick.hp) { tick.hp = hp; foeSince = now; } if (now - foeSince > 4) skip.set(foe, now + 12); /* no harm done for a while: it is behind something, go on */ look(sub(mid(foe), eye)); want.fire = true; since = now; return; }
+    if (ms[0]) { if (foe !== ms[0]) { foe = ms[0]; foeSince = now; fights++; } const hp = foe.v_float[E.health]; if (hp !== tick.hp) { tick.hp = hp; foeSince = now; } if (now - foeSince > 4) skip.set(foe, now + 12); /* no harm done for a while: it is behind something, go on */ look(sub(mid(foe), eye)); want.fire = true; since = now; if (bot.careful) dodge(o, len(sub(mid(foe), eye)), now); return; }
     foe = null;
+    if (bot.careful) hurt(e, now);
     if (!path.length || now > plan) { const f = find(goal.at, goal.near); plan = now + 6; path = f.path || []; if (!f.path) { log.push(`no way to ${goal.name} from ${o.map(Math.round)} (${f.n} looked at, nearest ${f.close[1].map(Math.round)})`); plan = now + 2; return; } }
     while (path.length > 1 && Math.hypot(path[0].p[0] - o[0], path[0].p[1] - o[1]) < 20 && Math.abs(path[0].p[2] - o[2]) < 40) path.shift();
     const p = path[0], d = sub(p.p, o), flat = Math.hypot(d[0], d[1]);
@@ -57,5 +75,6 @@ window.__bot = (() => {
     const g = len(sub(goal.at, o)); if (len(sub(o, tick.o || [0, 0, 0])) > 20) { tick.o = o; since = now; } if (now - since > 1.5) { want.jump = now % 0.8 < 0.3; } if (now - since > 4) { path = []; plan = 0; since = now; log.push(`stuck at ${o.map(Math.round)} going to ${p.p.map(Math.round)}`); }
   }
   setInterval(() => { try { if (SV.server.active && CL.cls.signon === 4) tick(); } catch (x) { log.push(String(x.stack).slice(0, 200)); } }, 16);
-  return {want, log, get fights() { return fights; }, go(name, at, near) { goal = {name, at, near}; path = []; plan = 0; }, at: () => v(me(), E.origin), info: () => ({at: v(me(), E.origin).map(Math.round), hp: me().v_float[E.health], items: me().v_float[E.items], left: path.length, kills: PR.globals_float[PR.globalvars.killed_monsters], total: PR.globals_float[PR.globalvars.total_monsters], level: PR.GetString(PR.globals_int[PR.globalvars.mapname]), foe: foe && str(foe, E.classname)}), find, live, str, v};
+  const bot = {careful: false, want, log, get fights() { return fights; }, go(name, at, near) { goal = {name, at, near}; path = []; plan = 0; }, at: () => v(me(), E.origin), info: () => ({at: v(me(), E.origin).map(Math.round), hp: me().v_float[E.health], items: me().v_float[E.items], left: path.length, kills: PR.globals_float[PR.globalvars.killed_monsters], total: PR.globals_float[PR.globalvars.total_monsters], level: PR.GetString(PR.globals_int[PR.globalvars.mapname]), foe: foe && str(foe, E.classname)}), find, live, str, v};
+  return bot;
 })();
