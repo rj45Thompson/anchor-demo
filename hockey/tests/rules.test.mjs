@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { newMatch, step, TYPES, PENALTY, CLOCK, onIce } from '../rules.js';
 import { measure } from './crowd.mjs';
-import { beginners } from './person.mjs';
+import { beginners, clumsy } from './person.mjs';
 const N = +(process.argv[2] || 1000); let pass = 0;
 const ok = (n, f) => { f(); pass++; console.log('ok  ' + n); };
 const run = (m, inp = () => [], max = 60 * 1500, see) => { let n = 0; while (m.phase !== 'over' && n++ < max) { step(m, inp(m)); if (m.phase === 'break') m.t = 99; if (see) see(m); } return n; };
@@ -73,7 +73,13 @@ ok('one-timer: hold the shot button while our pass is on its way and he hits it 
   const e = l.find((q) => q.k === 'shot'); assert.ok(e && e.one && e.slap && e.i === 2, l.map((q) => q.k).join());
   for (const [n, slap] of [[16, false], [40, true]]) { const q = live(); give(q, 1, 6, 0); for (const s of q.s) if (s.team) s.x = -15; let g = null; for (let i = 0; i < n + 4; i++) { step(q, [{ x: 1, z: 0, b: i < n }]); g = g || q.ev.find((v) => v.k === 'shot'); } assert.equal(g.slap, slap); }
 });
-ok('a beginner on easy scores in the first period and is not flattened; on normal nobody gets a hand', () => { const r = beginners(40, 0, false), a = r.filter((v) => v[0] > 0).length, b = r.filter((v) => v[1] < 3).length; console.log('    scored ' + a + ' of 40, at most 2 against ' + b + ' of 40'); assert.ok(a >= 28 && b >= 32); const m = live(); m.opt.levels = [1, 1]; for (let i = 0; i < 30; i++) step(m, [{}]); assert.deepEqual(m.help, [0, 0]); });
+ok('a beginner on easy scores in the first period and is not flattened', () => { const r = beginners(40, 0, false), a = r.filter((v) => v[0] > 0).length, b = r.filter((v) => v[1] < 3).length; console.log('    scored ' + a + ' of 40, at most 2 against ' + b + ' of 40'); assert.ok(a >= 28 && b >= 32); });
+ok('normal is a step, not a cliff: a beginner is overrun but loses the period by about two; nobody gets a hand in an even match or on hard', () => {
+  const r = beginners(40, 1, false), av = (i) => r.reduce((q, v) => q + v[i], 0) / 40; console.log('    beginner on normal ' + av(0).toFixed(2) + ' - ' + av(1).toFixed(2)); assert.ok(av(1) < 3.6 && av(1) - av(0) < 3); const m = live(); m.opt.levels = [1, 1]; for (let i = 0; i < 30; i++) step(m, [{}]); assert.deepEqual(m.help, [0, 0]); m.opt.levels = [2, 2]; m.score = [0, 6]; m.shots = [0, 30]; step(m, [{}]); assert.deepEqual(m.help, [0, 0]);
+});
+ok('penalty shots: on easy a beginner scores some of them and the computer misses most', () => {
+  const g = [0, 0], n = [0, 0]; for (let k = 1; k <= 30; k++) { const m = newMatch({ seed: 700 + k, level: 0, tie: 2, seats: [{ team: 0 }] }), h = clumsy(k); m.clock = 0.1; let q = 0; while (m.phase !== 'over' && !m.sudden && q++ < 60000) { step(m, h(m)); for (const e of m.ev) if (e.k === 'shotover') { n[e.team]++; g[e.team] += e.res === 'goal'; } } } console.log('    beginner ' + g[0] + ' of ' + n[0] + ', computer ' + g[1] + ' of ' + n[1]); assert.ok(g[0] / n[0] > 0.22 && g[1] / n[1] < 0.35);
+});
 ok('nobody crowds: one skater runs at the puck, the others hold their lanes', () => { const r = measure(6, false); console.log('    ' + JSON.stringify(r)); assert.ok(r.fiveOrMore < 0.02 && r.nearestMate > 5.6 && r.jamAtGoal < 0.01); });
 ok('two people on one side never steer the same skater', () => {
   const m = newMatch({ seed: 4, seats: [{ team: 0 }, { team: 0 }, { team: 1 }, { team: 1 }] });

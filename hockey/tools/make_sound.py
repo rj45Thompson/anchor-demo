@@ -130,9 +130,47 @@ for i in range(3):
     save(f'clatter-{i + 1}', room(x, .16, .4), -22, False, '64k')
 add('clatter', ['clatter-1.mp3', 'clatter-2.mp3', 'clatter-3.mp3'], gain=.45, pitch=.07, max=2)
 save('organup', room(line([((48, 60), .5), ((50, 62), .5), ((52, 64), .5), ((53, 65), .5), ((55, 67), .25), ((57, 69), .25), ((59, 71), .25), ((60, 72), .25), ((59, 62, 67, 71), 1.6)], 150), .35, 1.6), -20); add('organup', ['organup.mp3'], gain=.5, pitch=0, max=1)
+# round 4, what a real rink has and we lacked: loose glass over the boards, the goalkeeper's pads and glove, the net, sticks tapping the ice, the hall clapping, booing and groaning, the ice machine
+for i in range(3):
+    n = int(.95 * SR); tt = np.arange(n) / SR; x = .4 * np.sin(2 * np.pi * np.cumsum(92 * np.exp(-tt * 7) + 58) / SR) * np.exp(-tt * 12) + .5 * filt(rng.standard_normal(n), [180, 900], 'band') * np.exp(-tt * 22); at = .012
+    for k in range(9):
+        s = int(at * SR); L = n - s
+        if L < 200: break
+        u = np.arange(L) / SR; g = .75 * .74 ** k; x[s:] += g * (sum(a * np.sin(2 * np.pi * f * (1 + .05 * i) * u + k) * np.exp(-u * d) for f, a, d in [(310, .7, 26), (560, 1, 30), (940, .8, 38), (1630, .55, 50), (2480, .3, 70)]) + .6 * filt(rng.standard_normal(L), [900, 3600], 'band') * np.exp(-u * 90)); at += .052 * .9 ** k + rng.uniform(0, .012)
+    save(f'glass-{i + 1}', room(x, .2, .6), -20, False, '64k')
+add('glass', [f'glass-{i + 1}.mp3' for i in range(3)], gain=.6, pitch=.06, max=2)
+for i in range(3):
+    n = int(.26 * SR); tt = np.arange(n) / SR; x = np.sin(2 * np.pi * np.cumsum(170 * np.exp(-tt * 26) + 84) / SR) * np.exp(-tt * 24) + 1.1 * filt(rng.standard_normal(n), [240, 1300 + 200 * i], 'band') * np.exp(-tt * 48) + .25 * filt(rng.standard_normal(n), [2500, 6000], 'band') * np.exp(-tt * 160); save(f'pad-{i + 1}', room(x, .14, .4), -18, False, '64k')
+add('pad', [f'pad-{i + 1}.mp3' for i in range(3)], gain=.7, pitch=.06, max=2)
+for i in range(2):
+    n = int(.24 * SR); tt = np.arange(n) / SR; x = 1.5 * filt(rng.standard_normal(n), [700, 3300], 'band') * np.exp(-tt * 62) + .8 * np.sin(2 * np.pi * (330 + 40 * i) * tt) * np.exp(-tt * 45) + .5 * filt(rng.standard_normal(n), [400, 1800], 'band') * np.exp(-((tt - .05) / .022) ** 2); save(f'glove-{i + 1}', room(x, .16, .4), -19, False, '64k')
+add('glove', ['glove-1.mp3', 'glove-2.mp3'], gain=.65, pitch=.05, max=1)
+for i in range(2):
+    n = int(.62 * SR); tt = np.arange(n) / SR; x = filt(rng.standard_normal(n), [1100, 6200], 'band') * np.exp(-((tt - .07) / .055) ** 2) * (1 + .7 * np.sin(2 * np.pi * 61 * tt)) + .55 * np.sin(2 * np.pi * np.cumsum(120 * np.exp(-tt * 14) + 66) / SR) * np.exp(-tt * 16) + sum(a * np.sin(2 * np.pi * f * np.maximum(0, tt - .05)) * np.exp(-np.maximum(0, tt - .05) * d) for f, a, d in [(505, .3, 11), (1290, .16, 15)]) * (tt > .05); save(f'net-{i + 1}', room(x, .18, .5), -19, False, '64k')
+add('net', ['net-1.mp3', 'net-2.mp3'], gain=.7, pitch=.05, max=1)
+for i in range(3):                                                             # two or three quick knocks: here, pass it to me
+    n = int(.7 * SR); x = np.zeros(n)
+    for k in range(2 + (i > 0)): s = int((.02 + k * (.15 + .02 * i)) * SR); L = n - s; u = np.arange(L) / SR; x[s:] += (1 - .12 * k) * (sum(a * np.sin(2 * np.pi * f * (1 + .04 * k) * u) * np.exp(-u * d) for f, a, d in [(520, 1, 60), (1010, .8, 90), (2200, .35, 140)]) + .6 * filt(rng.standard_normal(L), [1500, 5200], 'band') * np.exp(-u * 150))
+    save(f'taps-{i + 1}', room(x, .2, .6), -23, False, '64k')
+add('taps', [f'taps-{i + 1}.mp3' for i in range(3)], gain=.4, pitch=.05, max=2)
+def claps(at, sec, people=46):                                                  # many hands, each a little early or late
+    n = int(sec * SR); x = np.zeros(n)
+    for a0 in at:
+        for _ in range(people): s = int(max(0, a0 + rng.normal(0, .017)) * SR); L = min(n - s, int(.07 * SR)); u = np.arange(L) / SR; c = rng.uniform(900, 1900); x[s:s + L] += rng.uniform(.2, 1) * filt(rng.standard_normal(L), [c * .7, c * 1.5], 'band') * np.exp(-u * 75)
+    return x
+q = 60 / 132; beats = [0, 1, 2, 2.5, 3, 4, 4.5, 5, 5.5, 6.5]; save('clap-1', room(claps([.05 + b * q for b in beats], 3.6), .34, 1.5), -21, False, '64k'); save('clap-2', room(claps([.05 + b * q for b in (0, 1, 2, 3, 4, 4.5, 5, 5.5, 6)], 3.4), .34, 1.5), -21, False, '64k'); add('clap', ['clap-1.mp3', 'clap-2.mp3'], gain=.6, pitch=.02, max=1, bus='amb')
+def voices(sec, lo, hi, bend, forms, people=120):                               # a hall holding one vowel
+    n = int(sec * SR); x = np.zeros(n); tt = np.arange(n) / SR
+    for _ in range(people): f = rng.uniform(lo, hi) * (1 + bend * tt / sec) * (1 + .012 * np.sin(2 * np.pi * rng.uniform(3, 6) * tt + rng.uniform(0, 6))); s = signal.sawtooth(2 * np.pi * np.cumsum(f) / SR + rng.uniform(0, 6)); d = rng.uniform(0, .22); x += s * np.clip((tt - d) / .18, 0, 1) * np.clip((sec - .1 - rng.uniform(0, .5) - tt) / .4, 0, 1) * rng.uniform(.3, 1)
+    y = sum(a * filt(x, [f * .82, f * 1.2], 'band') for f, a in forms); return y / np.abs(y).max() + .1 * filt(rng.standard_normal(n), [300, 1800], 'band') * np.hanning(n)
+save('boo', room(voices(1.9, 105, 210, -.1, [(330, 1), (760, .5), (2300, .05)]), .32, 1.4), -22, False, '64k'); add('boo', ['boo.mp3'], gain=.6, pitch=.03, max=1, bus='amb')
+for i in range(2): save(f'groan-{i + 1}', room(voices(1.5, 120, 260, -.3, [(520 + 60 * i, 1), (930, .7), (2500, .08)]), .3, 1.4), -21, False, '64k')
+add('groan', ['groan-1.mp3', 'groan-2.mp3'], gain=.7, pitch=.04, max=1, bus='amb')
+n = int(4 * SR); tt = np.arange(n) / SR; ph = 2 * np.pi * np.cumsum(36 + 1.5 * np.sin(2 * np.pi * .5 * tt)) / SR; x = np.tanh(2.2 * sum(np.sin(k * ph + k * k) / k for k in (1, 2, 3, 4, 6, 8))) + .5 * filt(rng.standard_normal(n), [120, 700], 'band') * (1 + .8 * np.sin(ph)) + .22 * filt(rng.standard_normal(n), [1500, 5000], 'band')
+x = filt(filt(x, 210, 'high'), 3200, 'low') + .25 * x; save('machine', loopfade(x), -24, True, '64k'); add('machine', ['machine.mp3'], gain=.4, pitch=0, loop=True, bus='amb')
 json.dump({'events': ev, 'trimDb': 0}, open(os.path.join(OUT, 'sfx.json'), 'w'), indent=1)
 open(os.path.join(OUT, 'CREDITS.md'), 'w').write("""# Where these sounds come from
-Rendered for this game by hockey/tools/make_sound.py (own work, original tunes): horn, buzzer, crowd, crowdhot, ooh, skate, stop, stick, slap, post, organ, organup, snap, clatter, win, lose, music-menu, music-play.
+Rendered for this game by hockey/tools/make_sound.py (own work, original tunes): horn, buzzer, crowd, crowdhot, ooh, skate, stop, stick, slap, post, organ, organup, snap, clatter, glass, pad, glove, net, taps, clap, boo, groan, machine, win, lose, music-menu, music-play.
 Copied from this site's own packs, sources in the CREDITS.md there: whistle, cheer, cheers (audio/party), bank (air-hockey/sfx), thud (audio/arcade/sfx), crush, shove (volley/sfx), click, confirm (audio/ui).
 """)
 print(len(ev), 'events', sum(os.path.getsize(os.path.join(OUT, f)) for f in os.listdir(OUT)) // 1024, 'KB')

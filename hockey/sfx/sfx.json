@@ -259,6 +259,92 @@
    "gain": 0.5,
    "pitch": 0,
    "max": 1
+  },
+  "glass": {
+   "files": [
+    "glass-1.mp3",
+    "glass-2.mp3",
+    "glass-3.mp3"
+   ],
+   "gain": 0.6,
+   "pitch": 0.06,
+   "max": 2
+  },
+  "pad": {
+   "files": [
+    "pad-1.mp3",
+    "pad-2.mp3",
+    "pad-3.mp3"
+   ],
+   "gain": 0.7,
+   "pitch": 0.06,
+   "max": 2
+  },
+  "glove": {
+   "files": [
+    "glove-1.mp3",
+    "glove-2.mp3"
+   ],
+   "gain": 0.65,
+   "pitch": 0.05,
+   "max": 1
+  },
+  "net": {
+   "files": [
+    "net-1.mp3",
+    "net-2.mp3"
+   ],
+   "gain": 0.7,
+   "pitch": 0.05,
+   "max": 1
+  },
+  "taps": {
+   "files": [
+    "taps-1.mp3",
+    "taps-2.mp3",
+    "taps-3.mp3"
+   ],
+   "gain": 0.4,
+   "pitch": 0.05,
+   "max": 2
+  },
+  "clap": {
+   "files": [
+    "clap-1.mp3",
+    "clap-2.mp3"
+   ],
+   "gain": 0.6,
+   "pitch": 0.02,
+   "max": 1,
+   "bus": "amb"
+  },
+  "boo": {
+   "files": [
+    "boo.mp3"
+   ],
+   "gain": 0.6,
+   "pitch": 0.03,
+   "max": 1,
+   "bus": "amb"
+  },
+  "groan": {
+   "files": [
+    "groan-1.mp3",
+    "groan-2.mp3"
+   ],
+   "gain": 0.7,
+   "pitch": 0.04,
+   "max": 1,
+   "bus": "amb"
+  },
+  "machine": {
+   "files": [
+    "machine.mp3"
+   ],
+   "gain": 0.4,
+   "pitch": 0,
+   "loop": true,
+   "bus": "amb"
   }
  },
  "trimDb": 0

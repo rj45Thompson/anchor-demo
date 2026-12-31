@@ -82,3 +82,18 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 #stick { left: max(12px, env(safe-area-inset-left)); bottom: max(10px, env(safe-area-inset-bottom)); width: 124px; height: 124px; }
 @media (orientation: landscape) { #ta { right: max(10px, env(safe-area-inset-right)); bottom: max(10px, env(safe-area-inset-bottom)); } #tb { right: max(10px, env(safe-area-inset-right)); bottom: calc(max(10px, env(safe-area-inset-bottom)) + 106px); } }
 @media (orientation: portrait) { #tb { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 34px); right: max(8px, env(safe-area-inset-right)); } #ta { right: calc(max(8px, env(safe-area-inset-right)) + 104px); bottom: max(10px, env(safe-area-inset-bottom)); } }
+/* a control with something of the game under it steps back */
+#stick, .stick, .round { transition: opacity .1s linear; } .ghost { opacity: .26 !important; }
+/* two people on one phone or tablet: side by side when it lies, one at each end when it stands */
+#pads.duo > #stick, #pads.duo > .round, #pads.solo > .duo { display: none; } .duo.near, .duo.far { position: absolute; width: 50%; height: 108px; bottom: max(4px, env(safe-area-inset-bottom)); } .duo.near { left: env(safe-area-inset-left); } .duo.far { right: env(safe-area-inset-right); }
+.stick { position: absolute; left: 8px; bottom: 0; width: 104px; height: 104px; background: var(--p-ring) center / 100% 100%; image-rendering: pixelated; opacity: .8; } .stick i { position: absolute; left: 25%; top: 25%; width: 50%; height: 50%; background: var(--p-knob) center / 100% 100%; image-rendering: pixelated; }
+.duo .round { width: 84px; height: 84px; font-size: 19px; bottom: 2px; } .duo .round.b { background-image: var(--p-b); right: 26px; bottom: 16px; } .duo .round.a { right: 113px; } .duo.far .round.b { right: 12px; } .duo.far .round.a { right: 100px; }
+.duo::before { position: absolute; left: 120px; top: 34px; font-size: 30px; text-shadow: 0 3px 0 #24223a, 3px 0 0 #24223a, -3px 0 0 #24223a, 0 -3px 0 #24223a; } .duo.near::before { content: 'P1'; color: #ffd34a; } .duo.far::before { content: 'P2'; color: #4fd0ff; }
+.two #tug { bottom: 116px; } .film .stick, .film .duo .b { visibility: hidden; }
+@media (orientation: portrait) {
+  .duo.near, .duo.far { width: 100%; left: 0; right: 0; } .duo.far { bottom: auto; top: calc(max(4px, env(safe-area-inset-top)) + 32px); transform: rotate(180deg); } .duo.near .round.b { right: 12px; } .duo.near .round.a { right: 100px; } .duo::before { left: 118px; top: 66px; font-size: 26px; }
+  .two #pause { transform: scale(.8); } .two #board { top: max(2px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%) scale(.6); transform-origin: 50% 0; } .two .side b, .two .side i { display: none; } .two #pause { top: auto; right: auto; left: 150px; bottom: max(2px, env(safe-area-inset-bottom)); } .two #pen { top: max(3px, env(safe-area-inset-top)); left: 4px; transform: scale(.56); transform-origin: 0 0; flex-direction: column; gap: 2px; }
+  #tug, .two #tug { bottom: 30%; } #tug.up, .two #tug.up { bottom: 60%; }
+}
+#hint { text-align: center; line-height: 1.15; } .two #hint { bottom: 118px; } @media (orientation: portrait) { .two #hint { bottom: 132px; } }
+@media (orientation: portrait) { #hud:has(#tug.up:not([hidden])) #say { top: 20%; } }

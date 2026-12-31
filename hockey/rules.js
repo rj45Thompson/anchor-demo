@@ -18,17 +18,27 @@ export const CLOCK = 5;                                   // game seconds per re
 export const PENALTY = 120;                               // game seconds in the box
 export const LEVELS = [
   { v: 0.9, press: 4.4, check: 1.2, shootR: 9.5, charge: 0.6, aim: 0.42, goalie: 3.2, pass: 0.8, lag: 0.26 },
-  { v: 0.935, press: 5, check: 1.5, shootR: 10.6, charge: 0.68, aim: 0.49, goalie: 3.8, pass: 1.1, lag: 0.21 },
+  { v: 0.955, press: 5.5, check: 1.8, shootR: 10.6, charge: 0.68, aim: 0.6, goalie: 4.55, pass: 1.1, lag: 0.21 },
   { v: 0.98, press: 5.9, check: 2.1, shootR: 11.9, charge: 0.82, aim: 0.66, goalie: 4.75, pass: 1.5, lag: 0.147 },
 ];
 /** a level may lie between two of them (the cup uses that) */
 export function levelOf(v) { const i = Math.max(0, Math.min(2, Math.floor(v))), k = Math.min(2, Math.max(0, v)) - i; if (!k) return LEVELS[i]; const a = LEVELS[i], b = LEVELS[i + 1], o = {}; for (const n of Object.keys(a)) o[n] = a[n] + (b[n] - a[n]) * k; return o; }
+export const HELP = { front: 0.4, even: 0.85, hit: 0.3, nil: 1, down: 0.3, dry: 1, most: 1, from: 0, k: 3 };
 const pc = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
-/** Below NORMAL a team of people gets a hand, more of it while it is losing or has no chance at goal, none with two goals in front: 0..1. Nobody is told; the rules stay the same for both sides. */
+/** People against the computer get a hand: 0..1. Nobody is told; the rules stay the same for both sides.
+ *  Below NORMAL: always some, more while losing or without a chance at goal, a little even in front. On NORMAL: only while overrun (far fewer shots than they have) and not in front. On HARD: never. */
 export function helping(m, team) {
-  const o = 1 - team, E = pc(1 - m.opt.levels[o]); if (!E || !m.seats.some((q) => q.team === team) || m.seats.some((q) => q.team === o)) return 0;
-  const lead = m.score[team] - m.score[o]; return lead > 1 ? 0 : E * pc((lead > 0 ? 0.4 : 0.75) + Math.max(0, -lead) * 0.2 + Math.min(0.3, m.dry[team] / 40));
+  const o = 1 - team, V = m.opt.levels[o], E = pc(1 - V), N = pc(2 - V); if (!N || !m.seats.some((q) => q.team === team) || m.seats.some((q) => q.team === o)) return 0;
+  const lead = m.score[team] - m.score[o], down = Math.max(0, -lead), dry = Math.min(0.3, m.dry[team] / 40), hit = Math.max(0, m.score[o] - m.mark[o] - 1);
+  const over = pc((m.shots[o] - m.shots[team] - HELP.from) / HELP.k);                             // 0: about as many shots as they have, 1: overrun
+  const easy = (lead > 1 ? HELP.front * over : lead > 0 ? 0.4 : HELP.even) + down * 0.2 + (lead > 1 ? 0 : dry) + (hit + over) * HELP.hit, norm = lead > 0 ? 0 : over * (HELP.nil + down * HELP.down + dry * HELP.dry);
+  return Math.max(E * pc(easy), N * Math.min(HELP.most, norm));
 }
+/** penalty shots: the computer's goalkeeper is slower to move and to see than in play, and its shooters pretend less often on the lower levels */
+export const SO = { gk: [0.5, 0.5, 0.36], lag: [1.5, 1.7, 3.2], own: 0.85, deke: [0.3, 0.35, 0.4] };
+const LV = (m, team) => Math.round(Math.max(0, Math.min(2, m.opt.levels[team])));
+/** the same for penalty shots: below NORMAL always, on NORMAL more with every shot that went wrong */
+function shootHelp(m, team) { const V = m.opt.levels[1 - team], miss = m.so.marks[team].filter((q) => !q).length; return m.seats.some((q) => q.team === team) && !m.seats.some((q) => q.team !== team) ? Math.max(pc(1 - V) * 0.5, pc(2 - V) * Math.min(0.75, miss * 0.25)) : 0; }
 /** the computer's numbers right now */
 function lv(m, team) {
   const L = levelOf(m.opt.levels[team]), H = m.help[1 - team]; if (!H) return L;
@@ -55,7 +65,7 @@ export function newMatch({ seed = 1, speed = 3, minutes = 7, level = 1, levels =
     s: [],
     g: [0, 1].map((team) => ({ team, x: -dirOf(team) * (RINK.goalX - 0.95), z: 0, vz: 0, hold: 0, save: 0, fool: 0, foolZ: 0, seen: 0, seenT: 0 })),
     p: { x: 0, z: 0, y: 0, vx: 0, vz: 0, vy: 0, own: -1, gk: -1, from: -1, fromT: 0, shot: false, tried: 0, flip: false, inNet: false, to: -1, team: -1, x0: 0, power: 0 },
-    seats: seats.map((q) => ({ team: q.team, c: -1, a: false, b: false, idle: 0, taps: [] })), gather: [0, 0], help: [0, 0], dry: [0, 0], lane: [0, 1].map(() => ({ next: 0, side: 1, chase: -1, ours: false, at: new Map() })),
+    seats: seats.map((q) => ({ team: q.team, c: -1, a: false, b: false, idle: 0, taps: [] })), gather: [0, 0], help: [0, 0], dry: [0, 0], mark: [0, 0], lane: [0, 1].map(() => ({ next: 0, side: 1, chase: -1, ours: false, at: new Map() })),
   };
   for (let i = 0; i < 8; i++) {
     const team = i >> 2;
@@ -105,7 +115,7 @@ export function step(m, inputs = []) {
   else if (P === 'horn') { coast(m, h); movePuck(m, h, true); if (m.t > 2.2) afterPeriod(m); }
   else if (P === 'over') {                                                       // the winners skate to the middle
     for (const s of m.s) { const dx = s.tx - s.x, dz = s.tz - s.z, d = hyp(dx, dz); if (d > 0.3) { glide(m, s, dx / d, dz / d, h, Math.min(1, d / 2)); s.dir += angTo(s.dir, Math.atan2(dz, dx)) * 0.2; } else { s.vx *= 0.8; s.vz *= 0.8; s.dir += angTo(s.dir, Math.PI / 2) * 0.1; } s.x += s.vx * h; s.z += s.vz * h; s.t += h; }
-  } else if (P === 'break' && (m.t > 14 || (m.t > 1.2 && cmds.some((c) => c.A || c.B)))) { m.period++; m.clock = m.opt.minutes * 60; startSetup(m, 0, 'period'); ev(m, 'period', { n: m.period }); }
+  } else if (P === 'break' && (m.t > 14 || (m.t > 1.2 && cmds.some((c) => c.A || c.B)))) { m.period++; m.mark = [...m.score]; m.clock = m.opt.minutes * 60; startSetup(m, 0, 'period'); ev(m, 'period', { n: m.period }); }
   return m;
 }
 function readSeats(m, inputs) {
@@ -216,20 +226,20 @@ function act(m, s, c, h) {
   if (s.st === 'down' || s.st === 'up') return glide(m, s, 0, 0, h, 1);
   if (s.st === 'check') { s.vx *= 1 - 0.6 * h; s.vz *= 1 - 0.6 * h; return; }
   const H = c.seat === undefined ? 0 : m.help[s.team];
-  if (H && has && m.phase === 'play') {                                          // a new player's stick is taken as "roughly that way": it bends towards the goal, and a short press is a real shot
-    const d = dirOf(s.team), gx = d * (RINK.goalX - 5) - s.x, gz = -s.z * 0.8, q = hyp(gx, gz) || 1, k = 0.55 * H; if (gx * d > 0) { x = x * (1 - k) + (gx / q) * k; z = z * (1 - k) + (gz / q) * k; l = hyp(x, z); }
-    if (s.st === 'windup' && s.x * d > 4 && (s.charge < 0.42 || (s.x * d < 9.5 && s.t < 1.1))) c = { ...c, b: true };
+  if (H && has && (m.phase === 'play' || m.phase === 'shoot')) {                                          // a new player's stick is taken as "roughly that way": it bends towards the goal, and a short press is a real shot
+    const d = dirOf(s.team), gx = d * (RINK.goalX - 5) - s.x, gz = -s.z * 0.8, q = hyp(gx, gz) || 1, k = (m.so ? 0.75 : 0.55) * H; if (gx * d > 0) { x = x * (1 - k) + (gx / q) * k; z = z * (1 - k) + (gz / q) * k; l = hyp(x, z); }
+    if (s.st === 'windup' && (m.so ? s.x * d < 11.5 || s.charge < 0.42 : s.x * d > 4 && (s.charge < 0.42 || (s.x * d < 9.5 && s.t < 1.1)))) c = { ...c, b: true };
   }
   if (s.st === 'windup') {
     if (!has) { s.st = 'skate'; s.t = 0; s.charge = 0; return; }
     s.charge = Math.min(1, s.charge + h / 0.85); { const k = s.charge < SLAP * 0.8 ? 0.8 : 0.4; glide(m, s, x * k, z * k, h, 1); }
     if (l > 0.2) s.dir += angTo(s.dir, Math.atan2(z, x)) * Math.min(1, 7 * h);
-    if (!c.b || (H > 0.6 && s.charge > 0.75 && s.x * dirOf(s.team) > 9)) { if (H && s.x * dirOf(s.team) > 6 && s.x * dirOf(s.team) < RINK.goalX - 0.7) x = dirOf(s.team) * Math.max(0.4, Math.abs(x)); shoot(m, s, x, z); } return;
+    if (!c.b || (H > 0.6 && s.charge > 0.75 && s.x * dirOf(s.team) > (m.so ? 12 : 9))) { if (H && s.x * dirOf(s.team) > 6 && s.x * dirOf(s.team) < RINK.goalX - 0.7) x = dirOf(s.team) * Math.max(0.4, Math.abs(x)); shoot(m, s, x, z); } return;
   }
   glide(m, s, x, z, h, c.k || 1); if (l > 0.2) s.dir += angTo(s.dir, Math.atan2(z, x)) * Math.min(1, 13 * h);
   if (s.st !== 'skate') return;
   if (has && c.B) { s.st = 'windup'; s.t = 0; s.charge = 0; ev(m, 'windup', { i: s.i }); return; }
-  if (has && c.A) return passTo(m, s, x, z);
+  if (has && c.A) { if (!m.so) passTo(m, s, x, z); return; }                       // alone against the goalkeeper there is nobody to pass to
   if (!has && c.A && s.cool <= 0) {
     const v = Math.max(hyp(s.vx, s.vz), T.max * 0.75) * 1.3, a = l > 0.2 ? Math.atan2(z, x) : s.dir;
     s.st = 'check'; s.t = 0; s.cool = 0.62; s.dir = a; s.vx = Math.cos(a) * v; s.vz = Math.sin(a) * v; ev(m, 'lunge', { i: s.i });
@@ -326,10 +336,10 @@ function brawl(m, cmds, h) {
 function goalies(m, cmds, h) {
   const p = m.p, lim = 1.42; if (m.noGoalie) return;
   for (const g of m.g) {
-    const L = lv(m, g.team), H = m.help[g.team], hum = seatsOf(cmds, g.team), side = -dirOf(g.team); let mv = L.goalie * (m.so ? 0.62 : 1); g.save -= h; g.fool -= h; g.seenT -= h;
-    if (g.seenT <= 0) { const flying = p.shot && p.vx * side > 3, z = flying ? p.z + p.vz * clamp((g.x - p.x) / p.vx, 0, 1) : p.z * clamp(1.15 - Math.abs(p.x - g.x) / 34, 0.2, 0.8); g.seenT = L.lag; g.seen = z + (m.rnd() - 0.5) * L.lag * 2.2; }
+    const L = lv(m, g.team), H = m.help[g.team], hum = seatsOf(cmds, g.team), side = -dirOf(g.team); let mv = L.goalie * (m.so ? SO.gk[LV(m, g.team)] : 1); g.save -= h; g.fool -= h; g.seenT -= h;
+    if (g.seenT <= 0) { const flying = p.shot && p.vx * side > 3, z = flying ? p.z + p.vz * clamp((g.x - p.x) / p.vx, 0, 1) : p.z * clamp(1.15 - Math.abs(p.x - g.x) / 34, 0.2, 0.8); g.seenT = L.lag * (!m.so ? 1 : hum.length ? 1 - (1 - SO.own) * H : SO.lag[LV(m, g.team)]); g.seen = z + (m.rnd() - 0.5) * L.lag * 2.2; }
     const want = g.fool > 0 && g.fool < 0.4 ? g.foolZ * 1.4 : clamp(g.seen, -lim, lim), c = hum.find((q) => Math.abs(q.z) > 0.2);
-    if (c && !H) g.vz = c.z * 5.6; else { if (hum.length) mv = (p.x * side > 4 ? 2.7 : 1.7) + 3 * H; g.vz = clamp((want - g.z) * 9, -mv, mv) + (c ? c.z * 1.6 * (1 - H) : 0); }
+    const own = Math.min(1, H * 1.8); if (hum.length) mv = (p.x * side > 4 ? 2.7 : 1.7) + 3 * H; g.vz = clamp((want - g.z) * 9, -mv, mv); if (c) g.vz = g.vz * own + c.z * (5.6 * (1 - own) + 1.6 * own * (1 - H));
     g.z = clamp(g.z + g.vz * h, -lim, lim);
     if (p.gk === g.team) { g.hold += h; Object.assign(p, { x: g.x - side * 0.6, z: g.z, y: 0.2, vx: 0, vz: 0 }); if (!m.so && g.hold > (hum.length ? 2.2 : 0.9)) goaliePass(m, g.team, 0, 0); }
   }
@@ -430,7 +440,7 @@ function nextShooter(m) {
   const t = q.team, s = m.s[t * 4 + (q.n[t] % 4)], d = dirOf(t); Object.assign(q, { i: s.i, st: 'ready', t: 0, shot: false, res: null, in: false });
   for (const o of m.s) Object.assign(o, { st: 'away', box: 0, charge: 0, vx: 0, vz: 0, x: (o.team ? 1 : -1) * (2.5 + o.role * 1.5), z: -8.8, dir: Math.PI / 2 });
   Object.assign(s, { st: 'skate', t: 0, x: -d * 1.5, z: 0, dir: t ? Math.PI : 0, plan: null, think: 0 }); for (const g of m.g) Object.assign(g, { z: 0, hold: 0, fool: 0, save: 0 });
-  Object.assign(m.p, { x: 0, z: 0, y: 0, vx: 0, vz: 0, vy: 0, own: s.i, gk: -1, shot: false, flip: false, from: -1, inNet: false, team: -1 }); for (const c of m.seats) c.c = c.team === t ? s.i : -1; ev(m, 'shooter', { i: s.i, team: t });
+  Object.assign(m.p, { x: 0, z: 0, y: 0, vx: 0, vz: 0, vy: 0, own: s.i, gk: -1, shot: false, flip: false, from: -1, inNet: false, team: -1 }); for (const c of m.seats) c.c = c.team === t ? s.i : -1; m.help = [shootHelp(m, 0), shootHelp(m, 1)]; ev(m, 'shooter', { i: s.i, team: t });
 }
 function shootout(m, cmds, h) {
   const q = m.so, s = m.s[q.i], d = dirOf(s.team), p = m.p; q.t += DT;
@@ -487,8 +497,8 @@ function carrier(m, s, L, d, h) {
   for (const o of m.s) if (o.team !== s.team && able(o)) { const q = hyp(o.x - s.x, o.z - s.z); if (q < fd) { fd = q; foe = o; } }
   if (s.st === 'windup') { const e = s.plan || { c: 0.6, z: 0 }; return { x: d * 0.75, z: e.z, b: s.charge < e.c && !(fd < 1.5 && s.charge > 0.3) }; }
   const range = m.noGoalie ? 17 : m.so ? 6.5 : L.shootR, front = gx * d > 1.2;
-  if (m.so && front && dist < 7 && s.st === 'skate' && s.deke !== m.so.n[0] + m.so.n[1]) {   // a penalty shot: pretend one corner, then the other
-    s.deke = m.so.n[0] + m.so.n[1]; if (m.rnd() < 0.5) { s.side = m.rnd() < 0.5 ? -1 : 1; s.plan = { c: 0.02, z: s.side * 0.65 }; return { x: d, z: 0, B: true, b: true }; }
+  const H = m.help[1 - s.team]; if (m.so && front && dist < 7 && s.st === 'skate' && s.deke !== m.so.n[0] + m.so.n[1]) {   // a penalty shot: pretend one corner, then the other
+    s.deke = m.so.n[0] + m.so.n[1]; if (m.rnd() < SO.deke[LV(m, s.team)] * (1 - H)) { s.side = m.rnd() < 0.5 ? -1 : 1; s.plan = { c: 0.02, z: s.side * 0.65 }; return { x: d, z: 0, B: true, b: true }; }
   }
   if (m.so && s.side && s.st === 'skate') { s.plan = { c: 0.24, z: -s.side * 0.65 }; s.side = 0; return { x: d, z: 0, B: true, b: true }; }
   if (front && dist < range && s.st === 'skate' && Math.abs(s.z) < Math.abs(gx) * 1.3 + 0.8 && m.rnd() < (dist < 6 ? 6 : 1.7) * (1 - 0.6 * (L.wait || 0)) * h) {
