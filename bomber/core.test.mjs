@@ -219,4 +219,8 @@ for (const [mi, kind] of [[5, 'vents'], [6, 'storm']]) {
 { const s = makeGame(3, 4), p = s.players[0]; p.shield = 1; const at = []; for (let i = 0; i < 30 * 8; i++) { step(s, { 0: { b: i === 3 || i === 110 ? 1 : 0 } }); for (const e of s.events) if (e.id === 0 && (e.e === 'shield' || e.e === 'die')) at.push([e.e, s.t]); if (i === 100) assert.ok(p.alive && !p.shield, 'the shield holds for the whole blast'); }
   assert.deepEqual(at.map((q) => q[0]), ['shield', 'die']); }
 
+// a newcomer's own bomb waits while they stand in its fire, 6 s at the most, and goes off soon after they have left; everybody else's never waits
+{ const boomAt = (patient, leave) => { const s = makeGame(3, 4), p = s.players[0]; p.patient = patient; p.shield = 9; for (let i = 0; i < 30 * 12; i++) { const go = leave && s.t > leave; step(s, { 0: { b: i === 3 ? 1 : 0, r: go && p.x < 2 ? 1 : 0, d: go && p.x >= 2 && 0 } }); if (go) { p.x = 3; p.y = 5; } if (s.events.some((e) => e.e === 'boom' && e.by === 0)) return s.t; } return 99; };
+  const usual = boomAt(0), held = boomAt(6), left = boomAt(6, 4); assert.ok(Math.abs(usual - FUSE - 0.13) < 0.1, 'usual ' + usual); assert.ok(Math.abs(held - usual - 6) < 0.2, 'held ' + held); assert.ok(left > 4.4 && left < 5, 'left ' + left); }
+
 console.log('core ok');

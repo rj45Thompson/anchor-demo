@@ -32,14 +32,15 @@ const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 120);
 const scenePass = pass(scene, camera), sceneColor = scenePass.getTextureNode('output');
 const post = new THREE.PostProcessing(renderer); post.outputNode = sceneColor.add(bloom(sceneColor, BACKEND === 'WebGPU' ? 0.14 : 0.36, 0.3, BACKEND === 'WebGPU' ? 0.97 : 0.88));
 let shake = 0;
-const NEAR = 1.28, shot = { k: 0, z: 0, last: '' };
+const NEAR = 1.28, NEAR_UP = 1.46, shot = { k: 0, z: 0, x: 0, last: '' };   // held upright the board has room above and below: there it is the columns that roll by, and all the rows stay
 function follow(dt) {   // see resize()
-  const me = view?.players[cfg.online ? mySlot : 0], on = !!shot.near && mode === 'play' && !cfg.couch && !!me?.alive && view.winner === null, n = shot.near, wall = mode === 'play' && !!view?.players.some((p, i) => p.rim && !p.alive && humans().includes(i));
+  const me = view?.players[cfg.online ? mySlot : 0], on = !!shot.near && mode === 'play' && !cfg.couch && !!me?.alive && view.winner === null, n = shot.near, wall = mode === 'play' && !!view?.players.some((p) => p.rim && !p.alive);
   document.body.classList.toggle('near', on); if (!shot.all || (!n && !wall && !shot.w)) return;
   const e = (s) => 1 - Math.exp(-dt / s), all = shot.all, z = on ? Math.max(Math.min(n.z0, n.z1), Math.min(Math.max(n.z0, n.z1), me.y - (H - 1) / 2 + 0.6)) : all.lz; shot.w = (shot.w || 0) + ((wall ? 1 : 0) - (shot.w || 0)) * e(0.4); if (shot.w < 0.001) shot.w = 0;
   shot.k += ((on ? 1 : 0) - shot.k) * e(0.35); shot.z += (z - shot.z) * e(0.3); if (shot.k < 0.001) { shot.k = 0; shot.z = z; }
+  const fx = on ? Math.max(-n.x, Math.min(n.x, me.x - (W - 1) / 2)) : 0; shot.x += (fx - shot.x) * e(0.3);
   const d = all.d + ((n ? n.d : all.d) - all.d) * shot.k + (shot.rim.d - all.d) * shot.w, lz = all.lz + (shot.z - all.lz) * Math.min(1, shot.k * 1.02) + (shot.rim.lz - all.lz) * shot.w;
-  camera.userData.base.set(0, shot.sy * d, shot.cz * d + lz); camera.userData.look.set(0, 0, lz);
+  const cx = shot.x * Math.min(1, shot.k * 1.02); camera.userData.base.set(cx, shot.sy * d, shot.cz * d + lz); camera.userData.look.set(cx, 0, lz);
 }
 function resize() {
   const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h;
@@ -63,8 +64,8 @@ function resize() {
   { const r = place(d, lz); document.documentElement.style.setProperty('--bw', Math.round(r.x * w) + 'px'); document.documentElement.style.setProperty('--bh', Math.round((r.y1 - r.y0) / 2 * h) + 'px'); document.documentElement.style.setProperty('--bmid', Math.round((2 - r.y0 - r.y1) / 4 * h) + 'px'); window.__bbBoard = {w: r.x * w, h: (r.y1 - r.y0) / 2 * h, x0: w / 2 - r.x * w / 2, y0: (1 - r.y1) / 2 * h}; }   // how wide the board stands on the screen: the side margins (cards, how-to) are sized from it
   scene.fog.near = d + 8; scene.fog.far = d + 42;   // fog starts behind the board however far back the camera must stand
   // sideways on a phone a fighter was only about 25 px high: while you play, the camera stands closer and rolls up and down with you (all the columns stay in the picture). Knocked out, at the round's end and with two on one screen it shows the whole board.
-  const all = { d, lz }, solve = (dd, want) => { let a = -12, b = 12; for (let j = 0; j < 22; j++) { const z = (a + b) / 2; if (want(place(dd, z))) b = z; else a = z; } return (a + b) / 2; }, nd = d / NEAR, room = (top - bot) / (top - bot - (side ? 100 / h : 0)), rd = side ? d * room : upright ? d * (W / 2 + 0.25) / halfW : d;   // rim: a little further off, so somebody on the far wall has their head in the picture
-  Object.assign(shot, { sy, cz, all, side, rim: { d: rd, lz: solve(rd, (r) => (side ? r.y0 > bot : r.y0 + r.y1 > top + bot)) }, near: side ? { d: nd, z0: solve(nd, (r) => r.y1 > top), z1: solve(nd, (r) => r.y0 > bot) } : null });
+  const all = { d, lz }, solve = (dd, want) => { let a = -12, b = 12; for (let j = 0; j < 22; j++) { const z = (a + b) / 2; if (want(place(dd, z))) b = z; else a = z; } return (a + b) / 2; }, nd = d / (side ? NEAR : NEAR_UP), room = (top - bot) / (top - bot - (side ? 100 / h : 0)), rd = side ? d * room : upright ? d * (W / 2 + 0.25) / halfW : d;   // rim: a little further off, so somebody on the far wall has their head in the picture
+  Object.assign(shot, { sy, cz, all, side, rim: { d: rd, lz: solve(rd, (r) => (side ? r.y0 > bot : r.y0 + r.y1 > top + bot)) }, near: side ? { d: nd, z0: solve(nd, (r) => r.y1 > top), z1: solve(nd, (r) => r.y0 > bot), x: 0 } : upright && touch ? (() => { const c = solve(nd, (r) => r.y0 + r.y1 > top + bot); return { d: nd, z0: c, z1: c, x: Math.max(0, halfW - halfW / place(nd, c).x) }; })() : null });
   camera.userData.base = new THREE.Vector3(0, sy * d, cz * d + lz); camera.userData.look = new THREE.Vector3(0, 0, lz); shot.last = '';
 }
 addEventListener('resize', resize); resize();
@@ -304,13 +305,13 @@ const flash = (a, col = '#fff') => { flashA = Math.max(flashA, a); $('bflash').s
 const CHARM = { bomb: ['爆 +1 Bomb', '#ff8a5a'], fire: ['炎 Longer flame', '#ffb23c'], speed: ['速 Speed up', '#5ad6ff'], kick: ['蹴 Kick bombs', '#b9adff'], shield: ['守 Shield', '#ffe08a'], megafire: ['極 MEGA FLAME', '#ff5a7a'] };
 const nameV = new THREE.Vector3();
 const pops = [], charmTex = {}, popV = new THREE.Vector3(), popV2 = new THREE.Vector3(), popR = new THREE.Vector3();
-function popCharm(id, type) { const c = CHARM[type]; if (!c || (!humans().includes(id) && mode === 'play')) return; popWord(id, type, c); }   // what a CPU took is seen on its card: words are for people
+function popCharm(id, type) { const c = CHARM[type]; if (!c || (!humans().includes(id) && !(cfg.online && id === mySlot) && mode === 'play')) return; popWord(id, type, c); }   // what a CPU took is seen on its card: words are for people
 function popWord(id, type, c) {   // one word over a fighter at a time: the new one takes the old one's place
   const d = dyn.players[id]; if (!d) return; for (const q of pops) if (q.d === d) q.t = 9;
   charmTex[type] ??= tex((g, w, h) => { g.font = '900 54px Chakra Petch,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 12; g.strokeStyle = '#1a0f24'; g.strokeText(c[0], w / 2, h / 2, w - 16); g.fillStyle = c[1]; g.fillText(c[0], w / 2, h / 2, w - 16); }, 512, 96);
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: charmTex[type], transparent: true, depthTest: false })); s.renderOrder = 11; scene.add(s); pops.push({ s, d, t: 0 }); d.wordUntil = performance.now() + 1400;
 }
-window.__bbTest = { kill0: () => { g.players[0].alive = false; g.players[0].dead = g.t; }, feed: (t) => feedLine(t, '#fff'), popCharm: (i, t) => popCharm(i, t), dyn: () => dyn, pops, camera, THREE };   // (test hook: the checks drop a charm name at the board's edge and measure it)
+window.__bbTest = { rim: () => ({ rings: aimRings.map((r) => r.visible), flying: lobObj.size }), kill0: () => { g.players[0].alive = false; g.players[0].dead = g.t; }, feed: (t) => feedLine(t, '#fff'), popCharm: (i, t) => popCharm(i, t), dyn: () => dyn, pops, camera, THREE };   // (test hook: the checks drop a charm name at the board's edge and measure it)
 function popTick(dt) {
   for (let i = pops.length - 1; i >= 0; i--) {
     const q = pops[i]; q.t += dt;
@@ -423,9 +424,9 @@ function sync(v, dt, now) {
     if (d.you && pl.y < 2.5 && d.you.visible) d.label.position.z = 1.75;
     for (const sp of [d.label, d.you]) if (sp && (sp === d.label || sp.visible !== false)) {   // a name on the board is never under 11 px, and never runs off the side of the screen
       sp.position.x = 0; sp.getWorldPosition(nameV); const dist = camera.position.distanceTo(nameV), tn = Math.tan(camera.fov * Math.PI / 360), ppu = innerHeight / 2 / (tn * dist), sy = Math.max(sp === d.label ? 0.225 : 0.3, 20.7 / ppu); sp.scale.set(sy * 4, sy, 1);
-      nameV.project(camera); if (sp === d.label) d.labelOut = Math.abs(nameV.y) > 0.94; const hw = sy * 2 * ppu / (innerWidth / 2), over = Math.abs(nameV.x) + hw * 0.62 - 0.985; if (over > 0) sp.position.x = -Math.sign(nameV.x) * over * tn * camera.aspect * dist;
+      nameV.project(camera); if (sp === d.label) d.labelOut = Math.abs(nameV.y) > 0.94 || Math.abs(nameV.x) > 1.02; const hw = sy * 2 * ppu / (innerWidth / 2), over = Math.abs(nameV.x) + hw * 0.62 - 0.985; if (over > 0) sp.position.x = -Math.sign(nameV.x) * over * tn * camera.aspect * dist;
     }
-    if (d.you) { d.you.visible = pl.alive && (v.t || 0) < 1.6 && mode === 'play'; d.you.position.set(0, 0.35, 0.95 + Math.abs(Math.sin(now * 5)) * 0.3); /* below them: above is under the player cards at the top spawns */ d.you.scale.set(1.3, 0.325, 1); }   // fighters on one tile: their names stack instead of printing over each other
+    if (d.you) { d.you.visible = pl.alive && (v.t || 0) < 3 && mode === 'play'; d.you.position.set(0, 0.35, 0.86 + Math.abs(Math.sin(now * 5)) * 0.3); /* below them: above is under the player cards at the top spawns */ d.you.scale.set(2.1, 0.525, 1); }   // fighters on one tile: their names stack instead of printing over each other
     d.ghost.visible = v.grid[Math.round(pl.y) + 1]?.[Math.round(pl.x)] !== 0;   // only when something stands between them and the camera
     d.stride += ((pl.alive && pl.moving ? 1 : 0) - d.stride) * Math.min(1, dt * 10);
     for (const q of d.limbs) q.b.quaternion.copy(q.rest).multiply(swingQ.setFromAxisAngle(swingX, Math.sin(d.bob) * q.k * d.stride));
@@ -562,7 +563,7 @@ function newRound() {
   tapped.fill(false); startHold = performance.now() + 1200; round++; g = makeGame((Math.random() * 1e9) | 0, 4, { map: pickMap(), teams: TEAMS[cfg.rules], rim: humans() }); g.target = cfg.target; g.champ = false; if (!cfg.online && !cfg.couch && cfg.rules === 'ffa' && +cfg.rivals < 3) { const n = +cfg.rivals; g.practice = n === 0; g.players.forEach((p, i) => { if (i > n) p.alive = false; }); }   // solo: 0 to 3 CPU rivals; with none you win by clearing every crate
   g.dark = cfg.lights === 'out'; g.players.forEach((p, i) => { p.wins = wins[i]; });
   memos.forEach((m) => { m.cool = Math.random(); m.hunt = Math.random() < 0.5 ? 1 : 0; });
-  first.start(); help = !cfg.online && !cfg.couch && !first.known; rimQuiet = 0; if (help) g.players[0].shield = 1;   // a newcomer's first rounds begin with the shield charm: the first own bomb is a lesson, not the end
+  first.start(); help = !cfg.online && !cfg.couch && !first.known; rimQuiet = 0; if (help) { const me = g.players[0]; me.shield = 1; if (cfg.cpu === 'easy') { me.patient = 6; for (const p of g.players) if (p.team !== me.team) { p.speed = 2; memos[p.id].cool += 8; } } }   /* and against Easy the rivals wake up slowly, and an own bomb waits up to 6 s while you still stand in its fire: a clumsy robot died of its own bombs in 94 of 100 first rounds */   // a newcomer's first rounds begin with the shield charm: the first own bomb is a lesson, not the end
   buildLevel(g); view = g; readyBanner(g); howTo();
 }
 /* the first minute: a hand on the thumbstick or on the bomb shows the next good move (what a careful CPU would do in your place), the clock runs slower while you stand in a red lane, until a crate of yours has burned and you are still there three times */
@@ -589,7 +590,7 @@ function simStep() {
     if (s === 0) inp[s] = localInput(0);
     else if (!cfg.online && cfg.couch && s === 1) inp[s] = localInput(1);
     else if (cfg.online && remote[s] && performance.now() - remoteAt[s] < 1500) inp[s] = remote[s];
-    else { memos[s].cool -= DT; memos[s].easy = cfg.cpu === 'easy' && p.team !== g.players[0].team /* your CPU partner always plays properly */; inp[s] = botInput(g, p, memos[s]); }
+    else { memos[s].cool -= help && cfg.cpu === 'easy' ? DT * 0.4 : DT; memos[s].easy = cfg.cpu === 'easy' && p.team !== g.players[0].team /* your CPU partner always plays properly */; inp[s] = botInput(g, p, memos[s]); }
     const local = s === 0 ? 0 : !cfg.online && cfg.couch && s === 1 ? 1 : -1;
     if (local >= 0 && tapped[local]) { inp[s] = { ...inp[s], b: 1 }; tapped[local] = false; }
     if (cfg.online && remoteTap[s]) { inp[s] = { ...inp[s], b: 1 }; remoteTap[s] = false; }

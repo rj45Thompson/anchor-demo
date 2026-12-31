@@ -102,11 +102,13 @@ function blocked(g, p, px, py) {
   return null;
 }
 
+// A newcomer's own bomb is patient (p.patient seconds): just before it goes off it waits while they still stand in its fire. Everybody else's never does.
+const inLane = (g, b) => { const p = g.players[b.owner]; return !!p && p.alive && blastCells(g.grid, b).some(([x, y]) => Math.abs(x - p.x) + Math.abs(y - p.y) < 1.1); };
 export function dropBomb(g, p) {
   if (!p.alive) return false;
   const tx = Math.round(p.x), ty = Math.round(p.y);
   if (bombAt(g, tx, ty) || g.bombs.filter((b) => b.owner === p.id).length >= p.maxBombs) return false;
-  const b = { id: g.nextId++, x: tx, y: ty, owner: p.id, t: FUSE, range: p.mega ? 9 : p.range, moving: null };
+  const b = { id: g.nextId++, x: tx, y: ty, owner: p.id, t: FUSE, range: p.mega ? 9 : p.range, moving: null }; if (p.patient) b.wait = p.patient;
   g.bombs.push(b); p.free.add(b.id); freeUnder(g, b); g.events.push({ e: 'drop', x: tx, y: ty });
   return true;
 }
@@ -203,7 +205,7 @@ export function step(g, input) {
   }
   // fuses and chains
   const queue = [], broken = new Set();
-  for (const b of g.bombs) { b.t -= DT; if (b.t <= 0) queue.push(b); }
+  for (const b of g.bombs) { if (b.wait > 0 && b.t < 0.7 && inLane(g, b)) { b.wait -= DT; continue; } b.t -= DT; if (b.t <= 0) queue.push(b); }
   while (queue.length) { const b = queue.shift(); if (g.bombs.includes(b)) { b.x = Math.round(b.x); b.y = Math.round(b.y); b.moving = null; explode(g, b, queue, broken); } }
   for (const c of broken) g.grid[Math.floor(c / W)][c % W] = 0;
   if (g.hazard && g.t > 5) hazardTick(g);
