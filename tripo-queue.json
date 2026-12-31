@@ -278,7 +278,7 @@
   {
    "id": "ST-11",
    "game": "Suds & Thunder (the fighting game)",
-   "asset": "Silas Stark (final boss)",
+   "asset": "Silas Starch (final boss)",
    "verdict": "REDO",
    "priority": "P1",
    "order": 12,
@@ -295,7 +295,7 @@
    "credits_est": 70,
    "goes_to": {
     "used_in": "brawler/core.js:113",
-    "save_as": "brawler/models/silas-stark-final-boss.glb"
+    "save_as": "brawler/models/silas-starch-final-boss.glb"
    },
    "why": "Borrowed superhero (tempo)",
    "status": "todo"
@@ -3372,7 +3372,7 @@
   {
    "id": "ST-21",
    "game": "Suds & Thunder (the fighting game)",
-   "asset": "Backdrop: Stark Tower",
+   "asset": "Backdrop: Starch Tower",
    "verdict": "REDO",
    "priority": "P2",
    "order": null,
@@ -3385,7 +3385,7 @@
    "credits_est": 10,
    "goes_to": {
     "used_in": "brawler/core.js:137",
-    "save_as": "brawler/art/backdrop-stark-tower.webp"
+    "save_as": "brawler/art/backdrop-starch-tower.webp"
    },
    "why": "Unfinished",
    "status": "todo"
