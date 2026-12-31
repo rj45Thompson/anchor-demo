@@ -4,6 +4,7 @@
 //   w.tick(t, dt, cheer)                every frame (sea, crowd jump, gulls, spotlights)
 import * as T from 'three';
 import { makeFans, settle } from '../kit/fans.js';
+import { PLACES, placeLoader, buildPlace } from './places.js';
 
 const U = (p) => new URL('../volley/' + p, import.meta.url).href;
 const HI = new URLSearchParams(location.search).get('hi') === '1';
@@ -31,11 +32,18 @@ export async function loadWorld(loader) {
     const seats = new T.BufferGeometry(); for (const [nm, a] of Object.entries(flat.attributes)) { const out = new Float32Array(keep.length * a.itemSize); keep.forEach((v, i) => { for (let j = 0; j < a.itemSize; j++) out[i * a.itemSize + j] = a.getComponent(v, j); }); seats.setAttribute(nm, new T.BufferAttribute(out, a.itemSize)); }
     M.seats = { geo: seats, material: M.bleachers.material }; }
   return true; }));   // the props are fetched on the first full() call, after the menu is usable
-  return { sand, sea, sheet, M, full, shared: () => [sand, sea, sheet, ...Object.values(M).flatMap((m) => (m ? [m.geo, m.material] : []))], build: (S) => build(S, { sand, sea, sheet, M }) };
+  const places = placeLoader(loader, meshOf);
+  return { sand, sea, sheet, M, full: (where) => (PLACES[where] ? places.load(where) : full()), shared: () => [sand, sea, sheet, ...places.all, ...Object.values(M).flatMap((m) => (m ? [m.geo, m.material] : []))], build: (S) => build(S, { sand, sea, sheet, M, places }) };
 }
 
+// the words on the title sign: a picture that can be repainted (setSign), k the size of its frame, fz where it hangs
+function signFace(S, root, mood, k, fz) { let setSign = null;
+    const paint = (txt, big, col, sub) => (x, w, h) => { x.fillStyle = '#17203a'; x.fillRect(0, 0, w, h); x.fillStyle = col || (mood.spots ? '#7fe6ff' : '#ffd23a'); x.font = (big ? '700 200px' : '700 76px') + ' "PartyFace",Impact,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; if (txt.includes('\n')) { const L = txt.split('\n'); x.font = '700 80px "PartyFace",Impact,sans-serif'; L.forEach((ln, k) => x.fillText(ln, w / 2, h / 2 + (k - (L.length - 1) / 2) * 96, w - 40)); } else if (sub) { x.font = '700 38px "PartyFace",Impact,sans-serif'; x.fillStyle = '#fff1c4'; x.fillText(sub, w / 2, h - 34, w - 30); x.fillStyle = col || '#ffd23a'; x.font = '700 150px "PartyFace",Impact,sans-serif'; x.fillText(txt, w / 2, h / 2 - 22, w - 40); } else x.fillText(txt, w / 2, h / 2 + (big ? 10 : 0), w - 40); }, label = ctex(512, 256, paint(S.title || 'PARTY ROOM')); setSign = (txt, col, sub) => { const c = label.image, x = c.getContext('2d'); paint(txt || S.title || 'PARTY ROOM', !!txt, col, sub)(x, c.width, c.height); label.needsUpdate = true; };
+    const face = new T.Mesh(new T.PlaneGeometry(5.05 * k / 6.8, 2.2 * k / 6.8), new T.MeshBasicMaterial({ map: label, toneMapped: false })); face.position.set(0, S.cam.aspect < 1 ? 4.6 : 5.15, fz + 0.62 * k / 6.8); root.add(face);
+  return setSign; }
+
 function build(S, A) {
-  const mood = MOODS[S.mood] || MOODS.day, M = A.M, f = S.fit, turn = !!S.turn, LW = turn ? (f.h || 8) : (f.w || 14), Hz = (turn ? (f.w || 14) : (f.h || 8)) / 2 + 0.7, root = new T.Group(); S.root.add(root); root.rotation.y = turn ? -Math.PI / 2 : 0;
+  const pl = PLACES[S.where], mood = pl ? pl.mood : MOODS[S.mood] || MOODS.day, M = A.M, f = S.fit, turn = !!S.turn, LW = turn ? (f.h || 8) : (f.w || 14), Hz = (turn ? (f.w || 14) : (f.h || 8)) / 2 + 0.7, root = new T.Group(); S.root.add(root); root.rotation.y = turn ? -Math.PI / 2 : 0;
   seed = 11;
   // light
   S.hemi.color.set(mood.hemi[0]); S.hemi.groundColor.set(mood.hemi[1]); S.hemi.intensity = mood.hemi[2];
@@ -45,6 +53,10 @@ function build(S, A) {
     if (mood.spots) { for (let i = 0; i < 90; i++) { x.fillStyle = `rgba(255,255,255,${0.25 + rnd() * 0.6})`; x.fillRect(rnd() * w, rnd() * h * 0.6, 1 + (rnd() < 0.15), 1 + (rnd() < 0.15)); } x.fillStyle = '#f4f1d0'; x.beginPath(); x.arc(w * 0.78, h * 0.2, 14, 0, 7); x.fill(); }
     else if (S.mood === 'sunset') { x.fillStyle = '#fff1b0'; x.beginPath(); x.arc(w * 0.3, h * 0.62, 26, 0, 7); x.fill(); } });
   S.scene.background = sky; S.scene.fog = new T.Fog(mood.fog, 34, 100);
+  if (pl) {   // a place of its own instead of the beach (places.js), with the same title sign in another frame
+    const D = Hz, w = buildPlace(T, S, A, S.where, root, { D, LW, rnd, ctex, makeFans, haze: [mood.fog, 0.05] }), up = S.cam.aspect < 1, k = up ? 7.2 : 6.8, y = up ? 4.6 : 5.15, fz = -D - (pl.signZ || 5.2); let setSign = null, on = false, at = 0, last = 0;
+    if (S.title !== ' ') { w.frame(5.05 * k / 6.8, 2.2 * k / 6.8, y, fz); S.signTop = new T.Vector3(0, y + 1.1 * k / 6.8 + 0.34, fz); setSign = signFace(S, root, mood, k, fz - 0.5); }
+    return { root, setSign: (txt, col, hold, sub) => { if (!setSign) return; setSign(txt, col, sub); on = !!txt && !hold; at = last; }, tick(t, dt, cheer) { last = t; if (on && t - at > 0.85) { setSign(''); on = false; } w.tick && w.tick(t, dt, cheer || 0); } }; }
   // sand
   const sm = new T.MeshLambertMaterial({ color: mood.sand, map: A.sand }); if (A.sand) { A.sand.repeat.set(36, 15); }
   const sand = new T.Mesh(new T.PlaneGeometry(130, 51), sm); sand.rotation.x = -Math.PI / 2; sand.position.set(0, -0.6, -Hz - 12 + 25.5); sand.receiveShadow = true; root.add(sand);
@@ -72,8 +84,7 @@ function build(S, A) {
   // the title sign on the scoreboard frame
   let setSign = null;
   if (M['scoreboard-frame'] && S.title !== ' ') { const fr = M['scoreboard-frame'], geo = fr.geo.clone().rotateY(-Math.PI / 2), k = S.cam.aspect < 1 ? 7.2 : 6.8, fz = -D - 5.4, fy = (S.cam.aspect < 1 ? 4.6 : 5.15) - 0.45 * k; const o = new T.Mesh(geo, fr.material); o.position.set(0, fy, fz); o.scale.setScalar(k); root.add(o); geo.computeBoundingBox(); S.signTop = new T.Vector3(0, fy + geo.boundingBox.max.y * k, fz);
-    const paint = (txt, big, col, sub) => (x, w, h) => { x.fillStyle = '#17203a'; x.fillRect(0, 0, w, h); x.fillStyle = col || (mood.spots ? '#7fe6ff' : '#ffd23a'); x.font = (big ? '700 200px' : '700 76px') + ' "PartyFace",Impact,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; if (txt.includes('\n')) { const L = txt.split('\n'); x.font = '700 80px "PartyFace",Impact,sans-serif'; L.forEach((ln, k) => x.fillText(ln, w / 2, h / 2 + (k - (L.length - 1) / 2) * 96, w - 40)); } else if (sub) { x.font = '700 38px "PartyFace",Impact,sans-serif'; x.fillStyle = '#fff1c4'; x.fillText(sub, w / 2, h - 34, w - 30); x.fillStyle = col || '#ffd23a'; x.font = '700 150px "PartyFace",Impact,sans-serif'; x.fillText(txt, w / 2, h / 2 - 22, w - 40); } else x.fillText(txt, w / 2, h / 2 + (big ? 10 : 0), w - 40); }, label = ctex(512, 256, paint(S.title || 'PARTY ROOM')); setSign = (txt, col, sub) => { const c = label.image, x = c.getContext('2d'); paint(txt || S.title || 'PARTY ROOM', !!txt, col, sub)(x, c.width, c.height); label.needsUpdate = true; };
-    const face = new T.Mesh(new T.PlaneGeometry(5.05 * k / 6.8, 2.2 * k / 6.8), new T.MeshBasicMaterial({ map: label, toneMapped: false })); face.position.set(0, S.cam.aspect < 1 ? 4.6 : 5.15, fz + 0.62 * k / 6.8); root.add(face); }
+    setSign = signFace(S, root, mood, k, fz); }
   // palms, parasols, cooler, lamps with string lights, gulls
   const place = (m, parent, x, y, z, s, turn = 0) => { if (!m) return null; const o = new T.Mesh(m.geo, m.material); o.position.set(x, y, z); o.scale.setScalar(s); o.rotation.y = turn; o.receiveShadow = true; parent.add(o); return o; };
   const sx = LW / 2 + 2.2;

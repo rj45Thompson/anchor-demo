@@ -4,7 +4,7 @@ import { mascots } from '../mascot.js';
 
 export default { tally: 'coin', kidStall: 0.11,
   easy: (c) => c.items.slice(0, 3).every((it, k) => !it.bomb && Math.abs(it.x) < (k ? .55 : .28)), // the rain a new player gets first: three coins near the middle, the first one falls into a cart that stands still. Every lane gets the same rain, so it is fair
-  models: ['coin-cart', 'pickup-coin', 'pickup-bomb', 'sprout-red', 'sprout-blue', 'sprout-yellow', 'sprout-green'], id: 'coinrain', lag: .015, mood: 'day', name: 'COIN RAIN', rule: 'CATCH COINS. DODGE BOMBS!', controls: 'TILT / SLIDE', secs: 30, theme: [0x1b1450, 0x6a4ac4, 0x3a2a7a, 0x33256b], fitP: { w: 9.8, h: 10.6, cy: 1.2, tilt: .7, ptilt: .7, pup: -3.1 }, fit: { up: -3.2, pull: 1.4, w: 14, h: 7, cy: 2.2 },
+  models: ['coin-cart', 'pickup-coin', 'pickup-bomb', 'sprout-red', 'sprout-blue', 'sprout-yellow', 'sprout-green'], id: 'coinrain', place: 'mine', lag: .015, mood: 'day', name: 'COIN RAIN', rule: 'CATCH COINS. DODGE BOMBS!', controls: 'TILT / SLIDE', secs: 30, theme: [0x1b1450, 0x6a4ac4, 0x3a2a7a, 0x33256b], fitP: { w: 9.8, h: 10.6, cy: 1.2, tilt: .7, ptilt: .7, pup: -3.1 }, fit: { up: -3.2, pull: 1.4, w: 14, h: 7, cy: 2.2 },
   make(seed) { const r = rng(seed), items = []; for (let t = 0.8; t < 29; t += (0.36 + r() * 0.3) * (1 - .4 * t / 29)) items.push({ t, x: r() * 2 - 1, bomb: r() < .12 + .2 * t / 29, big: r() < .12 }); // ramp: faster drops + more bombs as the round goes
     const c = { score: [0, 0, 0, 0], done: false, t: 0, px: [0, 0, 0, 0], stun: [0, 0, 0, 0], items, got: items.map(() => [0, 0, 0, 0]), ev: [], FALL: 2.2 };
     c.pos = (it, t) => 1 - (t - it.t) / c.FALL; // 1 top -> 0 catch line
@@ -16,7 +16,7 @@ export default { tally: 'coin', kidStall: 0.11,
       if (!best) return { x: 0 }; const tx = best.x + (i - 1.5) * 0.05, d = tx - c.px[i]; return { x: safe(tx) ? Math.abs(d) < .04 ? 0 : Math.sign(d) * (0.9 - 0.07 * (c.sk ? c.sk[i] : i)) : 0 }; };
     return c; },
   build(S, core, COL) { const n0 = S.root.children.length; const v = { cart: [], it: [] };
-    for (let i = 0; i < 4; i++) { const x = (i - 1.5) * 3.6; S.box(3.2, .2, 8, S.wd ? 0xc9a36b + i * 0x040404 : 0x3a2a66 + i * 0x040404, x, -.1, 0); if (!S.pt) S.box(3.2, 7.4, .2, 0x2c1b52, x, 3.6, -4); S.box(3.2, .5, .3, COL[i], x, .1, 3.9);
+    for (let i = 0; i < 4; i++) { const x = (i - 1.5) * 3.6; S.box(3.2, .2, 8, S.wd ? 0x9a7048 + i * 0x040404 : 0x3a2a66 + i * 0x040404, x, -.1, 0); if (!S.pt) S.box(3.2, 7.4, .2, 0x2c1b52, x, 3.6, -4); S.box(3.2, .5, .3, COL[i], x, .1, 3.9);
       let g = S.model('coin-cart', 2.5); if (!g) { g = new THREE.Group(); S.box(1.1, .5, 1, COL[i], 0, .3, 0, g); S.box(1.2, .15, 1.1, 0xffffff, 0, .62, 0, g); S.root.add(g); } g.position.set(x, 0, 3); v.cart.push(g); }
     v.bm = []; v.bulbs = []; for (let i = 0; i < 4; i++) { const x = (i - 1.5) * 3.6; const cone = new THREE.Mesh(new THREE.ConeGeometry(1.7, 7.5, 18, 1, true), new THREE.MeshBasicMaterial({ color: COL[i], transparent: true, opacity: .13, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })); cone.position.set(x, 3.7, 0); S.root.add(cone); v.bm.push(cone);
       for (const sd of [-1, 1]) { const r = new THREE.Mesh(new THREE.BoxGeometry(.08, .12, 8), new THREE.MeshBasicMaterial({ color: COL[i] })); r.position.set(x + sd * 1.58, .08, 0); S.root.add(r); }
