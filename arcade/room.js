@@ -26,7 +26,7 @@ export const CABINETS = [
   {id: 'swarmbreak', released: '2026-12-16', title: 'SMASHED TV', url: '../swarmbreak/', keepEsc: true, color: 0xff5a1f, body: 0x3a1206},
   {id: 'sumo', prototype: true, released: '2026-12-25', title: 'FRUIT SUMO', url: '../kitgames/sumo3d/', keepEsc: true, zone: 'party', about: 'flick the other fruit off the ring', color: 0xe8553a, body: 0x2a0f0a},
   {id: 'airhockey', tabLeft: true, prototype: true, released: '2026-12-22', title: 'AIR HOCKEY', url: '../air-hockey/', keepEsc: true, about: 'up to 4 players', color: 0x22d3ee, body: 0x0c2a3a},
-  {id: 'grabnight', tabRight: 72, prototype: true, released: '2026-12-22', title: 'GRAB NIGHT', url: '../grabnight/', keepEsc: true, about: 'claw machine night · up to 4 players', color: 0xf472b6, body: 0x2a1030},
+  {id: 'grabnight', tabRight: 72, prototype: true, released: '2026-12-22', title: 'GRAB NIGHT', url: '../grabnight/', keepEsc: true, about: 'bring your friends the toy they want · 10 nights, or two claws', color: 0xf472b6, body: 0x2a1030},
   {id: 'rimriot', prototype: true, released: '2026-12-22', title: 'RIM RIOT', url: '../rimriot/', keepEsc: true, about: 'camera basketball · up to 4 players side by side', color: 0xf97316, body: 0x2a1408},
   {id: 'ringroll', prototype: true, released: '2026-12-21', title: 'RING ROLL', url: '../ringroll/', keepEsc: true, about: 'camera skee-ball · roll underhand · up to 4 players', color: 0xa855f7, body: 0x1c1030},
   {id: 'severance', prototype: true, released: '2026-12-19', title: "DON'T MOVE", url: '../severance/', keepEsc: true, about: 'horror · camera or swipe controls', color: 0xb3121a, body: 0x1a0608},
