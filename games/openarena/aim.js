@@ -41,15 +41,15 @@ const Aim = (() => {
   function lead(p, now, dt, thumb, r) {
     const v = window.quake3.game?.cg.predictedPlayerState?.viewangles || p.viewangles, eye = [p.origin[0], p.origin[1], p.origin[2] + (p.viewheight || EYE)];
     const open = (a, d) => { const y = (v[1] + a) / 57.2958; return window.quake3.clear(eye, [eye[0] + Math.cos(y) * d, eye[1] + Math.sin(y) * d, eye[2]]); };
-    if (target || !thumb.ahead || now - (thumb.turned || 0) < 400) { stuck = 0; goal = null; return; }
+    if (target || !thumb.ahead || now - (thumb.turned || 0) < 250) { stuck = 0; goal = null; return; }
     if (goal === null) {
-      if (Math.hypot(p.velocity[0], p.velocity[1]) > 80 && open(0, 60)) { stuck = 0; return; }
-      stuck ||= now; if (now - stuck < 450) return;
+      if (Math.hypot(p.velocity[0], p.velocity[1]) > 80 && open(0, 90)) { stuck = 0; return; }
+      stuck ||= now; if (now - stuck < 320) return;
       const n = nearest(p), side = n && wrap(Math.atan2(n[1] - eye[1], n[0] - eye[0]) * 57.2958 - v[1]) < 0 ? -1 : 1, a = [40, -40, 70, -70, 100, -100, 140, -140, 180].map((x) => x * side).find((x) => open(x, 240)) ?? 180;
       goal = wrap(v[1] + a);
     }
     const left = wrap(goal - v[1]); if (Math.abs(left) < 5) { goal = null; stuck = 0; return; }
-    turn(r * clamp(left * 7 * dt, 200 * dt), 0);
+    turn(r * clamp(left * 7 * dt, 260 * dt), 0);
   }
   // no bullet left in any gun: two and a half seconds later the machine gun has fifty again. It is one match on this machine, so the page may
   function load(p, now) {
