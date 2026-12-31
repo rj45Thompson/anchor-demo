@@ -1,5 +1,5 @@
 # The Quake room (RJ 12-21): the arcade's third room. A marked door at the front right of the hall leads to it (the school's is at the front left),
-# the Quake cabinet stands in it and no longer in the hall, its link opens, and the door in the room leads back to the hall.
+# the Quake cabinet stands in it with QUAKE MODS (the player's own files) beside it, its link opens, and the door in the room leads back to the hall.
 #   py -3 arcade/tests/quake-room.py [screenshot-folder]
 import functools, http.server, pathlib, socketserver, sys, threading
 from playwright.sync_api import sync_playwright
@@ -29,7 +29,8 @@ for f in ('quake/index.html', 'arcade/quakeroom.js', 'arcade/decor/quake-torch.g
     ok((ROOT / f).exists(), f'missing {f}')
 ok("ARCADE_ROOM = 'quake'" in (ROOT / 'quake/index.html').read_text(encoding='utf-8'), 'the room page does not say which room it is')
 lic = (ROOT / 'games/quake/MODS_LICENCE.md').read_text(encoding='utf-8') if (ROOT / 'games/quake/MODS_LICENCE.md').exists() else ''
-ok(lic != '' and 'mod' not in (ROOT / 'arcade/quakeroom.js').read_text(encoding='utf-8').split('CABINETS.filter')[1].split('\n')[0], 'the Quake room stands only the Quake cabinet')
+ok(lic != '' and (ROOT / 'games/quakemods/LICENCES.md').exists(), 'the licence notes for the mods are there')
+ok(not [f for f in (ROOT / 'games/quakemods').rglob('*') if f.suffix.lower() in ('.pak', '.pk3', '.bsp', '.dat', '.wad', '.zip')], 'the mods cabinet ships no game file and no mod')
 
 srv = S(('127.0.0.1', 0), functools.partial(H, directory=str(ROOT))); threading.Thread(target=srv.serve_forever, daemon=True).start()
 BASE = f'http://127.0.0.1:{srv.server_address[1]}/'
@@ -57,7 +58,7 @@ with sync_playwright() as p:
         try:
             pg.goto(BASE + 'arcade/?offline'); room(pg, f'{tag}: the hall'); pg.wait_for_function('__arcade.hall.ready', timeout=30000)
             ids = pg.evaluate("import('../arcade/places.js').then(m=>m.PLACED.map(s=>s.cab.id))")
-            ok('quake' not in ids and 'doom' in ids, f'{tag}: the hall no longer stands Quake: {ids}')
+            ok('quake' in ids and 'quakemods' not in ids, f'{tag}: the hall stands Quake (Retro Corner, phase 4), the mods cabinet only in the Quake room: {ids}')
             sch = pg.evaluate("import('../arcade/places.js').then(m=>m.DOOR.front)")
             pg.evaluate(f"__arcade.lobby.place({sch['x']},{sch['z']},Math.PI)"); pg.wait_for_function("__arcade.near==='school'", timeout=5000)
             door = pg.evaluate("import('../arcade/places.js').then(m=>m.QUAKE_DOOR.front)")
@@ -70,7 +71,7 @@ with sync_playwright() as p:
             room(pg, f'{tag}: the Quake room'); pg.wait_for_function('__arcade.hall.ready', timeout=30000)
             pg.wait_for_function("__arcade.near===null||true"); pg.wait_for_timeout(2500); shot(pg, f'quake-room-{tag}')
             ids = pg.evaluate("import('../arcade/places.js').then(m=>m.PLACED.map(s=>s.cab.id))")
-            ok(ids == ['quake'], f'{tag}: the Quake room stands {ids}')
+            ok(ids == ['quake', 'quakemods'], f'{tag}: the Quake room stands {ids}')
             # the Quake cabinet: walk up, the prompt names it, its page opens
             q = pg.evaluate("import('../arcade/places.js').then(m=>m.PLACED[0].front)")
             pg.evaluate(f"__arcade.lobby.place({q['x']},{q['z']},Math.PI)"); pg.wait_for_function("__arcade.near==='quake'", timeout=5000)
@@ -84,13 +85,22 @@ with sync_playwright() as p:
             if touch and not pg.is_visible('#arcClose'): press('#arcTab')
             press('#arcClose'); pg.wait_for_selector('#arcGame iframe', state='detached', timeout=8000)
             room(pg, f'{tag}: CLOSE returns to the room', 'quake'); ok('/quake/' in pg.url, f'{tag}: CLOSE did not return to the room: {pg.url}')
+            # the mods cabinet beside it: the prompt names it, its page opens and says what it needs
+            m = pg.evaluate("import('../arcade/places.js').then(m=>m.PLACED[1].front)")
+            pg.evaluate(f"__arcade.lobby.place({m['x']},{m['z']},Math.PI)"); pg.wait_for_function("__arcade.near==='quakemods'", timeout=5000)
+            ok('QUAKE MODS' in pg.inner_text('#hubAct'), f'{tag}: the prompt at the mods cabinet: {pg.inner_text("#hubAct")}'); shot(pg, f'quake-mods-{tag}')
+            pg.wait_for_timeout(500); press('#hubAct'); pg.wait_for_selector('#arcGame iframe', state='attached', timeout=15000)
+            ok('/games/quakemods/' in pg.get_attribute('#arcGame iframe', 'src'), f'{tag}: the mods cabinet opens the wrong page')
+            fr = pg.frame_locator('#arcGame iframe'); fr.locator('#pickBase').wait_for(timeout=15000); ok('First pick your Quake' in fr.locator('#why').inner_text(), f'{tag}: the mods page does not say what it needs'); shot(pg, f'quake-mods-page-{tag}')
+            if touch and not pg.is_visible('#arcClose'): press('#arcTab')
+            press('#arcClose'); pg.wait_for_selector('#arcGame iframe', state='detached', timeout=8000); room(pg, f'{tag}: CLOSE returns from the mods page', 'quakemods')
             # the way back: the door
             back = pg.evaluate("import('../arcade/places.js').then(m=>m.DOOR.front)")
             pg.evaluate(f"__arcade.lobby.place({back['x']},{back['z']},Math.PI)"); pg.wait_for_function("__arcade.near==='arcade'", timeout=5000)
             press('#hubAct'); pg.wait_for_url('**/arcade/**', timeout=15000); room(pg, f'{tag}: the door leads back to the hall', 'quakeroom')
             ok('/arcade/' in pg.url, f'{tag}: not back in the hall: {pg.url}')
-            # an old cabinet link lands in the room, at the cabinet
-            pg.goto(BASE + 'arcade/?offline&at=quake'); pg.wait_for_url('**/quake/**', timeout=15000); room(pg, f'{tag}: ?at=quake lands in the room', 'quake')
+            # a cabinet link lands in the hall, at Quake's machine there (phase 4)
+            pg.goto(BASE + 'arcade/?offline&at=quake'); room(pg, f'{tag}: ?at=quake lands at the machine', 'quake')
         except Exception as e:
             ok(False, f'{tag}: {type(e).__name__}: {str(e)[:300]}')
         ok(not errs, f'{tag}: page errors: {errs[:3]}')

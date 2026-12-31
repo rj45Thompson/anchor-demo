@@ -202,6 +202,13 @@ export const SCREENS = {
     for (let i = 0; i < 4; i++) { const on = Math.floor(t * 1.5) % 4 === i; g.fillStyle = on ? '#ffd166' : '#3a2a1a'; g.fillRect(48, 70 + i * 18, 160, 14); g.fillStyle = on ? '#1b1230' : '#b9a58a'; g.fillRect(54, 74 + i * 18, [96, 70, 110, 84][i], 6); }
     label(g, 'PICK A MOD · PRESS PLAY', 128, 176, 14, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
   },
+  // the player's own Quake and mods: the screen's picture is ui/cam-quakemods.webp (our hook in our hall); this stands in until it is loaded
+  quakemods(g, t) {
+    g.fillStyle = '#140d08'; g.fillRect(0, 0, 256, 192); g.fillStyle = '#4a3822'; g.fillRect(28, 26, 200, 60); g.fillStyle = '#231a10'; g.fillRect(34, 32, 188, 48);
+    label(g, 'QUAKE MODS', 128, 58, 34, '#ffb347', 176);
+    label(g, 'BRING YOUR OWN', 128, 116, 20, '#fff', 200);
+    label(g, 'VIOLENT', 128, 142, 15, '#d8b98a');
+  },
   // no id logo or game art here: Quake's licence keeps those inside the game, so this is stone blocks, a torch and plain lettering
   quake(g, t) {
     g.fillStyle = '#0f0b08'; g.fillRect(0, 0, 256, 192);

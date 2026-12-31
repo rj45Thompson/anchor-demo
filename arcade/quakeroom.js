@@ -1,14 +1,17 @@
 // The Quake room: the arcade's third room (RJ 12-21 "make a QUAKE ROOM (not just a corner)"): dark stone, torches, iron, one great Quake cabinet at the
 // back and a wall of posters. The room is the hall's code with this list (places.js picks it when the page says window.ARCADE_ROOM = 'quake'),
 // reached through a door frame at the front right of the hall like the school is through the one at the front left.
-// The id Software mod cabinets are NOT here: the shareware licence forbids modified levels (games/quake/MODS_LICENCE.md). No id logos either:
+// Mods (RJ 12-30 "get all the quake mods working on the quake room"): the shareware licence forbids mods on top of it, and nobody gave us Rocket Arena or
+// Jailbreak to hand out (games/quakemods/LICENCES.md). So the second cabinet, QUAKE MODS, plays the player's OWN Quake and mods from their own disk, with our
+// grappling hook. Quake 3 has no cabinet until it runs: the board says so. No id logos either:
 // the stone, the torches and the iron are our own look. No import of three: node tests load places.js, which loads this.
 import {CABINETS} from './room.js';
 
 // the Quake cabinet is the arcade's own row (room.js), so its link, its title and its card stay one thing
-export const QUAKE_ROOM = CABINETS.filter((c) => c.id === 'quake');
+export const QUAKE_ROOM = [...CABINETS.filter((c) => c.id === 'quake'),
+  {id: 'quakemods', released: '2026-12-30', title: 'QUAKE MODS', url: '../games/quakemods/', keepEsc: true, color: 0xe8801f, body: 0x231a10, about: 'bring your own Quake and mods · violent'}];
 export const QUAKE_NEON = {PINK: '#ff8a2a', CYAN: '#c2531a', GOLD: '#ffb347', VIO: '#8a3a12'};   // torch light, not neon
-export const QUAKE_BOARD = ['QUAKE ROOM', 'Stone, torches, iron', 'Walk up to the great cabinet', 'Posters: the arcade wall'];
+export const QUAKE_BOARD = ['QUAKE ROOM', 'QUAKE: free, just walk up', 'QUAKE MODS: bring your own', 'Quake 3: not here yet'];
 export const STONE = {floor: '#2c2926', wall: '#37332f'};   // flat dark stone colour
 
 // the poster wall: painted posters (arcade/posters/qr-*.webp, SDXL, our own, see SOURCES.txt; phone copies in posters/low/), 3:4 portrait, each in a bevelled iron frame. {file, x, y, z, yaw, w}

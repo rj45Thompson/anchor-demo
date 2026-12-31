@@ -6,6 +6,8 @@ import {unlha} from './lha.js';
 const ENGINE = ['Q', 'Def', 'CDAudio', 'Chase', 'CL', 'Cmd', 'COM', 'Console', 'CRC', 'Cvar', 'Draw', 'ED', 'GL', 'Host', 'IN', 'Key', 'M', 'Mod', 'MSG',
   'NET', 'NET_Loop', 'NET_WEBS', 'PF', 'PR', 'Protocol', 'R', 'S', 'Sbar', 'SCR', 'SV', 'Sys', 'SZ', 'V', 'Vec', 'VID', 'W'];
 const PACKAGE_BYTES = 9094045;
+// games/quakemods sets this before it loads this file: the player's own game files instead of the shareware package. Never set on the shareware page
+const OWN = window.QuakeOwn || null;
 
 const $ = (id) => document.getElementById(id);
 const intro = $('intro'), status = $('status'), pad = $('pad'), top = $('top'), pausedBox = $('paused'), dpad = $('dpad');
@@ -61,10 +63,11 @@ async function boot() {
   window.QuakeSound.start();
   window.QuakeSound.mute(muted);   // inside the tap, or a phone stays silent
   touch = touch || coarse;
-  const [pak] = await Promise.all([install(), ...ENGINE.map((n) => script(`engine/${n}.js`))]);
-  COM.memory['id1/pak0.pak'] = pak.buffer;
+  const [pak] = await Promise.all([OWN ? null : install(), ...ENGINE.map((n) => script(new URL(`engine/${n}.js`, import.meta.url).href))]);
+  if (OWN) await OWN.ready(COM.memory);
+  else COM.memory['id1/pak0.pak'] = pak.buffer;
   window.QuakePage = {
-    args: touch ? '?-nocdaudio -nomouse' : '?-nocdaudio',
+    args: (touch ? '?-nocdaudio -nomouse' : '?-nocdaudio') + (OWN ? OWN.args : ''),
     quit: () => over('The game has quit.'),
     error: (text) => over('The game stopped: ' + text),
   };
@@ -83,8 +86,8 @@ async function boot() {
 function setUp() {
   const keys = 'bind w +forward\nbind s +back\nbind a +moveleft\nbind d +moveright\nbind e "impulse 10"\ngamma 0.8\n';   // and a little brighter than 1996, for a phone
   // the centring of the view after walking is for keyboard-only play: it would fight the mouse and the look drag
-  Cmd.text += '\n' + (localStorage.getItem('Quake.id1/config.cfg') ? '' : keys) + '+mlook\nlookstrafe 0\nlookspring 0\nv_centermove 1000000\n'
-    + (touch ? 'cl_forwardspeed 400\ncl_backspeed 400\nviewsize 100\n' : '') + 'map start\n';
+  Cmd.text += '\n' + (localStorage.getItem(`Quake.${OWN ? OWN.save : 'id1'}/config.cfg`) ? '' : keys) + '+mlook\nlookstrafe 0\nlookspring 0\nv_centermove 1000000\n'
+    + (touch ? 'cl_forwardspeed 400\ncl_backspeed 400\nviewsize 100\n' : '') + (OWN ? OWN.commands : '') + `map ${OWN ? OWN.map : 'start'}\n`;
 }
 
 function run() {
@@ -217,7 +220,7 @@ addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') { touch 
 addEventListener('blur', releaseAll);
 addEventListener('pagehide', () => { if (running) Host.WriteConfiguration(); });   // key bindings and options
 
-$('start').addEventListener('click', () => boot().catch((e) => { console.error(e); say('This game did not load. Check your connection.', 'TRY AGAIN'); }));
+$('start').addEventListener('click', () => boot().catch((e) => { console.error(e); say(OWN ? 'These files did not start: ' + e.message : 'This game did not load. Check your connection.', 'TRY AGAIN'); }));
 
 // for the browser check
 window.__quake = {

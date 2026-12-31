@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<script src="../../gameui/safestore.js"></script>
+<script src="../../arcade/fit.js"></script>
+<title>QUAKE MODS (bring your own Quake)</title>
+<link rel="icon" href="data:,">
+<link rel="preload" href="../dos/fonts/ChakraPetch-700.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="../dos/fonts/ChakraPetch-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../dos/player.css">
+<link rel="stylesheet" href="mods.css">
+</head>
+<body>
+<div id="intro">
+  <header><h1>QUAKE MODS</h1><p>Bring your own Quake. Add our grappling hook, or a mod you have.</p></header>
+  <div id="tiles">
+    <section class="tile" id="tBase"><img src="ui/door.webp" alt=""><h2>YOUR QUAKE</h2><p class="say" role="status">Pick PAK0.PAK and PAK1.PAK from its ID1 folder.</p><div class="row"><button type="button" id="pickBase">PICK FILES</button></div></section>
+    <section class="tile" id="tHook"><img src="ui/hook.webp" alt=""><h2>GRAPPLING HOOK</h2><p class="say">Ours, made for this arcade. Hold F or the HOOK button to fly to where you look.</p><div class="row"><button type="button" id="hookOn" aria-pressed="true">HOOK IS ON</button></div></section>
+    <section class="tile" id="tMod"><img src="ui/armour.webp" alt=""><h2>YOUR MOD</h2><p class="say" role="status">None yet. A zip, or the files of a mod for the first Quake.</p><div class="row"><button type="button" id="pickMod">PICK A MOD</button><button type="button" id="pickDir">FOLDER</button><button type="button" id="dropMod" hidden>TAKE OUT</button></div><label id="mapRow" hidden>START ON <select id="map"></select></label></section>
+  </div>
+  <div id="go"><button id="start" type="button" disabled>PLAY</button><p id="why">First pick your Quake.</p></div>
+  <p class="keep">Your files stay on this device. Nothing is uploaded. This browser remembers them for next time. <button type="button" id="forget" hidden>FORGET MY FILES</button></p>
+  <p class="note">Content note: violent. Shooting, blood and gore, gruesome monsters and dark occult imagery.</p>
+  <div id="names">
+    <h2>LOOKING FOR ONE BY NAME?</h2>
+    <p><b>Rocket Arena, Jailbreak, Threewave CTF:</b> we have no permission to hand these out, so they are not here. If you have a copy made for the first Quake, pick it above. This page is for one player, and those mods want a crowd, so expect an empty arena.</p>
+    <p><b>Quake 3:</b> not here yet. We only put up what we may share and what really runs.</p>
+    <p><b>No Quake of your own?</b> The free first episode is in the big QUAKE cabinet next to this one.</p>
+  </div>
+  <p class="keys desk">Keys: W A S D walk · mouse look (click the picture) · click or Ctrl fire · Space jump · F or right click hook · E next weapon · Esc menu</p>
+  <p class="legal">Engine: <a href="../quake/engine/README.txt" target="_blank" rel="noopener">WebQuake (GPL-2.0), source</a> · Hook: <a href="hook.js" target="_blank" rel="noopener">ours (GPL-2.0), source</a> · <a href="LICENCES.md" target="_blank" rel="noopener">which mods we may share</a></p>
+  <p class="legal">Not affiliated with or endorsed by id Software. Quake is a trademark of its owner.</p>
+</div>
+<input type="file" id="inBase" multiple hidden><input type="file" id="inMod" multiple hidden><input type="file" id="inDir" webkitdirectory hidden>
+<script src="../quake/sound.js"></script>
+<script type="module" src="mods.js"></script>
+</body>
+</html>

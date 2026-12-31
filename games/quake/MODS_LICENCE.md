@@ -20,6 +20,9 @@ A mod gets a cabinet only when: its licence allows redistribution, it works with
 data under its own free licence, the way games/doommods uses Freedoom), and its page exists and loads. A free-data
 route (open engine plus free content) would be the way in, not mods on id data. None qualifies today.
 
+Update 2026-12-30: the fuller check is in ../quakemods/LICENCES.md. Two lawful sources were found: LibreQuake (free data, BSD-3 and GPL-2) and id's own GPL-2 source for
+Capture the Flag with a grappling hook. Until those are built, the QUAKE MODS cabinet plays the player's own Quake and mods from their own disk; nothing is added to the shareware package.
+
 ## Credits
 id Software (Quake shareware); WebQuake engine authors (see engine/); mod authors above are named for the check only,
 none of their files are in this repository.
