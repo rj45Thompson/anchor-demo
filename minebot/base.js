@@ -23,7 +23,7 @@ export const LEVELS = [
       wreck: {name: 'The Old Freighter', line: 'Star cores for the dome', ...off(-560, 380), r: 120, mix: [['core', 1]], stock: 5, amt: [3, 1], once: true, hard: 0.35, rail: {copper: 20}},
       ruby: {name: 'Ruby Rift', line: 'Needs big drill', ...off(1130, 330), r: 185, mix: [['ruby', 0.9], ['silver', 0.1]], stock: 10, amt: [34, 26], hard: 0.4, rail: {copper: 30, silver: 14}},
     }},
-  {id: 'ice', name: 'NIGHT SIDE', goal: 'Lamps first: half of them are cloaked', win: 6, waves: 12, hp: 0.87, gap: 48, first: 40, sky: 1, dark: true, sneak: 1, fronts: [2, 3, 1, 0], start: {copper: 54, silver: 10, ruby: 0, core: 0},
+  {id: 'ice', name: 'NIGHT SIDE', goal: 'Lamps first: half of them are cloaked', win: 6, waves: 12, hp: 0.72, far: 1.45, gap: 48, first: 40, sky: 1, dark: true, sneak: 1, fronts: [2, 3, 1, 0], start: {copper: 54, silver: 10, ruby: 0, core: 0},
     zones: {
       home: {name: 'Home field', line: 'Copper, close by', ...off(0, 0), r: 330, mix: [['copper', 1]], stock: 11, amt: [22, 24]},
       silver: {name: 'Silver Ridge', line: 'For traps, lamps, step 2', ...off(-560, -250), r: 160, mix: [['silver', 0.85], ['copper', 0.15]], stock: 9, amt: [26, 26], rail: {copper: 22}},
@@ -61,13 +61,13 @@ export const FOES = {
 // the first six are one run: every kind but the cloaked and the rams is met, and the Captain ends it. Seven to twelve are for those who go on
 export const PLAN = [
   [[0, {raider: 3}]], [[0, {raider: 7}]], [[0, {raider: 6, runner: 9}]], [[1, {raider: 7, armour: 3}], [0, {runner: 7}]], [[0, {raider: 7, armour: 4}], [1, {runner: 10, raider: 3}]], [[0, {boss: 1, raider: 7, armour: 4}], [1, {runner: 10, armour: 2}]],
-  [[1, {sneak: 6, raider: 5}], [2, {runner: 6}]], [[0, {ram: 3, armour: 3, raider: 4}], [2, {armour: 3, raider: 3}]],
+  [[1, {sneak: 4, raider: 4}], [2, {runner: 5}]], [[0, {ram: 2, armour: 3, raider: 4}], [2, {armour: 2, raider: 3}]],
   [[1, {runner: 14, sneak: 5}], [2, {ram: 2, sneak: 4}]], [[0, {armour: 6, raider: 5}], [1, {ram: 3, runner: 10}], [2, {sneak: 6}]], [[0, {armour: 6, ram: 3}], [1, {raider: 9}], [2, {runner: 14}], [3, {sneak: 6}]], [[1, {boss: 1, armour: 6, ram: 2}], [0, {boss: 1, runner: 12}], [3, {raider: 8, sneak: 5}]],
 ];
 export const planOf = (w, n) => (PLAN[n - 1] || PLAN[PLAN.length - 1]).map(([f, who]) => { const m = {...who}; if (LV(w).sneak && n > 2 && m.raider > 2) { const k = Math.floor(m.raider / 2); m.raider -= k; m.sneak = (m.sneak || 0) + k; } return {side: LV(w).fronts[f], who: m}; });
 // they come over the plain at a run and slow down where the fight is
 export const RUSH = {r: 330, x: 1.6};
-export const TUNE = {boss: 1.6, boss2: 2.7, hpUp: 1.25, late: 0, dpsUp: 0.18, dpsLate: 0, gunBite: 8, held: 4.2, domeFix: 1.5};
+export const TUNE = {boss: 1.6, boss2: 2.7, hpUp: 1.6, far: 5.5, late: 0.5, dpsUp: 0.18, gunBite: 8, held: 4.2, domeFix: 1.5};
 export const LV = (w) => LEVELS[w.big.level];
 // the last wave of this run: the Captain in wave 6 wins it; who goes on after that (goOn) plays to wave 12
 export const lastOf = (w) => (w.big.on ? LV(w).waves : LV(w).win);
@@ -238,11 +238,11 @@ Object.assign(HOOK, {
 // seconds until the next wave lands (null when none is coming): it starts counting once the last one is beaten or its time is up
 export const warnIn = (w) => (w.wave < lastOf(w) ? Math.max(0, w.nextWave - w.t) : null);
 function land(w) {
-  w.wave++; w.nextWave = w.t + LV(w).gap + Math.min(14, w.wave * 1.2); const n = w.wave, up = 1 + TUNE.hpUp * (Math.min(n, 6) - 1) + TUNE.late * Math.max(0, n - 6);
+  w.wave++; w.nextWave = w.t + LV(w).gap + Math.min(14, w.wave * 1.2); const n = w.wave, up = n < 7 ? 1 + TUNE.hpUp * (n - 1) : (TUNE.far + TUNE.late * (n - 7)) * (LV(w).far || 1);
   let count = 0; for (const {side, who} of planOf(w, n)) {
     const list = []; for (const k in who) for (let i = 0; i < who[k]; i++) list.push(k);
     list.forEach((k, i) => { const F = FOES[k], a = side * 90 * deg + (w.rand() - 0.5) * 56 * deg, r = (k === 'boss' ? 560 : 540) + i * 13 + w.rand() * 40, hp = Math.round(F.hp * (k === 'boss' ? (n > 6 ? TUNE.boss2 : TUNE.boss) : up) * LV(w).hp * EASE[w.big.ease || 0].hp);
-      w.pirates.push({...at(a, r), kind: k, side, hp, max: hp, sp: F.sp * (0.93 + w.rand() * 0.14), dps: F.dps * (1 + TUNE.dpsUp * (Math.min(n, 6) - 1) + TUNE.dpsLate * Math.max(0, n - 6)) * EASE[w.big.ease || 0].dps, armour: k === 'armour', cloak: !!F.cloak, stun: 0, shell: k === 'boss' ? 4 : 0, lane: a, id: ++w.big.bossN}); count++; });
+      w.pirates.push({...at(a, r), kind: k, side, hp, max: hp, sp: F.sp * (0.93 + w.rand() * 0.14), dps: F.dps * (1 + TUNE.dpsUp * (Math.min(n, 6) - 1)) * EASE[w.big.ease || 0].dps, armour: k === 'armour', cloak: !!F.cloak, stun: 0, shell: k === 'boss' ? 4 : 0, lane: a, id: ++w.big.bossN}); count++; });
   }
   w.events.push({t: w.t, msg: 'Wave ' + n + ': ' + count + ' pirates from the ' + planOf(w, n).map((x) => SIDES[x.side].toLowerCase()).join(' and ') + '.', wave: n});
 }
@@ -313,7 +313,7 @@ export const worth = (w) => Math.round(KINDS.reduce((a, k) => a + w.big.dug[k] *
 // a lost run still pays three fifths, a held rock half as much again. What comes after the first Captain is counted on its own and pays more; the win before it is safe
 export const RATE = {lost: 0.6, won: 1.5, onLost: 1.2, onWon: 2.5};
 export const keeps = (w) => Math.round((worth(w) - (w.big.banked || 0)) * (w.big.on ? (w.over === 'won' ? RATE.onWon : RATE.onLost) : w.over === 'won' ? RATE.won : RATE.lost));
-export function goOn(w) { if (w.over !== 'won' || w.big.on) return false; w.big.banked = worth(w); w.big.on = true; w.over = null; w.nextWave = Math.max(w.nextWave, w.t + 24); return true; }
+export function goOn(w) { if (w.over !== 'won' || w.big.on) return false; w.big.banked = worth(w); w.big.on = true; w.over = null; w.nextWave = Math.max(w.nextWave, w.t + 45); return true; }
 // a run waits between two waves: plain data in, the same world out
 export function pack(w) { const o = {}; for (const k in w) if (typeof w[k] !== 'function' && !['events', 'pirates', 'tgt', 'ore'].includes(k)) o[k] = w[k]; const c = JSON.parse(JSON.stringify(o, (k, v) => (k === 'rich' || k === 'fire' || k === 'bite' ? undefined : v))); c.ore = w.ore.map((q) => ({...q})); return c; }
 export function unpack(c) { try { const w = createBig(c.seed, c.big.level, c.big.perks, c.big.ease || 0), keep = {rand: rng((c.seed * 31 + Math.floor(c.t * 20)) >>> 0), ro: w.ro}; Object.assign(w, JSON.parse(JSON.stringify(c)), keep, {pirates: [], events: [], over: null}); w.big.shells = []; w.big.sparks = []; w.nextWave = Math.max(w.nextWave, w.t + 15); w.drone.rule = -1; return w; } catch (e) { return null; } }

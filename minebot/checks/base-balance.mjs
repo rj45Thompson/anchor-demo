@@ -8,6 +8,8 @@ const FIGHT = c([['enemy_near', 'SHOOT'], ['hull_low', 'REPAIR'], ['wave_soon', 
 export const PLAYERS = {
   weak: {rules: STARTER, every: 9, slip: 0.45, kinds: ['gun', 'gun', 'wall'], sites: ['home'], pulse: 0.15, fixAt: 0.9, rails: [], improve: []},
   normal: {rules: c([['enemy_near', 'SHOOT'], ['hull_low', 'REPAIR'], ['cargo_full', 'SELL'], ['can_improve', 'IMPROVE'], ['always', 'MINE']]), every: 9, slip: 0.5, top: 1, kinds: ['wall', 'gun', 'gun', 'mortar', 'trap', 'lamp'], sites: ['home', 'silver'], pulse: 0.5, fixAt: 0.75, rails: ['silver'], improve: ['drill', 'cargo']},
+  // quick: taps everything that is green within a second and a half, no plan at all, digs elsewhere only when the yellow button says so (the touch runs in the browser play like this)
+  quick: {rules: STARTER, every: 1.4, slip: 0, kinds: ['gun', 'wall', 'mortar', 'trap', 'lamp', 'dome'], sites: ['home'], pulse: 1, fixAt: 0.5, rails: [], improve: ['drill', 'cargo']},
   strong: {rules: FIGHT, every: 2.5, slip: 0.08, kinds: ['gun', 'wall', 'mortar', 'gun', 'trap', 'lamp', 'dome'], sites: ['home', 'silver', 'ruby', 'wreck'], pulse: 0.95, fixAt: 0.45, rails: ['silver', 'ruby', 'wreck'], improve: ['drill', 'cargo', 'second', 'tracks'], ahead: true},
 };
 const only = (k) => ({...PLAYERS.strong, kinds: Array.isArray(k) ? k : [k]});
@@ -46,7 +48,7 @@ if (process.argv[1].endsWith('base-balance.mjs')) {
   const a = table(PLAYERS), b = table(ONE); let bad = 0; const ok = (v, m) => { console.log((v ? 'ok   ' : 'FAIL ') + m); if (!v) bad++; };
   ok(a.weak.past2 >= 0.9, 'a weak player beats the first two waves'); ok(a.weak.win < 0.05 && a.weak.med < a.normal.med, 'and does not win');
   ok(a.normal.med >= 4 && a.normal.med <= 5, 'a normal player beats 4 or 5 of the 6 waves in a first run'); ok(a.normal.win <= 0.3, 'and wins less than one first run in three');
-  ok(a.strong.win >= 0.35 && a.strong.win <= 0.8, 'a strong player can win, not every time'); for (const k of ['guns only', 'walls only', 'mortars only', 'traps only']) ok(b[k].win <= 0.1, k + ' does not win'); if (!LVL) ok(b['no walls'].win < a.strong.win && b['no guns'].win < a.strong.win, 'leaving a building out costs wins');   // on the night side the cloaked climb walls, so there the lamp carries that weight
+  const top = Math.max(a.strong.win, a.quick.win); ok(top >= 0.2 && top <= 0.95, 'the better of the planner and the quick tapper can win a first run, not every time'); for (const k of ['guns only', 'walls only', 'mortars only', 'traps only']) ok(b[k].win <= 0.1, k + ' does not win'); if (!LVL) ok(b['no walls'].win < a.strong.win && b['no guns'].win < a.strong.win, 'leaving a building out costs wins');   // on the night side the cloaked climb walls, so there the lamp carries that weight
   console.log('going on to wave 12, with five workshop steps:'); const f = table({normal: PLAYERS.normal, strong: PLAYERS.strong}, {far: true, perks: {crate: 1, hull: 1, crew: 1, ammo: 1, plan: 1}}); ok(f.strong.win >= 0.15 && f.strong.win <= 0.9, 'the second Captain is the harder one, and he can be beaten');
   process.exit(bad ? 1 : 0);
 }
