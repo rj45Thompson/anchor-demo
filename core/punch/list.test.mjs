@@ -3,7 +3,7 @@
 import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), { GAME_AREA } = await import('../../arcade/floor.js');
 /** action game (its name in arcade/floor.js) -> its folder */
-export const ACTION = { coconuts: 'coconuts', beachkeeper: 'beachkeeper', partygames: 'party', hurdle: 'party', coinrain: 'party', volley: 'volley', bomber: 'bomber', brawler: 'brawler', swarmbreak: 'swarmbreak', bossripper: 'void-titan', dday: 'dday', minebot: 'minebot', undertow: 'undertow', tidewall: 'tidewall',
+export const ACTION = { coconuts: 'coconuts', beachkeeper: 'beachkeeper', partygames: 'party', hurdle: 'party', coinrain: 'party', volley: 'volley', hockey: 'hockey', bomber: 'bomber', brawler: 'brawler', swarmbreak: 'swarmbreak', bossripper: 'void-titan', dday: 'dday', minebot: 'minebot', undertow: 'undertow', tidewall: 'tidewall',
   sumo: 'kitgames/sumo3d', airhockey: 'air-hockey', whomp: 'whomp', rimriot: 'rimriot', ringroll: 'ringroll', dragrace: 'dragrace', severance: 'severance', hoops: 'arcade/play3d', skee: 'arcade/play3d', whack: 'arcade/play3d' };
 /** action games that still use their own hits, or none: the next ones to do */
 export const WAITING = new Set(['bomber', 'brawler', 'swarmbreak', 'bossripper', 'dday', 'undertow', 'tidewall', 'sumo', 'airhockey', 'whomp', 'rimriot', 'ringroll', 'dragrace', 'severance', 'hoops', 'skee', 'whack']);

@@ -17,6 +17,7 @@ export const TITLES = {
  "bomber": "BAKUDAN BASH",
  "swarmbreak": "SMASHED TV",
  "brawler": "SUDS & THUNDER",
+ "hockey": "CHUNKY PUCK",
  "volley": "SALTWATER SLAM",
  "jukebox": "JUKE BOX LEGEND",
  "claw": "CLAW MACHINE",

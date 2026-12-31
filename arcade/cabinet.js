@@ -327,6 +327,7 @@ export const SCREENS = {
   // the Party Room's two new cabinets: their own screenshots (thumbs/party-games.jpg, wobbletower.jpg)
   partygames(g, t) { partygamesPic(g, t); },
   wobbletower(g, t) { wobbletowerPic(g, t); },
+  hockey(g, t) { hockeyPic(g, t); },
   hurdle(g, t) { hurdlePic(g, t); },
   sumo(g, t) { sumoPic(g, t); },
   coinrain(g, t) { coinrainPic(g, t); },
@@ -480,6 +481,7 @@ const ringrollPic = pic('../thumbs/ringroll.jpg');
 const grabnightPic = pic('../thumbs/grabnight.jpg');
 const rimriotPic = pic('../thumbs/rimriot.jpg');
 const partygamesPic = pic('../thumbs/party-games.jpg');
+const hockeyPic = pic('../thumbs/hockey.jpg');
 const wobbletowerPic = pic('../thumbs/wobbletower.jpg');
 const hurdlePic = pic('../thumbs/party-hurdle.jpg');
 const sumoPic = pic('../thumbs/sumo.jpg');

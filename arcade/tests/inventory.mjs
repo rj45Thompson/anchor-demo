@@ -13,7 +13,7 @@ const OUT = {   // folder -> why it is left out
   'games/starfighter': 'the Starfighter cabinet opens it externally', 'games/postprocessing': 'library',
   animlib: 'the library of movement clips, not a game', core: 'the shared parts the games are built from, not a game', toolkit: 'porting toolkit article',
 };
-const WAITING = {hockey: 'Chunky Puck, new 12-30, still being built in its own lane'};   // real games that MUST get a cabinet: they are named at every run until they stand on the floor
+const WAITING = {};   // real games that MUST get a cabinet: they are named at every run until they stand on the floor
 let bad = 0; const gone = [], look = [];
 for (const d of fs.readdirSync(ROOT, {withFileTypes: true})) if (d.isDirectory() && fs.existsSync(path.join(ROOT, d.name, 'index.html'))) look.push(d.name);
 if (fs.existsSync(path.join(ROOT, 'games'))) for (const d of fs.readdirSync(path.join(ROOT, 'games'), {withFileTypes: true})) if (d.isDirectory() && fs.existsSync(path.join(ROOT, 'games', d.name, 'index.html'))) look.push('games/' + d.name);

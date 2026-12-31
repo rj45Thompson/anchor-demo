@@ -31,7 +31,7 @@
    OWN is checked against the page's real ids by test/home_page_check.py (every id here exists,
    and every section id is here). */
 (function(){
-  var OWN = ["top","main","arcadelobby","proof","u2ue","u2ue-kit","u2ue-chapters","blueprint","tools","toolkit","core","fly","phonepad","memsentinel","games","broken","starfighter","houseofcars","jukebox","gga","tidewall","ogtd","severance","ringroll","airhockey","popstack","gembrawl","wordwheel","bomber","brawler","volley","dday","undertow","swarmbreak","dragrace","emberreach","doommods","shatterbelt","voidtitan","breakout","bpgames",
+  var OWN = ["top","main","arcadelobby","proof","u2ue","u2ue-kit","u2ue-chapters","blueprint","tools","toolkit","core","fly","phonepad","memsentinel","games","broken","starfighter","houseofcars","jukebox","gga","tidewall","ogtd","severance","ringroll","airhockey","popstack","gembrawl","wordwheel","bomber","brawler","volley","hockey","dday","undertow","swarmbreak","dragrace","emberreach","doommods","shatterbelt","voidtitan","breakout","bpgames",
              "lab","research","engine","gatefly","headhunt","arena","vecscope","priorgpt","bossbench","warship","snipershot","apps","casement","options-bot","docs","docs-u2ue","docs-core","docs-blueprint","docs-loop",
              "docs-research","repos","contact","about"];
   var ALIAS = { projects:"u2ue", resume:"breakout", space:"starfighter", bench:"bossbench", manual:"u2ue-chapters", documentation:"docs" };
@@ -427,6 +427,7 @@ h3 a:hover{color:var(--accent)}
           <li class="leaf"><a class="row" href="arcade/?at=severance" data-card="severance"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">Don't Move</span></a></li>
           <li class="leaf"><a class="row" href="arcade/?at=bomber" data-card="bomber"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">Bakudan Bash</span></a></li>
           <li class="leaf"><a class="row" href="arcade/?at=brawler" data-card="brawler"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">Suds &amp; Thunder</span></a></li>
+          <li class="leaf"><a class="row" href="arcade/?at=hockey" data-card="hockey"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">Chunky Puck</span></a></li>
           <li class="leaf"><a class="row" href="arcade/?at=volley" data-card="volley"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">Saltwater Slam</span></a></li>
           <li class="leaf"><a class="row" href="arcade/?at=dday" data-card="dday"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">D-Day</span></a></li>
           <li class="leaf"><a class="row" href="arcade/?at=undertow" data-card="undertow"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">Neon Undertow</span></a></li>
@@ -919,6 +920,17 @@ h3 a:hover{color:var(--accent)}
         <p class="more">Fight your way along the block and see how far you get.</p>
         <ul class="tags"><li>three.js</li><li>Brawler</li><li>Two players</li></ul>
         <p class="links"><a class="go" href="arcade/?at=brawler">Play Suds &amp; Thunder</a></p>
+      </div>
+    </article>
+    <article id="hockey" class="card" data-node="Chunky Puck">
+      <a class="shot" href="arcade/?at=hockey" tabindex="-1" aria-hidden="true"><img src="thumbs/hockey.jpg" width="640" height="400" loading="lazy" alt=""></a>
+      <div class="body">
+        <p class="meta"><span class="state s-play">Playable</span><span>Runs in the browser</span></p>
+        <h3><a href="arcade/?at=hockey">Chunky Puck</a></h3>
+        <p class="line">Four-a-side ice hockey with chunky players: pass, body check, slap shot, and a cup with six teams.</p>
+        <p class="more">Play alone or with up to four people on one screen: keyboard, gamepads or phones.</p>
+        <ul class="tags"><li>three.js</li><li>Sports</li><li>Up to 4 players</li></ul>
+        <p class="links"><a class="go" href="arcade/?at=hockey">Play Chunky Puck</a></p>
       </div>
     </article>
     <article id="volley" class="card" data-node="Saltwater Slam">

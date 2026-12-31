@@ -38,6 +38,7 @@ export const GAMES = {
   bomber:     {mood: ['funny', 'any'], solo: 1, friends: 1, phone: 1, line: 'Drop bombs and trap your friends.'},
   swarmbreak: {mood: ['funny', 'any'], solo: 1, friends: 1, phone: 1, line: 'Survive a wild game show. Bots fill your seats.'},
   brawler:    {mood: ['funny', 'any'], solo: 1, friends: 1, phone: 1, line: 'Punch your way across town, alone or together.'},
+  hockey:     {mood: ['funny'], solo: 1, friends: 1, phone: 1, line: 'Chunky ice hockey: pass, check and shoot for the cup.'},
   volley:     {mood: ['funny'], solo: 1, friends: 1, phone: 1, line: 'Beach volleyball with a friend or the computer.'},
   jukebox:    {mood: ['funny', 'any'], solo: 1, friends: 1, phone: 1, line: 'A rhythm game, solo or a whole band on your phones.'},
   claw:       {mood: ['funny'], solo: 1, friends: 0, phone: 1, line: 'The free claw machine on the floor. Grab a prize.'},

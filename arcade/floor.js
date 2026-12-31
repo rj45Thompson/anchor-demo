@@ -22,7 +22,7 @@ export const GAME_AREA = {
   popstack_featured: undefined,
   bossripper: 'hall', bomber: 'hall', ogtd: 'hall', undertow: 'hall', tidewall: 'hall', breakout: 'hall', claw: 'hall', skee: 'hall', whack: 'hall',
   // BEACH TERRACE
-  volley: 'beach', partygames: 'beach', hurdle: 'beach', coinrain: 'beach', airhockey: 'beach', hoops: 'beach', sumo: 'beach', wobbletower: 'beach',
+  volley: 'beach', partygames: 'beach', hurdle: 'beach', coinrain: 'beach', airhockey: 'beach', hoops: 'beach', sumo: 'beach', wobbletower: 'beach', hockey: 'beach',
   beachkeeper: 'beach', coconuts: 'beach',
   // CAMERA DECK
   whomp: 'camera', grabnight: 'camera', rimriot: 'camera', ringroll: 'camera',
