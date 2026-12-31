@@ -16,7 +16,7 @@ A world more than ten times the ground of the small rock (2220 x 1340 against 64
 Quick to cross: a rail to each place, paid in ore, makes the ride about three times faster. The small map, a blue HOME arrow and a red arrow to the base are always on screen.
 
 ## Waves
-Pirates come for the ore in the dome. 12 waves; the side is shown in the wave box as soon as the last wave is beaten, a banner and the base camera come 12 s before they land. From wave 5 two sides, later three.
+Pirates come for the ore in the dome. 12 waves; the side is shown in the wave box as soon as the last wave is beaten, a banner and the base camera come 12 s before they land. The first wave lands within 30 s of the first tap. Quiet time runs 1.5 times as fast (`ui.pace`), and pirates run until they are near the base (`RUSH`). From wave 5 two sides, later three.
 
 | Pirate | What it does | What stops it |
 |---|---|---|
@@ -26,6 +26,11 @@ Pirates come for the ore in the dome. 12 waves; the side is shown in the wave bo
 | Cloaked | guns do not see it, climbs walls | lamp |
 | Ram | breaks walls | mortar, repair |
 | Captain (waves 6 and 12) | shells one spot, marked 1.9 s before | pulse breaks it off, repair |
+
+## What the screen shows, and when
+The first tap on the start card starts RUST ROCK, even while the page still loads. Wave 1 shows WALL and GUN and nothing else to build. REPAIR comes when something is broken, PULSE, the map and the camera button after wave 1, the other buildings as waves are beaten (`reveal()` in ui-base.js). An ore is counted at the top once you own some. No text under 14 px.
+
+In a fight the camera goes to the side with the most pirates (`lookAtFight`). The last pirate of every wave falls in slow time, close up, with a big blast (`finale`).
 
 ## Building
 One tap builds on the side that comes next (or the side tapped in the base view); the same button raises it when the places are full. Wall, 2 guns, mortar, coil trap, lamp on each of four sides, three steps each (lamp two), and three dome steps. REPAIR mends everything for copper. PULSE throws them back, once in 36 s.
@@ -45,51 +50,51 @@ RUST ROCK, 60 runs each:
 
 | Player | Won | Waves beaten (median, lowest to highest) | Past wave 3 | Minutes |
 |---|---|---|---|---|
-| weak | 0 % | 6 (3 to 7) | 100 % | 6.2 |
-| normal | 0 % | 9 (3 to 11) | 100 % | 9.0 |
-| strong | 67 % | 12 (8 to 12) | 100 % | 11.0 |
-| guns only | 0 % | 9 (7 to 9) | 100 % | 9.0 |
-| walls only | 0 % | 6 (4 to 7) | 100 % | 6.4 |
-| mortars only | 0 % | 9 (9 to 11) | 100 % | 9.1 |
-| traps only | 0 % | 5 (5 to 7) | 100 % | 5.6 |
-| no walls | 38 % | 10 (7 to 12) | 100 % | 9.9 |
-| no guns | 42 % | 10 (6 to 12) | 100 % | 10.0 |
+| weak | 0 % | 6 (3 to 7) | 100 % | 5.9 |
+| normal | 0 % | 9 (3 to 11) | 100 % | 8.7 |
+| strong | 70 % | 12 (8 to 12) | 100 % | 10.7 |
+| guns only | 0 % | 9 (7 to 9) | 100 % | 8.7 |
+| walls only | 0 % | 6 (4 to 7) | 100 % | 6.1 |
+| mortars only | 0 % | 9 (8 to 11) | 100 % | 8.9 |
+| traps only | 0 % | 5 (4 to 7) | 100 % | 5.3 |
+| no walls | 53 % | 12 (7 to 12) | 100 % | 10.7 |
+| no guns | 43 % | 10 (6 to 12) | 100 % | 9.8 |
 
 NIGHT SIDE, 60 runs each:
 
 | Player | Won | Waves beaten (median, lowest to highest) | Past wave 3 | Minutes |
 |---|---|---|---|---|
-| weak | 0 % | 5 (2 to 7) | 98 % | 5.8 |
-| normal | 0 % | 9 (3 to 10) | 100 % | 9.4 |
-| strong | 70 % | 12 (8 to 12) | 100 % | 11.4 |
-| guns only | 0 % | 7 (5 to 9) | 100 % | 7.5 |
-| walls only | 0 % | 4 (3 to 6) | 100 % | 4.8 |
-| mortars only | 0 % | 9 (4 to 9) | 100 % | 9.5 |
-| traps only | 0 % | 5 (4 to 7) | 100 % | 5.8 |
-| no walls | 52 % | 12 (7 to 12) | 100 % | 11.5 |
-| no guns | 32 % | 10 (6 to 12) | 100 % | 10.3 |
+| weak | 0 % | 4 (2 to 6) | 95 % | 5.3 |
+| normal | 2 % | 8 (3 to 12) | 100 % | 8.1 |
+| strong | 75 % | 12 (9 to 12) | 100 % | 11.1 |
+| guns only | 0 % | 7 (5 to 9) | 100 % | 7.2 |
+| walls only | 0 % | 4 (3 to 6) | 100 % | 4.5 |
+| mortars only | 0 % | 9 (5 to 10) | 100 % | 9.2 |
+| traps only | 0 % | 5 (4 to 7) | 100 % | 5.5 |
+| no walls | 47 % | 11 (7 to 12) | 100 % | 11.2 |
+| no guns | 47 % | 11 (5 to 12) | 100 % | 11.1 |
 
 The "only" and "no" rows are the strong player with one kind of building, or without one.
 
 No building wins alone. On NIGHT SIDE walls matter less because the cloaked climb them; there it is the lamp.
 
 ## Several runs, workshop credit kept
-`node minebot/checks/base-campaign.mjs [people] [level] [runs] [players]`: the same player again and again, who never plays better, only buys the cheapest thing in the workshop. A cell is mean waves beaten of 12, runs won, steps bought.
+`node minebot/checks/base-campaign.mjs [people] [level] [runs] [players]`: the same player again and again, who never plays better, only buys the cheapest thing in the workshop. The NIGHT SIDE column is from before the first wave came earlier; it was not run again. A cell is mean waves beaten of 12, runs won, steps bought.
 
 | run | normal, RUST ROCK | normal, NIGHT SIDE | weak, RUST ROCK | strong, RUST ROCK |
 |---|---|---|---|---|
-| 1 | 9.2, 2 %, 0 | 8.4, 0 %, 0 | 6.0, 0 %, 0 | 10.9, 53 %, 0 |
-| 2 | 10.2, 22 %, 5 | 10.2, 33 %, 5 | 6.4, 0 %, 3 | 11.8, 93 %, 11 |
-| 3 | 10.9, 52 %, 9 | 10.7, 30 %, 8 | 6.6, 0 %, 5 | 12.0, 100 %, 15 |
-| 4 | 11.6, 77 %, 15 | 11.6, 73 %, 11 | 8.2, 0 %, 7 | 12.0, 100 %, 15 |
-| 5 | 11.8, 87 %, 15 | 11.7, 83 %, 15 | 8.6, 0 %, 9 | 12.0, 100 %, 15 |
-| 6 | 11.7, 85 %, 15 | 11.5, 75 %, 15 | 8.6, 0 %, 11 | 12.0, 100 %, 15 |
-| 7 | 11.6, 78 %, 15 | 11.1, 55 %, 15 | 10.8, 30 %, 12 | 12.0, 100 %, 15 |
+| 1 | 9.1, 0 %, 0 | 8.4, 0 %, 0 | 5.9, 0 %, 0 | 11.1, 63 %, 0 |
+| 2 | 10.4, 25 %, 5 | 10.2, 33 %, 5 | 6.1, 0 %, 3 | 12.0, 100 %, 11 |
+| 3 | 11.2, 65 %, 9 | 10.7, 30 %, 8 | 6.6, 0 %, 5 | 12.0, 100 %, 15 |
+| 4 | 11.7, 83 %, 15 | 11.6, 73 %, 11 | 8.2, 0 %, 7 | 12.0, 100 %, 15 |
+| 5 | 11.9, 98 %, 15 | 11.7, 83 %, 15 | 8.6, 0 %, 9 | 12.0, 100 %, 15 |
+| 6 | 12.0, 100 %, 15 | 11.5, 75 %, 15 | 8.6, 0 %, 11 | 12.0, 100 %, 15 |
+| 7 | 11.9, 93 %, 15 | 11.1, 55 %, 15 | 10.2, 10 %, 12 | 12.0, 100 %, 15 |
 
-The middle normal player holds RUST ROCK for the first time in run 3 (97 of 100 by run 5) and NIGHT SIDE in run 4. A weak player never moves the robot out of the home field; the numbers here are for one who takes the weaker pirates when they are offered.
+The middle normal player holds RUST ROCK for the first time in run 3 (all 40 by run 5) and NIGHT SIDE in run 4. A weak player never moves the robot out of the home field; the numbers here are for one who takes the weaker pirates when they are offered.
 
 ### Weaker pirates
-After three lost runs on a rock that was never held, the end card offers TRY IT WITH WEAKER PIRATES (`EASE`: plates 65 %, bite 80 %), after six a second step (36 %, 60 %). The pay is the same; one tap on the start card turns it off. A weak player then holds RUST ROCK for the first time in run 8 (median of 40; 53 % of the runs 8, 78 % of the runs 10). On NIGHT SIDE from nothing it is 23 % in run 10. Without the offer nobody weak wins in ten.
+After three lost runs on a rock that was never held, the end card offers TRY IT WITH WEAKER PIRATES (`EASE`: plates 65 %, bite 80 %), after six a second step (36 %, 60 %). The pay is the same; one tap on the start card turns it off. A weak player then holds RUST ROCK for the first time in run 8 (median of 40; 50 % of the runs 8, 73 % of the runs 10). On NIGHT SIDE from nothing it is 23 % in run 10. Without the offer nobody weak wins in ten.
 
 Played in the browser by touch at 844x390, three runs in a row with one save, workshop bought by touch in between: lost at wave 9 (259 credit, four steps bought), held (1047 credit, nine steps), held. After the first win the workshop is almost full, and the third run was easy.
 

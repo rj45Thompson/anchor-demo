@@ -15,21 +15,21 @@ const off = (dx, dy) => ({x: BASE.x + dx, y: BASE.y + dy});
 /* ---------- the places ---------- */
 // rail = what the track there costs; hard = without the bigger drill it digs at this share of the speed
 export const LEVELS = [
-  {id: 'rust', name: 'RUST ROCK', goal: 'Hold the base for 12 waves', waves: 12, hp: 1, gap: 46, first: 50, sky: 0, fronts: [0, 1, 3, 2], start: {copper: 45, silver: 0, ruby: 0, core: 0},
+  {id: 'rust', name: 'RUST ROCK', goal: 'Hold the base for 12 waves', waves: 12, hp: 1, gap: 46, first: 36, sky: 0, fronts: [0, 1, 3, 2], start: {copper: 50, silver: 0, ruby: 0, core: 0},
     zones: {
       home: {name: 'Home field', line: 'Copper, close by', ...off(0, 0), r: 330, mix: [['copper', 1]], stock: 11, amt: [22, 24]},
-      silver: {name: 'Silver Ridge', line: 'Silver for traps, lamps and upgrades', ...off(620, -300), r: 165, mix: [['silver', 0.85], ['copper', 0.15]], stock: 9, amt: [26, 26], rail: {copper: 22}},
-      geode: {name: 'Geode Hollow', line: 'Huge copper rocks with silver inside', ...off(-520, -290), r: 135, mix: [['copper', 0.7], ['silver', 0.3]], stock: 6, amt: [60, 60], rail: {copper: 18}},
-      wreck: {name: 'The Old Freighter', line: 'Star cores in the hold: only a few', ...off(-560, 380), r: 120, mix: [['core', 1]], stock: 5, amt: [3, 1], once: true, hard: 0.35, rail: {copper: 20}},
-      ruby: {name: 'Ruby Rift', line: 'Deep and dark: ruby. Needs the bigger drill', ...off(1130, 330), r: 185, mix: [['ruby', 0.9], ['silver', 0.1]], stock: 10, amt: [34, 26], hard: 0.4, rail: {copper: 30, silver: 14}},
+      silver: {name: 'Silver Ridge', line: 'For traps, lamps, step 2', ...off(620, -300), r: 165, mix: [['silver', 0.85], ['copper', 0.15]], stock: 9, amt: [26, 26], rail: {copper: 22}},
+      geode: {name: 'Geode Hollow', line: 'Much copper, some silver', ...off(-520, -290), r: 135, mix: [['copper', 0.7], ['silver', 0.3]], stock: 6, amt: [60, 60], rail: {copper: 18}},
+      wreck: {name: 'The Old Freighter', line: 'Star cores for the dome', ...off(-560, 380), r: 120, mix: [['core', 1]], stock: 5, amt: [3, 1], once: true, hard: 0.35, rail: {copper: 20}},
+      ruby: {name: 'Ruby Rift', line: 'Ruby. Needs bigger drill', ...off(1130, 330), r: 185, mix: [['ruby', 0.9], ['silver', 0.1]], stock: 10, amt: [34, 26], hard: 0.4, rail: {copper: 30, silver: 14}},
     }},
-  {id: 'ice', name: 'NIGHT SIDE', goal: 'Lamps first: half of them are cloaked. 12 waves', waves: 12, hp: 1.22, gap: 48, first: 55, sky: 1, dark: true, sneak: 1, fronts: [2, 3, 1, 0], start: {copper: 50, silver: 12, ruby: 0, core: 0},
+  {id: 'ice', name: 'NIGHT SIDE', goal: 'Lamps first: half of them are cloaked. 12 waves', waves: 12, hp: 1.25, gap: 48, first: 40, sky: 1, dark: true, sneak: 1, fronts: [2, 3, 1, 0], start: {copper: 54, silver: 10, ruby: 0, core: 0},
     zones: {
       home: {name: 'Home field', line: 'Copper, close by', ...off(0, 0), r: 330, mix: [['copper', 1]], stock: 11, amt: [22, 24]},
-      silver: {name: 'Silver Ridge', line: 'Silver for traps, lamps and upgrades', ...off(-560, -250), r: 160, mix: [['silver', 0.85], ['copper', 0.15]], stock: 9, amt: [26, 26], rail: {copper: 22}},
-      geode: {name: 'Geode Hollow', line: 'Huge copper rocks with silver inside', ...off(560, 330), r: 135, mix: [['copper', 0.7], ['silver', 0.3]], stock: 6, amt: [60, 60], rail: {copper: 18}},
-      wreck: {name: 'The Old Freighter', line: 'Star cores in the hold: only a few', ...off(1120, -260), r: 120, mix: [['core', 1]], stock: 6, amt: [3, 1], once: true, hard: 0.35, rail: {copper: 30}},
-      ruby: {name: 'Ruby Rift', line: 'Deep and dark: ruby. Needs the bigger drill', ...off(-520, 400), r: 150, mix: [['ruby', 0.9], ['silver', 0.1]], stock: 9, amt: [28, 26], hard: 0.4, rail: {copper: 26, silver: 14}},
+      silver: {name: 'Silver Ridge', line: 'For traps, lamps, step 2', ...off(-560, -250), r: 160, mix: [['silver', 0.85], ['copper', 0.15]], stock: 9, amt: [26, 26], rail: {copper: 22}},
+      geode: {name: 'Geode Hollow', line: 'Much copper, some silver', ...off(560, 330), r: 135, mix: [['copper', 0.7], ['silver', 0.3]], stock: 6, amt: [60, 60], rail: {copper: 18}},
+      wreck: {name: 'The Old Freighter', line: 'Star cores for the dome', ...off(1120, -260), r: 120, mix: [['core', 1]], stock: 6, amt: [3, 1], once: true, hard: 0.35, rail: {copper: 30}},
+      ruby: {name: 'Ruby Rift', line: 'Ruby. Needs bigger drill', ...off(-520, 400), r: 150, mix: [['ruby', 0.9], ['silver', 0.1]], stock: 9, amt: [28, 26], hard: 0.4, rail: {copper: 26, silver: 14}},
     }},
 ];
 export const BOUNDS = {x0: -780, x1: 1440, y0: -560, y1: 780};
@@ -64,6 +64,8 @@ const PLAN = [
   [[1, {runner: 14, sneak: 5}], [2, {ram: 2, sneak: 4}]], [[0, {armour: 6, raider: 5}], [1, {ram: 3, runner: 10}], [2, {sneak: 6}]], [[0, {armour: 6, ram: 3}], [1, {raider: 9}], [2, {runner: 14}], [3, {sneak: 6}]], [[1, {boss: 1, armour: 6, ram: 2}], [0, {boss: 1, runner: 12}], [3, {raider: 8, sneak: 5}]],
 ];
 export const planOf = (w, n) => (PLAN[n - 1] || PLAN[PLAN.length - 1]).map(([f, who]) => { const m = {...who}; if (LV(w).sneak && n > 1 && m.raider > 2) { const k = Math.floor(m.raider / 2); m.raider -= k; m.sneak = (m.sneak || 0) + k; } return {side: LV(w).fronts[f], who: m}; });
+// they come over the plain at a run and slow down where the fight is
+export const RUSH = {r: 330, x: 1.6};
 export const TUNE = {hpUp: 0.36, late: 0.24, dpsUp: 0.09, gunBite: 8, held: 4.2, domeFix: 1.5};
 export const LV = (w) => LEVELS[w.big.level];
 
@@ -266,7 +268,7 @@ function stepBig(w, rules, dt) {
     if (dd < 62 && !F.boss && p.kind !== 'ram' && !(p.kind === 'runner' && r < 240) && !(wall && dist(d, BASE) < BUILD.wall.r)) { to = d; reach = 13; }   // nobody walks through a wall that stands, not even for a robot
     if (!to && wall) { if (r <= BUILD.wall.r + 16) { hitB(w, wall, (F.wall || p.dps) * dt); p.bite = wall; continue; } to = BASE; reach = BUILD.wall.r + 15; }
     if (!to) { let b = null, bd = p.kind === 'sneak' ? 130 : p.kind === 'runner' ? 60 : 105; if (r < 190) for (const k of ['gun', 'mortar', 'lamp']) for (const q of g.sides[sideAt(p)][k]) if (q && q.hp > 0 && dist(p, q) < bd) { bd = dist(p, q); b = q; } if (b) { to = b; reach = 17; } else { to = BASE; reach = 56; } }
-    const k = dist(p, to); if (k > reach) { const s = Math.min(k - reach + 0.5, p.sp * p.slow * dt); p.x += (to.x - p.x) / k * s; p.y += (to.y - p.y) / k * s; } else { p.bite = to; if (to === d) d.hull -= p.dps * dt * (w.bot.cargo ? 0.7 : 1); else hitB(w, to, p.dps * (to === BASE ? 1 : TUNE.gunBite) * dt); }
+    const k = dist(p, to); if (k > reach) { const s = Math.min(k - reach + 0.5, p.sp * p.slow * (r > RUSH.r ? RUSH.x : 1) * dt); p.x += (to.x - p.x) / k * s; p.y += (to.y - p.y) / k * s; } else { p.bite = to; if (to === d) d.hull -= p.dps * dt * (w.bot.cargo ? 0.7 : 1); else hitB(w, to, p.dps * (to === BASE ? 1 : TUNE.gunBite) * dt); }
   }
   // they keep off each other, so a crowd is a crowd and not one stack
   for (let i = 0; i < w.pirates.length; i++) for (let j = i + 1; j < w.pirates.length; j++) { const a = w.pirates[i], b = w.pirates[j], dx = b.x - a.x, dy = b.y - a.y, m = a.kind === 'boss' || b.kind === 'boss' ? 40 : 22, q = dx * dx + dy * dy; if (q < m * m && q > 0.01) { const k = Math.sqrt(q), s = Math.min(1, dt * 6) * (m - k) / k / 2, sa = a.kind === 'boss' ? 0 : 1, sb = b.kind === 'boss' ? 0 : 1; a.x -= dx * s * sa; a.y -= dy * s * sa; b.x += dx * s * sb; b.y += dy * s * sb; } }

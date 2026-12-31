@@ -3,12 +3,12 @@
 import * as THREE from 'three';
 import {Vox} from '../kit/voxel.js';
 import {BASE} from './game.js';
-import {BUILD, LEVELS, PULSE, spot, frontOf, KINDS} from './base.js';
+import {sideAt, BUILD, LEVELS, PULSE, spot, frontOf, KINDS} from './base.js';
 import {hash, wallVox, gunVox, mortarVox, coilVox, lampVox, foeVox, coreVox, FOE_KINDS} from './models-base.js';
 import {U, X, Z, LOOK, makeGround} from './ground-base.js';
 
 const wrap = (a) => { while (a > Math.PI) a -= 6.2832; while (a < -Math.PI) a += 6.2832; return a; };
-const FSIZE = {raider: 0.05, runner: 0.052, armour: 0.055, sneak: 0.052, ram: 0.06, boss: 0.085}, FHIGH = {raider: 0.28, runner: 0.34, armour: 0.2, sneak: 0.3, ram: 0.12, boss: 0.35};
+const FSIZE = {raider: 0.062, runner: 0.064, armour: 0.066, sneak: 0.063, ram: 0.07, boss: 0.092}, FHIGH = {raider: 0.28, runner: 0.34, armour: 0.2, sneak: 0.3, ram: 0.12, boss: 0.35};
 
 export function createBigView({scene, cam, glow, solid, lit, voxelMaterial, glowTex, oreGeo}) {
   const root = new THREE.Group(); root.visible = false; scene.add(root);
@@ -52,7 +52,7 @@ export function createBigView({scene, cam, glow, solid, lit, voxelMaterial, glow
   const sideM = add(new THREE.Mesh(new THREE.RingGeometry(3.98, 4.08, 40, 1, -Math.PI / 4 + 0.05, Math.PI / 2 - 0.1).rotateX(-Math.PI / 2), soft(0xffd166, 0.75))); sideM.position.set(BX, 0.03, BZ);
   /* rails */
   const railM = {slp: mesh(new THREE.BoxGeometry(0.1, 0.05, 0.5), new THREE.MeshLambertMaterial({color: 0x6a4a34}), 420), bar: mesh(new THREE.BoxGeometry(1, 0.05, 0.05), new THREE.MeshLambertMaterial({color: 0xb9c6e0}), 840), post: mesh(new THREE.BoxGeometry(0.07, 0.5, 0.07), new THREE.MeshLambertMaterial({color: 0x55607f}), 90), top: mesh(new THREE.BoxGeometry(0.11, 0.09, 0.11), new THREE.MeshBasicMaterial({color: 0x7df3ff, toneMapped: false}), 90)}, railAll = Object.values(railM);
-  let odd = false, oreN = false, oddT = 0, level = -1, railSig = 'x'; const made = {}, mem = new Map(), gunYaw = new Map(), camS = {x: BX, z: BZ, k: 0, kick: 0, sx: 0, sy: 0};
+  let odd = false, oreN = false, oddT = 0, level = -1, railSig = 'x'; const made = {}, mem = new Map(), gunYaw = new Map(), camS = {x: BX, z: BZ, k: 0, kick: 0, sx: 0, sy: 0, f: 0, fx: 0, fz: 0};
   function rails(w) {
     let sig = '', grow = false; for (const z in w.big.rails) { const a = Math.min(1, (w.t - w.big.rails[z].at) / 1.2); if (a < 1) grow = true; sig += z + a.toFixed(2); } if (sig === railSig) return; railSig = grow ? 'x' : sig;
     for (const m of railAll) m.count = 0;
@@ -103,6 +103,7 @@ export function createBigView({scene, cam, glow, solid, lit, voxelMaterial, glow
     return [0, 0, Math.sin(T * 1.6) * 0.07, Math.sin(T * 0.7) * 0.04, Math.sin(T * 1.1) * 0.08, Math.sin(T * 1.6) * 0.04 + (p.aim ? 0.1 : 0)];
   }
   /* a beaten pirate does not vanish: it goes down in its own way, lies there and sinks */
+  let fightS = -1, fightT = 0;
   const falls = [], FALL = {raider: 1.1, runner: 0.95, armour: 1.6, sneak: 0.6, ram: 1.4, boss: 3.2};
   function fallen(dt) {
     for (let i = falls.length - 1; i >= 0; i--) {
@@ -130,10 +131,16 @@ export function createBigView({scene, cam, glow, solid, lit, voxelMaterial, glow
     for (const k of FOE_KINDS) flush(foes[k].s); flush(eyes);
   }
   const api = {
-    get on() { return root.visible; }, root, mode: 'robot', burst, camS, mem, slams: [], pops: [], introS: null, falls,
+    get on() { return root.visible; }, root, mode: 'robot', burst, camS, mem, slams: [], pops: [], introS: null, falls, fight: null, killS: null,
+    // where the picture goes in a fight: the side with the most of them near, and it stays there until another side is clearly worse
+    lookAtFight(w) {
+      const n = [0, 0, 0, 0], r = [0, 0, 0, 0], c = [0, 0, 0, 0]; for (const p of w.pirates) { const d = Math.hypot(p.x - BASE.x, p.y - BASE.y); if (d > 400) continue; const s = sideAt(p), v = d < 200 ? 2 : 1; n[s] += v; r[s] += d; c[s]++; }
+      const top = n.indexOf(Math.max(...n)); if (!n[top]) { api.fight = null; fightS = -1; return; } if (fightS < 0 || !n[fightS] || (n[top] > n[fightS] * 1.6 && w.t > fightT)) { if (fightS !== top) fightT = w.t + 3; fightS = top; }
+      const a = fightS * Math.PI / 2, d = Math.max(100, Math.min(190, r[fightS] / c[fightS] * 0.72)) * U; api.fight = [Math.cos(a) * d, Math.sin(a) * d];
+    },
     // this one is beaten: it tumbles away from what hit it
     fall(p) { const q = mem.get(p); if (!q || falls.length > 26) return; const a = Math.atan2(q.z - BZ, q.x - BX), v = p.kind === 'boss' ? 0 : p.kind === 'runner' ? 3.2 : p.kind === 'raider' ? 2.2 : 1.5, k = q.back || 0; falls.push({kind: p.kind, x: q.x + Math.cos(a) * k, z: q.z + Math.sin(a) * k, y: FHIGH[p.kind], ry: q.ry, vx: Math.cos(a) * v, vz: Math.sin(a) * v, t: 0, s: p.id % 2 ? 1 : -1, h: p.kind === 'boss' ? 2.6 : 0.8, px: p.x, py: p.y}); },
-    make(li) { if (!made[li]) root.add(made[li] = makeGround(li, {solid, lit, glow})); for (const k in made) made[k].visible = +k === li; level = li; railSig = 'x'; mem.clear(); falls.length = api.slams.length = api.pops.length = 0; api.introS = null; gunYaw.clear(); return LOOK[li]; },
+    make(li) { if (!made[li]) root.add(made[li] = makeGround(li, {solid, lit, glow})); for (const k in made) made[k].visible = +k === li; level = li; railSig = 'x'; mem.clear(); falls.length = api.slams.length = api.pops.length = 0; api.introS = api.fight = api.killS = null; fightS = -1; gunYaw.clear(); return LOOK[li]; },
     show(v) { root.visible = v; }, ring() { ringT = 0; }, kick(n) { camS.kick = Math.max(camS.kick, n); },
     // two pictures: near the robot with the sky behind it, and the whole ring of the base from above. pan: the player drags the picture about
     camera(dt, rx, rz, sw, sh, low = 0) {
@@ -142,16 +149,19 @@ export function createBigView({scene, cam, glow, solid, lit, voxelMaterial, glow
         cam.fov = up ? 58 : 46; cam.aspect = sw / sh; cam.position.set(m[0], m[1], m[2]); cam.lookAt(m[3], m[4], m[5]); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); return m; }
       const asp = sw / sh, up = asp < 1, want = api.mode === 'base' ? 1 : 0; camS.k += (want - camS.k) * (1 - Math.exp(-5.5 * dt)); const k = camS.k, e = k * k * (3 - 2 * k), f = 1 - Math.exp(-6 * dt), far = Math.hypot(rx - camS.x, rz - camS.z) > 9; camS.x += (rx - camS.x) * (far ? 1 : f); camS.z += (rz - camS.z) * (far ? 1 : f);
       const rob = up ? [camS.x, 5.6, camS.z + 7.4, camS.x, 0.6, camS.z - 0.6] : [camS.x, 4.0, camS.z + 6.6, camS.x, 0.9, camS.z - 1.2], bas = up ? [BX, 14.2, BZ + 9.2, BX, 0, BZ + 1.1] : [BX, 9.0, BZ + 7.4, BX, 0, BZ + 0.55];
+      // while they are close the picture goes to the side where the fight is, near enough to see who is who; the last one of a wave gets it alone for a second
+      const F = api.fight, K = api.killS, ease = 1 - Math.exp(-3 * dt); camS.f += ((F ? 1 : 0) - camS.f) * ease; if (F) { camS.fx += (F[0] - camS.fx) * ease; camS.fz += (F[1] - camS.fz) * ease; } if (camS.f > 0.004) { const x = BX + camS.fx, z = BZ + camS.fz, c = up ? [x, 8.8, z + 5.9, x, 0, z + 0.7] : [x, 5.7, z + 5.1, x, 0, z + 0.35]; for (let i = 0; i < 6; i++) bas[i] += (c[i] - bas[i]) * camS.f; }
+      if (K) { K.t += dt; if (K.t > 1.5) api.killS = null; const u = Math.min(1, K.t / 0.22) * Math.min(1, Math.max(0, (1.5 - K.t) / 0.45)), v = u * u * (3 - 2 * u) * 0.8, c = up ? [K.x, 4.6, K.z + 4.4, K.x, 0.4, K.z] : [K.x, 2.7, K.z + 3.7, K.x, 0.45, K.z]; for (let i = 0; i < 6; i++) bas[i] += (c[i] - bas[i]) * v; }
       const m = rob.map((v, i) => v + (bas[i] - v) * e); if (camS.kick > 0.002) { m[0] += (Math.random() - 0.5) * camS.kick; m[1] += (Math.random() - 0.5) * camS.kick; camS.kick *= Math.exp(-9 * dt); }
       cam.fov = up ? 56 : 50; cam.aspect = asp; cam.position.set(m[0], m[1], m[2]); cam.lookAt(m[3], m[4], m[5]); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); return m;
     },
-    focus() { if (api.introS) return [X(api.introS.p.x), Z(api.introS.p.y)]; const k = camS.k; return [camS.x + (BX - camS.x) * k, camS.z + (BZ - camS.z) * k]; },
+    focus() { if (api.introS) return [X(api.introS.p.x), Z(api.introS.p.y)]; const k = camS.k; return [camS.x + (BX + camS.fx * camS.f - camS.x) * k, camS.z + (BZ + camS.fz * camS.f - camS.z) * k]; },
     update(w, dt, T) {
       const g = w.big; rails(w); shellM.count = 0; const [fx, fz] = api.focus(); odd = !odd; oddT += dt;   // the base is set out on every second frame and the ore on every fourth, what moves (pirates, shells, bits) on every one
       if (odd && (oreN = !oreN)) { for (const k of KINDS) oreM[k].count = 0;
       for (const o of w.ore) { const x = X(o.x), z = Z(o.y); if (Math.hypot(x - fx, z - fz) > 15) continue; const age = w.t - (o.born || 0), pop = age < 0.5 && o.born ? age * 2 : 1, core = o.kind === 'core'; push(oreM[o.kind], x, 0.02 + (core ? 0.12 + Math.sin(T * 2 + o.x) * 0.05 : 0), z, o.x + (core ? T : 0), (0.75 + Math.min(1.5, o.amt / 70)) * pop * (core ? 1.3 : 1)); }
       for (const k of KINDS) flush(oreM[k]); } else if (!odd) { sides(w, oddT, T); oddT = 0; }
-      pirates(w, dt, T);
+      pirates(w, dt, T); api.lookAtFight(w);
       for (const s of g.sparks) { const u = 1 - s.t / s.len; push(shellM, X(s.fx + (s.x - s.fx) * u), 0.5 + Math.sin(u * Math.PI) * 2.1, Z(s.fy + (s.y - s.fy) * u), T * 9, 1.1); } flush(shellM);
       let n = 0; for (const b of bits) {
         if (b.t >= b.life) continue; b.t += dt; b.vy -= 9.5 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; if (b.y < b.s / 2) { b.y = b.s / 2; b.vy *= -0.38; b.vx *= 0.6; b.vz *= 0.6; }
