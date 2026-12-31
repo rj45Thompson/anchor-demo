@@ -69,7 +69,7 @@ NIGHT SIDE, 60 runs each:
 | no walls | 47 % | 11 (7 to 12) | 100 % | 11.5 |
 | no guns | 50 % | 12 (6 to 12) | 100 % | 11.6 |
 
-The last four rows of "only" and "no" are the strong player with one kind of building, or without one.
+The "only" and "no" rows are the strong player with one kind of building, or without one.
 
 No building wins alone. On NIGHT SIDE walls matter less because the cloaked climb them; there it is the lamp.
 
