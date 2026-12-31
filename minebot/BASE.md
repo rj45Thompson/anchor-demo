@@ -91,6 +91,8 @@ The middle normal player holds RUST ROCK for the first time in run 3 (97 of 100 
 ### Weaker pirates
 After three lost runs on a rock that was never held, the end card offers TRY IT WITH WEAKER PIRATES (`EASE`: plates 65 %, bite 80 %), after six a second step (36 %, 60 %). The pay is the same; one tap on the start card turns it off. A weak player then holds RUST ROCK for the first time in run 8 (median of 40; 53 % of the runs 8, 78 % of the runs 10). On NIGHT SIDE from nothing it is 23 % in run 10. Without the offer nobody weak wins in ten.
 
+Played in the browser by touch at 844x390, three runs in a row with one save, workshop bought by touch in between: lost at wave 9 (259 credit, four steps bought), held (1047 credit, nine steps), held. After the first win the workshop is almost full, and the third run was easy.
+
 ## The dome in danger
 It cannot fall faster than 2.5 s from whole to half and about 5 s from half to nothing (`HOLD`). At half and at a quarter: a banner, an alarm, and one big button. `rescue()` guesses for every answer (repair, pulse, dome layer, gun, mortar, robot home) how many seconds it buys and the button shows the best; what buys less than 1.5 s is never shown, and when nothing helps the line above says when the pulse is ready. `node minebot/checks/base-rescue.mjs` plays every answer out from real fights: 136 moments, the button bought 9.2 s on average, at least 1 s in 99 %, within 1 s of the best answer in 89 %.
 

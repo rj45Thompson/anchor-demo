@@ -214,7 +214,7 @@ export function createBaseUi(G) {   // G: {w(), view, cue, boom, banner, at, log
   }
   function finish() {
     const won = W.over === 'won', pay = B.keeps(W), g = W.big, was = keep.best[g.level] || 0; keep.runs++; keep.credit += pay; keep.snap = null; if (won) keep.wins[g.level] = (keep.wins[g.level] || 0) + 1; keep.best[g.level] = Math.max(was, g.cleared || 0); keep.losses[g.level] = won ? 0 : (keep.losses[g.level] || 0) + 1; const offer = won ? 0 : B.easeOffer(keep.losses[g.level], keep.wins[g.level] || 0, keep.ease[g.level] || 0); saveBase(keep); G.log.push(W.t, 'END ' + W.over + ' wave ' + W.wave + ' kept ' + pay + ' dug ' + B.KINDS.map((k) => Math.round(g.dug[k])).join('/'));
-    return {won, pay, offer, tip: won ? (g.level === 0 && (keep.wins[0] || 0) === 1 ? 'NIGHT SIDE is open now.' : '') : lesson(), nums: [['WAVES BEATEN', (g.cleared || 0) + '/' + B.LV(W).waves], ['PIRATES', String(W.kills)], ['ORE DUG', String(Math.round(B.KINDS.reduce((a, k) => a + g.dug[k], 0)))]]};
+    return {won, pay, offer, tip: won ? (g.level === 0 && (keep.wins[0] || 0) === 1 ? (was < 8 ? 'NIGHT SIDE is open now.' : 'NIGHT SIDE is next: lamps first, half of them are cloaked.') : '') : lesson(), nums: [['WAVES BEATEN', (g.cleared || 0) + '/' + B.LV(W).waves], ['PIRATES', String(W.kills)], ['ORE DUG', String(Math.round(B.KINDS.reduce((a, k) => a + g.dug[k], 0)))]]};
   }
   const open = (lv) => lv === 0 || (keep.best[lv - 1] || 0) >= 8;
   return {
