@@ -208,6 +208,8 @@ export class SmallView {
       this.vis = this.entT > hide ? Math.max(0.03, lit * lit * (3 - 2 * lit)) : 0; this.alpha = 1; if (lit >= 1) { this.entered = true; this.vis = 1; }
       this.materials.forEach((m) => { m.opacity = 1; if (m.color) { m.userData.c0 ??= m.color.clone(); m.color.copy(m.userData.c0).multiplyScalar(this.entered ? 1 : 0.04 + 0.96 * lit * lit); } });
     }
+    // caught in the torch it stands out from the ceiling and the wall it is on
+    else if (Math.abs((mon.lit ? 2.2 : 1) - (this.glow ??= 1)) > 0.01) { this.glow += ((mon.lit ? 2.2 : 1) - this.glow) * Math.min(1, dt * 9); this.materials.forEach((m) => { if (m.userData.c0) m.color.copy(m.userData.c0).multiplyScalar(this.glow); }); }
     this.root.visible = this.entered || this.entT > 0.3;
     this.clock += dt;
     if (this.held || mon.lit) dt *= 0.05;
