@@ -129,7 +129,13 @@ export async function dressWest({T, V, group, loadOnce, stand, high, canvas}) {
       const q = Math.floor(t * 5); if (q !== mqT) { mqT = q; drawMarquee(t); }
       steam.forEach((s) => { const k = ((t * 0.18 + s.userData.k * 0.27) % 1); s.position.y = 0.6 + k * 4.6; s.material.opacity = 0.38 * Math.sin(k * Math.PI); s.scale.setScalar(1.8 + k * 3); });
       const dt = Math.min(0.1, t - (this.t0 ?? t)); this.t0 = t;
-      for (const w of walkers) { const u = (Math.sin(t * 0.22 + w.ph) + 1) / 2, nx = w.x0 + (w.x1 - w.x0) * u, vx = nx - w.x; w.x = nx; const run = Math.abs(vx) > 0.004; if (run) w.face = Math.atan2(vx, 0.0001); w.h.group.position.x = nx; w.h.group.rotation.y += ((run ? w.face : 0) - w.h.group.rotation.y) * Math.min(1, dt * 6); w.h.update(dt, t, run); }
+      for (const w of walkers) {
+        if (w.h.styled) {   // with a walk of their own: to the other end at the pace of their feet, then a while standing, facing the street
+          const S = w.h.styled, end = w.goal === undefined ? (w.goal = Math.abs(w.x - w.x0) > Math.abs(w.x - w.x1) ? w.x0 : w.x1) : w.goal, d = end - w.x, step = S.pace * dt, face = Math.atan2(d, 0.0001);
+          let turn = 0, go = false; if (w.wait > 0) w.wait -= dt; else { turn = face; const off = Math.abs(w.h.group.rotation.y - face); go = off < 0.5; if (go) { if (Math.abs(d) <= step) { w.x = end; w.goal = end === w.x0 ? w.x1 : w.x0; w.wait = 4 + ((w.n = (w.n || 0) + 1) * 2.3 + w.ph) % 5; go = false; turn = 0; } else w.x += Math.sign(d) * step; } }
+          w.h.group.position.x = w.x; w.h.group.rotation.y += (turn - w.h.group.rotation.y) * Math.min(1, dt * 5); w.h.update(dt, t, go, S.pace); continue;
+        }
+        const u = (Math.sin(t * 0.22 + w.ph) + 1) / 2, nx = w.x0 + (w.x1 - w.x0) * u, vx = nx - w.x; w.x = nx; const run = Math.abs(vx) > 0.004; if (run) w.face = Math.atan2(vx, 0.0001); w.h.group.position.x = nx; w.h.group.rotation.y += ((run ? w.face : 0) - w.h.group.rotation.y) * Math.min(1, dt * 6); w.h.update(dt, t, run); }
     },
   };
 }

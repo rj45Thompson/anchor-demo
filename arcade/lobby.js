@@ -10,6 +10,7 @@ import {save, fastestStore} from '../void-titan/save.js';   // the player's name
 import {fastestToday} from '../void-titan/records.js';
 import {DETAIL} from '../void-titan/detail.js';
 import {makeCrowd} from './crowd.js';
+import {STROLL, withStyle} from './walkstyle.js';
 import {walkRound, viaWest, START, FEATURED_ID, PLACED, MACHINES, WALK, ROOM, HALL, DOORS, CAMERA, PARTY, BEACHY, standY} from './places.js';
 import {toServer, toWorld, WORLD} from './floor.js';
 import {RIDE, EXIT, TERRACE, detour} from './terrace-map.js';
@@ -137,11 +138,11 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
       if (!o) {
         const holder = new T.Group(); root.add(holder); const tag = document.createElement('div'); tag.className = 'ltag npc'; tag.textContent = b.name + ' '; const mk = document.createElement('small'); mk.textContent = 'BOT'; tag.appendChild(mk); $('#lTags').appendChild(tag);
         o = b.o = {holder, tag, hero: null, f: b.f};
-        (isChar(b.ch) ? loadChar(V, b.ch) : V.showcaseHero(b.ch)).then((h) => { o.hero = h; holder.add(h.group); }).catch((e) => console.error('lobby stroller', e));
+        (isChar(b.ch) ? loadChar(V, b.ch) : V.showcaseHero(b.ch).then((h) => h.dispose ? withStyle(T, h, STROLL[cr.list.indexOf(b) % STROLL.length], 'hero ' + b.ch, () => h.dispose(), {always: true}) : h)).then((h) => { o.hero = h; holder.add(h.group); }).catch((e) => console.error('lobby stroller', e));
       }
       let df = b.f - o.f; df = Math.atan2(Math.sin(df), Math.cos(df)); o.f += df * Math.min(1, dt * 10);
       o.holder.position.set(b.x + ox, 0, b.z); o.holder.visible = shot.k < 0.3 && !(me() && Math.hypot(b.x + ox - me().x, b.z - me().z) < 1.8) && !(me() && between({x: b.x + ox, z: b.z, half: 0, h: 2}, me(), {x: cam.position.x - ORG[0], y: cam.position.y - ORG[1], z: cam.position.z - ORG[2]}));   // arcade-profile: no walker steps into the portrait, nor between the camera and the player
-      if (o.hero) { o.hero.group.rotation.y = o.f + P.yawOff; o.hero.update(dt, t, !!b.m); if (b.wave > 1.55 && o.hero.emote) o.hero.emote(); }
+      if (o.hero) { o.hero.group.rotation.y = o.f + P.yawOff; if (o.hero.styled) b.speed = o.hero.styled.pace; o.hero.update(dt, t, !!b.m, b.speed); if (b.wave > 1.55 && o.hero.emote) o.hero.emote(); }
       tp.set(b.x + ox + ORG[0], P.tagY + (b.gy || 0), b.z + ORG[2]).project(cam); const on = tp.z < 1 && Math.abs(tp.x) < 1.1 && Math.abs(tp.y) < 1.1 && o.holder.visible;
       o.tag.style.display = on ? '' : 'none'; if (on) o.tag.style.transform = `translate(${(tp.x + 1) / 2 * innerWidth}px,${(1 - tp.y) / 2 * innerHeight}px) translate(-50%,-100%)`;
     }

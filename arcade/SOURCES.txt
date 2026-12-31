@@ -8,3 +8,5 @@ ui/popstack-clip.webp: 24 frames of a round of this site's own Pop Stack (puzzle
 ui/cam-quakemods.webp and games/quakemods/ui/*.webp (the QUAKE MODS cabinet, 12-30): crops of our own Quake room posters (posters/qr-*.webp, see above) with a grappling hook drawn in code for this site. No id art.
 
 games/quakemods/free/ and ui/free.webp, ui/loading.webp: LibreQuake v0.10-beta (BSD-3; program GPL-2), see games/quakemods/free/LICENCE.txt.
+
+the walks and standing poses of the people in the lobby (walkstyle.js, anim/clips/styles/): 100STYLE by Ian Mason, Sebastian Starke and Taku Komura, CC BY 4.0, changed; their small gestures and standing pose: ACCAD Open Motion Project, The Ohio State University, CC BY 3.0; the plain walk under them: CMU Graphics Lab Motion Capture Database, NSF EIA-0196217. Details: anim/CREDITS.md.

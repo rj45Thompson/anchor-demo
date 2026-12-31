@@ -1,6 +1,7 @@
 // The lobby's own characters (RJ 12-24: "way more characters to choose from. Cute ones too"). They are only a look in the halls and have nothing to do
 // with Void Titan's heroes (ROSTER): numbers from CHAR0 up, in this order for ever, because saves keep the number. New ones go at the end.
 // Everything is loaded only when somebody wears it. A character without movements of its own takes chars/moves.glb (same 65 bones).
+import {WHO, withStyle} from './walkstyle.js';   // the human-shaped ones walk and stand in their own way
 export const CHAR0 = 100;
 export const CHARS = [
   {id: 'sprout-red', n: 'Tomato', group: 'CUTE', col: '#ff5a4a', file: '../party/shared/models/lo/sprout-red'},
@@ -142,5 +143,6 @@ export async function loadChar(V, c) {
   let cur = acts.idle, left = 0;
   const to = (a) => { if (a === cur) return; a.reset().setEffectiveWeight(1).fadeIn(0.15).play(); cur.fadeOut(0.15); cur = a; };
   const cheer = () => { acts.cheer.setLoop(T.LoopOnce, 1); acts.cheer.clampWhenFinished = true; to(acts.cheer); acts.cheer.reset().play(); left = Math.min(2.5, acts.cheer.getClip().duration); };
-  return {group, update(dt, t, run) { if (left > 0 && !run) left -= dt; else { left = 0; to(run ? acts.run : acts.idle); } mixer.update(dt); }, emote: cheer, strike: cheer, flinch() {}, dispose() { mixer.stopAllAction(); }};
+  const h = {group, update(dt, t, run) { if (left > 0 && !run) left -= dt; else { left = 0; to(run ? acts.run : acts.idle); } mixer.update(dt); }, emote: cheer, strike: cheer, flinch() {}, dispose() { mixer.stopAllAction(); }};
+  return withStyle(T, h, WHO[row.id], row.id, () => { mixer.stopAllAction(); left = 0; cur = acts.idle; cur.reset().setEffectiveWeight(1).play(); });
 }
