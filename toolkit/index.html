@@ -40,7 +40,7 @@
 <tr><td>The rules</td><td>One plain C# model that both engines run</td><td>A plain C++ copy of the JavaScript rules, with no engine code in it</td></tr>
 <tr><td>The proof</td><td>383 game-rule results compared across Unity, .NET and Unreal</td><td>Recorded games played again on both copies, the whole state compared at every step</td></tr>
 <tr><td>Tried on</td><td>A turn-based tactics game, 95,665 lines of game C#</td><td>Suds &amp; Thunder, my street brawler</td></tr>
-<tr><td>State</td><td>In use. <a href="../u2ue/#manual">The manual</a> is public, the package is not released yet</td><td>The way out works. The way back is being built now</td></tr>
+<tr><td>State</td><td>In use. <a href="../u2ue/#manual">The manual</a> is public, the package is not released yet</td><td>The way out works. The first 22 movement clips have come back</td></tr>
 </tbody></table></div>
 <p>Why both ways: Unreal gives a PC version better light, materials and physics than a browser has time for. Much of that can be worked out once and saved, as a movement clip or a baked light, and playing a saved result costs a phone very little.</p></section>
 <section id="u2ue"><h2>u2ue: Unity to Unreal</h2>
@@ -70,7 +70,7 @@
 <li><i>5</i><b>Bake</b>Clips, light and meshes are saved in formats the web game already loads.</li>
 <li><i>6</i><b>Keep or drop</b>A piece stays in the web game only if the picture is better and the frame is not slower.</li>
 </ol>
-<p>Steps 1 to 4 are done for this game. Steps 5 and 6 are <a href="#roundtrip-results">in progress</a>.</p>
+<p>Steps 1 to 4 are done for this game. Steps 5 and 6 have their <a href="#roundtrip-results">first result</a>.</p>
 </section>
 <section id="census"><h2>Step 1: a list of what has to move</h2>
 <p>A port goes wrong in the parts nobody wrote down. So the first script loads the web game’s own rules file, writes its tables out as data (moves, fighters, streets, goods, shops) and makes a list with two columns: is the rule checked, and can it be seen in Unreal.</p>
@@ -129,9 +129,16 @@
 <li><b>Small steps.</b> Physics runs 240 steps a second. Every fourth step is written down, so a take has 60 frames a second, each with 20 bones, the place of the hips and the distance from the clip.</li>
 <li><b>Back to the web’s format.</b> A script turns each take into the clip format the <a href="../core/#anim">motion library</a> already loads. Distances are stored in leg lengths, so a take recorded on one fighter can be played on another. The script also prints how far the body went from the clip, how fast the head moved and the lowest joint, and draws the take as stick figures.</li></ol>
 <p>To the browser such a take is an ordinary clip. The physics has already been done.</p>
-<div class="open" id="roundtrip-results"><p class="tagline">In progress</p><h3>Results of the way back</h3>
-<!-- LEAD: fill in here and keep the id. Which clips, light and meshes went back, the picture before and after, the frame time before and after, and what was dropped. -->
-<p>Not proven yet. The workshop has played its first four test takes from start to end: a jab, a guard held by physics, a hit to the head and a fall. None of its clips is in the web game so far. What is kept, what is dropped and the frame time before and after will be listed here.</p></div>
+<div class="open" id="roundtrip-results"><p class="tagline">First result, 30 December 2026</p><h3>Results of the way back</h3>
+<p>The first pieces are back in the web game: 22 hit reactions. A captured fighter stands in his guard, Unreal strikes a body with a person’s weight and joint limits, and the movement is saved as a clip.</p>
+<p><img src="hits-before-after.jpg" alt="Top row: the old hook, the foe bends forward. Bottom row: the new hook turns his whole body away from the fist." width="900" height="606" style="max-width:100%;height:auto" loading="lazy"></p>
+<p>Top: the same hook before. Bottom: with the clip from Unreal.</p>
+<div class="table-wrap"><table><thead><tr><th>Measured</th><th>Before</th><th>After</th></tr></thead><tbody>
+<tr><td>Middle frame time, eight foes, one PC</td><td>16.7 ms</td><td>16.6 ms</td></tr>
+<tr><td>Slow frames (one in twenty is slower)</td><td>20.8 ms</td><td>19.5 ms</td></tr>
+<tr><td>Extra download, compressed</td><td></td><td>213 KB</td></tr>
+</tbody></table></div>
+<p>Dropped: 16 recorded falls. In the workshop they looked right, in the game the body floated upward standing up, so the old rag doll stays until they are better. Light and meshes have not come back yet. Not measured on a phone yet.</p></div>
 </section>
 <section id="keep"><h2>The rule for what comes back</h2>
 <p>A better version in Unreal is not a reason to ship it to a phone. A piece goes into the web game only when both are true:</p>
@@ -142,7 +149,7 @@
 <tr><td>Street light</td><td>Baked into the street’s textures</td><td>A texture instead of extra lights</td></tr>
 <tr><td>Meshes</td><td>Reduced copies, with the detail kept in the textures</td><td>Fewer triangles</td></tr>
 </tbody></table></div>
-<p class="hook-meta">This is the plan, not a result. The results go in <a href="#roundtrip-results">the section above</a>.</p>
+<p class="hook-meta">This is the plan. What has come back so far is in <a href="#roundtrip-results">the section above</a>.</p>
 </section>
 <section id="links"><h2>Related pages</h2>
 <ul><li><a href="../u2ue/">u2ue</a>: what it measured, and the whole manual.</li>
