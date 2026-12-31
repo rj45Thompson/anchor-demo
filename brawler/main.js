@@ -647,7 +647,7 @@ function showHow(back) {
   panel(touchy ? `<h2>How to play</h2>
     <p><b>Move</b> with the stick. The buttons punch, kick, jump, block and grab. The lightning is your special. <b>Close-up</b> gives you a button for every strike.</p>
     ${fight}
-    <p class="credit">Music from opengameart.org: "Classic Fuzz Rock" by Bogart VGM (CC BY 4.0); CC0 tracks by Pro Sensory, Ragnar Random, vitalezzz, Emma_MA. Sound effects from the Sonniss #GameAudioGDC bundle. Motion capture: ACCAD Open Motion Project, The Ohio State University (CC BY 3.0); CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu, NSF EIA-0196217). Knock-downs made with Kimodo, NVIDIA Open Model License.</p>
+    <p class="credit">Music from opengameart.org: "Classic Fuzz Rock" by Bogart VGM (CC BY 4.0); CC0 tracks by Pro Sensory, Ragnar Random, vitalezzz, Emma_MA. Sound effects from the Sonniss #GameAudioGDC bundle. Motion capture: ACCAD Open Motion Project, The Ohio State University (CC BY 3.0); CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu, NSF EIA-0196217). Knock-downs made with Kimodo, NVIDIA Open Model License. Walking styles: 100STYLE by Ian Mason, Sebastian Starke and Taku Komura (CC BY 4.0), changed.</p>
     <button class="plate" id="back">Back</button>`
   : `<h2>Controls</h2>
     <div class="keytable"><span></span><i>Player 1</i><i>Player 2</i>
@@ -655,7 +655,7 @@ function showHow(back) {
         .map(([n, a, b2]) => `<span>${n}</span><em>${a.split(/ (?=[WASD]\b)| or /).length && a.startsWith('W A') ? 'WASD'.split('').map((k) => `<kbd>${k}</kbd>`).join('') : `<kbd>${a}</kbd>`}</em><em>${b2 ? (b2 === 'Arrows' ? '<kbd>&larr;</kbd><kbd>&uarr;</kbd><kbd>&darr;</kbd><kbd>&rarr;</kbd>' : b2.split(' or ').map((k) => `<kbd>${k.trim()}</kbd>`).join(' or ')) : ''}</em>`).join('')}
     </div>
     ${fight}
-    <p class="credit">Music from opengameart.org: "Classic Fuzz Rock" by Bogart VGM (CC BY 4.0); CC0 tracks by Pro Sensory, Ragnar Random, vitalezzz, Emma_MA. Sound effects from the Sonniss #GameAudioGDC bundle. Motion capture: ACCAD Open Motion Project, The Ohio State University (CC BY 3.0); CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu, NSF EIA-0196217). Knock-downs made with Kimodo, NVIDIA Open Model License.</p>
+    <p class="credit">Music from opengameart.org: "Classic Fuzz Rock" by Bogart VGM (CC BY 4.0); CC0 tracks by Pro Sensory, Ragnar Random, vitalezzz, Emma_MA. Sound effects from the Sonniss #GameAudioGDC bundle. Motion capture: ACCAD Open Motion Project, The Ohio State University (CC BY 3.0); CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu, NSF EIA-0196217). Knock-downs made with Kimodo, NVIDIA Open Model License. Walking styles: 100STYLE by Ian Mason, Sebastian Starke and Taku Komura (CC BY 4.0), changed.</p>
     <button class="plate" id="back">Back</button>`, 'wide');
   $('#back').onclick = back;
 }
@@ -782,7 +782,7 @@ function showWon() {
   panel(`<h2>Wren is home</h2><p>Stark is finished. You found Wren on the top floor, sitting in his chair with her arms folded. She had already worked the lock. By morning the lights are back on in Nana Bea's window, and the till is counted.</p>
     <h2>Credits</h2>
     <p>${g.players.map(nameOf).join(' and ')} took it back a street at a time.<br>The docks went quiet. Meat Row opened again. Ledger Row burned its books.<br>Nobody says Stark's name any more.</p>
-    <p class="small">Motion capture: ACCAD Open Motion Project, The Ohio State University (CC BY 3.0); CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu, NSF EIA-0196217). Knock-downs made with Kimodo, NVIDIA Open Model License.</p>
+    <p class="small">Motion capture: ACCAD Open Motion Project, The Ohio State University (CC BY 3.0); CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu, NSF EIA-0196217). Knock-downs made with Kimodo, NVIDIA Open Model License. Walking styles: 100STYLE by Ian Mason, Sebastian Starke and Taku Komura (CC BY 4.0), changed.</p>
     ${statsHtml()}
     <div class="rows">${SHORT ? '<button class="plate red" id="again2">Play again</button>' : ''}<button class="plate ${SHORT ? '' : 'red'}" id="keep">Keep brawling</button><button class="plate" id="title">Title</button></div>`, 'wide');
   if ($('#again2')) $('#again2').onclick = () => { const looks = g.players.map((p) => p.look); dropSave(); begin(looks.length, null, looks, true); };

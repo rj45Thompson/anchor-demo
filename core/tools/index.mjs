@@ -21,6 +21,7 @@ export const NEEDS = [
   ['hits with weight: freeze, shake, sparks, number, buzz', 'core/punch/punch.js, kit/juice.js, vfx/lib/fx.js', 'impact juice hitstop vibration slow motion combo'],
   ['explosions, fire, dust, sparks in 3D', 'vfx/lib/fx.js, vfx/shuriken.js', 'particles effect burst smoke'],
   ['moving people: clips, blending, ragdoll', 'anim/anim.js, anim/state.js, anim/life.js, kit/charmotion.js', 'animation walk run mocap fall knockout body character'],
+  ['a walk and a way to stand with character: heavy, proud, sneaky, hands in pockets', 'anim/style.js', 'personality walking style idle posture gait people'],
   ['feet that stay on the ground, hands on things, turning with steps', 'core/ik/ik.js, core/ik/three.js, core/ik/turn.js, core/ik/stride.js', 'foot slide skating stairs legs'],
   ['capes, flags, nets, hair, ropes', 'core/cloth/cloth.js, core/cloth/strands.js, core/cloth/three.js, core/skeleton/capsules.js', 'fabric dreadlocks physics'],
   ['enemies that stand round the hero and take turns', 'core/crowd/crowd.js', 'ai foes surround attack slots'],

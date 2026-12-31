@@ -15,6 +15,7 @@ import {Ragdoll, LIMB_STICKS} from './ragdoll.js';
 import {hitPlan, hitPose, flinchPlan} from './hitreact.js';
 import {loadClips, clipUrl, Actor, makeSkeleton, createImpact, bendBone} from '../anim/anim.js';
 import {Machine} from '../anim/state.js';
+import {wantStyle, styleReady, graphFor, styleStep} from './style.js';   // each foe walks and stands in his own way; ?style=0: all alike
 const GRAPH = await (await fetch(new URL('../anim/graphs/fighter.json', import.meta.url))).json();
 { const B = GRAPH.states; if (B.loco) B.loco.blend = 0.3; if (B.idle) B.idle.blend = 0.3; if (GRAPH.idle) GRAPH.idle.blend = 0.3; }   // guard <-> walk blends over 0.3 s (it turned the body ~60 degrees in 50 ms); changed in memory, the shared graph file is untouched
 import {loadFx} from '../vfx/lib/fx.js';
@@ -270,6 +271,7 @@ function withHit(base, p, dt) {
   return (P) => { if (base) base(P); for (const [n, x, y, z] of pose.bones) bendBone(P, n, x, y, z, 1); P[1] -= pose.drop; };
 }
 const solidKind = (kind) => (KINDS[kind]?.hp || 0) >= 54 || !!KINDS[kind]?.boss || (KINDS[kind]?.size || 1) >= 1.3;
+let heroDown = false;   // nobody left to fight this moment: the gang has time
 function animate(p, f, dt) {
   const a = p.actor, s = f.state;
   // the GUARD BREAKER: an orange glow builds on the foe through the wind-up (its own pose, and a colour you can see from across the street)
@@ -278,6 +280,7 @@ function animate(p, f, dt) {
     if (p.warn) { p.warn.visible = on; if (on) { const k = Math.min(1, f.t / moveFor(f).a); p.warn.scale.setScalar((0.35 + 0.75 * k) / p.root.scale.x); p.warn.material.opacity = 0.35 + 0.6 * k * (0.7 + 0.3 * Math.sin(f.t * 28)); } } }
   const fresh = s !== p.was || (s === 'attack' && f.t < p.stateT);
   p.stateT = f.t; a.footLock = false; if (p.cheer > 0) p.cheer -= dt; a.poseMod = withHit(jumpMod(f, p), p, dt);
+  if (f.team === 1 && f.player < 0) { const sp = Math.hypot(f.vx, f.vz); a.poseMod = styleStep(p, f, dt, {next: a.poseMod, bend: bendBone, moving: s === 'walk' && sp > 0.4, speed: sp, waiting: heroDown || (f.think > 0.9 && !f.goal)}); }
   if (a.reacting) { a.reacting.legs = s === 'walk' && Math.hypot(f.vx, f.vz) > 0.6 ? Math.max(0.3, a.reacting.legs - dt * 5) : Math.min(1, a.reacting.legs + dt * 5); if (s === 'attack' || s === 'jump' || s === 'block') a.reacting.leave ||= 0.12; }
   if (p.fallQ && !['down', 'ko', 'getup'].includes(s)) { if (p.fallQ.on !== 'rise') a.reset(); p.fallQ = null; p.clip = null; if (p.sm) p.sm.state = null; }   // helped up or set on the feet by the rules
   if ((s === 'down' || s === 'ko') && (p.fallQ || (p.recFall && REC_FALL && a.state !== 'ragdoll'))) {   // off the feet: the made fall, held to the rules' own flight
@@ -331,7 +334,9 @@ function animate(p, f, dt) {
       if (p.clip !== 'cheer') { if (a.layered) a.stopLayer(); p.guard = null; a.play(f.team === 1 ? (f.id % 2 ? 'taunt_come' : 'victory_flex') : p.kind === 'dez' ? 'victory_flex' : 'victory_arms', {fade: 0.3}); p.clip = 'cheer'; if (p.sm) p.sm.state = null; }
     } else {
         if (mode !== 'idle') p.cheer = 0;
-        (p.sm ||= new Machine(a, f.team === 1 && STRIDE_NORM ? FOE_GRAPH : GRAPH)).update(dt, {mode, speed: sp * (STRIDE_NORM && f.team === 1 ? (LEG_LEN.mags / (LEG_LEN[p.kind] || LEG_LEN.mags)) : 1), back: mode === 'walk' && f.vx * f.face < -0.2, t: f.t, flight: 0.48 + 0.07});
+        p.sm ||= new Machine(a, f.team === 1 && STRIDE_NORM ? FOE_GRAPH : GRAPH);
+        if (f.team === 1 && f.player < 0 && !p.smStyled && styleReady(p.kind) && p.sm.state !== 'loco') { p.smStyled = true; p.sm.g = graphFor(p.kind, p.sm.g, a.clips); }   // his own steps, never changed in mid-stride
+        p.sm.update(dt, {mode, speed: sp * (STRIDE_NORM && f.team === 1 ? (LEG_LEN.mags / (LEG_LEN[p.kind] || LEG_LEN.mags)) : 1), back: mode === 'walk' && f.vx * f.face < -0.2, t: f.t, flight: 0.48 + 0.07});
     p.clip = p.sm.state; a.footLock = p.clip === 'loco' && !(p.turnD > 0.45);   // no pinned feet while the body is turning more than ~25 degrees: the pins fought the turn and brought the feet together at the reversal (grader 12-24)
     }
   } else if (['idle', 'walk'].includes(s) || (s === 'hurt' && f.zh)) { a.reset(); p.clip = null; if (p.sm) p.sm.state = null; }
@@ -1232,6 +1237,8 @@ export class View {
     if (this.areaId === 'oddshop') shopUpdate(this.area.group, g, dt, time);
     this.drawLoose(dt);
     const seen = new Set(), clothEntries = [];
+    for (const f of g.fighters) if (f.team === 1 && f.player < 0) wantStyle(f.kind, this.clips);
+    { const heroes = g.fighters.filter((f) => f.player >= 0 && !f.away); heroDown = heroes.length > 0 && heroes.every((f) => f.state === 'down' || f.state === 'getup'); }
     for (const f of g.fighters) {
       seen.add(f.id);
       let p = this.puppets.get(f.id);
