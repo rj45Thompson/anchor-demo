@@ -20,6 +20,8 @@ export const STAGES = [
   { name: 'THE WHOLE GANG', new: null, show: ['cat', 'ghost', 'robot'], mix: ['cat', 'ghost', 'robot', 'rocket', 'dino', 'duck', 'pizza', 'bear'], who: 'nana', goal: ['kinds', 5], win: 4, two: 8, len: 50, watch: true },
   { name: 'THE GOLDEN ONE', new: 'secret', show: ['secret', 'dino', 'ghost'], mix: ['secret', 'dino', 'ghost', 'cat', 'robot', 'dino', 'rocket', 'cat'], one: true, who: 'dez', goal: ['bring', 1, 'secret'], win: 3, two: 8, len: 50, watch: true },
 ];
+/** The lamp of the case, a colour of its own every night. */
+export const LAMP = [0xffe9ff, 0xfff08a, 0xffb878, 0x8affb0, 0xff8ab8, 0x80c0ff, 0x9a90ff, 0xff8060, 0xe08aff, 0xffd040];
 export const GOALS = { bring: (n, k) => `BRING ${n} ${NAME[k]}${n > 1 ? (k === 'pizza' ? 'S' : 'S') : ''}`, row: (n) => `${n} CATCHES IN A ROW`, kinds: (n) => `${n} DIFFERENT TOYS`, catch: (n) => `CATCH ${n}`, clean: (n) => `${n} AND DROP NONE` };
 export class Tally { constructor() { Object.assign(this, { got: {}, n: 0, row: 0, best: 0, slips: 0 }); }
   see(ev, who = 0) { for (const e of ev) { if (e.who !== who) continue; if (e.type === 'win') { this.n++; this.got[e.q.kind] = (this.got[e.q.kind] || 0) + 1; this.best = Math.max(this.best, ++this.row); } else if (e.type === 'slip' || e.type === 'miss') { this.row = 0; if (e.type === 'slip') this.slips++; } } return this; } }
