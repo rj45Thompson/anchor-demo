@@ -15,7 +15,9 @@ export function createBigView({scene, cam, glow, solid, lit, voxelMaterial, glow
   const D = new THREE.Object3D(), col = new THREE.Color(), BX = X(BASE.x), BZ = Z(BASE.y);
   const add = (o) => { root.add(o); return o; }, soft = (color, opacity, o = {}) => new THREE.MeshBasicMaterial({color, transparent: true, opacity, depthWrite: false, fog: false, ...o}), ADD = {blending: THREE.AdditiveBlending};
   const mesh = (geo, mat, n) => { const m = new THREE.InstancedMesh(geo, mat, n); m.frustumCulled = false; m.count = 0; return add(m); };
-  const inst = (geo, n, mat, shadow) => { const m = mesh(geo, mat, n); m.castShadow = !!shadow; m.receiveShadow = true; for (let i = 0; i < n; i++) m.setColorAt(i, col.setRGB(1, 1, 1)); return m; };
+  // their own shadow material: shared with the single things it would be set up anew several times a frame
+  const DEPTH = new THREE.MeshDepthMaterial({depthPacking: THREE.RGBADepthPacking});
+  const inst = (geo, n, mat, shadow) => { const m = mesh(geo, mat, n); m.castShadow = !!shadow; if (shadow) m.customDepthMaterial = DEPTH; m.receiveShadow = true; for (let i = 0; i < n; i++) m.setColorAt(i, col.setRGB(1, 1, 1)); return m; };
   // plates and lights of one model in ONE geometry, so a pirate or a gun is one draw: a glow value on every corner says how much of the light falling on it counts
   const glowMat = (o) => { const m = voxelMaterial(THREE, o); m.onBeforeCompile = (q) => { q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nattribute float glow; varying float vGlow;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = glow;'); q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vGlow;').replace('#include <opaque_fragment>', 'outgoingLight = mix(outgoingLight, diffuseColor.rgb * 1.9, vGlow);\n#include <opaque_fragment>'); }; m.customProgramCacheKey = () => 'mb-glow'; return m; };
   // parts: [blocks, size, glows, matrix, origin]
@@ -68,8 +70,9 @@ export function createBigView({scene, cam, glow, solid, lit, voxelMaterial, glow
       D.position.set((px + nx) / 2, (y0 + ny) / 2, (pz + nz) / 2); D.rotation.set(0, Math.atan2(-(nz - pz), nx - px), Math.asin(Math.max(-1, Math.min(1, (ny - y0) / len)))); D.scale.set(len, hot ? 1.6 : 0.7, hot ? 1.6 : 0.7); D.updateMatrix(); pushM(arcM, D.matrix); px = nx; pz = nz; y0 = ny;
     }
   }
+  let arcN = false;
   function sides(w, dt, T) {
-    for (const m of everyInst) m.count = 0; arcM.count = 0;
+    const spark = arcN = !arcN; for (const m of everyInst) m.count = 0; if (spark) arcM.count = 0;   // the crackle between the coils jumps 15 times a second
     const grow = (b) => { const a = w.t - b.at; return a < 0.45 ? 0.35 + 1.5 * a + 0.35 * Math.sin(a * 7) : 1; }, tint = (m, i, b) => { if (i < 0) return; const q = b.hp <= 0 ? 0.3 : 0.62 + 0.38 * Math.min(1, b.hp / b.max * 1.3); m.setColorAt(i, col.setRGB(q, q, q)); };
     for (let s = 0; s < 4; s++) {
       const Q = w.big.sides[s], a0 = s * Math.PI / 2;
@@ -80,10 +83,10 @@ export function createBigView({scene, cam, glow, solid, lit, voxelMaterial, glow
         { const kick = t ? -0.035 * Math.max(0, Math.sin(T * 38)) : 0; D.position.set(x + Math.cos(yaw) * kick, dn ? -0.06 : 0, z - Math.sin(yaw) * kick); D.rotation.set(dn ? 0.3 : 0, yaw, 0); D.scale.setScalar(s2); D.updateMatrix(); tint(m, pushM(m, D.matrix), b); }
       }
       for (const b of Q.mortar) if (b) { const m = S.mortar[b.lvl], x = X(b.x), z = Z(b.y), gr = grow(b) * 1.05, dn = b.hp <= 0, sh = Math.max(0, 1 - (w.t - (b.shot ?? -9)) * 4); D.position.set(x, dn ? -0.08 : 0, z); D.rotation.set(0, -a0, dn ? -0.3 : 0); D.scale.set(gr, gr * (1 - sh * 0.22), gr); D.updateMatrix(); tint(m, pushM(m, D.matrix), b); }
-      { const b = Q.trap[0]; if (b) { const m = S.trap[b.lvl], gr = grow(b), py = 0.42 + b.lvl * 0.1, hot = w.pirates.some((p) => p.zap > w.t - 0.15 && Math.abs(wrap(Math.atan2(p.y - BASE.y, p.x - BASE.x) - a0)) < 0.8), P = (i) => [BX + Math.cos(a0 + i * 0.29) * BUILD.trap.r * U, BZ + Math.sin(a0 + i * 0.29) * BUILD.trap.r * U]; for (let i = -2; i <= 2; i++) { const [x, z] = P(i); push(m, x, 0, z, 0, gr); if (i < 2) { arcs(x, z, ...P(i + 1), py, hot); if (hot) arcs(x, z, ...P(i + 1), py * 0.7, hot); } } } }
+      { const b = Q.trap[0]; if (b) { const m = S.trap[b.lvl], gr = grow(b), py = 0.42 + b.lvl * 0.1, hot = w.pirates.some((p) => p.zap > w.t - 0.15 && Math.abs(wrap(Math.atan2(p.y - BASE.y, p.x - BASE.x) - a0)) < 0.8), P = (i) => [BX + Math.cos(a0 + i * 0.29) * BUILD.trap.r * U, BZ + Math.sin(a0 + i * 0.29) * BUILD.trap.r * U]; for (let i = -2; i <= 2; i++) { const [x, z] = P(i); push(m, x, 0, z, 0, gr); if (i < 2 && spark) { arcs(x, z, ...P(i + 1), py, hot); if (hot) arcs(x, z, ...P(i + 1), py * 0.7, hot); } } } }
       { const b = Q.lamp[0], on = !!b && b.hp > 0; pools[s].visible = on; lampG[s].visible = on; if (b) { const m = S.lamp[b.lvl], x = X(b.x), z = Z(b.y), gr = grow(b); tint(m, push(m, x, 0, z, a0, gr, on ? 0 : 0.5), b); if (on) { pools[s].position.set(BX + Math.cos(a0) * 3.9, 0.035, BZ + Math.sin(a0) * 3.9); pools[s].scale.set(7.4 + b.lvl, 1, 7.4 + b.lvl); lampG[s].position.set(x, 1.0 + b.lvl * 0.22, z); } } }
     }
-    for (const m of everyInst) flush(m); flush(arcM);
+    for (const m of everyInst) flush(m); if (spark) flush(arcM);
   }
   function pirates(w, dt, T) {
     for (const k of FOE_KINDS) foes[k].s.count = 0; eyes.count = 0; let cg = 0; const live = new Set(w.pirates);

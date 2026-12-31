@@ -40,6 +40,7 @@ export function createBaseUi(G) {   // G: {w(), view, cue, boom, banner, at, log
   btn.fix.onclick = () => { if (!W || W.over || !G.running()) return; const n = B.repair(W); if (!n) { tell(B.damage(W) < 1 ? 'Nothing is broken.' : 'Repairs need copper.', 2.5); return; } for (const e of W.events.splice(0)) event(e); if (big()?.mode === 'robot') mode('base', 2); };
   btn.pulse.onclick = () => { if (!W || W.over || !G.running()) return; if (!B.pulse(W)) { tell('The pulse is still charging.', 2); return; } for (const e of W.events.splice(0)) event(e); mode('base', 2.5); };
   addEventListener('keydown', (e) => { if (!W || e.repeat || !sheet.hidden || /INPUT|TEXTAREA/.test(e.target.tagName)) return; const i = '123456'.indexOf(e.key); if (e.key && i >= 0) tapBuild(KEYS[i]); else if (e.code === 'KeyR') btn.fix.click(); else if (e.code === 'Space') { e.preventDefault(); if (document.activeElement?.blur) document.activeElement.blur(); btn.pulse.click(); } else if (e.code === 'KeyV') cam.click(); else if (e.code === 'KeyG') openMap(); });
+  const redE = el('div', {id: 'bred'}); stage.append(redE); let redWas = 0;   // the red rim: a plain layer, painting it into the picture every frame cost more than all the bars together
   // the dome is going: one big button with the thing that helps most right now, from half the hull down until it is mended
   let alarm = 0, sosDo = '', sosT = 0, sosSig = '';
   sos.onclick = () => { const k = sosDo; G.log.push(W ? W.t : 0, 'SOS ' + k); if (k === 'fix') btn.fix.click(); else if (k === 'pulse') btn.pulse.click(); else if (k === 'home') { W.big.recall = W.t + 12; tell('It drops everything and comes home.', 3); } else if (k) tapBuild(k); };
@@ -130,11 +131,12 @@ export function createBaseUi(G) {   // G: {w(), view, cue, boom, banner, at, log
   }
   const put = (e, t) => { if (e._t !== t) { e._t = t; e.textContent = t; } }, scale = (e, v, low) => { const q = Math.round(Math.max(0, Math.min(1, v)) * 100); if (e._q !== q) { e._q = q; e.style.transform = `scaleX(${q / 100})`; } if (e._l !== low) { e._l = low; e.parentNode.classList.toggle('low', !!low); } };
   let miniT = 0, barSig = '';
+  const storeE = {};
   function hudTick(_, running, cap) {
     if (!W) return; const now = performance.now();
     const g = W.big, L = B.LV(W), warn = B.warnIn(W), soon = (warn !== null && warn <= 12) || W.pirates.length > 0; put($('#bWave'), 'WAVE ' + W.wave + '/' + L.waves); const we = $('#bWave').closest('.stat'); if (we._s !== soon) { we._s = soon; we.classList.toggle('soon', soon); }
     put($('#bNext'), W.pirates.length ? W.pirates.length + ' left' : warn === null ? 'hold on' : ((p) => (p.length > 1 ? p.map((f) => B.SIDES[f.side][0]).join(' + ') : B.SIDES[p[0].side]))(B.planOf(W, W.wave + 1)) + ' ' + Math.ceil(warn) + 's');
-    for (const k of B.KINDS) put(hud.querySelector(`[data-k=${k}] b`), String(Math.floor(g.stock[k] + 1e-6))); put($('#bDome'), String(Math.max(0, Math.ceil(W.base.hull)))); scale($('#bbDome'), W.base.hull / g.max, W.base.hull < g.max * 0.4); put($('#bBot'), String(Math.max(0, Math.round(W.drone.hull)))); scale($('#bbBot'), W.drone.hull / 100, W.drone.hull < 40); put($('#bLoad'), Math.round(W.drone.cargo) + '/' + cap); scale($('#bbLoad'), W.drone.cargo / cap, false);
+    for (const k of B.KINDS) put(storeE[k] ??= hud.querySelector(`[data-k=${k}] b`), String(Math.floor(g.stock[k] + 1e-6))); put($('#bDome'), String(Math.max(0, Math.ceil(W.base.hull)))); scale($('#bbDome'), W.base.hull / g.max, W.base.hull < g.max * 0.4); put($('#bBot'), String(Math.max(0, Math.round(W.drone.hull)))); scale($('#bbBot'), W.drone.hull / 100, W.drone.hull < 40); put($('#bLoad'), Math.round(W.drone.cargo) + '/' + cap); scale($('#bbLoad'), W.drone.cargo / cap, false);
     sosTick(running);
     const front = B.frontOf(W), dmg = Math.round(B.damage(W)), sig = front + '|' + B.KINDS.map((k) => Math.floor(g.stock[k])).join() + '|' + g.built + '|' + (dmg > 0 ? Math.ceil(dmg / 14) : 0) + '|' + Math.round(g.pulse * 40) + hintKey;
     if (sig !== barSig) { barSig = sig;
@@ -165,10 +167,11 @@ export function createBaseUi(G) {   // G: {w(), view, cue, boom, banner, at, log
     if (!W) return;
     const at = G.at, V = big(), base = V && V.camS.k > 0.35, k = G.k(); g.textAlign = 'center'; g.lineJoin = 'round';
     for (const s of W.big.sides) for (const b of s.gun) if (b?.fire && b.hp > 0) G.beam({x: b.x, y: b.y, s: G.view.project(b.x, b.y, 0.45)}, b.fire, ['#7dff9a', '#ffd166', '#ff7aa8'][b.lvl]); if (W.drone.fire) G.beam({x: 0, y: 0, s: G.view.lampScreen()}, W.drone.fire, '#ffd166'); if (W.drone2?.fire) G.beam({x: W.drone2.x, y: W.drone2.y, s: G.view.project(W.drone2.x, W.drone2.y, 0.7)}, W.drone2.fire, '#ff9a40');
-    const hp = (x, y, h, v, wd, col) => { const p = G.view.project(x, y, h); if (p[0] < -40 || p[0] > sw + 40) return; g.fillStyle = '#04050bcc'; g.fillRect(p[0] - wd / 2 - 1.5, p[1] - 1.5, wd + 3, 7); g.fillStyle = col; g.fillRect(p[0] - wd / 2, p[1], wd * Math.max(0, v), 4); };
+    const bars = [], hp = (x, y, h, v, wd, col) => { const p = G.view.project(x, y, h); if (p[0] < -40 || p[0] > sw + 40) return; bars.push([p[0] - wd / 2, p[1], wd, wd * Math.max(0, v), col]); };
     for (const p of W.pirates) if (!p.cloak && p.hp < p.max) hp(p.x, p.y, p.kind === 'boss' ? 2.9 : 0.95, p.hp / p.max, p.kind === 'boss' ? 90 : 26, p.kind === 'boss' ? '#ff9a3a' : '#ff5a63');
     if (base) for (const s of W.big.sides) for (const q in s) for (const b of s[q]) if (b && q !== 'trap' && b.hp < b.max * 0.98) hp(b.x, b.y, q === 'wall' ? 0.75 : 0.9, b.hp / b.max, q === 'wall' ? 54 : 26, b.hp < b.max * 0.35 ? '#ff5a63' : '#57f287');
     if (W.base.hull < W.big.max) hp(BASE.x, BASE.y, 1.6, W.base.hull / W.big.max, 80, W.base.hull < W.big.max * 0.4 ? '#ff5a63' : '#7df3ff');
+    if (bars.length) { g.fillStyle = '#04050bcc'; g.beginPath(); for (const b of bars) g.rect(b[0] - 1.5, b[1] - 1.5, b[2] + 3, 7); g.fill(); let was = ''; for (const b of bars) { if (b[4] !== was) g.fillStyle = was = b[4]; g.fillRect(b[0], b[1], b[3], 4); } }
     for (let i = fxs.length - 1; i >= 0; i--) { const f = fxs[i]; if (f.t > 1.9) { fxs.splice(i, 1); continue; } const u = f.t / 1.9; for (const [r, w2] of [[40, 3], [40 * (1 - u), 5]]) { g.strokeStyle = '#ff4a3a'; g.lineWidth = w2; g.beginPath(); for (let a = 0; a <= 24; a++) { const q = at(f.p.x + Math.cos(a / 24 * 6.283) * r, f.p.y + Math.sin(a / 24 * 6.283) * r); a ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); } g.stroke(); } }
     // which side the taps build on (not while the banner says where they come from)
     let sideBox = null; if (base && !G.bannerLow()) { const f = B.frontOf(W), a = f * Math.PI / 2, p = G.view.project(BASE.x + Math.cos(a) * 240, BASE.y + Math.sin(a) * (f % 2 ? 236 : 240), 0), t = B.SIDES[f] + (W.big.side != null ? ' (YOU CHOSE)' : ''); g.font = '700 15px Chakra Petch,sans-serif'; g.lineWidth = 4; g.strokeStyle = '#000c'; const lx = Math.max(60, Math.min(sw - 60, p[0])), ly = Math.max(70, Math.min(sh - 120, p[1])); g.strokeText(t, lx, ly); g.fillStyle = '#ffd166'; g.fillText(t, lx, ly); sideBox = [lx, ly, g.measureText(t).width / 2 + 4, 16]; }
@@ -182,7 +185,7 @@ export function createBaseUi(G) {   // G: {w(), view, cue, boom, banner, at, log
       let x = Math.max(wd + 4, Math.min(sw - wd - 4, p[0])), y = Math.max(low + h, Math.min(sh - (sw < 520 ? 230 : 92), p[1] - f.t * 42)); if (y - h < (sw < 520 ? 250 : sh < 520 ? 178 : 208) && x - wd < left) x = left + wd;
       let ok = false; for (let n = 0; n < 4 && !ok; n++) { ok = drawn.every((d) => Math.abs(d[0] - x) > d[2] + wd || Math.abs(d[1] - y) > (d[3] + h) / 2 + 1); if (!ok) y += h + 2; } if (!ok) continue; drawn.push([x, y, wd, h]);
       g.globalAlpha = f.t > 0.9 ? (1.25 - f.t) / 0.35 : 1; g.lineWidth = 5; g.strokeStyle = '#000c'; g.strokeText(f.text, x, y); g.fillStyle = f.color; g.fillText(f.text, x, y); g.globalAlpha = 1; }
-    if (edge > 0) { const q = g.createRadialGradient(sw / 2, sh / 2, Math.min(sw, sh) * 0.42, sw / 2, sh / 2, Math.max(sw, sh) * 0.62); q.addColorStop(0, '#ff203000'); q.addColorStop(1, '#ff2030'); g.globalAlpha = Math.min(0.42, edge); g.fillStyle = q; g.fillRect(0, 0, sw, sh); g.globalAlpha = 1; }
+    const red = edge > 0 ? Math.round(Math.min(0.42, edge) * 20) / 20 : 0; if (red !== redWas) { redWas = red; redE.style.opacity = red; }
   }
   // a tap on the ground while the base is shown picks the side to build on; a second tap on it gives the choice back
   function tapField(x, y) { if (big()?.mode !== 'base') return false; const c = G.view.project(BASE.x, BASE.y), e = G.view.project(BASE.x + 100, BASE.y), s = G.view.project(BASE.x, BASE.y + 100), ux = (x - c[0]) / (e[0] - c[0]), uy = (y - c[1]) / (s[1] - c[1]); if (Math.hypot(ux, uy) < 0.35 || Math.hypot(ux, uy) > 4.5) return false; const side = B.sideAt({x: BASE.x + ux * 100, y: BASE.y + uy * 100}); W.big.side = W.big.side === side ? null : side; G.cue('ui'); return true; }
@@ -205,6 +208,6 @@ export function createBaseUi(G) {   // G: {w(), view, cue, boom, banner, at, log
     get frozen() { return freeze > 0; }, get held() { return !sheet.hidden; }, get alarmed() { return !sos.hidden; },
     setIcons(i) { icons = i; for (const k of B.KINDS) document.documentElement.style.setProperty('--ic-' + k, `url(${i['ore_' + k]})`); for (const k of ['wall', 'gun', 'mortar', 'trap', 'lamp']) btn[k].querySelector('img').src = i[k]; btn.dome.querySelector('img').src = i.base; btn.fix.querySelector('img').src = i.fix; btn.pulse.querySelector('img').src = i.pulse; camShown = ''; },
     enter(w) { W = w; alarm = 0; app.classList.add('big'); for (const e of [hud, bar, mini, cam]) e.hidden = false; floats.length = fxs.length = 0; seen = {}; stockWas = {}; dugWas = null; sellAcc = null; wasHull = w.base.hull; camAuto = true; camHold = 0; fight = false; freeze = 0; edge = 0; barSig = ''; told = 0; mode('robot', 0); },
-    leave() { W = null; sos.hidden = true; app.classList.remove('big'); for (const e of [hud, bar, mini, cam]) e.hidden = true; hint.textContent = ''; hint._t = ''; },
+    leave() { W = null; sos.hidden = true; redE.style.opacity = redWas = 0; app.classList.remove('big'); for (const e of [hud, bar, mini, cam]) e.hidden = true; hint.textContent = ''; hint._t = ''; },
   };
 }

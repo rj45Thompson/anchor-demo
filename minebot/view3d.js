@@ -163,6 +163,8 @@ export function createView(canvas, opts = {}) {
   const smallOnly = scene.children.filter((o) => o.isInstancedMesh);   // the small rock's ore and pirates: not even looked at while a big rock is shown
   const blobs = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: radial([[0, 'rgba(0,0,0,.6)'], [0.55, 'rgba(0,0,0,.32)'], [1, 'rgba(0,0,0,0)']]), transparent: true, depthWrite: false, fog: false }), 64);
   blobs.frustumCulled = false; blobs.count = 0; blobs.visible = false; blobs.renderOrder = 1; scene.add(blobs); const blobD = new THREE.Object3D();
+  // the big rock's fixed things and the robot's basket share their materials: far less for the renderer to set up between two draws
+  const same = (make, mat) => (...a) => { const m = make(...a); m.material.dispose(); m.material = mat; return m; }, rockSolid = same(solid, voxelMaterial(THREE)), rockLit = same(lit, litMat()), oreSolid = same(solid, voxelMaterial(THREE, { fog: false })), oreLit = same(lit, litMat());
   const mk = (parts, size, seed) => { const g = new THREE.Group(); for (const [v, kind] of parts) { const m = kind === 'lit' ? lit(v, size, seed) : solid(v, size, seed); g.add(m); } return g; };
 
   let bot2 = null, eye2 = null; const st2 = { x: 0, z: 0, yaw: 0, look: new THREE.Vector3(1, 0, 0), blinkT: 0 }; let trT = 0; const trail = [], trailS = Array.from({ length: 9 }, () => { const f = glow(0, 0, 0, 0xff9a40, 1, 0.7); f.visible = false; return f; });
@@ -192,8 +194,8 @@ export function createView(canvas, opts = {}) {
     const lampL = new THREE.Object3D(); body.add(lampL);
     const ore = new THREE.Group(); body.add(ore); let oreN = -1;
     let oreMade = [];
-    const setOre = (n) => { if (n === oreN) return; oreN = n; ore.clear(); for (const m of oreMade) { m.geometry.dispose(); m.material.dispose(); } oreMade = [];   // the old basket's geometry (and their own materials: solid and lit each make a new one) go back to the graphics card: each cargo change used to leave 6 buffers behind
-      const [v, L] = botBasket(n); const a = solid(v, S, 6, 0.04), b = lit(L, S, 6); oreMade = [a, b]; [a, b].forEach((m) => { m.position.copy(OFF); ore.add(m); }); };
+    const setOre = (n) => { if (n === oreN) return; oreN = n; ore.clear(); for (const m of oreMade) { m.geometry.dispose(); } oreMade = [];   // the old basket's geometry (and their own materials: solid and lit each make a new one) go back to the graphics card: each cargo change used to leave 6 buffers behind
+      const [v, L] = botBasket(n); const a = oreSolid(v, S, 6, 0.04), b = oreLit(L, S, 6); oreMade = [a, b]; [a, b].forEach((m) => { m.position.copy(OFF); ore.add(m); }); };
     setOre(0);
     root.scale.setScalar(SC); scene.add(root);
     return { root, body, legs, arm, tip, eye, ore, setLids, iris, pupil, ball, setOre, lampL, lamp, ER, OFF, ex, ey, S };
@@ -308,7 +310,7 @@ export function createView(canvas, opts = {}) {
 
   // which rock is shown: null = the small one, 0.. = a big one (base.js LEVELS)
   view.setWorld = function (li) {
-    const on = li != null; if (on && !big) big = createBigView({ scene, cam, glow, solid, lit, voxelMaterial, glowTex, oreGeo: (k) => oreInst[1][ORE_KINDS.indexOf(k)].geometry });
+    const on = li != null; if (on && !big) big = createBigView({ scene, cam, glow, solid: rockSolid, lit: rockLit, voxelMaterial, glowTex, oreGeo: (k) => oreInst[1][ORE_KINDS.indexOf(k)].geometry });
     if (!on) makeSmall(); if (smallG) smallG.visible = !on; for (const m of smallOnly) m.visible = !on; if (big) big.show(on); view.big = on ? big : null;
     const L = on ? big.make(li) : null; scene.fog.color.setHex(L ? L.fog : 0x2a2250); scene.fog.density = L ? L.fogD : 0.03; sun.intensity = L ? L.sun : 2.5; scene.backgroundIntensity = L ? L.bg : 1;
     bot.root.scale.setScalar(on ? 0.44 : BOT.SC); baseG.scale.setScalar(on ? 0.6 : 0.62); st.x = null; rot = on ? false : rot; if (!on) { sun.position.set(-4.5, 9, 9); sun.target.position.set(0, 0, 0); fx0 = 99; }

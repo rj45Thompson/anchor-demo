@@ -385,12 +385,12 @@ function bankLine(won, banked, prevBest, record) {
   $('#best').textContent = 'Best score on this device: $' + Math.max(banked, prevBest).toLocaleString('en-US');
 }
 let bannerN = 0;
-let bannerEnd = 0;
+let bannerEnd = 0, bannerY = 0;
 function banner(big, small, good) {
   bannerEnd = performance.now() + 2100;
   cue(big === 'CONTRACT COMPLETE' ? 'win' : big === 'BASE LOST' ? 'lose' : 'wave');
   const b = $('#banner'); { const h = $(w.big ? '#bhud' : '#hud').getBoundingClientRect(), st = b.offsetParent?.getBoundingClientRect(); if (st) b.style.top = Math.round(h.bottom - st.top + 8) + 'px'; } b.textContent = big; if (small) { const s = document.createElement('small'); s.textContent = small; b.appendChild(s); }
-  b.classList.remove('show'); b.classList.toggle('good', !!good); void b.offsetWidth; b.classList.add('show'); bannerN++;
+  b.classList.remove('show'); b.classList.toggle('good', !!good); void b.offsetWidth; b.classList.add('show'); bannerN++; bannerY = b.offsetTop + b.offsetHeight;
 }
 
 /* ---------------- the view: the field fills the stage, and stands on its end on an upright phone ---------------- */
@@ -664,7 +664,7 @@ if (view) {
   const brain = $('#brain'), flip = (on) => { brain.classList.toggle('open', on === undefined ? !brain.classList.contains('open') : on); rb.textContent = brain.classList.contains('open') ? 'CLOSE' : 'RULES'; setTimeout(fit, 0); };
   flipFn = flip; rb.onclick = () => { autoFolded = false; flip(); };
   $('#app').addEventListener('pointerdown', (e) => { if (!$('#cover').hidden || !$('#sheet').hidden || e.target.closest('#brain,#teach,#bsheet,button')) return; const p = view.botScreen(), r = stage.getBoundingClientRect(), dx = e.clientX - r.left - p[0], dy = e.clientY - r.top - p[1]; if (w.big && view.big && view.big.mode === 'base') { if (brain.classList.contains('open')) flip(false); else ui.tapField(e.clientX - r.left, e.clientY - r.top); return; } if (Math.hypot(dx, dy) < Math.max(44, 30 * k)) { flip(); handsOff = 0; } else if (brain.classList.contains('open')) flip(false); });
-  ui = createBaseUi({view, cue, boom, banner, at, beam, log: LOG, bannerLow: () => (performance.now() < bannerEnd ? $c('#banner').getBoundingClientRect().bottom - stage.getBoundingClientRect().top : 0), k: () => k, running: () => running});
+  ui = createBaseUi({view, cue, boom, banner, at, beam, log: LOG, bannerLow: () => (performance.now() < bannerEnd ? bannerY : 0), k: () => k, running: () => running});
   view.setWorld(0); w = Big.createBig(7, 0); w.nextWave = 1e9;   // behind the start card: the big rock
   try { view.warm(); } catch (e) { console.warn('minebot: warm-up skipped', e); }
   try { icons = view.icons(); dress(); buildPics(); } catch (e) { console.warn('minebot: no card pictures', e); }
