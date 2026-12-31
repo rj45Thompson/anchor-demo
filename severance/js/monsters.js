@@ -31,6 +31,12 @@ export const MODELS = {
 };
 
 const loader = new GLTFLoader();
+// joints as plain numbers: as bytes, Direct3D needs a second version of every skinned program, built the moment a creature is first drawn (80 ms each, 0.4 s together)
+const floatJoints = (o) => {
+  const a = o.isSkinnedMesh && o.geometry.attributes.skinIndex; if (!a || a.array instanceof Float32Array) return;
+  const f = new Float32Array(a.count * 4); for (let i = 0; i < a.count; i++) for (let j = 0; j < 4; j++) f[i * 4 + j] = a.getComponent(i, j);
+  o.geometry.setAttribute('skinIndex', new THREE.BufferAttribute(f, 4));
+};
 loader.setMeshoptDecoder(MeshoptDecoder);
 const loaded = new Map();
 export const getLoaded = (k) => loaded.get(k);
@@ -42,7 +48,7 @@ const asked = new Map();
 export function need(keys) {
   return Promise.all(keys.map((k) => {
     // a file that fails is asked for once more, and if that fails too the next need() tries again (review 12-25, MOVE-2: one failed download used to be final)
-    if (!asked.has(k)) asked.set(k, loader.loadAsync(MODELS[k]).catch(() => new Promise((r) => setTimeout(r, 800)).then(() => loader.loadAsync(MODELS[k]))).then((g) => { loaded.set(k, g); }, (e) => { console.warn('no body for', k, e); asked.delete(k); }));
+    if (!asked.has(k)) asked.set(k, loader.loadAsync(MODELS[k]).catch(() => new Promise((r) => setTimeout(r, 800)).then(() => loader.loadAsync(MODELS[k]))).then((g) => { g.scene.traverse(floatJoints); loaded.set(k, g); }, (e) => { console.warn('no body for', k, e); asked.delete(k); }));
     return asked.get(k);
   }));
 }

@@ -254,6 +254,7 @@ export class World {
     if (kit) this.zones.stories(g, plan, this);
     if (kit) this.zones.furnish(g, plan, walls.filter((w) => !inRoom.has(Math.round((w.x + Math.sin(w.ry) * 2) / CELL) + ',' + Math.round((w.z + Math.cos(w.ry) * 2) / CELL))), cells.filter((c) => !inRoom.has(c[0] + ',' + c[1])), this, rand);
     this.scene.add(g);
+    this.interior.bake?.fresh?.(g);
   }
 
   // the Tripo bone door, in the wall wherever something is going to come out of one

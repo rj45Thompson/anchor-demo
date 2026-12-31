@@ -28,6 +28,8 @@ function flatten(gltf) {
   return { geo, mat: mesh.material };
 }
 
+const rest = () => new Promise((r) => setTimeout(r, 20));   // the shaping of these pieces, 350 ms in one go, is spread over a few frames
+
 // scale a piece into a w x h x d box: centred left to right, standing on y = 0, its back at z = 0
 function fit(geo, w, h, d) {
   geo.computeBoundingBox();
@@ -92,13 +94,16 @@ export class Interior {
     loader.setMeshoptDecoder(MeshoptDecoder);
     try {
       const [w, a] = await Promise.all([loader.loadAsync('models/wall.glb'), loader.loadAsync('models/arch.glb')]);
-      const wall = flatten(w), arch = flatten(a);
+      const wall = flatten(w); await rest(); const arch = flatten(a); await rest();
       const wallGeo = fit(wall.geo, CELL + 0.06, WALL_H + 0.04, 0.42);
+      await rest();
       const floorGeo = wallGeo.clone();
       floorGeo.scale(1, (CELL + 0.06) / (WALL_H + 0.04), 0.28);
       floorGeo.translate(0, -(CELL + 0.06) / 2, 0);
       const floor = floorGeo.clone().rotateX(-Math.PI / 2).translate(0, -0.1, 0);
+      await rest();
       const ceil = floorGeo.clone().rotateX(Math.PI / 2).translate(0, WALL_H + 0.06, 0);
+      await rest();
       const archGeo = fit(arch.geo, CELL + 0.1, WALL_H + 0.08, 0.85);
       archGeo.translate(0, 0, -0.425);
       const kit = {

@@ -11,10 +11,13 @@ const frame = () => new Promise((r) => { let done = false; const go = () => { if
 export function createBake(renderer, scene, camera) {
   renderer.debug.checkShaderErrors = false;   // asking for the logs is one more wait on the card, per program
   const small = new THREE.WebGLRenderTarget(4, 4), depth = new Map(), sent = new WeakSet();
-  const into = (target, root) => {
+  // a shadow map is drawn without a scene, so without its fog, and fog is part of a program's name: compiled against the scene, every shadow
+  // program was built twice, the second time in the middle of a frame. the same lights, and no fog
+  const unlit = { traverseVisible: (f) => scene.traverseVisible(f) };
+  const into = (target, root, where = scene) => {
     const old = renderer.getRenderTarget();
     renderer.setRenderTarget(target);
-    try { return renderer.compileAsync(root, camera, scene); } finally { renderer.setRenderTarget(old); }
+    try { return renderer.compileAsync(root, camera, where); } finally { renderer.setRenderTarget(old); }
   };
   // the shadow pass draws with depth materials of its own: the same ones, compiled ahead, and kept so their programs stay
   function shadows(root) {
@@ -30,14 +33,40 @@ export function createBake(renderer, scene, camera) {
       back.push([o, m]); o.material = d;
     });
     if (!back.length) return Promise.resolve();
-    try { return into(small, root); } finally { for (const [o, m] of back) o.material = m; }
+    try { return into(small, root, unlit); } finally { for (const [o, m] of back) o.material = m; }
   }
   async function textures(root) {
     const list = new Set();
     root.traverse((o) => { if (o.isMesh) for (const m of each(o.material)) for (const v of Object.values(m || {})) if (v?.isTexture && !v.isRenderTargetTexture && v.image && !sent.has(v)) list.add(v); });
-    for (const t of list) { sent.add(t); renderer.initTexture(t); await frame(); }
+    for (const t of list) await send(t);
   }
-  return async function bake(root = scene) {
+  // a picture sent while the card is still busy waits for it, and the page with it (0.4 s on the title): ask, without waiting, until it is free
+  const gl = renderer.getContext();
+  async function free() {
+    const f = gl.fenceSync?.(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); if (!f) return;
+    for (let i = 0; i < 250; i++) { await new Promise((r) => setTimeout(r, 4)); if (gl.getSyncParameter(f, gl.SYNC_STATUS) === gl.SIGNALED) break; }
+    gl.deleteSync(f);
+  }
+  // a picture from an <img> is unpacked on the page's own thread the moment it is sent; unpacked beforehand it is only copied
+  async function unpack(t) {
+    if (!t.isTexture || t.isCompressedTexture || typeof HTMLImageElement === 'undefined' || !(t.image instanceof HTMLImageElement) || !t.flipY) return;
+    try { const b = await createImageBitmap(t.image, { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); t.image = b; t.flipY = false; t.needsUpdate = true; } catch { /* sent as it is */ }
+  }
+  async function send(t) { if (sent.has(t)) return; sent.add(t); await unpack(t); await free(); renderer.initTexture(t); await frame(); }
+  bake.send = send; bake.fresh = fresh;
+  // new walls, a door, a body: whatever wears something nobody has seen yet stays out of the picture until it is ready, the rest is there at once
+  const seen = new Set();
+  const kind = (o, m) => [m.type, m.customProgramCacheKey(), ...Object.keys(m).filter((k) => m[k]?.isTexture), m.transparent, m.side, m.fog, m.flatShading, m.vertexColors, m.alphaTest > 0, !!o.isSkinnedMesh, !!o.isInstancedMesh, !!o.castShadow].join();
+  const known = (o) => each(o.material).every((m) => seen.has(kind(o, m)) && Object.values(m).every((v) => !v?.isTexture || !v.image || v.isRenderTargetTexture || sent.has(v)));
+  const learn = (root) => root.traverse((o) => { if (o.isMesh) for (const m of each(o.material)) if (m) seen.add(kind(o, m)); });
+  function fresh(root) {
+    const list = []; root.traverse((o) => { if (o.isMesh && o.visible && o.material && !known(o)) list.push(o); });
+    if (!list.length) return Promise.resolve();
+    for (const o of list) o.visible = false;
+    return bake({ traverse: (f) => list.forEach(f), traverseVisible() {} }).then(() => { for (const o of list) o.visible = true; });
+  }
+  return bake;
+  async function bake(root = scene) {
     try {
       await textures(root);
       await renderer.compileAsync(root, camera, scene);
@@ -45,6 +74,7 @@ export function createBake(renderer, scene, camera) {
       if (renderer.shadowMap.enabled) await shadows(root);
       // three.js waits for one program a material; a two-sided skin has three. wait for every one
       for (let i = 0; i < 400 && renderer.info.programs.some((p) => !p.isReady()); i++) await new Promise((r) => setTimeout(r, 12));
+      learn(root);
     } catch (e) { console.warn('bake', e); }   // then it is drawn as before: late, but drawn
   };
 }

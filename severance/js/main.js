@@ -1145,7 +1145,7 @@ function refresh() {
 }
 async function theRest() {
   const Z = world.zones;
-  await Promise.all([need(['spider', 'spiderBone', 'spiderSac']), needStump(), loadBlood().then(() => { gore.ready(); warmSplats(gore.blood); }).catch((e) => console.warn('no blood picture, the walk goes on without it', e)), weapons.load(), world.loadDoor(), Z.propsFor('ward')]);
+  await Promise.all([need(['spider', 'spiderBone', 'spiderSac']), needStump(), loadBlood().then(async () => { gore.ready(); await bake.send(gore.uniforms.uMap.value); warmSplats(gore.blood); }).catch((e) => console.warn('no blood picture, the walk goes on without it', e)), weapons.load(), world.loadDoor(), Z.propsFor('ward')]);
   api.firstBatch = true;
   refresh();
   audio.start();
