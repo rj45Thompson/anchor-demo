@@ -66,10 +66,24 @@ function flesh(source, max, amp, shade) {
   return mat;
 }
 
+// a wall made longer at the ends that stand at an outward corner (world.js)
+const wide = new THREE.Matrix4();
+export function stretch(m, w) {
+  const l = w.left || 0, r = w.right || 0;
+  return l || r ? m.multiply(wide.makeScale((CELL + l + r) / CELL, 1, 1).setPosition((r - l) / 2, 0, 0)) : m;
+}
+
+// one of each piece, to compile before any of them is put up
+export function sample(pieces, casts = () => false) {
+  const g = new THREE.Group();
+  for (const [name, p] of Object.entries(pieces)) { const m = new THREE.InstancedMesh(p.geo, p.mat, 1); m.receiveShadow = true; m.castShadow = casts(name); g.add(m); }
+  return g;
+}
+
 export class Interior {
   constructor(scene, max) {
     this.scene = scene; this.max = max;
-    this.kit = null; this.sets = []; this.time = time;
+    this.kit = null; this.sets = []; this.time = time; this.bake = null;   // bake: see bake.js; set by the page
     this.at = new THREE.Vector3(1e9, 0, 0);
   }
 
@@ -87,7 +101,7 @@ export class Interior {
       const ceil = floorGeo.clone().rotateX(Math.PI / 2).translate(0, WALL_H + 0.06, 0);
       const archGeo = fit(arch.geo, CELL + 0.1, WALL_H + 0.08, 0.85);
       archGeo.translate(0, 0, -0.425);
-      this.kit = {
+      const kit = {
         wall: { geo: wallGeo, mat: flesh(wall.mat, this.max, 0.05, 0.95) },
         floor: { geo: floor, mat: flesh(wall.mat, this.max, 0.012, 0.42) },
         ceil: { geo: ceil, mat: flesh(wall.mat, this.max, 0.045, 0.6) },
@@ -104,9 +118,11 @@ export class Interior {
         for (let k = 0; k < uv.count; k++) uv.setXY(k, 0.2 + uv.getX(k) * 0.6, 0.2 + uv.getY(k) * 0.6);
         return g;
       };
-      this.kit.backWall = deep(sheet().translate(0, WALL_H / 2, 0.04));
-      this.kit.backFloor = deep(sheet().rotateX(-Math.PI / 2).translate(0, -0.09, 0));
-      this.kit.backCeil = deep(sheet().rotateX(Math.PI / 2).translate(0, WALL_H + 0.05, 0));
+      kit.backWall = deep(sheet().translate(0, WALL_H / 2, 0.04));
+      kit.backFloor = deep(sheet().rotateX(-Math.PI / 2).translate(0, -0.09, 0));
+      kit.backCeil = deep(sheet().rotateX(Math.PI / 2).translate(0, WALL_H + 0.05, 0));
+      await this.bake?.(sample(kit, (name) => name === 'arch' || name === 'wall'));
+      this.kit = kit;   // only now can it be put up
     } catch (e) {
       console.warn('the interior kit could not be loaded; the plain walls stay', e);
     }
@@ -114,13 +130,14 @@ export class Interior {
   }
 
   // walls: [{ x, z, ry, theme }] on corridor edges; cells: [[cx, cz, theme]] in walking order. `extra`: other places' surfaces
-  build(walls, cells, isKit = () => true, extra = []) {
+  // `walk`: how many of the cells are the walk (the rest are rooms beside it); no arch stands inside a room
+  build(walls, cells, isKit = () => true, extra = [], walk = cells.length, sameRoom = () => false) {
     for (const s of this.sets) { this.scene.remove(s.mesh); s.mesh.dispose(); }
     this.sets = [];
     if (!this.kit) { this.sets.push(...extra); this.at.set(1e9, 0, 0); return; }
     const places = { wall: [], floor: [], ceil: [], arch: [], backWall: [], backFloor: [], backCeil: [] };
     const m = (x, y, z, ry) => new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z);
-    for (const w of walls) if (isKit(w.theme)) { places.wall.push(m(w.x, -0.02, w.z, w.ry)); places.backWall.push(m(w.x, 0, w.z, w.ry)); }
+    for (const w of walls) if (isKit(w.theme)) { places.wall.push(stretch(m(w.x, -0.02, w.z, w.ry), w)); places.backWall.push(m(w.x, 0, w.z, w.ry)); }
     const done = new Set();
     for (let i = 0; i < cells.length; i++) {
       const [cx, cz, theme] = cells[i], key = cx + ',' + cz;
@@ -133,7 +150,7 @@ export class Interior {
         places.backCeil.push(m(cx * CELL, 0, cz * CELL, turn));
       }
       // a rib arch wherever the ribs are, and one as the way through from one place to the next
-      if (i && (isKit(theme) || isKit(cells[i - 1][2]) || theme !== cells[i - 1][2])) {
+      if (i && i < walk && !sameRoom(cells[i - 1], cells[i]) && (isKit(theme) || isKit(cells[i - 1][2]) || theme !== cells[i - 1][2])) {
         const [px, pz] = cells[i - 1];
         places.arch.push(m((cx + px) / 2 * CELL, -0.02, (cz + pz) / 2 * CELL, px === cx ? 0 : Math.PI / 2));
       }
@@ -142,7 +159,7 @@ export class Interior {
       const k = this.kit[name], mesh = new THREE.InstancedMesh(k.geo, k.mat, Math.max(1, list.length));
       mesh.frustumCulled = false;
       mesh.castShadow = this.max && (name === 'arch' || name === 'wall');
-      mesh.receiveShadow = this.max;
+      mesh.receiveShadow = true;
       mesh.count = 0;
       this.scene.add(mesh);
       this.sets.push({ name, mesh, list, pos: list.map((x) => new THREE.Vector3().setFromMatrixPosition(x)) });

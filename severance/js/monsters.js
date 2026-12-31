@@ -4,6 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { KINDS } from './floors.js';
+import { sphereFor } from './bake.js';
 import { loadClips, clipUrl, Actor } from '../../anim/anim.js';
 
 // nothing of them comes closer to the lens than this, in metres along the floor
@@ -81,18 +82,45 @@ const CAPS = [
 // surface turns away from you, so its outline always reads against the wall behind it
 // the shared flare: 1 normally, thrown up for a moment when a boss comes in so a light sweeps over it
 export const rimBoost = { value: 1 };
-export function rimLit(mat, k = 1, red = false) {
+// look: the kind's two colours (floors.js). wounds: { c, n }, the cuts on this body, drawn on its skin where the blade went through it
+export const WOUNDS = 6;
+const noCuts = { c: Array.from({ length: WOUNDS }, () => new THREE.Vector4(0, 0, 0, 0)), n: Array.from({ length: WOUNDS }, () => new THREE.Vector4(1, 0, 0, 0)) };
+export function rimLit(mat, k = 1, red = false, look = null, wounds = noCuts) {
   if (!mat || mat.userData.rim) return mat;
   mat.userData.rim = true;
   // the strength and the colour are uniforms (the same two-decimal numbers the shader text used to carry), so every creature shares one program
-  const a = +(0.32 * k).toFixed(2), bb = +(0.8 * k).toFixed(2), col = red ? [0.95, 0.18, 0.12] : [0.50, 0.60, 0.74];
+  const a = +((look ? 0.7 : 0.32) * k).toFixed(2), bb = +((look ? 1.25 : 0.8) * k).toFixed(2), col = red ? [0.95, 0.18, 0.12] : look ? new THREE.Color(look[1]).lerp(new THREE.Color(0x9fb4cc), 0.12).toArray() : [0.50, 0.60, 0.74];   // the edge of light has the kind's own colour: far off it is all you see
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uRim = rimBoost;
     sh.uniforms.uRimA = { value: a }; sh.uniforms.uRimB = { value: bb }; sh.uniforms.uRimCol = { value: new THREE.Vector3(...col) };
+    sh.uniforms.uDeep = { value: new THREE.Color(look?.[0] ?? 0) }; sh.uniforms.uPale = { value: new THREE.Color(look?.[1] ?? 0xffffff) }; sh.uniforms.uTone = { value: look?.[2] ?? 0 };
+    sh.uniforms.uCutC = { value: wounds.c }; sh.uniforms.uCutN = { value: wounds.n };
+    sh.vertexShader = 'varying vec3 vRest;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      #ifdef USE_SKINNING
+      vRest = (bindMatrix * vec4(position, 1.0)).xyz;
+      #else
+      vRest = position;
+      #endif`);
+    sh.fragmentShader = 'varying vec3 vRest;\nuniform vec3 uDeep;\nuniform vec3 uPale;\nuniform float uTone;\nuniform vec4 uCutC[6];\nuniform vec4 uCutN[6];\nfloat cutK = 0.0;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      {
+        float lum = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
+        diffuseColor.rgb = mix(diffuseColor.rgb, mix(uDeep, uPale * 0.8, smoothstep(0.0, 0.6, lum)), uTone);
+        for (int i = 0; i < 6; i++) {
+          if (uCutC[i].w <= 0.0) continue;
+          vec3 q = vRest - uCutC[i].xyz;
+          float s = uCutC[i].w, far = length(q) / s, off = abs(dot(q, uCutN[i].xyz)) / s;
+          float torn = 0.045 * sin(far * 31.0 + float(i)) + 0.03 * sin(far * 67.0);
+          float open = (1.0 - smoothstep(0.7, 1.0, far)) * (1.0 - smoothstep(0.1, 0.24, off + torn));
+          cutK = max(cutK, open);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.20, 0.0, 0.0), (1.0 - smoothstep(0.75, 1.25, far)) * (1.0 - smoothstep(0.2, 0.62, off + torn)) * 0.75);
+        }
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.72, 0.015, 0.02), cutK);
+      }`);
     sh.fragmentShader = 'uniform float uRim;\nuniform float uRimA;\nuniform float uRimB;\nuniform vec3 uRimCol;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', `
       #ifndef FLAT_SHADED
       float rimK = pow(1.0 - clamp(dot(normalize(vNormal), normalize(vViewPosition)), 0.0, 1.0), 2.2);
-      outgoingLight += diffuseColor.rgb * uRimA * uRim + uRimCol * rimK * uRimB * uRim;
+      outgoingLight += diffuseColor.rgb * uRimA * uRim + uRimCol * rimK * uRimB * uRim * (1.0 - cutK);
+      outgoingLight += vec3(0.30, 0.004, 0.006) * cutK;
       #endif
       #include <opaque_fragment>`);
   };
@@ -128,12 +156,25 @@ function cap(radius, normal) {
 const TRAIL = { lArm: ['lArm', 'lFore', 'lHand'], lFore: ['lFore', 'lHand'], rArm: ['rArm', 'rFore', 'rHand'], rFore: ['rFore', 'rHand'],
   lUp: ['lUp', 'lLeg', 'lFoot'], lLeg: ['lLeg', 'lFoot'], rUp: ['rUp', 'rLeg', 'rFoot'], rLeg: ['rLeg', 'rFoot'], head: ['head'] };
 
+// a dead one, lying about: the resting body in one piece, no bones to move. size: its longest side in metres
+export function carcass(key, size) {
+  const src = loaded.get(key); if (!src) return null;
+  const inner = cloneSkinned(src.scene), out = new THREE.Group(), fit = new THREE.Group();
+  inner.traverse((o) => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; o.frustumCulled = false; if (o.isSkinnedMesh) sphereFor(o); o.material = o.material.clone(); o.material.userData = {}; o.material.roughness = 0.35; o.material.roughnessMap = null; o.material.metalness = 0.05; o.material.metalnessMap = null; o.material.transparent = true; const k = Object.values(KINDS).find((q) => q.model === key); rimLit(o.material, 0.5, false, k?.look || [0x240303, 0xc05038, 0.7]); });
+  inner.updateMatrixWorld(true);
+  const box = new THREE.Box3(), p = V(); inner.traverse((o) => { if (o.isBone) box.expandByPoint(o.getWorldPosition(p)); });
+  const s = box.getSize(V()), c = box.getCenter(V()), k = size / Math.max(0.001, s.x, s.y, s.z), tallest = s.y > s.x && s.y > s.z;   // the dead do not stand
+  inner.position.sub(tallest ? c.setZ(box.min.z) : c.setY(box.min.y)); if (tallest) fit.rotation.x = -Math.PI / 2;
+  fit.scale.setScalar(k); fit.add(inner); out.add(fit); out.userData.radius = Math.max(s.x, s.z) * k / 2; out.userData.tall = s.y * k;
+  return out;
+}
+
 // a throw-away copy of what a cut makes (the loose piece's skin, double sided, and the stump cap), parked far below the floor,
 // for renderer.compileAsync to build the shaders and upload the textures before the first real cut needs them
 export function warmGroup(view) {
   const g = new THREE.Group();
   const c = cloneSkinned(view.body);
-  c.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); o.material.userData = {}; rimLit(o.material, view.def.boss ? 1.6 : 1, !!view.def.boss); o.material.side = THREE.DoubleSide; o.frustumCulled = false; } });
+  c.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); o.material.userData = {}; rimLit(o.material, view.def.boss ? 1.6 : 1, !!view.def.boss, view.def.look); o.material.side = THREE.DoubleSide; o.frustumCulled = false; o.castShadow = true; if (o.isSkinnedMesh) sphereFor(o); } });
   g.add(c, cap(0.05, null));
   g.position.y = -300;
   return g;
@@ -331,6 +372,7 @@ export class MonsterView {
     this.body = cloneSkinned(gltf.scene);
     this.tilt.add(this.body); this.root.add(this.tilt);
     this.materials = []; this.meshes = [];
+    this.cuts = { c: Array.from({ length: WOUNDS }, () => new THREE.Vector4(0, 0, 0, 0)), n: Array.from({ length: WOUNDS }, () => new THREE.Vector4(1, 0, 0, 0)), i: 0 };
     this.body.traverse((o) => {
       if (!o.isMesh) return;
       o.frustumCulled = false;
@@ -340,10 +382,10 @@ export class MonsterView {
       if ('roughness' in o.material) { o.material.roughness = Math.min(o.material.roughness, 0.55); o.material.roughnessMap = null; }
       if ('metalness' in o.material) { o.material.metalness = 0.05; o.material.metalnessMap = null; }
       o.material.color?.multiplyScalar(0.82 * (this.def.tint ?? 1));
-      rimLit(o.material, this.def.boss ? 1.6 : this.def.armoured ? 0.08 : this.def.tint ? 0.3 : 1, !!this.def.boss);
+      rimLit(o.material, this.def.boss ? 1.6 : this.def.armoured ? 0.08 : this.def.tint ? 0.3 : 1, !!this.def.boss, this.def.look, this.cuts);
       o.material.transparent = true;   // always: the entrance fades the creature in out of the fog, and flipping this later would rebuild the shader
       this.materials.push(o.material);
-      if (o.isSkinnedMesh) { o.geometry = o.geometry.clone(); this.meshes.push(o); }
+      if (o.isSkinnedMesh) { sphereFor(o); o.geometry = o.geometry.clone(); this.meshes.push(o); }
     });
     this.b = {};
     const byName = {};
@@ -828,7 +870,7 @@ export class MonsterView {
         piece = { holder: new THREE.Group(), clone, meshes: [] };
         this.tilt.matrixWorld.decompose(piece.holder.position, piece.holder.quaternion, piece.holder.scale);
         piece.holder.add(clone);
-        clone.traverse((o) => { if (o.isSkinnedMesh) { piece.meshes.push(o); o.visible = false; o.frustumCulled = false; } });
+        clone.traverse((o) => { if (o.isSkinnedMesh) { piece.meshes.push(o); o.visible = false; o.frustumCulled = false; sphereFor(o); } });
       }
       const m2 = piece.meshes[this.meshes.indexOf(mesh)];
       if (!m2) continue;
@@ -848,7 +890,7 @@ export class MonsterView {
       g2.setAttribute('skinWeight', new THREE.BufferAttribute(nw, 4));
       g2.setIndex(take);
       m2.geometry = g2;
-      m2.material = mesh.material.clone(); m2.material.userData = {}; rimLit(m2.material, this.def.boss ? 1.6 : 1, !!this.def.boss); m2.material.side = THREE.DoubleSide;
+      m2.material = mesh.material.clone(); m2.material.userData = {}; rimLit(m2.material, this.def.boss ? 1.6 : 1, !!this.def.boss, this.def.look, this.cuts); m2.material.side = THREE.DoubleSide;
       m2.visible = true; m2.castShadow = mesh.castShadow;
       geo.setIndex(keep);
     }
@@ -907,6 +949,23 @@ export class MonsterView {
       d.y += up ? 0.9 : 0.55;
       return { p, d: d.normalize() };
     };
+  }
+
+  // the cut itself, open on the skin: a slab through the body, along the blade and away from the eye, kept in the resting pose of the bone it is on
+  scar(at, dir, eye) {
+    const sk = this.meshes[0]?.skeleton;
+    if (!sk) return;
+    let best = -1, bd = 1e9; const p = V();
+    for (const k of ['chest', 'hips', 'neck', 'head', 'lArm', 'lFore', 'rArm', 'rFore', 'lUp', 'lLeg', 'rUp', 'rLeg']) {
+      const i = sk.bones.indexOf(this.b[k]); if (i < 0) continue;
+      const d = this.b[k].getWorldPosition(p).distanceToSquared(at); if (d < bd) { bd = d; best = i; }
+    }
+    if (best < 0) return;
+    const m = new THREE.Matrix4().multiplyMatrices(sk.bones[best].matrixWorld, sk.boneInverses[best]).invert();
+    const c = at.clone().applyMatrix4(m), see = at.clone().sub(eye).normalize();
+    const n = dir.clone().cross(see).normalize(), r = 0.27 * this.size;
+    const nr = at.clone().addScaledVector(n, r).applyMatrix4(m).sub(c), i = this.cuts.i++ % WOUNDS;
+    this.cuts.c[i].set(c.x, c.y, c.z, nr.length()); nr.normalize(); this.cuts.n[i].set(nr.x, nr.y, nr.z, 0);
   }
 
   // a cut that took nothing off still bleeds, from the place the blade went in

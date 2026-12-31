@@ -64,5 +64,5 @@ for (const plan of FLOORS) {
     ok(`floor ${plan.number} s=${beat.at}: nobody walks through what hangs there`, !hit, `${what}, ${hit} times`);
   }
 }
-ok('the lab benches are there, along the wall', long === 3, long);
+ok('the lab benches are there, in the room and along the wall', long >= 4, long);
 end();

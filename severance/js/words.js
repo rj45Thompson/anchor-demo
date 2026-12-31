@@ -4,9 +4,30 @@ const KEYS = ['dont-move', 'freeze', 'now', 'waking', 'leaving', 'above-you', 'y
 const out = (k) => 1 - Math.pow(1 - Math.min(1, Math.max(0, k)), 3);
 
 export class Words {
-  constructor() {
+  constructor(load = true) {
     this.img = {}; this.key = null; this.t = 0; this.held = false; this.bars = 0; this.hit = null;
-    for (const k of KEYS) { const i = new Image(); i.src = `ui/words/${k}.webp`; this.img[k] = i; }
+    this.lit = {};   // the word with its red glow, drawn once: blurring it on every frame held the picture up for a quarter of a second
+    if (load) for (const k of KEYS) { const i = new Image(); i.src = `ui/words/${k}.webp`; this.img[k] = i; i.decode?.().catch(() => {}); }
+  }
+
+  glow(key) {
+    if (this.lit[key]) return this.lit[key];
+    const im = this.img[key];
+    if (!im || !im.complete || !im.naturalWidth) return null;
+    const w = Math.min(1100, im.naturalWidth), h = Math.round(w * im.naturalHeight / im.naturalWidth), m = Math.round(w * 0.05);
+    const c = document.createElement('canvas'); c.width = w + m * 2; c.height = h + m * 2;
+    const x = c.getContext('2d');
+    x.shadowColor = 'rgba(190,0,0,.85)'; x.shadowBlur = m * 0.8;
+    x.drawImage(im, m, m, w, h);
+    return (this.lit[key] = { c, w, h, m });
+  }
+
+  // one word a call, in the quiet of the title: made, and handed to the card with a drop of ink nobody sees
+  warm(g) {
+    const k = KEYS.find((q) => !this.lit[q]);
+    const l = k && this.glow(k);
+    if (l) { g.save(); g.globalAlpha = 0.004; g.drawImage(l.c, 0, 0, 2, 2); g.restore(); }
+    return !!k;
   }
 
   // call every frame the word should be up. k: how much of the hold is left, 0..1, or null
@@ -21,7 +42,8 @@ export class Words {
 
   one(g, key, W, H, t, alpha, y) {
     const im = this.img[key];
-    if (!im || !im.complete || !im.naturalWidth) return 0;
+    const l = this.glow(key);
+    if (!l) return 0;
     const ar = im.naturalWidth / im.naturalHeight;
     let w = Math.min(W * 0.8, H * 0.34 * ar);
     // sideways the word is as high up as the life bars top left: it stays between them and the pause button
@@ -36,8 +58,8 @@ export class Words {
     const r = g.createRadialGradient(W / 2, y, 0, W / 2, y, w * 0.62);
     r.addColorStop(0, 'rgba(0,0,0,.72)'); r.addColorStop(0.6, 'rgba(30,0,0,.42)'); r.addColorStop(1, 'rgba(0,0,0,0)');
     g.fillStyle = r; g.fillRect(0, y - w * 0.62, W, w * 1.24);   // all of the shade, or it ends in a line across the picture
-    g.shadowColor = 'rgba(190,0,0,.85)'; g.shadowBlur = H * 0.05 * pulse;
-    g.drawImage(im, x, top, w, h);
+    const q = w / l.w;
+    g.drawImage(l.c, x - l.m * q, top - l.m * q, l.c.width * q, l.c.height * q);
     g.restore();
     return h / slam;
   }

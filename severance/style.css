@@ -12,8 +12,15 @@ body { font-family: Chakra Petch,sans-serif; color: #cfc6b0; touch-action: none;
   overflow-y: auto; touch-action: pan-y; text-align: center; }
 .screen.low { justify-content: flex-end; pointer-events: none; }
 .screen.low .btn { pointer-events: auto; }
-.screen.dim { background: rgba(0, 0, 0, .66); }
-#title { background: radial-gradient(ellipse at 50% 40%, rgba(0, 0, 0, .15), rgba(0, 0, 0, .78)); }
+.screen.dim { background: rgba(0, 0, 0, .5); }
+#warn.dim { background: rgba(0, 0, 0, .28); }
+#warn .panel p { font-size: 15px; color: #efe6d0; }
+#title { background: linear-gradient(to left, rgba(0, 0, 0, .6), rgba(0, 0, 0, 0) 62%); }
+.more { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 8px; }
+.more details[open] { flex-basis: 100%; }
+/* it stands on the left, the way in is on the right. upright: it stands between the name and the buttons */
+@media (orientation: landscape) { #title > * { margin-left: auto; width: min(44vw, 460px); max-width: none; box-sizing: border-box; } #title .logo { object-fit: contain; } #title .ways { flex-direction: column; align-items: center; } }
+@media (orientation: portrait) { #title { background: linear-gradient(to top, rgba(0, 0, 0, .7), rgba(0, 0, 0, 0) 55%); justify-content: flex-start; } #title .ways { margin-top: auto; } }
 .logo { width: min(560px, 90vw, 80vh); height: auto; display: block; flex: none; }
 .tag { font-weight: 700; font-size: clamp(14px, 2.2vmin + 6px, 20px); max-width: 540px; text-shadow: 2px 2px 0 #000; }
 .fine { font-size: 11px; color: #776f5f; text-shadow: 1px 1px 0 #000; max-width: 720px; }
@@ -39,7 +46,7 @@ body { font-family: Chakra Petch,sans-serif; color: #cfc6b0; touch-action: none;
 .panel h2 { font-family: Chakra Petch,sans-serif; font-weight: 400; letter-spacing: .06em; text-transform: uppercase;
   color: #c4141b; font-size: clamp(24px, 4.5vmin + 8px, 40px); line-height: 1; text-shadow: 0 3px 0 #000; }
 .panel p { font-weight: 700; font-size: 14px; line-height: 1.4; }
-.panel .small { font-size: 11px; letter-spacing: .3em; color: #776f5f; }
+.panel .small { font-size: 13px; letter-spacing: .1em; color: #cfc6b0; }
 .panel ol { text-align: left; font-size: 14px; font-weight: 700; line-height: 1.35; padding-left: 1.6em; display: grid; gap: 4px; }
 .panel ul { list-style: none; padding: 0; font-size: 13px; font-weight: 700; line-height: 1.5; }
 .panel .quote { font-style: italic; font-size: 13px; color: #8d8472; }

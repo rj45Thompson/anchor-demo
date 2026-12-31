@@ -4,7 +4,8 @@
 - [x] Giger creatures: all six are in (made in Tripo, 12-16): Husk, Listener, Gravid, Reliquary, the Cantor, the Warden.
 - [ ] Giger props: stump cap and bone door are in. Ceiling cocoon and watcher mask (DM-09, DM-10 in `../TRIPO_LIST.md`) are not made yet.
 - TV + phone mode. Blocked: the PhonePad relay accepts phone sockets only from its own address (`allowedPhone` in its `rules.js`; checked against the deployed relay, a phone socket from github.io gets 403).
-- Performance pass on a real mid-range phone (max quality now also draws a puddle reflection).
+- Performance pass on a real mid-range phone (max quality now also draws a puddle reflection). Since 12-31 pixels step down by themselves; not yet seen on a real one.
+- More story props of our own (hospital bed, wheelchair, bath): the rooms use what the game already had.
 
 ## Not tried
 - A real body in front of a real phone or webcam: slash thresholds and the movement threshold are tuned on synthetic bodies.

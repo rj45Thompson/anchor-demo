@@ -43,6 +43,7 @@ export class Torch {
       const gltf = await loader.loadAsync('models/flashlight.glb');
       const inner = gltf.scene, box = new THREE.Box3().setFromObject(inner, true), s = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
       inner.position.sub(c);
+      await this.api.bake?.(inner);
       const k = 0.26 / Math.max(s.x, s.y, s.z), fit = new THREE.Group();
       fit.add(inner); fit.scale.setScalar(k);
       fit.rotation.y = Math.PI;                  // its lens is +Z; a camera looks down -Z

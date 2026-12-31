@@ -1,6 +1,7 @@
 // Lots of spiders (three Tripo models of about four thousand triangles). They come off the walls, the floor and the ceiling, one
 // swipe goes through as many as it crosses, and each one either bursts flat or flips over and curls up its legs.
 import * as THREE from 'three';
+import { sphereFor } from './bake.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { KINDS } from './floors.js';
 import { getLoaded, anyLoaded, GROUND, LENS, rimLit } from './monsters.js';
@@ -23,7 +24,7 @@ function prepare(def, key) {
     o.material.roughness = 0.4; o.material.roughnessMap = null; o.material.metalness = 0.05; o.material.metalnessMap = null;
     // thin and dark against the wall: a strong rim and a glow of their own so they read at any distance
     o.material.color?.multiplyScalar(0.5);   // dark bodies, and the rim carries the shape
-    rimLit(o.material, 3.4);
+    rimLit(o.material, 2.2, false, { spiderBone: [0x140e08, 0xe2cf9c, 0.8], spiderSac: [0x240303, 0xd8442e, 0.8] }[key] || [0x07090d, 0x7d9ab4, 0.8]);
   });
   const s = box.getSize(V());
   const proto = { gltf, box, k: def.length / Math.max(0.001, s.x, s.y, s.z) };
@@ -38,6 +39,7 @@ export class SpiderView {
     const P = prepare(this.def, KIN[mon.id % KIN.length]);
     this.root = new THREE.Group(); this.tilt = new THREE.Group();
     this.body = cloneSkinned(P.gltf.scene);
+    this.body.traverse((o) => { if (o.isSkinnedMesh) sphereFor(o); });
     const k = P.k * (0.75 + Math.random() * 0.55);
     this.body.scale.multiplyScalar(k);
     this.body.position.set(-(P.box.min.x + P.box.max.x) / 2 * k, -P.box.min.y * k, -(P.box.min.z + P.box.max.z) / 2 * k);
@@ -76,7 +78,7 @@ export class SpiderView {
       return;
     }
     // they come out of the vent small and grow to size over a moment: never whole and plain out of nowhere
-    this.entT = (this.entT || 0) + dt; const gs = Math.min(1, Math.max(0, (this.entT - 0.15) / 0.5)); this.root.scale.setScalar(Math.max(0.001, gs * gs * (3 - 2 * gs)));
+    this.entT = (this.entT || 0) + Math.min(dt, 1 / 30); const gs = Math.min(1, Math.max(0, (this.entT - 0.15) / 0.5)); this.root.scale.setScalar(Math.max(0.001, gs * gs * (3 - 2 * gs)));
     this.root.visible = gs > 0.01; if (gs >= 1) this.entered = true;
     if (this.held || mon.lit) dt *= 0.05;
     const { pos, fwd, right } = this.frame.at(0);

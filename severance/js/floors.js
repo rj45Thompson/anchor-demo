@@ -11,22 +11,23 @@
 const m = (kind, from, after, reach) => ({ kind, from, after, reach });
 
 // Which body each kind wears, how much it takes to put it down, how tall it stands.
+// `look` [deep, pale, how much]: its own two colours, dark to light, so each is known by colour as well as by outline from across a room.
 export const KINDS = {
-  flayed: { model: 'flayed', hp: 7, height: 1.98 },                  // the plain rule: cut it before it reaches you
-  bloated: { model: 'bloated', hp: 8, height: 1.84, bursts: true },  // bursts when it dies: the lens goes red
-  hollow: { model: 'hollow', hp: 5, height: 1.74, hunts: 2.3 },      // drawn by movement: flail and it comes this much faster
-  gaunt: { model: 'gaunt', hp: 6, height: 2.08, ribbed: true },      // the body feels nothing: take its limbs or its head
-  cantor: { model: 'cantor', hp: 6, height: 2.1, hears: 2.4 },       // hunts sound: fast while it hears you, slow in silence
-  warden: { model: 'warden', hp: 18, height: 2.5, boss: true },
+  flayed: { model: 'flayed', hp: 7, height: 1.98, look: [0x2c0604, 0xd4694a, 0.8] },                  // the plain rule: cut it before it reaches you
+  bloated: { model: 'bloated', hp: 8, height: 1.84, bursts: true, look: [0x1f2204, 0xa8b04a, 0.8] },  // bursts when it dies: the lens goes red
+  hollow: { model: 'hollow', hp: 5, height: 1.74, hunts: 2.3, look: [0x241a10, 0xeadfb4, 0.75] },      // drawn by movement: flail and it comes this much faster
+  gaunt: { model: 'gaunt', hp: 6, height: 2.08, ribbed: true, look: [0x04080f, 0x4f8fb4, 0.85] },      // the body feels nothing: take its limbs or its head
+  cantor: { model: 'cantor', hp: 6, height: 2.1, hears: 2.4, look: [0x160720, 0xa066b8, 0.8] },       // hunts sound: fast while it hears you, slow in silence
+  warden: { model: 'warden', hp: 18, height: 2.5, boss: true, look: [0x2a0202, 0xe8b468, 0.75] },
   // TYPE Z: plated, asleep. nothing cuts the plates; only the back of the neck, one cut, creeping up on it (or in the stumble after its lunge)
   armoured: { model: 'gaunt', hp: 1, height: 2.15, armoured: true, tint: 0.3 },
   // THE BLIND ONE: it cannot see; it listens. keep still while it listens, cut it while it is turned away (about eighteen cuts)
-  blind: { model: 'hollow', hp: 18, height: 1.95, blind: true, tint: 0.8 },
+  blind: { model: 'hollow', hp: 18, height: 1.95, blind: true, tint: 0.8, look: [0x3a0c1c, 0xe89aa6, 0.85] },
   // the small ones: one good cut ends them, but they are quick and they do not come alone
-  scuttler: { model: 'scuttler', hp: 2, height: 0.95, small: true, froms: ['behind', 'low', 'side-l', 'side-r'] },
-  skitter: { model: 'skitter', hp: 2, length: 0.8, small: true, rig: 'any', froms: ['behind', 'vent', 'dark'] },
-  crawler: { model: 'crawler', hp: 2, length: 1.0, small: true, rig: 'any', froms: ['ceiling'] },
-  worm: { model: 'worm', hp: 2, length: 1.1, small: true, rig: 'any', froms: ['vent', 'behind'] },
+  scuttler: { model: 'scuttler', hp: 2, height: 0.95, small: true, look: [0x240602, 0xe0602c, 0.8], froms: ['behind', 'low', 'side-l', 'side-r'] },
+  skitter: { model: 'skitter', hp: 2, length: 0.8, small: true, look: [0x04160f, 0x54c092, 0.8], rig: 'any', froms: ['behind', 'vent', 'dark'] },
+  crawler: { model: 'crawler', hp: 2, length: 1.0, small: true, look: [0x1c1002, 0xd09a34, 0.8], rig: 'any', froms: ['ceiling'] },
+  worm: { model: 'worm', hp: 2, length: 1.1, small: true, look: [0x300a14, 0xe88a9c, 0.8], rig: 'any', froms: ['vent', 'behind'] },
   // the easy ones, by the dozen. one swipe takes every one it crosses, and it takes several reaching you to cost a heart
   spider: { model: 'spider', hp: 1, length: 0.66, small: true, swarm: true, rig: 'spider', froms: ['floor', 'floor', 'wall', 'wall', 'ceiling'] },      // the last one. a bite does not end it, and it makes you hold still
 };
@@ -34,6 +35,8 @@ export const KINDS = {
 export const FLOORS = [
   {
     number: 1, name: 'THE WARD', path: 'FFFFFRFFFFLFFFFFFF', zones: [[10, 'ward'], [99, 'flesh']],
+    // rooms: cells of the walk that open out to a side (or both), and what happened there (zones.js STORIES)
+    rooms: [{ cells: [3, 4], side: 'both', story: 'table' }, { cells: [7, 8], side: 'right', story: 'shrine' }, { cells: [12, 13], side: 'both', story: 'nest' }],
     beats: [
       { at: 2, spiders: 8 },
       { at: 5.5, fight: [m('scuttler', 'behind', 0.2, 4.2), m('skitter', 'vent', 0.9, 4.0), m('scuttler', 'side-r', 1.6, 4.2)] },
@@ -53,6 +56,7 @@ export const FLOORS = [
   },
   {
     number: 2, name: 'THE CELLAR', path: 'FFFRFFFFLFFFLFFFFRFFFF', zones: [[11, 'brick'], [99, 'rust']],
+    rooms: [{ cells: [5, 6], side: 'both', story: 'barricade' }, { cells: [14, 15], side: 'both', story: 'table' }],
     beats: [
       { at: 5, scare: 'whisper' },
       { at: 10, fight: [m('hollow', 'ceiling', 0.3, 3.2), m('bloated', 'dark', 2.6, 4.6)] },
@@ -72,6 +76,7 @@ export const FLOORS = [
   },
   {
     number: 3, name: 'THE PIT', path: 'FFFFRFFFFLFFFFLFFFFRFFFFFFFFF', zones: [[10, 'hive'], [22, 'bone'], [99, 'throne']],
+    rooms: [{ cells: [6, 7], side: 'both', story: 'nest' }, { cells: [16, 17], side: 'right', story: 'shrine' }],
     beats: [
       { at: 5, scare: 'eyes' },
       { at: 11, fight: [m('gaunt', 'door-l', 0.2, 3.0), m('hollow', 'door-r', 1.4, 2.8)] },

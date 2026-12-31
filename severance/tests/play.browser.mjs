@@ -366,9 +366,9 @@ try {
   await page.addInitScript(() => { try { localStorage.setItem('severance.dmtut', 'true'); } catch {} });
   await page.goto(base);
   ok('no ?dev: the game loads', await until(page, () => window.__sev?.loaded, null, 90000));
-  ok('no ?dev: Play with swipe is on the menu beside Play with camera', await page.evaluate(() => {
+  ok('no ?dev: Play with swipe is on the menu next to Play with camera', await page.evaluate(() => {
     const a = document.getElementById('play').getBoundingClientRect(), b = document.getElementById('play-swipe').getBoundingClientRect();
-    return b.width > 100 && Math.abs(a.top - b.top) < 4 && b.bottom < innerHeight;
+    return b.width > 100 && Math.abs(a.left - b.left) < 40 && b.top - a.bottom < 20 && b.bottom < innerHeight;
   }));
   await page.tap('#play-swipe');
   await page.tap('#warn-go');
@@ -426,18 +426,18 @@ try {
   await page.goto(base);
   await until(page, () => window.__sev?.loaded, null, 90000);
   await page.tap('#play-swipe'); await page.tap('#warn-go');
-  ok("the first game starts with the don't-move rule, slide one", await page.evaluate(() => window.__sev.state === 'how') && await until(page, () => document.getElementById('how-pic').naturalWidth > 100, null, 10000));
-  await wait(page, 400);
-  await page.screenshot({ path: join(shots, '25-slide-1.png') });
+  ok('swipe play: one page (the warning), then the game', await until(page, () => window.__sev.state === 'play' && window.__sev.mode === 'dev', null, 6000));
+  ok('a first game forgives moving once', await page.evaluate(() => window.__sev.game.mercy === 1));
+  ok('a hand shows the cut in the first fight, and goes when the first one lands', await until(page, () => [...document.querySelectorAll('.firstHand')].some((e) => e.style.visibility === 'visible'), null, 30000));
+  await page.screenshot({ path: join(shots, '25-hand.png') });
+  await page.evaluate(() => window.__sev.toTitle());
+  await page.tap('#play-swipe');
+  ok('the warning is not shown twice', await until(page, () => window.__sev.state === 'play', null, 6000));
+  await page.evaluate(() => window.__sev.toTitle());
+  await page.tap('#play');
+  ok("camera play still begins with the don't-move rule, slide one", await page.evaluate(() => window.__sev.state === 'how') && await until(page, () => document.getElementById('how-pic').naturalWidth > 100, null, 10000));
   await page.tap('#how-go');
   ok('slide two', await page.locator('#how-line').textContent().then((t) => /Move and it takes you/.test(t)));
-  await wait(page, 500);
-  await page.screenshot({ path: join(shots, '26-slide-2.png') });
-  await page.tap('#how-go');
-  ok('then the game', await until(page, () => window.__sev.state === 'play' && window.__sev.mode === 'dev', null, 6000));
-  await page.evaluate(() => window.__sev.toTitle());
-  await page.tap('#play-swipe'); await page.tap('#warn-go');
-  ok('and never again by itself', await until(page, () => window.__sev.state === 'play', null, 6000));
   await page.evaluate(() => window.__sev.toTitle());
   await page.tap('#title summary'); await page.tap('#opt-how');
   ok('but How to play brings it back, and Skip leaves', await page.evaluate(() => window.__sev.state === 'how'));

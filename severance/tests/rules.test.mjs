@@ -506,6 +506,19 @@ ok('the same seed deals the same game', a1() === a2() && a1() === a2());
   ok('the levels use it: a hold among spiders and one in the dark', FLOORS.some((f) => f.beats.some((b) => b.spiders && b.freeze)) && FLOORS.some((f) => f.beats.some((b) => b.dark && b.freeze)));
 }
 
+// ---- the first game: one warning ----
+for (const [what, plan] of [['still', { at: 0, still: { kind: 'flayed', hold: 3 } }], ['a hold in a fight', { at: 0, fight: [{ kind: 'warden', from: 'dark', after: 0, reach: 999 }], freeze: { after: 2, hold: 3 } }]]) {
+  const q = beat(plan); q.mercy = 1; const seen = [];
+  const go = (secs, m) => { run(q, secs, m, 0); };
+  const holding = () => (q.freeze ? q.freeze.on && q.freeze.grace <= 0 : q.enc && q.monsters[0]?.state === 'staring' && q.enc.grace <= 0);
+  for (let k = 0; k < 900 && !holding(); k++) go(0.02, 0);
+  go(0.4, 1);
+  ok(what + ': the first move ever is only a warning', q.hp === MAX_HP && q.mercy === 0 && q.phase !== 'clear');
+  for (let k = 0; k < 900 && !holding(); k++) go(0.02, 0);
+  go(0.5, 1);
+  ok(what + ': the second one is not', q.hp < MAX_HP);
+}
+
 console.log(`rules: ${pass + bad.length} checks, ${bad.length} failed.`);
 
 for (const b of bad) console.log('FAIL ' + b);

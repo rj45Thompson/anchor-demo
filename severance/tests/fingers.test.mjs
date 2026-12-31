@@ -9,7 +9,7 @@ const from = main.indexOf("  stage.addEventListener('pointerdown'"), to = main.i
 const page = () => {
   const on = {}, listen = (t, f) => (on[t] ||= []).push(f), strokes = [], taps = [], dev = { id: null, down: false, last: null };
   new Function('stage', 'addEventListener', 'dev', 'strokes', 'taps', 'isCircle', 'Bend', `const mode = 'dev', state = 'play', game = { phase: 'fight' }, W = 800, Hpx = 400, touchDevice = true, bend = new Bend(); let drawn = [], downAt = null;
-    const stroke = (a, b) => strokes.push([a, b]), stabAt = (x, y) => taps.push([x, y]), throwRing = () => {}, endSwing = () => {}, neckRange = () => false;\n` + main.slice(from, to))({ addEventListener: listen, setPointerCapture() {} }, listen, dev, strokes, taps, isCircle, Bend);
+    const stroke = (a, b) => strokes.push([a, b]), stabAt = (x, y) => taps.push([x, y]), throwRing = () => {}, endSwing = () => {}, neckRange = () => false, first = { touch() {} };\n` + main.slice(from, to))({ addEventListener: listen, setPointerCapture() {} }, listen, dev, strokes, taps, isCircle, Bend);
   let t = 0;
   return { dev, strokes, taps, fire(type, id, x, y, isPrimary = id === 1) { for (const f of on[type] || []) f({ pointerId: id, clientX: x, clientY: y, timeStamp: (t += 16), isPrimary }); } };
 };

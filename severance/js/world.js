@@ -84,8 +84,9 @@ function writingTexture(text) {
 
 const WRITINGS = ["DON'T\nMOVE", 'IT HEARS\nYOU', 'STAY\nQUIET', 'DO NOT\nWAKE IT', 'HELP ME', "IT'S STILL\nHERE", 'DO NOT\nSCREAM'];
 
-// Turn a path string into cells and the set of cell keys that are corridor.
-function layout(path) {
+// Turn a path string into cells and the set of cell keys that are corridor. rooms: cells of the walk that open out sideways; what they add
+// (`more`) is floor, wall and ceiling like any other cell, but the walk never goes there.
+function layout(path, rooms = []) {
   const dirs = [[0, -1], [1, 0], [0, 1], [-1, 0]];   // north, east, south, west as x,z
   let d = 0, x = 0, z = 0;
   const cells = [[0, 0]];
@@ -95,7 +96,19 @@ function layout(path) {
     x += dirs[d][0]; z += dirs[d][1];
     cells.push([x, z]);
   }
-  return { cells, keys: new Set(cells.map(([a, b]) => a + ',' + b)) };
+  const keys = new Set(cells.map(([a, b]) => a + ',' + b)), more = [], inRoom = new Map();
+  rooms.forEach((r, n) => {
+    for (const i of r.cells) {
+      const [ax, az] = cells[i], [bx, bz] = cells[i + 1] || cells[i - 1], k = cells[i + 1] ? 1 : -1, fx = (bx - ax) * k, fz = (bz - az) * k;
+      inRoom.set(ax + ',' + az, n);
+      for (const s of r.side === 'both' ? [-1, 1] : r.side === 'left' ? [-1] : [1]) {
+        const cx = ax - fz * s, cz = az + fx * s, key = cx + ',' + cz;
+        inRoom.set(key, n);
+        if (!keys.has(key)) { keys.add(key); more.push([cx, cz, i]); }
+      }
+    }
+  });
+  return { cells, keys, more, inRoom };
 }
 
 export class World {
@@ -115,17 +128,22 @@ export class World {
     scene.background = new THREE.Color(0x000000);
     scene.fog = new THREE.FogExp2(0x000000, 0.105);
     scene.add(new THREE.HemisphereLight(0x39424f, 0x0a0806, 0.22));
-    this.flash = new THREE.SpotLight(0xfff0cf, 90, 24, 0.6, 1, 1.6);
+    this.flash = new THREE.SpotLight(0xfff0cf, 90, 24, 0.6, 1, 1.25);
     this.flash.position.set(0.18, -0.16, 0.1);
     this.flash.target.position.set(0, -0.05, -4);
     if (max) {
-      this.flash.position.set(0.34, -0.28, 0.1);
+      // held low and out to the side, not at the eye: from the eye every shadow hides behind the thing that throws it.
+      // from here a creature's shadow climbs the wall and the ceiling beside it, bigger than it is
+      this.flash.position.set(0.52, -0.86, 0.05);
       this.flash.castShadow = true;
       this.flash.shadow.mapSize.setScalar(touch ? 1024 : 2048);
       this.flash.shadow.camera.near = 0.2; this.flash.shadow.camera.far = 16;
       this.flash.shadow.bias = -0.0004; this.flash.shadow.normalBias = 0.03;
       // never fully black: a hard shadow of a rib on the far wall reads as a shape cut out of paper
-      this.flash.shadow.intensity = 0.7;
+      this.flash.shadow.intensity = 0.82;
+    } else {
+      this.flash.position.set(0.52, -0.86, 0.05); this.flash.castShadow = true; this.flash.shadow.mapSize.setScalar(512);
+      this.flash.shadow.camera.near = 0.2; this.flash.shadow.camera.far = 12; this.flash.shadow.bias = -0.0008; this.flash.shadow.normalBias = 0.05; this.flash.shadow.intensity = 0.82;
     }
     camera.add(this.flash, this.flash.target);
     // what a real torch throws outside its beam, so the light dies into the dark instead of ending at a disc
@@ -155,14 +173,16 @@ export class World {
     }
     const g = (this.group = new THREE.Group());
     this.doors = []; this.fixtures = []; this.solids = []; this.obstacles = [];
-    const { cells, keys } = layout(plan.path);
+    const { cells, keys, more, inRoom } = layout(plan.path, plan.rooms);
     this.keys = keys;
     this.cellTheme = new Map();
     cells.forEach((c, i) => { const k = c[0] + ',' + c[1]; if (!this.cellTheme.has(k)) this.cellTheme.set(k, themeOf(plan, i)); c[2] = this.cellTheme.get(k); });
+    for (const c of more) { c[2] = cells[c[2]][2]; this.cellTheme.set(c[0] + ',' + c[1], c[2]); }
+    const all = cells.concat(more), sameRoom = (a, b) => inRoom.has(a[0] + ',' + a[1]) && inRoom.get(a[0] + ',' + a[1]) === inRoom.get(b[0] + ',' + b[1]);
     this.arches = [];
     for (let i = 1; i < cells.length; i++) {
       const [ax, az, at] = cells[i - 1], [bx, bz, bt] = cells[i];
-      if (!THEMES[at].kit && !THEMES[bt].kit && at === bt) continue;
+      if ((!THEMES[at].kit && !THEMES[bt].kit && at === bt) || sameRoom(cells[i - 1], cells[i])) continue;
       this.arches.push({ x: (ax + bx) / 2 * CELL, z: (az + bz) / 2 * CELL, along: ax === bx ? 'z' : 'x' });
     }
     const M = this.mat;
@@ -175,7 +195,7 @@ export class World {
     const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
     const done = new Set();
     const kit = !!this.interior.kit || Object.keys(this.zones.surf).length > 0, walls = [];
-    for (const [cx, cz] of cells) {
+    for (const [cx, cz] of all) {
       const key = cx + ',' + cz;
       if (done.has(key)) continue;
       done.add(key);
@@ -190,7 +210,9 @@ export class World {
         const wx = x + dx * CELL / 2, wz = z + dz * CELL / 2;
         const inset = kit ? 0.43 : 0;
         plane(CELL, WALL_H, M.wall, wx - dx * inset, WALL_H / 2, wz - dz * inset, 0, ry).visible = !kit;
-        walls.push({ x: wx, z: wz, ry, theme: this.cellTheme.get(key) });
+        // walls stand 0.43 m in front of their cell's edge: where one ends at an outward corner it runs that much further, to meet the next (it was a black slit)
+        const lx = Math.cos(ry), lz = -Math.sin(ry), open = (s) => { const tx = Math.round(lx * s), tz = Math.round(lz * s); return keys.has((cx + tx) + ',' + (cz + tz)) && keys.has((cx + tx + dx) + ',' + (cz + tz + dz)) ? 0.44 : 0; };
+        walls.push({ x: wx, z: wz, ry, theme: this.cellTheme.get(key), left: open(-1), right: open(1) });
         const r = rand();
         const off = kit ? 0.46 : 0.03, inx = -dx * off, inz = -dz * off;
         if (r < 0.42) { if (!kit) this.addDoor(g, wx + inx, wz + inz, ry); }
@@ -210,7 +232,7 @@ export class World {
         this.fixtures.push({ mesh: tube, phase: rand() * 100 });
       }
     }
-    this.interior.build(walls, cells, (t) => !!THEMES[t].kit, kit ? this.zones.surfaces(walls, cells) : []);
+    this.interior.build(walls, all, (t) => !!THEMES[t].kit, kit ? this.zones.surfaces(walls, all) : [], cells.length, sameRoom);
     const pts = cells.map(([a, b]) => new THREE.Vector3(a * CELL, 0, b * CELL));
     // soften the corners so the walk turns instead of snapping
     const path = new THREE.CurvePath();
@@ -227,7 +249,10 @@ export class World {
     path.add(new THREE.LineCurve3(prev, pts[pts.length - 1].clone()));
     this.curve = path; this.length = path.getLength();
     if (kit && this.doorModel) this.boneDoors(g, walls, plan);
-    if (kit) this.zones.furnish(g, plan, walls, cells, this, rand);
+    this.rooms = [];
+    this.cells = cells; this.zones.props = [];
+    if (kit) this.zones.stories(g, plan, this);
+    if (kit) this.zones.furnish(g, plan, walls.filter((w) => !inRoom.has(Math.round((w.x + Math.sin(w.ry) * 2) / CELL) + ',' + Math.round((w.z + Math.cos(w.ry) * 2) / CELL))), cells.filter((c) => !inRoom.has(c[0] + ',' + c[1])), this, rand);
     this.scene.add(g);
   }
 
@@ -276,6 +301,7 @@ export class World {
       });
       // the file faces +X; in the wall it faces +Z
       inner.scale.setScalar(s); inner.rotation.y = -Math.PI / 2;
+      await this.interior.bake?.(inner);
       this.doorModel = new THREE.Group();
       this.doorModel.add(inner);
     } catch (e) { console.warn('no bone door', e); }
@@ -350,6 +376,13 @@ export class World {
     return { pos, fwd, right: new THREE.Vector3(-fwd.z, 0, fwd.x) };
   }
 
+  // the middle of a room's stretch of the walk, and which way the walk goes through it
+  roomMiddle(r) {
+    const a = this.cells[r.cells[0]], b = this.cells[r.cells[r.cells.length - 1]], n = this.cells[r.cells[0] + 1];
+    const fwd = new THREE.Vector3(n[0] - a[0], 0, n[1] - a[1]);
+    return { x: (a[0] + b[0]) / 2 * CELL, z: (a[1] + b[1]) / 2 * CELL, fwd, right: new THREE.Vector3(-fwd.z, 0, fwd.x) };
+  }
+
   // swing the closest door to a point open (or slam it shut)
   door(point, open = true) {
     let best = null, bd = 1e9;
@@ -385,10 +418,10 @@ export class World {
     // a face at arm's length would burn out to white: the beam backs off as they close in, and they are lit from below
     const want = Math.min(1, Math.max(0.045, Math.pow(this.near / 4.6, 1.75)));
     this.clamp += (want - this.clamp) * Math.min(1, dt * 10);
-    this.flash.intensity = (this.interior.kit ? 115 : 90) * this.flashLevel * this.clamp;
+    this.flash.intensity = (this.interior.kit ? 92 : 74) * this.flashLevel * this.clamp;
     this.water.update(dt, t, this.camera, !!this.interior.kit, this.flashLevel * Math.max(0.25, this.clamp));
     this.spill.intensity = (this.dark ? 0.15 : 4.5) * this.flashLevel * Math.max(0.2, this.clamp);
-    if (this.dark) { this.flash.intensity = 85 * this.flashLevel * Math.max(0.35, this.clamp); this.under.intensity *= 0.1; this.scene.fog.density += (0.19 - this.scene.fog.density) * mix * 2; }
+    if (this.dark) { this.flash.intensity = 68 * this.flashLevel * Math.max(0.35, this.clamp); this.under.intensity *= 0.1; this.scene.fog.density += (0.19 - this.scene.fog.density) * mix * 2; }
     if (this.near < 4 && this.blackout <= 0) {
       this.under.position.copy(this.nearPos).lerp(this.camera.position, 0.38);
       this.under.position.y = 0.45;
@@ -403,7 +436,14 @@ export class World {
       const k = f.mesh.position.distanceTo(this.camera.position);
       if (on && k < ld) { ld = k; lit = f; }
     }
-    if (lit) { this.lamp.position.copy(lit.mesh.position).y -= 0.3; this.lamp.intensity = calm ? 3 : 7; }
+    // a room has a light of its own: the lamp over its story, buzzing
+    let room = null, rd = 14;
+    for (const r of this.rooms || []) { const k = r.at.distanceTo(this.camera.position); if (k < rd) { rd = k; room = r; } }
+    this.lamp.distance = room ? 13 : 9;
+    if (room) {
+      const n = Math.sin(t * 7 + room.at.x) + Math.sin(t * 13.7) + Math.sin(t * 2.3), on = this.blackout > 0 || this.dark ? 0 : calm || n < 1.9 ? 1 : 0.35;
+      this.lamp.color.setHex(room.color); this.lamp.position.copy(room.at); this.lamp.intensity = room.power * on * Math.min(1, (14 - rd) / 4);
+    } else if (lit) { this.lamp.position.copy(lit.mesh.position).y -= 0.3; this.lamp.intensity = calm ? 3 : 7; }
     else this.lamp.intensity = 0;
   }
 }

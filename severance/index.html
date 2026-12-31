@@ -13,7 +13,7 @@
   "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.175.0/examples/jsm/"
 }}
 </script>
-<link rel="modulepreload" href="js/main.js"><link rel="modulepreload" href="js/core.js"><link rel="modulepreload" href="js/floors.js"><link rel="modulepreload" href="js/world.js"><link rel="modulepreload" href="js/interior.js"><link rel="modulepreload" href="js/zones.js"><link rel="modulepreload" href="js/wet.js"><link rel="modulepreload" href="js/fx.js"><link rel="modulepreload" href="js/monsters.js"><link rel="modulepreload" href="js/audio.js"><link rel="modulepreload" href="js/mic.js"><link rel="modulepreload" href="../anim/anim.js"><link rel="modulepreload" href="../audio/sound.js">
+<link rel="modulepreload" href="js/main.js"><link rel="modulepreload" href="js/bake.js"><link rel="modulepreload" href="../core/first/first.js"><link rel="modulepreload" href="js/core.js"><link rel="modulepreload" href="js/floors.js"><link rel="modulepreload" href="js/world.js"><link rel="modulepreload" href="js/interior.js"><link rel="modulepreload" href="js/zones.js"><link rel="modulepreload" href="js/wet.js"><link rel="modulepreload" href="js/fx.js"><link rel="modulepreload" href="js/monsters.js"><link rel="modulepreload" href="js/audio.js"><link rel="modulepreload" href="js/mic.js"><link rel="modulepreload" href="../anim/anim.js"><link rel="modulepreload" href="../audio/sound.js">
 <link rel="preload" href="fonts/ChakraPetch-700.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="fonts/ChakraPetch-500.woff2" as="font" type="font/woff2" crossorigin><style>@font-face{font-family:'Chakra Petch';font-weight:500;font-style:normal;font-display:block;src:url(fonts/ChakraPetch-500.woff2) format('woff2')}@font-face{font-family:'Chakra Petch';font-weight:700;font-style:normal;font-display:block;src:url(fonts/ChakraPetch-700.woff2) format('woff2')}</style></head>
 <body>
 <canvas id="stage"></canvas>
@@ -28,6 +28,7 @@
     <button class="btn" id="play-swipe" disabled>Loading</button>
   </div>
   <div id="loadbar"><i></i></div>
+  <div class="more">
   <details class="fold"><summary class="btn small">Settings</summary>
   <div class="opts">
     <button class="btn small" id="opt-blood">Blood: red</button>
@@ -36,9 +37,11 @@
     <button class="btn small" id="opt-quality">Quality: max</button>
     <button class="btn small" id="opt-camtut">Camera setup</button>
     <button class="btn small" id="opt-how">How to play</button>
+    <button class="btn small" id="opt-warn">Content warning</button>
     </div></details>
   <a class="btn small" id="arcade-title" href="../arcade/">Arcade</a>
   <details class="fold"><summary class="btn small">About</summary><p class="fine"><a href="../">anchor-demo</a> &middot; creatures made with Tripo, walls with Meshy &middot; three.js (MIT) &middot; body tracking by MediaPipe (Google, Apache 2.0) &middot; sound cut from the Sonniss GDC 2019 bundle and Kenney (CC0)<br>Motion capture: ACCAD Open Motion Project, The Ohio State University (CC BY 3.0); CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu, NSF EIA-0196217)</p></details>
+  </div>
 </div>
 
 <div id="warn" class="screen dim" hidden>

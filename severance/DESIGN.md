@@ -13,11 +13,16 @@ A horror game played with your body. You walk down through three levels by flash
 - Weapons: a swipe slices. Draw a circle to throw the ring (kills everything small, throws the big ones back; 7 s). Tap to drive the spike in (6 damage, through ribs; 3.5 s; swipe play only, a camera cannot see a tap).
 - Five hits and it has you. Dying restarts the level.
 
+- Teaching (12-31): the content warning is one page, shown once (again under Settings). In swipe play there are no pages after it: a hand shows the cut in the first fight and the hold in the first creep, time runs slower until the first cut lands, and in a player's very first game the first move in a DON'T MOVE is only answered with IT SAW THAT. On camera the two slides still come first.
+- Places (12-31): every level has rooms that open out beside the walk, each with a story told by what stands in it and a lamp of its own (`rooms` in floors.js, `STORIES` in zones.js). The walk itself stays clear.
+- Creatures (12-31): each kind has its own two colours (`look` in floors.js), known at 60 px. A cut stays open on the skin where the blade went through.
+- The lamp is held low and to the side, so shadows climb the wall beside what throws them. On every quality setting.
+
 ## Ways to play
 - Camera and microphone. That is the game. The microphone can be refused.
 - Play with swipe (on the menu, for everyone): swipe to slash, a finger on the glass is movement, finger off is don't-move, hold the glass to creep, the "Make noise" button is your voice (tap: a sound, hold: a scream). `?dev&floor=3` starts on the third level.
 
-- Quality is MAX by default, phones included (shadows, clearcoat, breathing walls, up to 2.5x resolution). `Quality: light` on the title screen is the opt-out.
+- Quality is MAX by default, phones included (shadows, clearcoat, breathing walls, up to 2.5x resolution). `Quality: light` on the title screen is the opt-out. A slow phone gets fewer pixels a step at a time (core/quality), never fewer creatures or shadows.
 
 ## Files
 - `js/floors.js` the levels as data: walks, encounters, scares
@@ -30,6 +35,7 @@ A horror game played with your body. You walk down through three levels by flash
 - `js/wet.js` the wet look: sheen on the flesh, reflecting puddles, drips
 - `js/world.js` the walk, light, fog; `js/interior.js` the Meshy wall section and rib archway, instanced along it, wet and breathing; `js/fx.js` blood and the lens
 - `js/camtutor.js` the camera setup walk-through (first time, and from the menu)
+- `js/bake.js` nothing is drawn before the graphics card is ready for it: use it for anything new that arrives while the page is running
 - `js/words.js` DON'T MOVE, FREEZE, YOU MOVED and the rest in real lettering (`ui/words/`, rendered in Blender by `tools/make-letters.py`), letterboxed and slammed in
 - `js/camera.js` camera play; `js/pose.js` MediaPipe Pose Landmarker (Google, Apache 2.0); `js/mic.js` microphone
 - `fx/blood.webp` the blood: one atlas baked by `tools/make-blood.py` from fluid flipbooks in a purchased VFX pack (raw pack files are never committed)

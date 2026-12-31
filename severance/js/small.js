@@ -1,9 +1,10 @@
 // The small fast ones that are not shaped like people (Tripo: skitterer, ceiling crawler, vent worm). They play their own
 // clip, come at you in bursts, leap at the end, and go to a ragdoll made of their own bones when they are cut down.
 import * as THREE from 'three';
+import { sphereFor } from './bake.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { KINDS } from './floors.js';
-import { getLoaded, anyLoaded, GROUND, LENS } from './monsters.js';
+import { getLoaded, anyLoaded, GROUND, LENS, rimLit } from './monsters.js';
 
 const V = () => new THREE.Vector3();
 const nudge = { x: 0, z: 0 };
@@ -86,6 +87,7 @@ export class SmallView {
     const gltf = getLoaded(this.def.model) || anyLoaded();   // a body that never arrived is stood in for by any other
     this.root = new THREE.Group(); this.tilt = new THREE.Group();
     this.body = cloneSkinned(gltf.scene);
+    this.body.traverse((o) => { if (o.isSkinnedMesh) sphereFor(o); });
     this.tilt.add(this.body); this.root.add(this.tilt);
     this.materials = []; this.bones = [];
     this.body.traverse((o) => {
@@ -96,6 +98,7 @@ export class SmallView {
       if ('roughness' in o.material) { o.material.roughness = Math.min(o.material.roughness, 0.5); o.material.roughnessMap = null; }
       if ('metalness' in o.material) { o.material.metalness = 0.05; o.material.metalnessMap = null; }
       o.material.transparent = true;   // always: the entrance fades it in
+      rimLit(o.material, 0.9, false, this.def.look);
       this.materials.push(o.material);
     });
     this.root.updateMatrixWorld(true);

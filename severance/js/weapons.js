@@ -28,7 +28,8 @@ export class Weapons {
         const m = new THREE.Group();
         m.add(fit);
         m.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; o.material.transparent = true; } });
-        this.icon[n] = this.portrait(m, n);
+        await this.api.bake?.(m);
+        this.icon[n] = await this.portrait(m, n);
         m.visible = false;
         this.api.camera.add(m);
         this.model[n] = m;
@@ -37,7 +38,7 @@ export class Weapons {
   }
 
   // a little picture of it, for the corner of the screen
-  portrait(m, n) {
+  async portrait(m, n) {
     const r = this.api.renderer, size = 128, rt = new THREE.WebGLRenderTarget(size, size);
     rt.texture.colorSpace = THREE.SRGBColorSpace;
     const sc = new THREE.Scene();
@@ -49,11 +50,15 @@ export class Weapons {
     const h = SIZE[n] * 0.58, cam = new THREE.OrthographicCamera(-h, h, h, -h, 0.01, 10);
     cam.position.set(0, 0, 3);
     const old = r.getRenderTarget(), alpha = r.getClearAlpha();
+    r.setRenderTarget(rt);
+    const ready = r.compileAsync(sc, cam);   // its two lights are a program of their own: compiled before it is drawn
+    r.setRenderTarget(old); await ready;
     r.setRenderTarget(rt); r.setClearAlpha(0); r.clear(); r.render(sc, cam);
     const px = new Uint8Array(size * size * 4);
-    r.readRenderTargetPixels(rt, 0, 0, size, size, px);
     r.setRenderTarget(old); r.setClearAlpha(alpha);
-    rt.dispose(); g.remove(m); keep?.add(m);
+    g.remove(m); keep?.add(m);
+    await r.readRenderTargetPixelsAsync(rt, 0, 0, size, size, px);
+    rt.dispose();
     const c = document.createElement('canvas'); c.width = c.height = size;
     const cx = c.getContext('2d'), img = cx.createImageData(size, size);
     for (let y = 0; y < size; y++) img.data.set(px.subarray((size - 1 - y) * size * 4, (size - y) * size * 4), y * size * 4);

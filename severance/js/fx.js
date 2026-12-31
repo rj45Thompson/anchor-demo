@@ -174,6 +174,7 @@ export class Gore {
     let d = this.decals[this.di];
     if (!d) { d = new THREE.Mesh(this.quads[0], this.mat); d.receiveShadow = !!this.world.max; this.decals[this.di] = d; this.scene.add(d); }
     this.di = (this.di + 1) % DECALS;
+    this.rest = Math.max(this.rest || 0, 2);
     if (d.userData.own) { d.geometry.dispose(); d.userData.own = false; }
     const v = Math.random() * 16 | 0;
     d.userData.job = null;
@@ -285,9 +286,13 @@ export class Gore {
   }
 
   update(dt) {
-    if (this.jobs.length) {
+    // wrapping one splash onto a wall is 20 to 70 ms of work on a phone-sized page: never two frames running, never on the frame of a cut, and of a burst
+    // only the newest few
+    this.rest = (this.rest || 0) - 1;
+    while (this.jobs.length > 6) this.jobs.shift().userData.job = null;
+    if (this.jobs.length && this.rest <= 0) {
       const d = this.jobs.shift();
-      if (d.userData.job) this.wrap(d);
+      if (d.userData.job) { this.wrap(d); this.rest = 5; }
     }
     for (let i = this.wounds.length - 1; i >= 0; i--) {
       const w = this.wounds[i], at = w.where();
@@ -444,7 +449,7 @@ export class Lens {
   // one swipe = ONE stroke: consecutive pieces of the finger's path join the stroke that is still being drawn
   blade(a, b) {
     const s = this.blades[this.blades.length - 1];
-    if (s && s.idle < 0.12 && Math.hypot(a[0] - s.pts[s.pts.length - 1][0], a[1] - s.pts[s.pts.length - 1][1]) < 8) { s.pts.push([...b]); s.idle = 0; s.t = Math.min(s.t, 0); return; }
+    if (s && s.idle < 0.12 && Math.hypot(a[0] - s.pts[s.pts.length - 1][0], a[1] - s.pts[s.pts.length - 1][1]) < 8) { s.pts.push([...b]); s.idle = 0; s.t = 0; return; }
     this.blades.push({ pts: [[...a], [...b]], t: 0, idle: 0, seed: Math.random() * 1000 });
   }
 
@@ -476,13 +481,13 @@ export class Lens {
     g.globalAlpha = 1;
     for (let i = this.blades.length - 1; i >= 0; i--) {
       const s = this.blades[i];
-      s.idle += dt; if (s.idle > 0.12) s.t += dt;   // it holds while the finger is still drawing it
-      if (s.t > 0.6) { this.blades.splice(i, 1); continue; }
-      const k = s.t < 0.25 ? 1 : 1 - (s.t - 0.25) / 0.35, al = Math.min(1, k * 1.5);
+      s.idle += dt; if (s.idle > 0.03) s.t += dt;   // it holds while the finger is still drawing it, then it is gone in a blink: what you cut has to be seen
+      if (s.t > 0.15) { if (s.idle > 0.15) this.blades.splice(i, 1); continue; }
+      const k = 1 - s.t / 0.15, al = Math.min(1, k * 1.7);
       const P = smoothPath(s.pts); if (P.length < 2) continue;
       let len = 0; const cum = [0]; for (let q = 1; q < P.length; q++) { len += Math.hypot(P[q][0] - P[q - 1][0], P[q][1] - P[q - 1][1]); cum.push(len); }
       if (len < 4) continue;
-      const W = Math.min(w, h) * 0.067 * (0.6 + 0.4 * k);   // about 26 px across the middle at 844x390
+      const W = Math.min(w, h) * 0.06 * (0.35 + 0.65 * k);   // about 24 px across the middle at 844x390, and it closes as it goes
       const N = P.map((p, q) => { const a = P[Math.max(0, q - 1)], b = P[Math.min(P.length - 1, q + 1)], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1; return [-dy / L, dx / L]; });
       const ribbon = (mul, rag, off = 0, from = 0, to = 1) => {   // a ribbon thin at both ends; rag > 0 makes its edge ragged (a painted, torn border stretched along the whole length)
         const L = [], R = [];
@@ -497,8 +502,8 @@ export class Lens {
       g.globalAlpha = al;
       g.fillStyle = 'rgb(46,0,8)'; ribbon(0.95, 0.9);     // the ragged dark red edge
       g.fillStyle = 'rgb(176,16,26)'; ribbon(0.7, 0.35);
-      g.fillStyle = 'rgb(255,214,196)'; ribbon(0.36, 0.1); // the hot core
-      g.fillStyle = 'rgb(255,255,255)'; ribbon(0.14, 0);
+      g.fillStyle = 'rgb(236,92,58)'; ribbon(0.34, 0.15);  // the hot core: a thin line of light, not a white slab
+      g.fillStyle = 'rgb(255,232,214)'; ribbon(0.1, 0);
       g.fillStyle = 'rgb(150,12,22)';                      // two thin scratches beside it, like claws
       ribbon(0.07, 0.2, W * 0.95, 0.08, 0.92); ribbon(0.07, 0.2, -W * 1.05, 0.15, 0.8);
       // a few drops fly off along the swipe

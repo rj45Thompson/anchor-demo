@@ -4,12 +4,15 @@ import * as THREE from 'three';
 import {shake as camShake} from '../../camkit/camkit.js';
 import { Game, FLOORS, KINDS, MAX_HP, cutBy, segSeg } from './core.js';
 import { World, EYE } from './world.js';
-import { MonsterView, ready as modelsReady, need, have, needStump, warmGroup, setCompiler, rimBoost, crossing, CROSS } from './monsters.js';
+import { MonsterView, carcass, ready as modelsReady, need, have, needStump, warmGroup, setCompiler, rimBoost, crossing, CROSS } from './monsters.js';
 import { THEMES } from './zones.js';
 import { SmallView } from './small.js';
 import { SpiderView } from './spiders.js';
 const VIEW = { any: SmallView, spider: SpiderView };
 import { Torch } from './flashlight.js';
+import { createBake } from './bake.js';
+import { First, Hand } from '../../core/first/first.js';
+import { createQuality, firstLevel } from '../../core/quality/quality.js';
 import { Weapons } from './weapons.js';
 import { Words } from './words.js';
 const words = new Words();
@@ -17,7 +20,7 @@ import { isCircle, Bend } from './gesture.js';
 // the first cut of each kind used to hitch for a second or more: the loose piece wears a double-sided copy of the skin, and
 // its cap, and nothing had drawn those yet. compile them off the main thread the moment the kind first appears
 const warmed = new Set();
-setCompiler(() => { try { return (renderer.compileAsync ? renderer.compileAsync(scene, camera) : Promise.resolve(renderer.compile(scene, camera))).catch(() => {}); } catch { return Promise.resolve(); } });
+setCompiler((fresh) => Promise.all(fresh.map((o) => bake(o))));
 // draw the meshes under these roots one at a time, a frame each (the first draw of a program is the slow part), then call done
 function sliceDraw(roots, done, fast) {
   const ms = []; for (const root of roots) root.traverse((o) => { if (o.isMesh) { ms.push([o, o.visible]); o.visible = false; } });
@@ -48,7 +51,9 @@ function viewFor(m, frame, onDone) {
     const finish = () => { for (const [m, par, pos] of homes) { m.visible = false; par.add(m); m.position.copy(pos); } if (mark) mark.visible = false; scene.remove(w); w.traverse((o) => { if (o.isSkinnedMesh) o.skeleton?.dispose(); }); if (m.prewarm && cutWarm) cutWarm(); if (onDone) { if (m.prewarm && prewarm.gate) requestAnimationFrame(onDone); else requestAnimationFrame(() => requestAnimationFrame(onDone)); } };
     // the first draw of each program is the slow part (up to a second or two for a creature's whole set): draw the copy one mesh per frame, so no frame carries more than one program's worth
     const drop = () => sliceDraw(m.prewarm ? [w, v.root] : [w], finish, !!m.prewarm && !!prewarm.gate);
-    try { (renderer.compileAsync ? renderer.compileAsync(scene, camera) : Promise.resolve(renderer.compile(scene, camera))).then(drop, drop); } catch { drop(); }
+    // (neither is in the picture until its programs are ready: a first draw waits for the card, up to a second for one creature)
+    w.visible = false; if (m.prewarm) v.root.visible = false;
+    bake(w).then(() => bake(v.root)).then(() => { w.visible = true; if (m.prewarm) v.root.visible = true; drop(); });
     // and one whole cut on a throw-away copy far below the floor, a moment after it appears: the mesh split, the cap, the loose
     // piece's skeleton and a batch of blood all run once here, so the first real cut finds them warm
     cutWarm = () => {
@@ -62,7 +67,7 @@ function viewFor(m, frame, onDone) {
     };
     if (!m.prewarm) setTimeout(cutWarm, 700);
   }
-  else if (m.prewarm && onDone) sliceDraw([v.root], onDone, !!prewarm.gate);
+  else if (m.prewarm && onDone) { v.root.visible = false; bake(v.root).then(() => { v.root.visible = true; sliceDraw([v.root], onDone, !!prewarm.gate); }); }
   return v;
 }
 // every kind this floor will show is built and drawn once, out of sight, in the quiet at the start (one at a time, one mesh a frame), so the first
@@ -106,7 +111,7 @@ function prewarmStep(now) {
   const k = (idle ? allKinds() : wantedKinds()).find((q) => !warmed.has(q) && !prewarm.done.has(q) && have(KINDS[q].model)); if (!k) return; if (k !== 'spider' || (prewarm.spiderN = (prewarm.spiderN || 0) + 1) >= 3) prewarm.done.add(k);   /* the spiders come in three models (by id): all three are drawn once */
   const fr = idle ? frameFor(0) : (fightFrame || frameFor(game.s));   // the same kind of frame the fights use
   const mon = { kind: k, id: k === 'spider' ? 9000 + ((prewarm.spiderN || 1) - 1) : -5000 - (prewarm.fake++), x: 0, z: 0, state: 'pending', from: (KINDS[k].froms || ['floor'])[0], lane: 0, prewarm: true };
-  try { const v = viewFor(mon, fr, () => { scene.remove(v.root); prewarm.keep.push(v); prewarm.finished++; prewarm.cur = null; prewarm.quietAt = performance.now() + (prewarm.gate ? 0 : idle ? 150 : 250); if (prewarm.gate) gateProgress(); }); prewarm.cur = v; v.root.position.y = -300; v.root.traverse((o) => { o.visible = true; o.frustumCulled = false; }); } catch (e) { console.warn('prewarm', k, e); prewarm.cur = null; prewarm.quietAt = performance.now() + 2000; prewarm.fails = prewarm.fails || {}; if ((prewarm.fails[k] = (prewarm.fails[k] || 0) + 1) < 3) prewarm.done.delete(k); }   /* tried again (twice), then given up */
+  try { const v = viewFor(mon, fr, () => { scene.remove(v.root); prewarm.keep.push(v); prewarm.finished++; prewarm.cur = null; prewarm.quietAt = performance.now() + (prewarm.gate ? 0 : idle ? 150 : 250); if (prewarm.gate) gateProgress(); }); prewarm.cur = v; v.root.position.y = -300; v.root.traverse((o) => { if (o !== v.root) o.visible = true; o.frustumCulled = false; }); } catch (e) { console.warn('prewarm', k, e); prewarm.cur = null; prewarm.quietAt = performance.now() + 2000; prewarm.fails = prewarm.fails || {}; if ((prewarm.fails[k] = (prewarm.fails[k] || 0) + 1) < 3) prewarm.done.delete(k); }   /* tried again (twice), then given up */
 }
 import { Gore, Lens, loadBlood, warmSplats } from './fx.js';
 import { Mic } from './mic.js';
@@ -126,6 +131,9 @@ const store = {
 const stage = $('stage'), lensCanvas = $('lens'), g = lensCanvas.getContext('2d');
 // MAX unless the player has chosen otherwise, phones included
 const MAX = store.get('quality', 'max') !== 'light';
+// a slow phone gets fewer pixels, a step at a time, by its own frame times (never fewer shadows or creatures)
+const SHARP = [2.5, 1.9, 1.4, 1], quality = createQuality({ levels: SHARP.length, key: 'severance.pixels', store: (() => { try { return localStorage; } catch { return null; } })(), start: firstLevel(SHARP.length), on: MAX });
+let sharp = quality.level;
 let renderer = null;
 try {
   renderer = new THREE.WebGLRenderer({ canvas: stage, antialias: MAX, powerPreference: 'high-performance' });
@@ -136,11 +144,15 @@ try {
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 const EXPOSURE = 1.15;
 renderer.toneMappingExposure = EXPOSURE;
-renderer.shadowMap.enabled = MAX;
+renderer.shadowMap.enabled = true;   // on every setting: 'light' throws the creatures' shadows only, from a small map
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(62, 1, 0.05, 60);
 const world = new World(scene, camera, MAX, touchDevice);
+const bake = createBake(renderer, scene, camera);
+world.interior.bake = world.zones.bake = bake;
+world.zones.carcass = carcass;
+let drawing = false;   // the first picture waits for its programs: the title is there and answers meanwhile
 const gore = new Gore(scene, world);
 const lens = new Lens();
 const mic = new Mic(audio.quietFor);
@@ -157,7 +169,7 @@ for (const t of ['pointerdown', 'keydown', 'touchend']) addEventListener(t, () =
 let W = 1, Hpx = 1, dpr = 1;
 function resize() {
   W = Math.max(1, innerWidth); Hpx = Math.max(1, innerHeight);
-  dpr = MAX ? Math.min(devicePixelRatio || 1, 2.5) : 1;
+  dpr = MAX ? Math.min(devicePixelRatio || 1, SHARP[sharp]) : 1;
   renderer.setPixelRatio(dpr);
   renderer.setSize(W, Hpx, false);
   camera.aspect = W / Hpx;
@@ -189,6 +201,7 @@ const hooks = { frame: () => {}, hud: () => {}, leave: () => {} };
 
 function show(id) {
   for (const el of document.querySelectorAll('.screen')) el.hidden = el.id !== id;
+  if (state === 'play') lensCanvas.style.opacity = '';
   $('pausebtn').hidden = state !== 'play';
   $('devbar').hidden = !(state === 'play' && mode === 'dev');
 }
@@ -234,7 +247,7 @@ function newGame(m) {
   store.set('resume', null);
   const floor = back && Date.now() - back.t < 120000 ? back.floor : Math.max(0, Math.min(FLOORS.length - 1, (+params.get('floor') || +params.get('go') || 1) - 1));
   game = new Game({ seed: (Math.random() * 1e9) | 0, floor: DEV || params.has('go') || (back && Date.now() - back.t < 120000) ? floor : 0, ease: m === 'dev' ? 1 : 1.35, mic: m === 'dev' || mic.on, strict: m === 'dev' });
-  swing = null; bodyCuts = 0; blindCuts = 0;
+  swing = null; bodyCuts = 0; blindCuts = 0; first.start(); game.mercy = store.get('held', false) ? 0 : 1;
   if (DEV && params.has('enter')) {   // test hook: ?dev&go=N&enter=door-l[&kind=flayed] stages ONE creature and nothing else, 2 s in
     const from = params.get('enter'), kind = params.get('kind') || 'flayed';
     if (from === 'creep') game.plan = { ...game.plan, beats: [{ at: 2, creep: { kind, length: 8 } }] }; else
@@ -269,14 +282,83 @@ function toTitle() {
   show('title');
 }
 
+// The first time the browser paints a new kind of thing over the picture (the big word, STRIKE!, blood on the lens) it builds the paint for it, and the
+// picture stood still for a fifth to half a second, always at the worst moment. So each is painted once on the title, full size, on this very canvas (the paints belong to it), while it is turned invisible.
+let shown = 0, nextShow = 0;
+const REHEARSE = [
+  () => { nameBar({ kind: 'flayed', hp: 5, maxHp: 7 }); nameBar({ kind: 'warden', hp: 9, maxHp: 18 }); g.fillStyle = 'rgba(0,0,0,.75)'; g.fillRect(W * 0.4 + 0.3, Hpx * 0.4 + 0.3, 90.4, 9.3); g.fillStyle = '#d98a1a'; g.fillRect(W * 0.4 + 2.3, Hpx * 0.4 + 2.3, 60.4, 5.3); },
+  () => signal(0.016, 3, false, false),
+  () => { const keep = goT; goT = 1.05; signal(0.016, null, false, false); goT = 0.5; signal(0.016, null, false, false); goT = keep; },
+  () => { const k = [greenSeen, greenT]; greenSeen = false; greenT = 1; signal(0.016, null, true, true); [greenSeen, greenT] = k; },
+  () => { g.globalAlpha = 0.6; text('IT SAW THAT', W / 2, Hpx * 0.2, Math.min(W, Hpx) * 0.13, '#e8dcbe', W * 0.9); g.globalAlpha = 1; text('IT IS ASLEEP', W / 2, Hpx * 0.4, Math.min(W, Hpx) * 0.1, '#d9cfb8', W * 0.9); text('x3', W / 2, Hpx * 0.6, Math.min(W, Hpx) * 0.05, '#c4141b', W); },
+  () => { const w = new Words(false); w.img = words.img; w.lit = words.lit; w.hold('dont-move', 0.5, 'finger off the screen'); w.draw(g, W, Hpx, 0.1, Math.min(W, Hpx) / 100, text); w.hold('dont-move', 0.5, ''); w.draw(g, W, Hpx, 0.3, Math.min(W, Hpx) / 100, text); w.slam('you-moved'); w.draw(g, W, Hpx, 0.3, Math.min(W, Hpx) / 100, text); },
+  () => { const l = new Lens(); l.hit(W, Hpx, gore.blood); l.splash(W, Hpx, 12, gore.blood); l.draw(g, W, Hpx, 0.05, 1, 3); },
+  () => { const l = new Lens(); l.blade([W * 0.3, Hpx * 0.3], [W * 0.7, Hpx * 0.6]); l.bump(1); l.dark = 0.8; l.draw(g, W, Hpx, 0.016, 1, 5); },
+  () => { meter(16, Hpx - 60, W * 0.3, 8, 0.5, 0.3, 'MOVEMENT', Math.min(W, Hpx) / 100); weapons.hud(g, W, Hpx, Math.min(W, Hpx) / 100, { cd: { stab: 1, ring: 0 } }, 'dev'); },
+  () => { for (const k of ['now', 'leaving', 'freeze', 'waking']) { const w = new Words(false); w.img = words.img; w.lit = words.lit; w.hold(k); w.draw(g, W, Hpx, 0.05, Math.min(W, Hpx) / 100, text); w.hold(k); w.draw(g, W, Hpx, 0.3, Math.min(W, Hpx) / 100, text); } },
+  () => { const k = goT; goT = 1.0; signal(0.016, null, false, false); goT = k; const w = new Words(false); w.img = words.img; w.lit = words.lit; w.hold('now'); w.draw(g, W, Hpx, 0.3, Math.min(W, Hpx) / 100, text); },
+];
+function rehearse(now) {
+  if (now < nextShow || shown > REHEARSE.length) return;
+  nextShow = now + 90;
+  if (words.warm(g)) return;
+  if (shown < REHEARSE.length && api.firstBatch) {
+    lensCanvas.style.opacity = 0.01; g.save();
+    try { REHEARSE[shown](); } catch (e) { console.warn('rehearse', shown, e); } finally { g.restore(); }
+    shown++;
+  } else if (shown === REHEARSE.length) { lensCanvas.style.opacity = ''; shown++; }
+}
+
+// it is already there on the title: one of them, at the edge of the lamp, hardly moving, its shadow on the wall
+let greeter = null;
+const titleS = () => 5.4 + Math.sin(T * 0.12) * 0.35;   // the lens drifts a little; it does not
+function greet(dt) {
+  const on = !game && drawing && (state === 'title' || state === 'warn' || state === 'how');
+  if (!on) { if (greeter && game) { greeter.dispose(); greeter = null; } else if (greeter) greeter.root.visible = false; return; }
+  if (!greeter) {
+    if (!prewarm.finished) return;   // it is the first kind to be drawn: its programs are ready from here on
+    greeter = new MonsterView(scene, { id: -3, kind: 'flayed', from: 'dark', lane: 0, u: 0, state: 'coming', t: 0, lost: {} }, frameFor(0), gore);
+    greeter.play('zombie_walk'); greeter.t0 = 0;
+  }
+  const f = world.frameAt(5.4 + (W < Hpx ? 3.4 : 2.7)), v = greeter; v.t0 += dt;
+  v.root.visible = true; v.track.speed = 0.05 + 0.2 * Math.pow(Math.max(0, Math.sin(v.t0 * 0.7)), 12);
+  v.root.position.copy(f.pos).addScaledVector(f.right, W < Hpx ? -0.1 : -0.7);
+  v.root.rotation.y = Math.atan2(camera.position.x - v.root.position.x, camera.position.z - v.root.position.z);
+  v.actor.update(dt); v.dt = dt; v.liftFloor();
+  for (const q of world.zones.props) if ((q.x - v.root.position.x) ** 2 + (q.z - v.root.position.z) ** 2 < 4) q.o.visible = false;   // it has the floor to itself
+}
+
 // a creature is on its way in (its entrance has not finished): no hint text, no banner, no bar competes with it
 function isEntering() { for (const v of views.values()) if (v.entT !== undefined && !v.entered && !v.dead) return true; return false; }
+
+// ---- the first minute: one hand shows the one gesture where it works now, time runs slower until the first cut lands, and it comes back after three misses ----
+const first = new First({ key: 'severance', idle: 3, misses: 4, pace: 0.55 }), hand = new Hand();
+function nearest() {
+  let best = null, bd = 1e9;
+  if (game) for (const v of views.values()) {
+    const m = game.monsters.find((x) => x.id === v.id);
+    if (!m || v.dead || !v.root.visible || !(m.state === 'coming' || m.state === 'strike') || KINDS[m.kind].blind || KINDS[m.kind].armoured) continue;
+    const d = v.root.position.distanceTo(camera.position);
+    if (d < bd && d < 6.5) { const t = v.targets([], camera, W, Hpx).find((q) => q.zone === 'torso'); if (t) { best = t; bd = d; } }
+  }
+  return best;
+}
+function teach(real) {
+  const fighting = state === 'play' && mode === 'dev' && !prewarm.gate && game && (game.phase === 'fight' || game.phase === 'dark') && !game.freeze?.on, t = fighting ? nearest() : null;
+  if (state === 'play') first.tick(real);
+  if (t && first.show && !dev.down) {
+    const x = Math.max(90, Math.min(W - 90, (t.a[0] + t.b[0]) / 2)), y = Math.max(70, Math.min(Hpx - 90, (t.a[1] + t.b[1]) / 2)), r = Math.min(W, Hpx) * 0.2;
+    hand.show({ kind: 'stroke', path: [[x - r, y - r * 0.35], [x + r, y + r * 0.35]] }, real);
+  } else if (state === 'play' && mode === 'dev' && game?.phase === 'creep' && game.enc?.look === 'asleep' && game.enc.p < 0.12 && !dev.down) hand.show({ kind: 'hold', at: [W / 2, Hpx * 0.6] }, real);
+  else hand.show(null);
+  return first.slow(!!t);
+}
 
 // ---- the slash ----
 let lastSwing = 0, swing = null, bodyCuts = 0, blindCuts = 0;
 // one swing is every stroke until the blade rests. a swing that touched nothing is a miss
 function endSwing() {
-  if (swing && !swing.touched && game && state === 'play') game.miss();
+  if (swing && !swing.touched && game && state === 'play') { game.miss(); if (nearest()) first.miss('wide'); }
   swing = null;
 }
 function stroke(a, b, assist) {
@@ -297,7 +379,7 @@ function stroke(a, b, assist) {
     if (game.slash(t.id, ['torso']) === 'kill') felled++;
   }
   if (felled) {
-    swing.touched = true;
+    swing.touched = true; first.win();
     swing.felled = (swing.felled || 0) + felled;
     if (swing.felled > 1) announce('', 'x' + swing.felled, 0.9, '#c4141b');
     shake = Math.max(shake, 0.02 + 0.008 * felled);
@@ -306,7 +388,7 @@ function stroke(a, b, assist) {
   }
   const hit = cutBy(a, b, targets.filter((t) => !t.swarm), assist);
   if (!hit) return null;
-  swing.touched = true;
+  swing.touched = true; first.win();
   const v = views.get(hit.id), mon = game.monsters.find((x) => x.id === hit.id);
   if (!v || !mon) return null;
   // where on the body the blade crossed, and which way it was going, in the world
@@ -328,6 +410,7 @@ function wound(ev) {
   const kill = ev.type === 'kill';
   if (kill) { v.killZone = ev.zones[0]; slowT = 1.25; } else v.flinch(ev.zones, v.impulse);
   const half = KINDS[ev.m.kind].armoured ? 0.5 : 1;   // Type Z: half the spray, so the opening is seen
+  if (v.cutAt) v.scar?.(at, dir, camera.position);
   gore.spray(at, out, (kill ? 260 : 130) * half, kill ? 1.25 : 1);
   for (const zone of ev.severed) {
     const joint = v.sever(zone, at, dir);
@@ -350,7 +433,7 @@ function wound(ev) {
 {
   stage.addEventListener('pointerdown', (e) => {
     if (mode !== 'dev' || state !== 'play' || (dev.id !== null && !e.isPrimary)) return;   // one finger owns the stroke; a second one is nothing (a first finger always counts: the last one was lost)
-    dev.id = e.pointerId;
+    dev.id = e.pointerId; first.touch();
     bend.reset(); drawn = [[e.clientX, e.clientY]]; downAt = [e.clientX, e.clientY, e.timeStamp];
     dev.down = true; dev.touched = 0.5; dev.speed = 0; dev.last = [e.clientX, e.clientY, e.timeStamp];
     try { stage.setPointerCapture(e.pointerId); } catch { /* a synthetic pointer */ }
@@ -427,8 +510,11 @@ paintOptions();
 // the renderer is built for one setting or the other, so changing it starts the page again
 $('opt-quality').onclick = () => { store.set('quality', MAX ? 'light' : 'max'); location.reload(); };
 
-$('play').onclick = () => { way = 'camera'; state = 'warn'; show('warn'); };
-$('play-swipe').onclick = () => { torch.ask(); way = 'swipe'; state = 'warn'; show('warn'); };
+// the warning is a page you see once; after that Play plays (it can be read again under Settings)
+const enter = () => { if (store.get('warned', false)) return afterWarning(); state = 'warn'; show('warn'); };
+$('play').onclick = () => { way = 'camera'; enter(); };
+$('play-swipe').onclick = () => { torch.ask(); way = 'swipe'; enter(); };
+$('opt-warn').onclick = () => { store.set('warned', false); way = 'swipe'; state = 'warn'; show('warn'); };
 $('warn-back').onclick = () => toTitle();
 // the rule of the game, in two slides. once before the first game, and from the menu
 const SLIDES = [
@@ -451,10 +537,12 @@ function endSlides() {
 $('how-go').onclick = () => (slide + 1 < SLIDES.length ? showSlide(slide + 1) : endSlides());
 $('how-skip').onclick = () => endSlides();
 $('opt-how').onclick = () => { afterSlides = null; showSlide(0); };
-$('warn-go').onclick = () => {
-  if (!store.get('dmtut', false)) { afterSlides = begin; return showSlide(0); }
+$('warn-go').onclick = () => { store.set('warned', true); afterWarning(); };
+// swipe play is taught while you play (a hand shows the cut, the first DON'T MOVE forgives once). On camera there is no finger to show it with: there the two slides come first
+function afterWarning() {
+  if (way !== 'swipe' && !store.get('dmtut', false)) { afterSlides = begin; return showSlide(0); }
   begin();
-};
+}
 const begin = () => {
   if (way === 'swipe') {
     if (touchDevice && !document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
@@ -464,7 +552,7 @@ const begin = () => {
   state = 'needcam'; show('needcam');
 };
 $('cam-back').onclick = () => toTitle();
-$('opt-camtut').onclick = () => { way = 'camera'; tutNext = true; state = 'warn'; show('warn'); };
+$('opt-camtut').onclick = () => { way = 'camera'; tutNext = true; enter(); };
 $('resume').onclick = () => setPause(false);
 $('pausebtn').onclick = () => setPause(true);
 $('quit').onclick = () => toTitle();
@@ -575,7 +663,9 @@ function tough(dt) {
     g.fillStyle = 'rgba(0,0,0,.75)'; g.fillRect(x - w / 2 - 2, y - 2, w + 4, h + 4);
     g.fillStyle = k > 0.5 ? '#c9361f' : k > 0.25 ? '#d98a1a' : '#e8d21f'; g.fillRect(x - w / 2, y, w * k, h);
   }
-  if (!top) return;
+  if (top) nameBar(top);
+}
+function nameBar(top) {
   const u = Math.min(W, Hpx) / 100, boss = KINDS[top.kind].boss, bw = Math.min(W * (boss ? 0.7 : 0.5), 640), bh = u * (boss ? 2.6 : 1.9), bx = (W - bw) / 2, by = u * (boss ? 10 : 9) + (W < Hpx ? u * 8 : 0);   // on a portrait phone the bar drops below the hearts and the pause button
   text(NAMES[top.kind] || top.kind.toUpperCase(), W / 2, by - u * 1.4, u * (boss ? 4.6 : 3.4), boss ? '#ff5a4a' : '#e8dcc0', W * 0.8);
   g.fillStyle = 'rgba(0,0,0,.78)'; g.fillRect(bx - 3, by - 3, bw + 6, bh + 6);
@@ -723,7 +813,7 @@ function onEvent(ev) {
     case 'lights': world.dark = false; audio.setMood('calm'); break;
     case 'taken': lens.dark = 1.4; break;
     case 'freeze': audio.hush(3.6); audio.sfx('freeze_cue'); break;
-    case 'held': audio.sfx('sniff'); goT = 1.1; goBeep(); break;
+    case 'held': store.set('held', true); audio.sfx('sniff'); goT = 1.1; goBeep(); break;
     case 'bait':
       // tricks come from the monster alone (a head turning, a lurch): the game's own words and strike sound never lie
       if (ev.kind === 'turn') audio.sfx('turning', ev.m);
@@ -748,6 +838,7 @@ function onEvent(ev) {
       }
       break;
     }
+    case 'warned': announce('IT SAW THAT', mode === 'dev' ? 'finger off the screen until it goes' : 'keep still until it goes', 1.6, '#e8dcbe'); banner.now = true; shake = Math.max(shake, 0.08); navigator.vibrate?.(140); audio.sfx('breath'); break;
     case 'bite':
       audio.sfx('bite');
       lens.hit(W, Hpx, gore.blood);
@@ -834,13 +925,14 @@ function drawHud(dt) {
   }
   if (banner) {
     const entering = isEntering();
-    const lettersUp = words.hit || words.key || entering;   // the big 3D letters own the top of the screen and an entrance owns the picture: the line waits for them
+    const lettersUp = !banner.now && (words.hit || words.key || entering);   // the big 3D letters own the top of the screen and an entrance owns the picture: the line waits for them
     if (!lettersUp) banner.t += dt;
     if (banner && (banner.t > banner.life || (banner.hint && game?.enc && game.enc.p > 0.3))) banner = null;
     else if (!lettersUp) {
       g.globalAlpha = Math.min(1, banner.t * 3, (banner.life - banner.t) * 2.5);
       if (banner.big) text(banner.big, W / 2, Hpx * 0.2, u * 13, banner.color, W * 0.9);
-      if (banner.small) text(banner.small, W / 2, Hpx * (banner.big ? 0.2 : 0.91) + (banner.big ? u * 8 : 0), u * 5, banner.color, W * 0.92);
+      const low = !banner.big && mode === 'dev' && W > Hpx;   // sideways the foot of the screen is shared with the weapons and the noise button
+      if (banner.small) text(banner.small, W * (low ? 0.4 : 0.5), Hpx * (banner.big ? 0.2 : 0.91) + (banner.big ? u * 8 : 0), u * 5, banner.color, W * (low ? 0.46 : 0.92));
       g.globalAlpha = 1;
     }
   }
@@ -861,7 +953,7 @@ function threatYaw(forward) {
   return Math.max(-0.8, Math.min(0.8, -a * k));
 }
 function moveCamera(dt) {
-  const s = game ? game.s : 2 + (Math.sin(T * 0.05 - 1.2) + 1) * 9;
+  const s = game ? game.s : titleS();
   const f = world.frameAt(s);
   const creeping = game && game.phase === 'creep';
   const walking = game && ((game.phase === 'walk' && game.hold <= 0) || (creeping && game.enc.look === 'asleep' && sensed.motion > 0.06));
@@ -907,6 +999,8 @@ function moveCamera(dt) {
 let last = performance.now();
 function frame(now) {
   requestAnimationFrame(frame);
+  const step = quality.frame(now - last, state === 'play' && !prewarm.gate);
+  if (step !== sharp) { sharp = step; resize(); }
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
   tick(dt, now);
@@ -928,8 +1022,10 @@ function tick(real, now) {
   if (game && state === 'play') {
     sensed = senses(real);
     api.waiting = !arrived();
-    if (!api.hold?.() && !api.waiting) game.step(dt);
+    const pace = teach(real);
+    if (!api.hold?.() && !api.waiting) game.step(dt * pace);
   }
+  else hand.show(null);
   if (game) {
     for (const ev of game.drain()) onEvent(ev);
     if (overTimer > 0 && state === 'play' && (overTimer -= real) <= 0) showOver(game.phase === 'won');
@@ -976,6 +1072,7 @@ function tick(real, now) {
       if (eyes.t > eyes.life) eyes.group.visible = false;
     }
     renderer.toneMappingExposure = EXPOSURE;
+    greet(dt);
     if (figure) {
       figure.t += dt;
       const f = figure.frame.at(Math.min(5.5, figure.frame.room)), at = crossing(figure.t), x = at.x;
@@ -989,17 +1086,18 @@ function tick(real, now) {
       if (at.gone) { figure.view.dispose(); figure = null; }
     }
   }
-  renderer.render(scene, camera);
+  if (drawing) renderer.render(scene, camera);
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.clearRect(0, 0, W, Hpx);
   if (state === 'calib' || state === 'camtut') { hooks.hud(g, W, Hpx, Math.min(W, Hpx) / 100, T); lens.draw(g, W, Hpx, real, T, MAX_HP); return; }
   lens.draw(g, W, Hpx, frozen ? 0 : real, T, game ? game.hp : MAX_HP);
+  if (!game && drawing && now - lastTouch > 300) rehearse(now);
   drawHud(frozen ? 0 : real);
 }
 
 const api = {
   game: null, hooks, store, $, params, DEV, touchDevice, audio, gore, lens, world, camera, scene, mic, text,
-  show, announce, newGame, setPause, toTitle, stroke, tick, torch, weapons, throwRing, words,
+  bake, show, announce, newGame, setPause, toTitle, stroke, tick, torch, weapons, throwRing, words,
   playSwipe: () => { way = 'swipe'; torch.ask(); newGame('dev'); },
   get state() { return state; }, set state(v) { state = v; },
   get mode() { return mode; }, get views() { return views; }, get bodies() { return bodies; }, get eyes() { return eyes; },
@@ -1045,9 +1143,9 @@ async function theRest() {
   api.firstBatch = true;
   refresh();
   audio.start();
-  await Promise.all([world.interior.load(), torch.load(), need(['skitter', 'scuttler', 'worm', 'crawler', 'hollow', 'warden'])]);   // the Warden's model comes with the first floor's, long before floor three
+  await Promise.all([world.interior.load(), Z.storiesFor(FLOORS[0]), torch.load(), need(['skitter', 'scuttler', 'worm', 'crawler', 'hollow', 'warden'])]);   // the Warden's model comes with the first floor's, long before floor three
   refresh();
-  await Promise.all([Z.surfacesFor('brick'), Z.surfacesFor('rust'), Z.propsFor('brick'), Z.propsFor('rust'), need(['bloated', 'gaunt', 'cantor'])]);
+  await Promise.all([Z.storiesFor(FLOORS[1]), Z.storiesFor(FLOORS[2]), Z.surfacesFor('brick'), Z.surfacesFor('rust'), Z.propsFor('brick'), Z.propsFor('rust'), need(['bloated', 'gaunt', 'cantor'])]);
   await Promise.all([Z.surfacesFor('hive'), Z.surfacesFor('bone'), Z.propsFor('hive'), Z.propsFor('bone'), Z.propsFor('throne'), need(['warden'])]);
   refresh();
   api.loaded = true;
@@ -1072,6 +1170,7 @@ function arrived() {
 }
 track([modelsReady(), world.zones.surfacesFor('ward'), new Promise((r) => { const im = new Image(); im.onload = im.onerror = r; im.src = 'ui/logo.png'; })]).then(() => {
   world.build(game ? game.plan : FLOORS[0]);
+  bake(scene).then(() => { drawing = true; });
   api.ready = true;
   $('loadbar').hidden = true;
   // Play is live as soon as the files are in (12-30): the buttons used to stay grey at 'Loading 100%' for 5 to 11 s until the first creature was drawn, and the longest stall still came after that.

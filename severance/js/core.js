@@ -83,6 +83,7 @@ export class Game {
   constructor({ seed = 1, floor = 0, ease = 1, mic = false, strict = false } = {}) {
     this.rand = rng(seed);
     this.ease = ease;
+    this.mercy = 0;   // how many times moving is only answered with a warning: the page gives a player's very first game one
     // strict (swipe play, where aiming is easy): a miss costs, and a cut to the body barely slows it
     this.strict = strict;
     this.recover = 0; this.freeze = null; this.lastCause = null;
@@ -192,6 +193,14 @@ export class Game {
     return r;
   }
 
+  // the first time ever: it sees it, says so, and the hold starts again. after that it costs what it costs
+  spare(e) {
+    if (!(this.mercy > 0)) return false;
+    this.mercy--; e.give = 0; e.t = 0; e.grace = 1.6; e.baited = 0;
+    this.emit('warned');
+    return true;
+  }
+
   // moved or made a sound while they were holding still in the middle of a fight
   caught(cause) {
     const f = this.freeze;
@@ -222,7 +231,7 @@ export class Game {
     if (f.grace > 0) { f.grace -= dt; return true; }
     const bad = this.motion > MOVE_LIMIT || this.noise > NOISE_LIMIT;
     f.give = bad ? f.give + dt : Math.max(0, f.give - dt * 0.6);
-    if (f.give >= GIVE) { this.caught(this.noise > NOISE_LIMIT ? 'heard' : 'moved'); return true; }
+    if (f.give >= GIVE) { if (this.spare(f)) return true; this.caught(this.noise > NOISE_LIMIT ? 'heard' : 'moved'); return true; }
     f.t += dt;
     this.bait(f, f.t / f.hold);
     if (f.t >= f.hold && !bad) { this.endFreeze(); this.stats.held++; this.emit('held'); }
@@ -517,7 +526,7 @@ export class Game {
         if (e.grace > 0) { e.grace -= dt; return; }
         const bad = this.motion > MOVE_LIMIT || this.noise > NOISE_LIMIT;
         e.give = bad ? e.give + dt : Math.max(0, e.give - dt * 0.6);
-        if (e.give >= GIVE) { this.take(mon, this.noise > NOISE_LIMIT ? 'heard' : 'moved'); return; }
+        if (e.give >= GIVE) { if (this.spare(e)) return; this.take(mon, this.noise > NOISE_LIMIT ? 'heard' : 'moved'); return; }
         e.t += dt;
         this.bait(e, e.t / e.hold);
         if (e.t >= e.hold && !bad) {
