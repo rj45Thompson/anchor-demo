@@ -426,7 +426,7 @@ function sync(v, dt, now) {
       sp.position.x = 0; sp.getWorldPosition(nameV); const dist = camera.position.distanceTo(nameV), tn = Math.tan(camera.fov * Math.PI / 360), ppu = innerHeight / 2 / (tn * dist), sy = Math.max(sp === d.label ? 0.225 : 0.3, 20.7 / ppu); sp.scale.set(sy * 4, sy, 1);
       nameV.project(camera); if (sp === d.label) d.labelOut = Math.abs(nameV.y) > 0.94 || Math.abs(nameV.x) > 1.02; const hw = sy * 2 * ppu / (innerWidth / 2), over = Math.abs(nameV.x) + hw * 0.62 - 0.985; if (over > 0) sp.position.x = -Math.sign(nameV.x) * over * tn * camera.aspect * dist;
     }
-    if (d.you) { d.you.visible = pl.alive && (v.t || 0) < 3 && mode === 'play'; d.you.position.set(0, 0.35, 0.86 + Math.abs(Math.sin(now * 5)) * 0.3); /* below them: above is under the player cards at the top spawns */ d.you.scale.set(2.1, 0.525, 1); }   // fighters on one tile: their names stack instead of printing over each other
+    if (d.you) { d.you.visible = pl.alive && (v.t || 0) < 3 && mode === 'play'; d.you.position.set(0, 0.3, 0.6 + Math.abs(Math.sin(now * 5)) * 0.12); /* below them: above is under the player cards at the top spawns */ d.you.scale.set(2.1, 0.525, 1); }   // fighters on one tile: their names stack instead of printing over each other
     d.ghost.visible = v.grid[Math.round(pl.y) + 1]?.[Math.round(pl.x)] !== 0;   // only when something stands between them and the camera
     d.stride += ((pl.alive && pl.moving ? 1 : 0) - d.stride) * Math.min(1, dt * 10);
     for (const q of d.limbs) q.b.quaternion.copy(q.rest).multiply(swingQ.setFromAxisAngle(swingX, Math.sin(d.bob) * q.k * d.stride));
@@ -576,9 +576,9 @@ function firstTick(dt) {
   const me = g?.players[0], on = help && mode === 'play' && !paused && me && g.winner === null && performance.now() > startHold; if (!on) { hand.show(null); tip.k = ''; return; }
   first.tick(dt); if (held.size || vkeys.size) first.touch(); first.slow(me.alive && lastDanger.has(Math.round(me.y) * W + Math.round(me.x)));
   tip.t -= dt; if (tip.t <= 0) { tip.t = 0.12; tip.cool -= 0.12; const q = me.alive ? botInput(g, me, tip) : wallTip(me); tip.k = q.b ? 'b' : q.u ? 'u' : q.d ? 'd' : q.l ? 'l' : q.r ? 'r' : ''; }
-  const show = tip.k && !$('touch').hidden && (first.show || (!first.done && first.won < 1) || (!me.alive && (g.rimLobs || 0) < 2)); if (!show) { hand.show(null); return; }
+  const show = tip.k && !$('touch').hidden && !held.size && !vkeys.size && (first.show || (!first.done && first.won < 1) || (!me.alive && (g.rimLobs || 0) < 2)); if (!show) { hand.show(null); return; }
   const r = $(tip.k === 'b' ? 'bombBtn' : 'stick').getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2, D = { u: [0, -1], d: [0, 1], l: [-1, 0], r: [1, 0] }[tip.k];
-  hand.show(tip.k === 'b' ? { kind: 'tap', at: [x, y + 8] } : { kind: 'stroke', path: [[x, y], [x + D[0] * 46, y + D[1] * 46]], period: 1 }, dt);
+  hand.show(tip.k === 'b' ? { kind: 'tap', at: [x, y + 8] } : { kind: 'stroke', path: [[x, y], [x + D[0] * 46, y + D[1] * 46]], period: 1.4, from: 'right' }, dt);   /* from the free ground beside the stick, and away while a finger is on it */
 }
 const punch = createPunch({ seed: 7, vibrate: (p) => { if (matchMedia('(pointer:coarse)').matches) navigator.vibrate?.(p); }, juice: { shake: (px) => { shake = Math.min(1, Math.max(shake, px * 0.036)); }, flash: (a) => flash(a * 0.6), pop: (s, x, y, o) => popWord(o.id ?? punchAt, 'w' + s, [s, o.color]) } }); let punchAt = 0;
 const slam = (id, power, text, color, vib) => { punchAt = id; const r = punch({ x: 0, y: 0, power, text, color, vib }); hitHold = Math.max(hitHold, r.stop); };
