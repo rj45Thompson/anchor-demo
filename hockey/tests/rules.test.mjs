@@ -1,0 +1,73 @@
+// node hockey/tests/rules.test.mjs [games]      whole matches between bots, then every rule by itself
+import assert from 'node:assert/strict';
+import { newMatch, step, TYPES, PENALTY, CLOCK, onIce } from '../rules.js';
+const N = +(process.argv[2] || 1000); let pass = 0;
+const ok = (n, f) => { f(); pass++; console.log('ok  ' + n); };
+const run = (m, inp = () => [], max = 60 * 1500, see) => { let n = 0; while (m.phase !== 'over' && n++ < max) { step(m, inp(m)); if (m.phase === 'break') m.t = 99; if (see) see(m); } return n; };
+function check(m) {
+  for (const s of m.s) { if (!Number.isFinite(s.x + s.z + s.vx + s.dir)) throw Error('NaN skater ' + s.st); if (Math.abs(s.x) > 24.01 || Math.abs(s.z) > 10.01) throw Error('skater out ' + s.x + ' ' + s.z); }
+  const p = m.p; if (!Number.isFinite(p.x + p.z + p.y)) throw Error('NaN puck'); if (Math.abs(p.x) > 24.01 || Math.abs(p.z) > 10.01) throw Error('puck out');
+}
+ok('the same seed gives the same match', () => { const a = newMatch({ seed: 9 }), b = newMatch({ seed: 9 }); run(a); run(b); assert.deepEqual([a.score, a.tick, a.shots], [b.score, b.tick, b.shots]); });
+ok(N + ' bot matches end with sane scores', () => {
+  const T = { goals: 0, shots: 0, saves: 0, fights: 0, pens: 0, ice: 0, checks: 0, so: 0, ot: 0, wins: [0, 0], max: 0 }; let maxT = 0;
+  const lv = [0, 0, 0];
+  for (let k = 0; k < N; k++) {
+    const r = (n) => (k * 7919 + n * 104729) % 81, line = (v) => [v % 3, ((v / 3) | 0) % 3, ((v / 9) | 0) % 3, ((v / 27) | 0) % 3]; let so = 0;
+    const m = newMatch({ seed: k + 1, speed: 1 + (k % 5), level: k % 3, lineups: [line(r(1)), line(r(2))] }), n = run(m, undefined, undefined, (q) => { if (k % 20 === 0) check(q); if (q.so) so = 1; });
+    assert.equal(m.phase, 'over', 'match ' + k + ' did not end: ' + n); assert.ok(m.score[0] !== m.score[1]); const g = m.score[0] + m.score[1]; lv[k % 3] += g;
+    T.goals += g; T.shots += m.shots[0] + m.shots[1]; T.saves += m.saves[0] + m.saves[1]; T.fights += m.fights; T.pens += m.pens[0] + m.pens[1]; T.ice += m.icings; T.checks += m.checks[0] + m.checks[1]; T.so += so; T.ot += m.period === 4 ? 1 : 0; T.wins[m.winner]++; T.max = Math.max(T.max, ...m.score); maxT = Math.max(maxT, n);
+  }
+  for (const k of ['goals', 'shots', 'saves', 'fights', 'pens', 'ice', 'checks']) T[k] = +(T[k] / N).toFixed(2); T.longestMin = +(maxT / 3600).toFixed(1); T.byLevel = lv.map((v) => +(v / N * 3).toFixed(1)); console.log('    ' + JSON.stringify(T));
+  assert.ok(T.goals > 3 && T.goals < 12, 'goals a match ' + T.goals); assert.ok(T.max < 25); assert.ok(Math.abs(T.wins[0] / N - 0.5) < 0.1);
+});
+ok('a harder computer beats an easier one', () => { let w = 0; for (let k = 0; k < 80; k++) { const m = newMatch({ seed: 500 + k, levels: k % 2 ? [2, 0] : [0, 2] }); run(m); if (m.winner === (k % 2 ? 0 : 1)) w++; } console.log('    hard beats easy ' + w + ' of 80'); assert.ok(w > 60); });
+ok('body types: thin is fastest and wins face-offs, heavy shoots hardest and is hardest to move', () => {
+  const [t, d, v] = TYPES; assert.ok(t.max > d.max && d.max > v.max && t.face > d.face && d.face > v.face && v.shot > d.shot && d.shot > t.shot && v.mass > d.mass && d.mass > t.mass);
+  let w = 0; for (let k = 0; k < 300; k++) { const m = newMatch({ seed: k, lineups: [[0, 0, 0, 0], [2, 2, 2, 2]] }); let f = null; while (!f) { step(m); f = m.ev.find((e) => e.k === 'faceoff'); } if (f.team === 0) w++; }
+  console.log('    thin wins ' + w + ' of 300 face-offs against heavy'); assert.ok(w > 185);
+});
+const live = (o = {}) => {
+  const m = newMatch({ seed: 3, seats: [{ team: 0 }, { team: 1 }], ...o }); while (m.phase !== 'play') step(m, []); m.p.own = -1; m.p.vx = m.p.vz = 0;
+  for (const s of m.s) Object.assign(s, { x: (s.team ? 1 : -1) * (6 + s.role), z: 9 * (s.role & 1 ? 1 : -1), vx: 0, vz: 0, st: 'skate', cool: 0 }); return m;
+};
+const give = (m, i, x, z, dir = 0) => { const s = m.s[i]; s.x = x; s.z = z; s.dir = dir; Object.assign(m.p, { own: i, gk: -1, x: x + Math.cos(dir), z, from: -1 }); m.icing = null; m.seats[s.team].c = i; };
+ok('holding the shot button makes the shot faster, a tap is only a fake', () => {
+  const v = (n) => { const m = live(); give(m, 1, 0, 0); let e = null; for (let i = 0; i < 90 && !e; i++) { step(m, [{ x: 1, z: 0, b: i < n }]); e = m.ev.find((q) => q.k === 'shot' || q.k === 'fake'); } return e; };
+  const a = v(3), b = v(20), c = v(58); assert.equal(a.k, 'fake'); assert.equal(b.k, 'shot'); assert.ok(c.v > b.v * 1.25);
+});
+ok('a full shot into the open corner is a goal, then a face-off in the middle', () => {
+  const m = live(); give(m, 3, 9, 0); let g = null; for (let i = 0; i < 200 && !g; i++) { step(m, [{ x: 1, z: i > 20 ? -0.7 : 0, b: i < 40 }, { x: 0, z: 1 }]); g = m.ev.find((e) => e.k === 'goal'); }
+  assert.ok(g && g.team === 0); assert.deepEqual(m.score, [1, 0]); for (let i = 0; i < 260; i++) step(m, []); assert.equal(m.phase, 'setup'); assert.equal(m.spot, 0);
+});
+ok('up and down also move the goalkeeper', () => { const m = live(), z = m.g[0].z; for (let i = 0; i < 12; i++) step(m, [{ x: 0, z: -1 }]); assert.ok(m.g[0].z < z - 0.6); });
+ok('a heavy check knocks a thin player down; a thin one only starts a tussle with a heavy', () => {
+  const f = (lu) => { const m = live({ lineups: lu }); give(m, 5, 3, 0, Math.PI); Object.assign(m.s[1], { x: 0.4, z: 0, vx: 5 }); m.seats[0].c = 1; let r = 'none'; for (let k = 0; k < 40 && r === 'none'; k++) { step(m, [{ x: 1, z: 0, a: k > 2 }]); if (m.ev.some((e) => e.k === 'down' && e.i === 5)) r = 'down'; else if (m.ev.some((e) => e.k === 'battle')) r = 'battle'; } return r; };
+  assert.equal(f([[2, 2, 2, 2], [0, 0, 0, 0]]), 'down'); assert.equal(f([[0, 0, 0, 0], [2, 2, 2, 2]]), 'battle');
+});
+const fight = (pa, pb) => {
+  const m = live(), log = []; give(m, 5, 0, 0, Math.PI); m.s[1].x = -1.6; m.s[1].z = 0; m.seats[0].c = 1;
+  for (let i = 0; i < 900 && !log.includes('penalty') && !log.includes('won'); i++) { const on = m.battle || m.brawl; step(m, [{ x: on ? 0 : 1, z: 0, a: on && pa && i % pa < pa / 2 }, { x: 0, z: 0, a: on && pb && i % pb < pb / 2 }]); log.push(...m.ev.map((e) => e.k)); } return [m, log];
+};
+ok('puck battle: pressing faster wins the puck', () => { const [m, l] = fight(6, 0); assert.ok(l.includes('battle') && l.includes('won'), l.join()); assert.equal(m.p.own, 1); });
+ok('a long battle becomes a pile-up; one player goes to the box, his side is short, and he comes back', () => {
+  const [m, l] = fight(8, 8); assert.ok(l.includes('brawl') && l.includes('penalty'), l.join()); const out = m.s.find((s) => s.st === 'box'); assert.ok(out); assert.equal(m.s.filter((s) => s.team === out.team && onIce(s)).length, 3);
+  let t = 0; while (out.box > 0 && t++ < 60 * 200 && m.phase !== 'over') step(m, []); assert.equal(out.box, 0); assert.ok(t > (PENALTY / CLOCK) * 60 - 5);
+});
+ok('icing: from behind the middle over the goal line, first touched by the other side; not when short of players', () => {
+  const f = (short, x) => {
+    const m = live(), l = []; if (short) { m.s[0].st = 'box'; m.s[0].box = 999; } give(m, 1, x, 7); for (const s of m.s) if (s.team) { s.x = 12; s.z = -8; }
+    for (let i = 0; i < 500 && !l.some((e) => e.why || (e.k === 'take' && e.i > 3)); i++) { step(m, [{ x: 1, z: 0, b: i < 40 }]); if (i === 41 && m.p.own < 0) { m.p.vx = 20; m.p.vz = 0; } l.push(...m.ev); } return [m, l];
+  };
+  const aimOff = (m) => m.next === 1 || m.next === 2;
+  let [m, l] = f(false, -6); assert.equal((l.find((e) => e.k === 'whistle') || {}).why, 'icing', l.map((e) => e.k).join()); assert.ok(aimOff(m)); [m, l] = f(false, 3); assert.ok(!l.some((e) => e.why === 'icing')); [m, l] = f(true, -6); assert.ok(!l.some((e) => e.why === 'icing'));
+});
+ok('three quick presses of the shot button without the puck pull the team back to the goal', () => { const m = live(); give(m, 5, 5, 0, Math.PI); let g = 0; for (let i = 0; i < 40; i++) { step(m, [{ x: 0, z: 0, b: i % 8 < 4 }]); if (m.ev.some((e) => e.k === 'gather')) g++; } assert.ok(g >= 1 && m.gather[0] > 0); });
+ok('a tie goes to penalty shots, then overtime without goalkeepers', () => {
+  let so = 0, ot = 0, k = 0; for (; k < 60; k++) { const m = newMatch({ seed: 900 + k, tie: 2, level: k % 3 }); m.clock = 1; run(m, undefined, undefined, (q) => { if (q.so) so |= 1; if (q.sudden) { ot |= 1; assert.ok(q.noGoalie); } check(q); }); assert.equal(m.phase, 'over'); assert.ok(m.score[0] !== m.score[1]); } assert.ok(so, 'no shoot-out'); assert.ok(ot, 'no overtime');
+});
+ok('two people on one side never steer the same skater', () => {
+  const m = newMatch({ seed: 4, seats: [{ team: 0 }, { team: 0 }, { team: 1 }, { team: 1 }] });
+  for (let i = 0; i < 60 * 90; i++) { step(m, [0, 1, 2, 3].map((k) => ({ x: Math.sin(i / 40 + k), z: Math.cos(i / 53 + k * 2), a: (i + k * 9) % 31 < 5, b: (i + k * 5) % 47 < 20 }))); if (m.phase === 'play') { assert.notEqual(m.seats[0].c, m.seats[1].c); assert.notEqual(m.seats[2].c, m.seats[3].c); } check(m); }
+});
+console.log(pass + ' tests passed');

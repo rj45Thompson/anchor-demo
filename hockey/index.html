@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script src="../audio/mute.js" data-game="hockey"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<script src="../arcade/fit.js" data-prompt="none"></script>
+<script type="importmap">
+{"imports":{"three":"../volley/vendor/build/three.module.min.js"}}
+</script>
+<title>Chunky Puck</title>
+<meta name="description" content="Chunky Puck: four against four on the ice. Pick thin, middle or heavy players, pass, slap, shove and pile up. 1 to 4 players on one screen.">
+<link rel="icon" href="data:,">
+<link rel="preload" href="fonts/PixelOperator-Bold.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="rink"></canvas>
+<div id="hud" hidden>
+  <div id="board" class="plate"><div class="side" id="s0"><i></i><b></b><em></em></div><div id="mid"><span id="per"></span><span id="clk"></span></div><div class="side" id="s1"><em></em><b></b><i></i></div></div>
+  <div id="pen"></div>
+  <button id="pause" class="btn small" aria-label="Pause"><canvas width="12" height="12"></canvas></button>
+  <div id="say"></div>
+  <div id="tug" hidden><span>TAP <b class="ka"></b> FAST!</span><div class="plate"><u><i></i></u></div></div>
+  <div id="hint"></div>
+</div>
+<div id="pads" hidden><div id="stick"><i></i></div><button id="ta" class="round" aria-label="Pass or check"><span></span></button><button id="tb" class="round" aria-label="Shoot or switch"><span></span></button></div>
+<div id="ui"></div>
+<noscript>Chunky Puck needs JavaScript.</noscript>
+<script type="module" src="main.js"></script>
+</body>
+</html>
