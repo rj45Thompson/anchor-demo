@@ -244,15 +244,8 @@ export const SCREENS = {
     }
     label(g, 'PRESS PLAY', 128, 176, 18, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
   },
-  // the three floor games that had no screen: our own little pictures (a goal and a ball, coconuts on the sea, the stone grid of Cairn)
-  beachkeeper(g, t) {
-    const sky = g.createLinearGradient(0, 0, 0, 192); sky.addColorStop(0, '#49b4f0'); sky.addColorStop(0.55, '#bfe9f6'); sky.addColorStop(0.56, '#f0d49a'); sky.addColorStop(1, '#e2bc78'); g.fillStyle = sky; g.fillRect(0, 0, 256, 192);
-    g.fillStyle = '#1ebecd'; g.fillRect(0, 84, 256, 12); g.strokeStyle = '#fff'; g.lineWidth = 5; g.strokeRect(40, 58, 176, 78); g.lineWidth = 1.5; for (let i = 1; i < 8; i++) { g.beginPath(); g.moveTo(40 + i * 22, 58); g.lineTo(40 + i * 22, 136); g.stroke(); }
-    const k = (t * 0.7) % 1, bx = 128 + Math.sin(t * 1.3) * 50 * (1 - k), by = 92 + (1 - k) * -20 + k * 40, br = 6 + 22 * k;
-    g.fillStyle = '#fff'; g.beginPath(); g.arc(bx, by, br, 0, 7); g.fill(); g.strokeStyle = '#2a3340'; g.lineWidth = 2; g.stroke();
-    g.fillStyle = '#ffd166aa'; for (const hx of [74, 182]) { g.fillRect(hx - 18, 150 + Math.sin(t * 3 + hx) * 3, 36, 30); }
-    label(g, 'BEACH KEEPER', 128, 26, 24, '#fff', 230); label(g, 'PRESS PLAY', 128, 178, 18, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
-  },
+  // the three floor games that had no screen: our own little pictures (Beach Keeper has a real one since 12-31; coconuts on the sea, the stone grid of Cairn)
+  beachkeeper(g, t) { beachkeeperPic(g, t); },
   coconuts(g, t) {
     const sea = g.createLinearGradient(0, 0, 0, 192); sea.addColorStop(0, '#7fd8f0'); sea.addColorStop(1, '#14a0cc'); g.fillStyle = sea; g.fillRect(0, 0, 256, 192);
     for (let i = 0; i < 5; i++) { const x = 36 + i * 46, y = 120 - Math.abs(Math.sin(t * 1.6 + i * 0.9)) * 70; g.fillStyle = '#6b4423'; g.beginPath(); g.arc(x, y, 17, 0, 7); g.fill(); g.fillStyle = '#4a2c14'; for (const [dx, dy] of [[-5, -4], [5, -4], [0, 5]]) { g.beginPath(); g.arc(x + dx, y + dy, 2.6, 0, 7); g.fill(); } }
@@ -482,6 +475,7 @@ const grabnightPic = pic('../thumbs/grabnight.jpg');
 const rimriotPic = pic('../thumbs/rimriot.jpg');
 const partygamesPic = pic('../thumbs/party-games.jpg');
 const hockeyPic = pic('../thumbs/hockey.jpg');
+const beachkeeperPic = pic('../thumbs/beachkeeper.jpg');
 const wobbletowerPic = pic('../thumbs/wobbletower.jpg');
 const hurdlePic = pic('../thumbs/party-hurdle.jpg');
 const sumoPic = pic('../thumbs/sumo.jpg');
