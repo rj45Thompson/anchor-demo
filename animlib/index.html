@@ -94,19 +94,20 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var
       <p>The moves a fighter, a shooter, a sports game and a party game need that this library does not have well enough, most wanted first.</p>
       <ol>
         <li><b>Two people at once.</b> Grabs, throws, holds, carries, finishers. There is no pair in the library.</li>
-        <li><b>Quick get-ups.</b> The two captured ones take 4.6 and 5.6 seconds. Needed: a one-second rise, a roll up, a kip-up, from the side, and one that ends in a strike.</li>
+        <li><b>Quick get-ups.</b> One captured rise takes 1.6 seconds, face down to a crouch; the others take 2.6 seconds or more. Needed: a roll up, a kip-up, from the side, and one that ends in a strike.</li>
         <li><b>Captured falls.</b> Sixteen drafts made by physics and one death. Needed: trip, knees giving way, slide down a wall, over a rail, down stairs.</li>
         <li><b>Reactions beyond the standing guard.</b> The 22 good ones all start on guard. Needed: hit while walking, running, crouching or in the air, a hit on a block, dizzy, a stagger with steps.</li>
-        <li><b>Rifle and cover for the web.</b> Pistol only: aim, shoot, reload. Needed: rifle walk and run in eight directions, grenade, lean from cover, dive, prone.</li>
+        <li><b>Rifle and cover for the web.</b> A pistol set, and a rifle carried forward at a walk, a run and standing. Needed: rifle shots and reload, eight directions, grenade, lean from cover, dive. The military crawl is the only prone move.</li>
         <li><b>Close fighting without fists.</b> Knee, elbow, headbutt, stomp, flying and running attacks, and two-handed swings with a bat, a pipe or a chair.</li>
         <li><b>Ball games.</b> One pitch. Needed: volleyball serve, dig, set, spike and dive, basketball dribble and shot, football kick and save, bat, golf and tennis swings.</li>
-        <li><b>Standing with character.</b> Proud, tired, nervous, old, drunk, heavy, and small habits that break up a long wait.</li>
-        <li><b>Party moods.</b> One dance. Needed: more dances, clap, laugh, cry, point, wave, sulk, bow with a flourish.</li>
+        <li><b>Small habits.</b> There are 35 characters who walk, run and stand now. There are 14 short moments that break up a long wait, all from one actor. Needed: more of them, and starts, stops and turns in character.</li>
+        <li><b>Party moods.</b> One dance and one cartwheel. Needed: more dances, clap, laugh, cry, point, wave, bow with a flourish.</li>
         <li><b>Getting about.</b> A turn on the spot of 90 and 180 degrees, stairs, ladder, ledge, push and pull.</li>
       </ol></section>
     <section class="more" id="credits"><h2>Where the clips come from</h2>
       <ul>
         <li>Open Motion Project by <a href="https://accad.osu.edu/research/motion-lab/mocap-system-and-data">ACCAD, The Ohio State University</a>, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>. Changed: turned from markers into joint rotations, resampled, some trimmed, looped or mirrored.</li>
+        <li><a href="https://zenodo.org/records/8127870">The 100STYLE Dataset</a> by Ian Mason, Sebastian Starke and Taku Komura, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Changed: 35 of the 100 styles, one round of the walk, the run and the idle each, made to loop on the spot.</li>
         <li>The data used in this project was obtained from <a href="https://mocap.cs.cmu.edu">mocap.cs.cmu.edu</a>. The database was created with funding from NSF EIA-0196217.</li>
         <li><a href="https://quaternius.com/packs/universalanimationlibrary.html">Quaternius Universal Animation Library</a> 1 and 2, CC0.</li>
         <li>Motion workshop: falls and hit reactions made by physics on an ACCAD take, CC BY 3.0.</li>
@@ -120,7 +121,7 @@ const $ = (id) => document.getElementById(id), el = (t, o = {}) => Object.assign
 const HEAD = document.querySelector('.u2-head'); new ResizeObserver(() => document.documentElement.style.setProperty('--head', HEAD.offsetHeight + 'px')).observe(HEAD);
 const { kinds, clips } = await (await fetch('list.json')).json(), byId = Object.fromEntries(clips.map((c) => [c.id, c]));
 const WHERE = { web: '', unreal: 'Unreal only, listed by name', game: 'inside the games here, listed by name' };
-const CREDIT = { ACCAD: 'CC BY 3.0. Keep the credit line.', CMU: 'Free to copy and change. Credit asked.', Quaternius: 'CC0. No credit needed.', 'Motion workshop': 'CC BY 3.0. Keep the ACCAD credit line.', 'Unreal mannequin': 'For Unreal projects only. No file here.', Mixamo: 'May be used in a game, not handed out as a file. No file here.', 'Meshy library': 'Used inside the games here. No file here.', 'Tripo presets': 'Used inside the games here. No file here.' };
+const CREDIT = { ACCAD: 'CC BY 3.0. Keep the credit line.', '100STYLE': 'CC BY 4.0. Keep the credit line.', CMU: 'Free to copy and change. Credit asked.', Quaternius: 'CC0. No credit needed.', 'Motion workshop': 'CC BY 3.0. Keep the ACCAD credit line.', 'Unreal mannequin': 'For Unreal projects only. No file here.', Mixamo: 'May be used in a game, not handed out as a file. No file here.', 'Meshy library': 'Used inside the games here. No file here.', 'Tripo presets': 'Used inside the games here. No file here.' };
 for (const k of kinds) $('kind').append(el('option', { value: k, textContent: k }));
 for (const s of [...new Set(clips.map((c) => c.source))]) $('src').append(el('option', { value: s, textContent: `${s} (${clips.filter((c) => c.source === s).length})` }));
 
