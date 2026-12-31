@@ -301,8 +301,9 @@ function offerBig() {
   if (stuffed()) return {c: 'cargo_full', a: 'SELL', why: 'Its cargo is full and no rule tells it to bring the ore home.', say: 'Teach it to unload'};
   if (performance.now() < quiet) return null;
   if (w.drone.hull < 45 && !has('FLEE') && !has('REPAIR')) return {c: 'hull_low', a: 'REPAIR', why: 'It is getting wrecked and it has not occurred to it to leave.', say: 'Teach it to repair'};
+  // in quiet time only: in a fight the plate would stand on the base
+  if (w.wave >= 2 && !w.pirates.length && !has('GUARD')) return {c: 'wave_soon', a: 'GUARD', why: 'It digs while they land. On guard it makes your guns hit half again as hard.', say: 'Teach it to guard'};
   if (w.wave >= 1 && !w.pirates.length && !w.saving && openImprovements(w).length) return {c: 'can_improve', a: 'IMPROVE', choices: openImprovements(w).slice(0, 2), why: 'Your robot can be improved. Pick what it saves for:', say: ''};
-  if (w.wave >= 2 && w.pirates.length && !has('GUARD')) return {c: 'wave_soon', a: 'GUARD', why: 'It digs while they land. On guard it makes your guns hit half again as hard.', say: 'Teach it to guard'};
   return null;
 }
 function learn(c, a) {
