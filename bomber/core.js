@@ -36,7 +36,37 @@ export function castFor(picks = {}, humans = [0]) {
   return out;
 }
 
-export function makeGame(seed = 1, slots = 4, { map = 0, teams = [0, 1, 2, 3], practice = false } = {}) {
+// Knocked out is not over: after RIM_WAIT seconds the seats named in `rim` (people, never CPUs) stand on the outer wall. They walk along it and lob a bomb in every RIM_EVERY seconds.
+// It lands on a free tile with a full fuse, so everybody has the usual time to run. They cannot win the round any more: the rules of who wins are as before.
+export const RIM_WAIT = 2.2, RIM_EVERY = 2.6, LOB = 0.7, RIM_LEFT = 25;
+export function rimSpot(x, y) { const d = [[y, x, 0], [H - 1 - y, x, H - 1], [x, 0, y], [W - 1 - x, W - 1, y]].sort((a, b) => a[0] - b[0])[0]; return [d[1], d[2]]; }   // the nearest place on the wall
+const inward = (p) => (p.y === 0 && p.x > 0.5 && p.x < W - 1.5 ? [0, 1] : p.y === H - 1 && p.x > 0.5 && p.x < W - 1.5 ? [0, -1] : p.x < W / 2 ? [1, 0] : [-1, 0]);
+/** Where a bomb from here would land: by a rival in this lane if there is one, else three tiles in. null: no room. */
+export function lobTarget(g, p) {
+  const [dx, dy] = inward(p), lx = dx ? 0 : Math.max(1, Math.min(W - 2, Math.round(p.x))), ly = dy ? 0 : Math.max(1, Math.min(H - 2, Math.round(p.y)));
+  let best = null, score = 99;
+  for (let k = 1; k < (dx ? W : H) - 1; k++) {
+    const x = dx ? (dx > 0 ? k : W - 1 - k) : lx, y = dy ? (dy > 0 ? k : H - 1 - k) : ly; if (g.grid[y][x] !== 0 || g.bombs.some((b) => Math.round(b.x) === x && Math.round(b.y) === y)) continue;
+    const near = Math.min(9, ...g.players.filter((q) => q.alive && q.team !== p.team).map((q) => Math.abs(q.x - x) + Math.abs(q.y - y))), s = near < 1.6 ? near : 10 + Math.abs(k - 3); if (s < score) { score = s; best = [x, y]; }
+  }
+  return best;
+}
+function rimStep(g, p, inp) {
+  if (!p.rim) { if (g.t - p.dead < RIM_WAIT) return; [p.x, p.y] = rimSpot(p.x, p.y); p.rim = true; p.rimCool = 0.4; p.bombHeld = !!inp.b; if (g.rim.every((i) => !g.players[i].alive)) g.t = Math.max(g.t, ROUND - RIM_LEFT);   /* no person left on the floor: the clock jumps to the last 25 s */ g.events.push({ e: 'rim', id: p.id, x: p.x, y: p.y }); }
+  const dx = (inp.r ? 1 : 0) - (inp.l ? 1 : 0), dy = (inp.d ? 1 : 0) - (inp.u ? 1 : 0), sp = 6 * DT, flat = p.y === 0 || p.y === H - 1, tall = p.x === 0 || p.x === W - 1, ox = p.x, oy = p.y;
+  if (dx && flat) p.x = Math.max(0, Math.min(W - 1, p.x + dx * sp)); else if (dy && tall) p.y = Math.max(0, Math.min(H - 1, p.y + dy * sp));
+  p.moving = p.x !== ox || p.y !== oy; const [ix, iy] = inward(p); p.dir = p.moving ? (p.x > ox ? 3 : p.x < ox ? 1 : p.y > oy ? 2 : 0) : ix > 0 ? 3 : ix < 0 ? 1 : iy > 0 ? 2 : 0;
+  p.rimCool = Math.max(0, p.rimCool - DT); p.aim = lobTarget(g, p);
+  if (inp.b && !p.bombHeld && p.rimCool <= 0 && p.aim) { g.lobs.push({ id: g.nextId++, x0: p.x, y0: p.y, x: p.aim[0], y: p.aim[1], t: LOB, owner: p.id }); p.rimCool = RIM_EVERY; g.events.push({ e: 'lob', id: p.id, x: p.x, y: p.y }); }
+  p.bombHeld = !!inp.b;
+}
+function lobStep(g) {
+  for (const l of g.lobs) l.t -= DT;
+  for (const l of g.lobs) if (l.t <= 0 && g.grid[l.y][l.x] === 0 && !bombAt(g, l.x, l.y)) { const b = { id: l.id, x: l.x, y: l.y, owner: l.owner, t: FUSE, range: 2, moving: null }; g.bombs.push(b); freeUnder(g, b); g.events.push({ e: 'drop', x: l.x, y: l.y, lob: 1 }); }
+  g.lobs = g.lobs.filter((l) => l.t > 0);
+}
+
+export function makeGame(seed = 1, slots = 4, { map = 0, teams = [0, 1, 2, 3], practice = false, rim = [] } = {}) {
   const rnd = rng(seed), grid = [], M = MAPS[map] || MAPS[0];
   for (let y = 0; y < H; y++) { grid.push([]); for (let x = 0; x < W; x++) {
     const edge = x === 0 || y === 0 || x === W - 1 || y === H - 1;
@@ -46,7 +76,7 @@ export function makeGame(seed = 1, slots = 4, { map = 0, teams = [0, 1, 2, 3], p
   // every corner gets one open side step past the end of its lane, or a first bomb dropped at spawn can have no escape
   for (const [sx, sy] of SPAWNS) grid[sy + (sy < H / 2 ? 1 : -1)][sx + (sx < W / 2 ? 2 : -2)] = 0;
   for (const [vx, vy] of M.vents || []) grid[vy][vx] = 0;   // a vent is always bare floor
-  const g = { seed, grid, players: [], bombs: [], flames: [], items: [], warns: [], hazard: M.hazard || null, haz: { next: 5 }, t: 0, nextId: 1, winner: null, over: 0, events: [], map, teams: [...teams], practice };
+  const g = { seed, grid, players: [], bombs: [], flames: [], items: [], warns: [], hazard: M.hazard || null, haz: { next: 5 }, t: 0, nextId: 1, winner: null, over: 0, events: [], map, teams: [...teams], practice, rim: [...rim], lobs: [] };
   for (let i = 0; i < 4; i++) g.players.push({ id: i, team: teams[i], name: NAMES[i], x: SPAWNS[i][0], y: SPAWNS[i][1], alive: i < slots, dir: 2, moving: false,
     maxBombs: 1, range: 2, speed: 3.6, kick: false, shield: 0, mega: false, free: new Set(), kills: 0, wins: 0, dead: 0, bot: false });
   return g;
@@ -128,7 +158,7 @@ export function step(g, input) {
   if (g.winner !== null || g.over) { g.over += DT; return g; }
   // players
   for (const p of g.players) {
-    if (!p.alive) continue;
+    if (!p.alive) { if (p.dead && g.rim.includes(p.id)) rimStep(g, p, input[p.id] || {}); continue; }
     const inp = input[p.id] || {};
     let dx = (inp.r ? 1 : 0) - (inp.l ? 1 : 0), dy = (inp.d ? 1 : 0) - (inp.u ? 1 : 0);
     if (dx && dy) {   // no diagonals: the direction pressed last wins, and while it is blocked the other one carries on (so a turn can be pressed early)
@@ -162,6 +192,7 @@ export function step(g, input) {
     for (let i = g.items.length - 1; i >= 0; i--) { const it = g.items[i];
       if (Math.abs(it.x - p.x) < 0.55 && Math.abs(it.y - p.y) < 0.55) { g.items.splice(i, 1); take(g, p, it.type); } }
   }
+  if (g.lobs.length) lobStep(g);
   // sliding bombs (kicked)
   for (const b of g.bombs) if (b.moving) {
     const nx = b.x + b.moving.dx * 7 * DT, ny = b.y + b.moving.dy * 7 * DT;
@@ -181,7 +212,7 @@ export function step(g, input) {
   g.flames = g.flames.filter((f) => f.t > 0);
   for (const p of g.players) if (p.alive) {
     const f = g.flames.find((q) => Math.abs(q.x - p.x) < 0.5 && Math.abs(q.y - p.y) < 0.5);
-    if (f && !(p.shield > 0 && p.hurtCool > 0)) {
+    if (f && !(p.hurtCool > 0)) {   // a shield just taken: the same fire does not hit again for a second
       if (p.shield > 0) { p.shield--; p.hurtCool = 1; g.events.push({ e: 'shield', id: p.id, x: p.x, y: p.y }); }
       else { p.alive = false; p.dead = g.t; if (f.owner !== p.id && g.players[f.owner]) g.players[f.owner].kills++; g.events.push({ e: 'die', id: p.id, by: f.owner, x: p.x, y: p.y }); }
     }

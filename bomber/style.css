@@ -372,3 +372,4 @@ body:has(#board:not([hidden])) #touch *{pointer-events:none}
 @media (orientation:landscape){#banner.edge{left:8px;top:184px;transform:scale(.6)}#banner.edge.on{transform:scale(1)}}
 @media (max-aspect-ratio:1/1){#ff{bottom:calc(190px + env(safe-area-inset-bottom))}}   /* upright: above the stick and the bomb button, not under them (B39) */
 @media (max-height:420px) and (orientation:landscape){#menu .panel .sub,#menu .panel .foot,#menu .panel .keys,#menu .panel .legend{display:none}#menu .panel .btns{grid-template-columns:1fr 1fr;gap:6px}}   /* short phone sideways: the start card keeps big buttons (B48) */
+body.near .card .n{display:none}   /* the closer camera needs the room: face and stars are enough while you play */

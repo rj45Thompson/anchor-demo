@@ -2,6 +2,7 @@
 import fs from 'node:fs'; import path from 'node:path'; import vm from 'node:vm'; import { pathToFileURL } from 'node:url';
 // BOMBER_DIR=<another bomber folder> runs the same tests against that copy (an older version, for a before and after).
 export const DIR = process.env.BOMBER_DIR || path.join(import.meta.dirname, '..');
+import { First } from '../../core/first/first.js'; import { createPunch } from '../../core/punch/punch.js';
 export const core = await import(pathToFileURL(path.join(DIR, 'core.js')).href);
 const src = fs.readFileSync(path.join(DIR, 'main.js'), 'utf8').replace(/\r/g, '');
 const cut = (a, b) => { const i = src.indexOf(a), j = src.indexOf(b, i); if (i < 0 || j < 0) throw new Error('anchor ' + a + ' / ' + b); return src.slice(i, j); };
@@ -14,7 +15,7 @@ export function page({ pads = [], store = {} } = {}) {
   const $ = (id) => { if (perm[id]) return perm[id]; if (html.includes(`id="${id}"`)) return (inMenu[id] ??= mk(id)); if (['banner', 'hud', 'howto', 'board', 'kofeed', 'ff', 'pauseBtn', 'netwait', 'touch', 'c0', 'c1', 'c2', 'c3', 'clock'].includes(id)) return (perm[id] = mk(id)); return null; };
   const document = { activeElement: null, createElement: mk, addEventListener: (t, f) => docL.push(f) };
   const sfx = new Proxy({}, { get: () => () => {} });
-  const ctx = { ...core, W: core.W, H: core.H, console, Math, JSON, Object, Number, String, Set, Array, URLSearchParams, document, menu, $, sfx, banner: $('banner'), hud: $('hud'), location: { search: '' }, navigator: { getGamepads: () => pads }, performance: { now: () => clock },
+  const ctx = { ...core, First, createPunch, Hand: class { show() {} }, popWord() {}, lastDanger: new Set(), vkeys: new Set(), W: core.W, H: core.H, console, Math, JSON, Object, Number, String, Set, Array, URLSearchParams, document, menu, $, sfx, banner: $('banner'), hud: $('hud'), location: { search: '' }, navigator: { getGamepads: () => pads }, performance: { now: () => clock },
     localStorage: { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = v; } }, setTimeout: (f, ms) => { timers.push([clock + ms, f]); return timers.length; }, clearTimeout() {}, matchMedia: () => ({ matches: false }),
     addEventListener: (t, f) => (winL[t] ??= []).push(f), startAudio() {}, toggleMusic() {}, toggleSfx() {}, musicLabel: () => 'Music', sfxLabel: () => 'Sounds', CSS: ['a', 'b', 'c', 'd'], COLORS: [1, 2, 3, 4], buildLevel() {}, clearDyn() {}, WORLD: () => ({ x: 0, z: 0 }), boomFx() {}, flash() {}, ringAt() {}, boltAt() {}, popCharm() {}, puff() {}, fxAt() {}, dyn: { players: [] }, shake: 0, chainN: 0, chainT: 0, hitHold: 0, setSafe() {}, safe: 0 };
   ctx.globalThis = ctx; vm.createContext(ctx);

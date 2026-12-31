@@ -5,8 +5,10 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { pass } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
-import { makeGame, step, botInput, W, H, DT, FUSE, NAMES, ROUND, setRound, blastCells, castFor, MAPS, SPIRAL, warnCells } from './core.js';
+import { makeGame, step, botInput, W, H, DT, FUSE, NAMES, ROUND, setRound, blastCells, castFor, MAPS, SPIRAL, warnCells, LOB } from './core.js';
 import { COLORS, CSS, loadModels, make, hasModel } from './models.js';
+import { createPunch } from '../core/punch/punch.js';
+import { First, Hand } from '../core/first/first.js';
 import { startAudio, sfx, toggleMusic, musicLabel, duck, sfxLabel, toggleSfx } from './audio.js';
 
 const $ = (id) => document.getElementById(id);
@@ -30,6 +32,15 @@ const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 120);
 const scenePass = pass(scene, camera), sceneColor = scenePass.getTextureNode('output');
 const post = new THREE.PostProcessing(renderer); post.outputNode = sceneColor.add(bloom(sceneColor, BACKEND === 'WebGPU' ? 0.14 : 0.36, 0.3, BACKEND === 'WebGPU' ? 0.97 : 0.88));
 let shake = 0;
+const NEAR = 1.28, shot = { k: 0, z: 0, last: '' };
+function follow(dt) {   // see resize()
+  const me = view?.players[cfg.online ? mySlot : 0], on = !!shot.near && mode === 'play' && !cfg.couch && !!me?.alive && view.winner === null, n = shot.near, wall = mode === 'play' && !!view?.players.some((p, i) => p.rim && !p.alive && humans().includes(i));
+  document.body.classList.toggle('near', on); if (!shot.all || (!n && !wall && !shot.w)) return;
+  const e = (s) => 1 - Math.exp(-dt / s), all = shot.all, z = on ? Math.max(Math.min(n.z0, n.z1), Math.min(Math.max(n.z0, n.z1), me.y - (H - 1) / 2 + 0.6)) : all.lz; shot.w = (shot.w || 0) + ((wall ? 1 : 0) - (shot.w || 0)) * e(0.4); if (shot.w < 0.001) shot.w = 0;
+  shot.k += ((on ? 1 : 0) - shot.k) * e(0.35); shot.z += (z - shot.z) * e(0.3); if (shot.k < 0.001) { shot.k = 0; shot.z = z; }
+  const d = all.d + ((n ? n.d : all.d) - all.d) * shot.k + (shot.rim.d - all.d) * shot.w, lz = all.lz + (shot.z - all.lz) * Math.min(1, shot.k * 1.02) + (shot.rim.lz - all.lz) * shot.w;
+  camera.userData.base.set(0, shot.sy * d, shot.cz * d + lz); camera.userData.look.set(0, 0, lz);
+}
 function resize() {
   const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h;
   // stand as close as the board allows: all of it inside the screen below the HUD, centred in that space
@@ -51,7 +62,10 @@ function resize() {
   }
   { const r = place(d, lz); document.documentElement.style.setProperty('--bw', Math.round(r.x * w) + 'px'); document.documentElement.style.setProperty('--bh', Math.round((r.y1 - r.y0) / 2 * h) + 'px'); document.documentElement.style.setProperty('--bmid', Math.round((2 - r.y0 - r.y1) / 4 * h) + 'px'); window.__bbBoard = {w: r.x * w, h: (r.y1 - r.y0) / 2 * h, x0: w / 2 - r.x * w / 2, y0: (1 - r.y1) / 2 * h}; }   // how wide the board stands on the screen: the side margins (cards, how-to) are sized from it
   scene.fog.near = d + 8; scene.fog.far = d + 42;   // fog starts behind the board however far back the camera must stand
-  camera.userData.base = new THREE.Vector3(0, sy * d, cz * d + lz); camera.userData.look = new THREE.Vector3(0, 0, lz);
+  // sideways on a phone a fighter was only about 25 px high: while you play, the camera stands closer and rolls up and down with you (all the columns stay in the picture). Knocked out, at the round's end and with two on one screen it shows the whole board.
+  const all = { d, lz }, solve = (dd, want) => { let a = -12, b = 12; for (let j = 0; j < 22; j++) { const z = (a + b) / 2; if (want(place(dd, z))) b = z; else a = z; } return (a + b) / 2; }, nd = d / NEAR, room = (top - bot) / (top - bot - (side ? 100 / h : 0)), rd = side ? d * room : upright ? d * (W / 2 + 0.25) / halfW : d;   // rim: a little further off, so somebody on the far wall has their head in the picture
+  Object.assign(shot, { sy, cz, all, side, rim: { d: rd, lz: solve(rd, (r) => (side ? r.y0 > bot : r.y0 + r.y1 > top + bot)) }, near: side ? { d: nd, z0: solve(nd, (r) => r.y1 > top), z1: solve(nd, (r) => r.y0 > bot) } : null });
+  camera.userData.base = new THREE.Vector3(0, sy * d, cz * d + lz); camera.userData.look = new THREE.Vector3(0, 0, lz); shot.last = '';
 }
 addEventListener('resize', resize); resize();
 
@@ -290,12 +304,13 @@ const flash = (a, col = '#fff') => { flashA = Math.max(flashA, a); $('bflash').s
 const CHARM = { bomb: ['爆 +1 Bomb', '#ff8a5a'], fire: ['炎 Longer flame', '#ffb23c'], speed: ['速 Speed up', '#5ad6ff'], kick: ['蹴 Kick bombs', '#b9adff'], shield: ['守 Shield', '#ffe08a'], megafire: ['極 MEGA FLAME', '#ff5a7a'] };
 const nameV = new THREE.Vector3();
 const pops = [], charmTex = {}, popV = new THREE.Vector3(), popV2 = new THREE.Vector3(), popR = new THREE.Vector3();
-function popCharm(id, type) {
-  const d = dyn.players[id], c = CHARM[type]; if (!d || !c) return;
+function popCharm(id, type) { const c = CHARM[type]; if (!c || (!humans().includes(id) && mode === 'play')) return; popWord(id, type, c); }   // what a CPU took is seen on its card: words are for people
+function popWord(id, type, c) {   // one word over a fighter at a time: the new one takes the old one's place
+  const d = dyn.players[id]; if (!d) return; for (const q of pops) if (q.d === d) q.t = 9;
   charmTex[type] ??= tex((g, w, h) => { g.font = '900 54px Chakra Petch,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 12; g.strokeStyle = '#1a0f24'; g.strokeText(c[0], w / 2, h / 2, w - 16); g.fillStyle = c[1]; g.fillText(c[0], w / 2, h / 2, w - 16); }, 512, 96);
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: charmTex[type], transparent: true, depthTest: false })); s.renderOrder = 11; scene.add(s); pops.push({ s, d, t: 0 });
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: charmTex[type], transparent: true, depthTest: false })); s.renderOrder = 11; scene.add(s); pops.push({ s, d, t: 0 }); d.wordUntil = performance.now() + 1400;
 }
-window.__bbTest = { kill0: () => { g.players[0].alive = false; }, feed: (t) => feedLine(t, '#fff'), popCharm: (i, t) => popCharm(i, t), dyn: () => dyn, pops, camera, THREE };   // (test hook: the checks drop a charm name at the board's edge and measure it)
+window.__bbTest = { kill0: () => { g.players[0].alive = false; g.players[0].dead = g.t; }, feed: (t) => feedLine(t, '#fff'), popCharm: (i, t) => popCharm(i, t), dyn: () => dyn, pops, camera, THREE };   // (test hook: the checks drop a charm name at the board's edge and measure it)
 function popTick(dt) {
   for (let i = pops.length - 1; i >= 0; i--) {
     const q = pops[i]; q.t += dt;
@@ -320,19 +335,20 @@ function clearDyn() {
   for (const o of dyn.bombs.values()) { scene.remove(o.obj); pGive('bomb', o); } dyn.bombs.clear();
   for (const p of dyn.players) { scene.remove(p.root); p.root.remove(p.m.obj); release(p.root); for (const l of p.limbs) l.b.quaternion.copy(l.rest); const o = p.m.obj; o.visible = true; o.rotation.set(0, 0, 0); o.scale.set(1, 1, 1); o.position.set(0, 0, 0); if (p.m.walk) { p.m.walk.paused = true; p.m.walk.time = 0; } pGive('m_' + p.key, p.m); } dyn.players = []; dyn.crates.clear(); dyn.stones.clear(); stoneSet?.set([], () => 0); warn.visible = false; crateSet?.set([], () => 0); pillarSet?.set([], () => 0);
 }
+const BODY = 2.1;   // how big a fighter stands on its tile
 function buildLevel(v) {
   clearDyn(); buildStatics(); applyTheme(v.map || 0); buildVents(v.map || 0);
   crateSet ??= tileSet('crate', W * H); pillarSet ??= tileSet('pillar', W * H); stoneSet ??= tileSet('pillar', W * H);
   const stonework = []; for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) if (v.grid[y][x] === 1) stonework.push([x, y]);
   pillarSet.set(stonework, () => 0);
   for (let i = 0; i < 4; i++) {
-    const key = KEY_NAME[cast[i]], m = pTake('m_' + key, () => make(key)), root = new THREE.Group(); root.add(m.obj); root.scale.setScalar(1.75);
-    const ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: teamed(v) ? TEAM_COLOR[v.teams[i]] : COLORS[cast[i]], transparent: true, opacity: 0.9, side: THREE.DoubleSide })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.03; ring.userData.ownMat = true; root.add(ring);
+    const key = KEY_NAME[cast[i]], m = pTake('m_' + key, () => make(key)), root = new THREE.Group(); root.add(m.obj); root.scale.setScalar(BODY);
+    const ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: teamed(v) ? TEAM_COLOR[v.teams[i]] : COLORS[cast[i]], transparent: true, opacity: 0.9, side: THREE.DoubleSide })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.03; ring.scale.setScalar(1.75 / BODY); ring.userData.ownMat = true; root.add(ring);
     // the same ring again, faint and drawn through everything, so a fighter behind a lantern or a crate is never lost
     const ghost = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: ring.material.color, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthTest: false, depthWrite: false })); ghost.rotation.x = -Math.PI / 2; ghost.position.y = 0.035; ghost.renderOrder = 9; ghost.userData.ownMat = true; root.add(ghost);
     const me = cfg.online ? mySlot : 0, mate = teamed(v) && i !== me && v.teams[i] === v.teams[me];
     const label = nameSprite(mate ? `★ ${NAMES[cast[i]]}` : NAMES[cast[i]], CSS[cast[i]]); label.position.set(0, 1.78, -0.62); label.scale.set(0.9, 0.225, 1); label.userData.ownMat = label.userData.ownMap = true; root.add(label);
-    const shield = new THREE.Mesh(new THREE.SphereGeometry(0.62, 20, 14), new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.28, depthWrite: false })); shield.position.y = 0.55; shield.visible = false; shield.userData.ownMat = shield.userData.ownGeo = true; root.add(shield);
+    const shield = new THREE.Mesh(new THREE.TorusGeometry(0.44, 0.035, 8, 36).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.95, depthWrite: false })); shield.position.y = 0.4;   /* a gold band round the fighter: the old cream bubble hid who was in it */ shield.visible = false; shield.userData.ownMat = shield.userData.ownGeo = true; root.add(shield);
     const you = i === me ? nameSprite('▲ YOU', '#ffd166') : null; if (you) { you.userData.ownMat = you.userData.ownMap = true; root.add(you); }
     const limbs = [];   /* the fighters are rigged: legs (and arms, except the tanuki, whose bomb is part of its hand) swing as they walk */
     m.obj.traverse((o) => { if (!o.isBone) return; const n = o.name.replace(/^mixamorig:?/i, ''), k = { LeftUpLeg: 0.75, RightUpLeg: -0.75, LeftArm: -0.5, RightArm: 0.5 }[n]; if (k && !(cast[i] === 0 && /Arm/.test(n))) limbs.push({ b: o, k, rest: o.quaternion.clone() }); });
@@ -354,7 +370,7 @@ function sync(v, dt, now) {
     }
   }
   if (stonesMoving) stoneSet.set([...dyn.stones.values()], () => 0);
-  drawWarn(v, now); drawHaz(v, now);
+  drawWarn(v, now); drawHaz(v, now); drawRim(v, now);
   if (cratesMoved) crateSet.set([...dyn.crates.values()], (x, y) => ((x * 7 + y * 13) % 4) * 0.04 - 0.06);
   const seen = new Set();
   for (const b of v.bombs) {
@@ -405,15 +421,15 @@ function sync(v, dt, now) {
     let under = 0; for (let j = 0; j < i; j++) { const o = v.players[j]; if (o.alive && Math.abs(o.x - pl.x) < 1.1 && Math.abs(o.y - pl.y) < 0.6) under++; }
     if (pl.y < 2.5) d.label.position.set(0, 0.2 - under * 0.27, 1.0); else d.label.position.set(0, 1.78 + under * 0.27, -0.62);   /* the far rows are under the player cards: names go below the fighter there */
     if (d.you && pl.y < 2.5 && d.you.visible) d.label.position.z = 1.75;
-    for (const sp of [d.label, d.you]) if (sp && sp.visible !== false) {   // a name on the board is never under 11 px, and never runs off the side of the screen
+    for (const sp of [d.label, d.you]) if (sp && (sp === d.label || sp.visible !== false)) {   // a name on the board is never under 11 px, and never runs off the side of the screen
       sp.position.x = 0; sp.getWorldPosition(nameV); const dist = camera.position.distanceTo(nameV), tn = Math.tan(camera.fov * Math.PI / 360), ppu = innerHeight / 2 / (tn * dist), sy = Math.max(sp === d.label ? 0.225 : 0.3, 20.7 / ppu); sp.scale.set(sy * 4, sy, 1);
-      nameV.project(camera); const hw = sy * 2 * ppu / (innerWidth / 2), over = Math.abs(nameV.x) + hw * 0.62 - 0.985; if (over > 0) sp.position.x = -Math.sign(nameV.x) * over * tn * camera.aspect * dist;
+      nameV.project(camera); if (sp === d.label) d.labelOut = Math.abs(nameV.y) > 0.94; const hw = sy * 2 * ppu / (innerWidth / 2), over = Math.abs(nameV.x) + hw * 0.62 - 0.985; if (over > 0) sp.position.x = -Math.sign(nameV.x) * over * tn * camera.aspect * dist;
     }
     if (d.you) { d.you.visible = pl.alive && (v.t || 0) < 1.6 && mode === 'play'; d.you.position.set(0, 0.35, 0.95 + Math.abs(Math.sin(now * 5)) * 0.3); /* below them: above is under the player cards at the top spawns */ d.you.scale.set(1.3, 0.325, 1); }   // fighters on one tile: their names stack instead of printing over each other
     d.ghost.visible = v.grid[Math.round(pl.y) + 1]?.[Math.round(pl.x)] !== 0;   // only when something stands between them and the camera
     d.stride += ((pl.alive && pl.moving ? 1 : 0) - d.stride) * Math.min(1, dt * 10);
     for (const q of d.limbs) q.b.quaternion.copy(q.rest).multiply(swingQ.setFromAxisAngle(swingX, Math.sin(d.bob) * q.k * d.stride));
-    d.shield.visible = pl.shield > 0; d.shield.rotation.y = now; d.ring.material.opacity = 0.6 + Math.sin(now * 5) * 0.3;
+    d.shield.visible = pl.shield > 0; d.shield.rotation.set(Math.sin(now * 3) * 0.3, 0, Math.cos(now * 3) * 0.3); d.ring.material.opacity = 0.6 + Math.sin(now * 5) * 0.3;
     d.m.obj.visible = pl.hurtCool > 0 ? Math.floor(now * 20) % 2 === 0 : true;
     if (d.alive && !pl.alive) { puff(p.x, p.z, COLORS[cast[i]]); fxAt('dust', p.x, 0.4, p.z, 0.75); d.ko = 1e-4; }
     d.alive = pl.alive; if (pl.alive) d.ko = 0;
@@ -422,10 +438,23 @@ function sync(v, dt, now) {
     }
     const KO = 1.1, out = d.ko > 0 && d.ko < KO;   // knocked out: popped into the air, spinning, gone by the top of the arc
     if (out) { d.ko += dt; const u = Math.min(1, d.ko / KO); d.root.visible = true; d.root.position.y = 3.4 * Math.sin(u * 2.2); d.m.obj.rotation.set(-0.5, d.face + u * 16, u * 2.4, 'XYZ'); d.m.obj.scale.setScalar(1 - u * u * 0.85); d.m.obj.visible = true; d.shield.visible = false; }
-    d.ring.visible = pl.alive;
+    d.ring.visible = pl.alive || (!!pl.rim && !out);
+    if (pl.rim && !pl.alive && !out && v.winner === null) {   // up on the wall: dropped in from above, and on its feet again
+      if (!d.rimT) { d.rimT = 1e-4; puff(p.x, p.z, COLORS[cast[i]]); } d.rimT += dt; const u = Math.min(1, d.rimT / 0.35), y = WALL + 5 * (1 - u) * (1 - u); d.root.visible = true; d.root.position.y = y; d.m.obj.visible = true;
+      d.m.obj.scale.setScalar(1); d.m.obj.rotation.set(-0.5, d.face, 0, 'XYZ');
+    } else if (pl.alive) d.rimT = 0;
     { const ly = pl.y < 2.5 ? pl.y + 1 : pl.y - 0.62, tiles = [[pl.x, pl.y], [pl.x, ly]], hot = tiles.some(([tx, ty]) => lastDanger.has(Math.round(ty) * W + Math.round(tx)) || v.bombs.some((b) => b.x === Math.round(tx) && b.y === Math.round(ty))), show = (v.t || 0) < 3 || performance.now() < (d.showUntil || 0) || (v.winner !== null && (v.over || 0) < 1);   // a name is a hint: the first 3 s, 1 s after a charm or a win, never over a red tile or a bomb
-      d.label.visible = pl.alive && show && !hot; } if (!pl.alive) d.ghost.visible = false;
+      d.label.visible = pl.alive && show && !hot && !d.labelOut && !(d.you && d.you.visible) && !(performance.now() < (d.wordUntil || 0)); } if (!pl.alive) d.ghost.visible = false;
   });
+}
+
+/* knocked out, but not done: bombs lobbed from the wall fly in an arc, and your own next landing place is ringed */
+const WALL = 0.95, lobObj = new Map(), aimRings = [0, 1].map(() => { const r = new THREE.Mesh(new THREE.RingGeometry(0.34, 0.5, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffd166, transparent: true, opacity: 0.9, depthTest: false, depthWrite: false })); r.renderOrder = 9; r.visible = false; scene.add(r); return r; });
+function drawRim(v, now) {
+  const seen = new Set(); for (const l of v.lobs || []) { seen.add(l.id); let o = lobObj.get(l.id); if (!o) { o = pTake('bomb', () => make('bomb')); scene.add(o.obj); lobObj.set(l.id, o); } const u = 1 - Math.max(0, l.t) / LOB, a = WORLD(l.x0, l.y0), b = WORLD(l.x, l.y); o.obj.scale.setScalar(1); o.obj.position.set(a.x + (b.x - a.x) * u, WALL * (1 - u) + 5 * u * (1 - u) * 1.3, a.z + (b.z - a.z) * u); }
+  for (const [id, o] of lobObj) if (!seen.has(id)) { scene.remove(o.obj); pGive('bomb', o); lobObj.delete(id); }
+  for (const [i, aimRing] of aimRings.entries()) { const me = v.players[cfg.online ? (i ? -1 : mySlot) : i], on = mode === 'play' && (!i || cfg.couch) && v.winner === null && me && !me.alive && me.rim && me.aim; aimRing.visible = !!on; if (!on) continue;
+    const p = WORLD(me.aim[0], me.aim[1]), ready = !(me.rimCool > 0); aimRing.position.set(p.x, 0.08, p.z); aimRing.scale.setScalar(ready ? 1 + 0.12 * Math.sin(now * 9) : 0.6); aimRing.material.opacity = ready ? 0.95 : 0.35; }
 }
 
 /* ---------------------------------------------------------------------------------------- input */
@@ -530,11 +559,28 @@ const picks = {};
 const humans = () => (cfg.online ? here : cfg.couch ? [0, 1] : [0]);
 function newRound() {
   if (round === 0) cast = castFor(picks, humans());
-  tapped.fill(false); startHold = performance.now() + 1200; round++; g = makeGame((Math.random() * 1e9) | 0, 4, { map: pickMap(), teams: TEAMS[cfg.rules] }); g.target = cfg.target; g.champ = false; if (!cfg.online && !cfg.couch && cfg.rules === 'ffa' && +cfg.rivals < 3) { const n = +cfg.rivals; g.practice = n === 0; g.players.forEach((p, i) => { if (i > n) p.alive = false; }); }   // solo: 0 to 3 CPU rivals; with none you win by clearing every crate
+  tapped.fill(false); startHold = performance.now() + 1200; round++; g = makeGame((Math.random() * 1e9) | 0, 4, { map: pickMap(), teams: TEAMS[cfg.rules], rim: humans() }); g.target = cfg.target; g.champ = false; if (!cfg.online && !cfg.couch && cfg.rules === 'ffa' && +cfg.rivals < 3) { const n = +cfg.rivals; g.practice = n === 0; g.players.forEach((p, i) => { if (i > n) p.alive = false; }); }   // solo: 0 to 3 CPU rivals; with none you win by clearing every crate
   g.dark = cfg.lights === 'out'; g.players.forEach((p, i) => { p.wins = wins[i]; });
   memos.forEach((m) => { m.cool = Math.random(); m.hunt = Math.random() < 0.5 ? 1 : 0; });
+  first.start(); help = !cfg.online && !cfg.couch && !first.known; rimQuiet = 0; if (help) g.players[0].shield = 1;   // a newcomer's first rounds begin with the shield charm: the first own bomb is a lesson, not the end
   buildLevel(g); view = g; readyBanner(g); howTo();
 }
+/* the first minute: a hand on the thumbstick or on the bomb shows the next good move (what a careful CPU would do in your place), the clock runs slower while you stand in a red lane, until a crate of yours has burned and you are still there three times */
+const first = new First({ key: 'bomber', idle: 2.5, wins: 3, pace: 0.55 }), hand = new Hand({ size: 60 }), tip = { cool: 0, hunt: 0, easy: true, t: 0, k: '' }; let help = false, rimQuiet = 0, crates0 = 0;
+function wallTip(me) {   // from the wall: walk until a rival stands in your lane, then throw
+  if (!me.rim) return {}; const f = g.players.filter((q) => q.alive && q.team !== me.team), flat = me.y === 0 || me.y === H - 1, off = f.map((q) => (flat ? q.x - me.x : q.y - me.y)).sort((a, b) => Math.abs(a) - Math.abs(b))[0] ?? 0;
+  if (Math.abs(off) > 1.2) return flat ? { l: off < 0, r: off > 0 } : { u: off < 0, d: off > 0 }; return { b: !(me.rimCool > 0) && !!me.aim };
+}
+function firstTick(dt) {
+  const me = g?.players[0], on = help && mode === 'play' && !paused && me && g.winner === null && performance.now() > startHold; if (!on) { hand.show(null); tip.k = ''; return; }
+  first.tick(dt); if (held.size || vkeys.size) first.touch(); first.slow(me.alive && lastDanger.has(Math.round(me.y) * W + Math.round(me.x)));
+  tip.t -= dt; if (tip.t <= 0) { tip.t = 0.12; tip.cool -= 0.12; const q = me.alive ? botInput(g, me, tip) : wallTip(me); tip.k = q.b ? 'b' : q.u ? 'u' : q.d ? 'd' : q.l ? 'l' : q.r ? 'r' : ''; }
+  const show = tip.k && !$('touch').hidden && (first.show || (!first.done && first.won < 1) || (!me.alive && (g.rimLobs || 0) < 2)); if (!show) { hand.show(null); return; }
+  const r = $(tip.k === 'b' ? 'bombBtn' : 'stick').getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2, D = { u: [0, -1], d: [0, 1], l: [-1, 0], r: [1, 0] }[tip.k];
+  hand.show(tip.k === 'b' ? { kind: 'tap', at: [x, y + 8] } : { kind: 'stroke', path: [[x, y], [x + D[0] * 46, y + D[1] * 46]], period: 1 }, dt);
+}
+const punch = createPunch({ seed: 7, vibrate: (p) => { if (matchMedia('(pointer:coarse)').matches) navigator.vibrate?.(p); }, juice: { shake: (px) => { shake = Math.min(1, Math.max(shake, px * 0.036)); }, flash: (a) => flash(a * 0.6), pop: (s, x, y, o) => popWord(o.id ?? punchAt, 'w' + s, [s, o.color]) } }); let punchAt = 0;
+const slam = (id, power, text, color, vib) => { punchAt = id; const r = punch({ x: 0, y: 0, power, text, color, vib }); hitHold = Math.max(hitHold, r.stop); };
 function showBanner(big, small, color, ms, edge = false) { banner.classList.toggle('edge', edge); banner.style.setProperty('--bc', color); banner.innerHTML = `${big}<small>${small}</small>`; banner.classList.add('on'); clearTimeout(showBanner.t); if (ms) showBanner.t = setTimeout(() => banner.classList.remove('on'), ms); }
 function simStep() {
   const inp = {};
@@ -549,6 +595,7 @@ function simStep() {
     if (cfg.online && remoteTap[s]) { inp[s] = { ...inp[s], b: 1 }; remoteTap[s] = false; }
   }
   if (inp[0]?.b || (cfg.couch && inp[1]?.b)) howDone();
+  for (const p of g.players) if (p.rim && inp[p.id] && (inp[p.id].u || inp[p.id].d || inp[p.id].l || inp[p.id].r || inp[p.id].b)) rimQuiet = 0;
   step(g, inp); handleEvents(g.events); if (net) pendingEv.push(...g.events);
   if (g.winner !== null && !g.scored) { g.scored = true; onRoundEnd(); }   // once per round, however many frames the end lasts
   if (g.winner !== null && g.over > 4.2 && !g.champ) newRound();
@@ -590,7 +637,6 @@ function koLine(e) {
   if (e.by >= 0 && e.by !== e.id) kos[e.by]++;
   const me = cfg.online ? mySlot : 0, n = (i) => (i === me ? 'You' : NAMES[cast[i]]);
   const text = e.by === undefined ? '' : e.by < 0 ? `${n(e.id)} got crushed` : e.by === e.id ? (e.id === me ? 'Your own bomb got you' : `${NAMES[cast[e.id]]} blew themself up`) : e.id === me ? `${NAMES[cast[e.by]]}'s bomb got you` : e.by === me ? `You got ${NAMES[cast[e.id]]}!` : `${NAMES[cast[e.by]]} got ${NAMES[cast[e.id]]}`;
-  if (e.id === me && matchMedia('(pointer:coarse)').matches) navigator.vibrate?.(180);   /* a buzz when it is you */
   if (text) feedLine(text, e.id === me ? '#ff5a7a' : '#ffd166');
 }
 function feedLine(text, color) {
@@ -600,21 +646,22 @@ function feedLine(text, color) {
 const loudness = (e) => { const ear = view?.players[cfg.online ? mySlot : 0]; return ear?.alive ? Math.max(0.35, 1 - Math.hypot(ear.x - e.x, ear.y - e.y) / 16) : 0.7; };
 function handleEvents(evs) {
   for (const e of evs || []) {
-    if (e.e === 'drop') { sfx.drop(); sfx.fuse(); } else if (e.e === 'boom') { const p = WORLD(e.x, e.y); boomFx(p.x, p.z); sfx.boom(loudness(e)); sfx.blast(loudness(e)); const n = performance.now(); chainN = n - chainT < 380 ? chainN + 1 : 1; chainT = n; { const own = e.by === (cfg.online ? mySlot : 0) || (cfg.couch && e.by === 1); chainMine = chainN === 1 ? own : chainMine || own; }
+    if (e.e === 'drop') { sfx.drop(); sfx.fuse(); } else if (e.e === 'boom') { const p = WORLD(e.x, e.y); boomFx(p.x, p.z); sfx.boom(loudness(e)); sfx.blast(loudness(e)); const n = performance.now(); chainN = n - chainT < 380 ? chainN + 1 : 1; chainT = n; { const own = e.by === (cfg.online ? mySlot : 0) || (cfg.couch && e.by === 1); chainMine = chainN === 1 ? own : chainMine || own; if (own) { slam(e.by, crates0 ? 0.45 : 0.3, crates0 ? `+${crates0}` : undefined, '#ffd166'); if (crates0 && view?.players[e.by]?.alive) first.win(); } crates0 = 0; }
       if (chainN >= 2) { shake = Math.min(1, shake + 0.12 * chainN); flash(Math.min(0.55, 0.18 * chainN)); ringAt(p.x, p.z, 0xfff2c0, true); if (chainN >= 3) { hitHold = Math.max(hitHold, 0.05 + 0.01 * Math.min(chainN, 6)); sfx.gong?.(0.35); } if (chainMine && (chainN === 3 || chainN === 5)) showBanner(`連鎖 x${chainN}`, 'CHAIN REACTION', '#ffb347', 900, true);   /* only a chain with a bomb of yours in it */ } }
     else if (e.e === 'warn') { sfx.stone?.(0.5); }
     else if (e.e === 'zap') { const p = WORLD(e.x, e.y); boomFx(p.x, p.z); sfx.boom(loudness(e) * 0.8); shake = Math.min(1, shake + 0.3); if (e.k === 'storm') { boltAt(p.x, p.z); flash(0.5, '#cfe6ff'); } else { flash(0.15, '#ffb060'); ringAt(p.x, p.z, 0xff7a1a, true); } }
-    else if (e.e === 'crate') sfx.crate(loudness(e)); else if (e.e === 'item') { sfx.item(); sfx.pickup(); popCharm(e.id, e.type); const d = dyn.players[e.id]; if (d) { d.showUntil = performance.now() + 1000; puff(d.root.position.x, d.root.position.z, 0xffe08a); fxAt('pickup', d.root.position.x, 0.6, d.root.position.z, 0.7); } }
+    else if (e.e === 'crate') { crates0++; sfx.crate(loudness(e)); } else if (e.e === 'item') { sfx.item(); sfx.pickup(); popCharm(e.id, e.type); const d = dyn.players[e.id]; if (d) { d.showUntil = performance.now() + 1000; puff(d.root.position.x, d.root.position.z, 0xffe08a); fxAt('pickup', d.root.position.x, 0.6, d.root.position.z, 0.7); } }
     else if (e.e === 'stone') sfx.stone();
-    else if (e.e === 'kick') sfx.kick(); else if (e.e === 'shield') { sfx.shield(); feedLine(e.id === (cfg.online ? mySlot : 0) ? 'Your shield saved you' : `${NAMES[cast[e.id]]}'s shield broke`, '#ffe08a'); } else if (e.e === 'die') { sfx.die(); shake = 1; koLine(e); }
+    else if (e.e === 'kick') sfx.kick(); else if (e.e === 'shield') { sfx.shield(); if (e.id === (cfg.online ? mySlot : 0)) { slam(e.id, 0.7, 'SHIELD!', '#ffe08a'); first.miss('own'); } feedLine(e.id === (cfg.online ? mySlot : 0) ? 'Your shield saved you' : `${NAMES[cast[e.id]]}'s shield broke`, '#ffe08a'); } else if (e.e === 'die') { const me = cfg.online ? mySlot : 0; sfx.die(); shake = 1; koLine(e); if (e.id === me) { slam(e.id, 1); first.miss('own'); } else if (e.by === me) slam(e.id, 0.95, 'KO!', '#ffd166'); else slam(e.id, 0.4, undefined, undefined, false); }
+    else if (e.e === 'rim') { sfx.kick(); if (e.id === (cfg.online ? mySlot : 0)) feedLine('Up on the wall! Throw bombs in', '#ffd166'); } else if (e.e === 'lob') { sfx.kick(); if (e.id === 0 && g) g.rimLobs = (g.rimLobs || 0) + 1; }
   }
 }
 const encode = () => ({ r: round, cs: cast.join(''), m: g.map, tm: g.teams.join(''), tg: g.target, ch: +!!g.champ, dk: +!!g.dark, t: +g.t.toFixed(1), w: g.grid.map((r) => r.join('')).join(''),
-  p: g.players.map((p) => [+p.x.toFixed(2), +p.y.toFixed(2), +p.alive, p.dir, +p.moving, p.shield, p.maxBombs, p.range, +p.speed.toFixed(1), +p.kick, +p.mega, wins[p.id], p.kills, +(p.hurtCool > 0)]),
+  p: g.players.map((p) => [+p.x.toFixed(2), +p.y.toFixed(2), +p.alive, p.dir, +p.moving, p.shield, p.maxBombs, p.range, +p.speed.toFixed(1), +p.kick, +p.mega, wins[p.id], p.kills, +(p.hurtCool > 0), +!!p.rim, p.aim ? p.aim[1] * W + p.aim[0] : -1, +(p.rimCool > 0)]), lb: g.lobs.map((l) => [l.id, +l.x0.toFixed(1), +l.y0.toFixed(1), l.x, l.y, +l.t.toFixed(2)]),
   b: g.bombs.map((b) => [b.id, +b.x.toFixed(2), +b.y.toFixed(2), +b.t.toFixed(2), b.range]), f: g.flames.map((f) => [f.x, f.y, +f.t.toFixed(2)]), wz: (g.warns || []).map((w) => [w.x, w.y, +w.t.toFixed(2), w.r]), i: g.items.map((i) => [i.x, i.y, i.type]), win: g.winner, ev: pendingEv.splice(0) });
 function decode(s) {
   const grid = []; for (let y = 0; y < H; y++) grid.push([...s.w.slice(y * W, y * W + W)].map(Number));
-  return { grid, t: s.t, map: s.m, teams: [...s.tm].map(Number), target: s.tg, champ: !!s.ch, dark: !!s.dk, players: s.p.map((a, i) => ({ id: i, x: a[0], y: a[1], alive: !!a[2], dir: a[3], moving: !!a[4], shield: a[5], maxBombs: a[6], range: a[7], speed: a[8], kick: !!a[9], mega: !!a[10], wins: a[11], kills: a[12], hurtCool: a[13] ? 1 : 0 })),
+  return { grid, t: s.t, map: s.m, teams: [...s.tm].map(Number), target: s.tg, champ: !!s.ch, dark: !!s.dk, players: s.p.map((a, i) => ({ id: i, x: a[0], y: a[1], alive: !!a[2], dir: a[3], moving: !!a[4], shield: a[5], maxBombs: a[6], range: a[7], speed: a[8], kick: !!a[9], mega: !!a[10], wins: a[11], kills: a[12], hurtCool: a[13] ? 1 : 0, rim: !!a[14], aim: a[15] >= 0 ? [a[15] % W, Math.floor(a[15] / W)] : null, rimCool: a[16] || 0 })), lobs: (s.lb || []).map((a) => ({ id: a[0], x0: a[1], y0: a[2], x: a[3], y: a[4], t: a[5] })),
     bombs: s.b.map((a) => ({ id: a[0], x: a[1], y: a[2], t: a[3], range: a[4] })), flames: s.f.map((a) => ({ x: a[0], y: a[1], t: a[2] })), warns: (s.wz || []).map((a) => ({ x: a[0], y: a[1], t: a[2], r: a[3] })), items: s.i.map((a) => ({ x: a[0], y: a[1], type: a[2] })), winner: s.win };
 }
 let lastSnap = 0;
@@ -836,13 +883,14 @@ function frame(nowMs) {
   requestAnimationFrame(frame);   // first, so one throw in a frame (a missing model, a bad snapshot) costs one frame, not the whole game
   const dt = Math.min(0.1, (nowMs - last) / 1000); last = nowMs; const now = nowMs / 1000;
   if (mode === 'play' && !paused && g && isHost) {
-    const out = !cfg.online && g.winner === null && !g.players[0].alive && !(cfg.couch && g.players[1].alive), speed = out ? 3 : 1;
-    { const kf = $('kofeed'); let feedOn = false; if (out && kf.children.length) { const cs = getComputedStyle(kf); feedOn = cs.display !== 'none' && cs.visibility !== 'hidden'; } $('ff').hidden = !out || feedOn; }   // one place, one message at a time: the KO line waits while a feed line shows (B56)
+    const out = !cfg.online && g.winner === null && !g.players[0].alive && !(cfg.couch && g.players[1].alive), bored = out && (g.practice || rimQuiet > 6), speed = bored ? 3 : help ? first.k : 1; if (out && g.players[0].rim) rimQuiet += dt;   // from the wall you play on; only somebody who has put the phone down gets the fast forward
+    { const kf = $('kofeed'); let feedOn = false; if (bored && kf.children.length) { const cs = getComputedStyle(kf); feedOn = cs.display !== 'none' && cs.visibility !== 'hidden'; } $('ff').hidden = !bored || feedOn; }   // one place, one message at a time: the KO line waits while a feed line shows (B56)
     if (hitHold > 0) { hitHold -= dt; acc = 0; } else if (nowMs < startHold) acc = 0; else acc += dt * speed;   // nobody moves until GO
     let n = 0; while (acc >= DT && n++ < 6 * speed) { simStep(); acc -= DT; } if (net) { sendT += dt; if (sendT > 0.045) { sendT = 0; net.sendSnap(encode()); } } }
   if (mode === 'play' && net && !isHost) { inT += dt; const i = localInput(0); if (tapped[0]) { i.b = 1; tapped[0] = false; } if (i.b) howDone(); const s = JSON.stringify(i); if (s !== lastInp || inT > 0.25) { lastInp = s; inT = 0; net.sendInput(i); } }
   $('netwait').hidden = !(mode === 'play' && net && !isHost && nowMs - lastSnap > 2500);   // the host paused, hid their tab or lost their line
   padMenu(); duck(paused); $('pauseBtn').hidden = mode !== 'play'; showStandings(view); bell(view); if (mode !== 'play') $('ff').hidden = true;
+  firstTick(dt); follow(dt);
   if (view) { sync(view, dt, now); hudT += dt; if (hudT > 0.15 && mode === 'play') { hudT = 0; drawHud(); } }
   fx?.update(dt, camera);
   popTick(dt); juiceTick(dt); sparks.update(dt); fuseSparks.update(dt); debris.update(dt); petals.update(dt); snow.update(dt); petalTick(dt);
@@ -862,7 +910,7 @@ function frame(nowMs) {
   const invite = (new URLSearchParams(location.search).get('join') || '').toUpperCase();   // opened from a friend's invite link
   if (/^[A-Z]{4}$/.test(invite)) { history.replaceState(null, '', location.pathname); onlineMenu(); $('oCode').value = invite; joinRoom(invite, true); }   // used once: a refresh is a normal visit
 })();
-window.__bb = { get fx() { return fx; }, get pier() { return pier; }, backend: BACKEND, start, renderer, get g() { return g; }, get view() { return view; }, hasModel, cfg, wins, mainMenu };
+window.__bb = { get tip() { return hand.last ? tip.k : ''; }, first, get fx() { return fx; }, get pier() { return pier; }, backend: BACKEND, start, renderer, get g() { return g; }, get view() { return view; }, hasModel, cfg, wins, mainMenu };
 
 /* the start card never runs off the screen (B48): if it is taller than the room, it is zoomed down to fit; it is measured again whenever the menu changes or the screen turns */
 { const mnu = document.getElementById('menu'), fitCard = () => { const pn = mnu.querySelector('.panel'); if (!pn) return; pn.style.zoom = ''; const h = pn.getBoundingClientRect().height, room = innerHeight - 40; if (h > room) pn.style.zoom = Math.max(0.4, room / h).toFixed(3); };

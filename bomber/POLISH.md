@@ -638,3 +638,10 @@ New art comes from Meshy or another professional tool; rows that need art wait, 
 - Start and Back stay on the screen at every size; the match options fold behind one button that says what is picked. SOLO, Start: two taps to play. The host's room works the same way.
 - The first game shows one line over the middle of the board until your first bomb. Sideways the maps show their English names.
 - Next: sideways the fighters have no names under them.
+
+## First minute, on the wall, bigger fighters (12-31)
+- Bug: the shield charm never saved anybody: the same flame killed one step after "Your shield saved you". Fixed (core test). winrate.mjs, 200 rounds each: the person wins 33.5 % against Easy (35 before) and 19.5 % against Normal (16.5 before); rounds are 9 to 15 s longer because shields now work.
+- L30: a knocked-out PERSON stands on the outer wall after 2.2 s, walks along it and lobs a bomb every 2.6 s (full fuse, range 2, it lands by a rival in that lane). They cannot win the round. With no person left on the floor the clock jumps to 0:25. Fast forward only after 6 s without a touch. CPUs stay out. Couch and online too (snapshot carries it).
+- L29: sideways on a phone the camera stands 1.28 x closer while you play and rolls up and down with you; fighters are 2.1 instead of 1.75: feet to head 27 -> 42 px. Upright 23 -> 28 px (the board already fills the width). One word at a time over a fighter; charm words only for people. The shield is a gold band, not a bubble.
+- `core/first`: a hand on the stick or the bomb shows a newcomer's next good move, the clock is slower in a red lane until the first crate, and their first match rounds begin with a shield. `core/punch` for own blasts, KO, shield and being hit.
+- Next: the YOU sign at the start is small; upright fighters are still under 40 px.

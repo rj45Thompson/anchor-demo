@@ -1,4 +1,4 @@
-import { makeGame, step, botInput, blastCells, MAPS, W, H, DT, ROUND, ITEMS, WARN } from './core.js';
+import { makeGame, step, botInput, blastCells, MAPS, W, H, DT, ROUND, ITEMS, WARN, FUSE } from './core.js';
 import assert from 'node:assert';
 // 1. level shape: pillars fixed, spawn corners clear
 const g0 = makeGame(5);
@@ -209,5 +209,14 @@ for (const [mi, kind] of [[5, 'vents'], [6, 'storm']]) {
 }
 // bots stay out of a warned hazard tile
 { const h = makeGame(9, 4, { map: 5 }); h.warns.push({ x: 7, y: 3, t: 1, r: 2 }); const d = botInput(h, h.players[0], { cool: 1 }); assert.ok(d); }
+
+// knocked out is not over: a person is on the wall within 5 s and their bomb lands inside with a full fuse; a CPU stays out, and nobody on the wall wins
+{ const run = (rim) => { const g = makeGame(4, 4, { rim }); g.players[0].alive = false; g.players[0].dead = 0.01; let back = 0, drop = null; for (let i = 0; i < 30 * 5; i++) { step(g, { 0: { b: i % 4 < 2 ? 1 : 0, r: 1 } }); if (g.players[0].rim && !back) back = i / 30; const l = g.bombs.find((b) => b.owner === 0); if (l && !drop) drop = { ...l, at: i / 30 }; } return { g, back, drop }; };
+  const a = run([0]), b = run([]); assert.ok(a.back > 2 && a.back < 3, 'on the wall after ' + a.back); assert.ok(a.drop && a.drop.at < 5 && a.drop.t > FUSE - 0.1, 'acts again within 5 s'); assert.ok(a.drop.x > 0 && a.drop.x < W - 1 && a.drop.y > 0 && a.drop.y < H - 1); assert.ok(a.g.t > ROUND - 25, 'the clock jumps: no long wait'); assert.ok(!b.back && !b.drop && !b.g.lobs.length, 'a CPU stays out');
+  for (const p of a.g.players) if (p.id > 1) p.alive = false; for (let i = 0; i < 5; i++) step(a.g, {}); assert.equal(a.g.winner, a.g.players[1].alive ? 1 : -1); assert.ok(!a.g.players[0].alive); }
+
+// the shield charm: your own bomb goes off on you and you are still there when the fire is out (it used to kill one step later); the next bomb does
+{ const s = makeGame(3, 4), p = s.players[0]; p.shield = 1; const at = []; for (let i = 0; i < 30 * 8; i++) { step(s, { 0: { b: i === 3 || i === 110 ? 1 : 0 } }); for (const e of s.events) if (e.id === 0 && (e.e === 'shield' || e.e === 'die')) at.push([e.e, s.t]); if (i === 100) assert.ok(p.alive && !p.shield, 'the shield holds for the whole blast'); }
+  assert.deepEqual(at.map((q) => q[0]), ['shield', 'die']); }
 
 console.log('core ok');
