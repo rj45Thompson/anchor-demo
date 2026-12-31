@@ -56,3 +56,6 @@ Input: `inputs[i] = { hands: [{x,y},{x,y}], throw: true }`; `throw` is an edge (
 Tests R14-R18 (all pass): burning balls last 2 s; never throwing still gives gold in 40 of 40 rounds (100 % caught, 394 dropped balls); a knocked spiker is out exactly 5 s and fires nothing meanwhile; the storm has 252 easy balls in 30 rounds, at most two in the air, doubled points; hands at rest never leave level 1.
 Bots (200 rounds each, gold = 85 % caught): weak 0 %, medium 1 %, strong 37 %; nobody over 60 %; equal bots split 41/60 and 51/50 in two lanes; strong beats medium 89 %, weak 100 %. Bots throw back with a probability of 0.7 x skill after 0.4-1.2 s.
 View commit (a fresh agent takes the picture from here): 5479bdf7 on branch beachkeeper.
+
+## First minute and feel (12-31, play.js only, no rule changed)
+Until the first catch the match runs at 0.6 speed while a ball flies and a finger shows the ring; the first heavy ball runs at 0.55 and shows two fingers (`core/first`, 9 s a round at the most, remembered on the phone). Catches, misses and throws go through `core/punch`: still picture, shake, number, buzz.
