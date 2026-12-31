@@ -62,6 +62,15 @@ with sync_playwright() as p:
     check(True, "a pigeon in the host's street appears on the friend's screen")
     guest.keyboard.down('KeyJ'); guest.wait_for_timeout(120); guest.keyboard.up('KeyJ'); guest.wait_for_timeout(900)
     check(host.evaluate('(__suds.g.fighters.find(f => f.id === 5000) || {hp: 0}).hp < __hp'), "the friend's punch hurts it")
+    host.wait_for_function("__suds.g.players[1].state !== 'attack'")
+    # every blow button, five quick taps each: every one must start in the host's game
+    host.evaluate('''() => { const g = __suds.g, q = g.players[1]; g.fighters = g.fighters.filter((o) => o.team !== 1); window.__blows = []; let was = '';
+      const look = () => { const now = q.state === 'attack' ? q.move : ''; if (now && !(was === now && q.t >= window.__qt)) window.__blows.push(now + '@' + Math.round(performance.now()) + ' ' + q.t.toFixed(3)); was = now; window.__qt = q.t; q.inv = 0; requestAnimationFrame(look); }; look(); }''')
+    for k in ('KeyU', 'KeyI', 'KeyO', 'KeyJ', 'KeyK', 'KeyL'):
+        for _ in range(5): guest.keyboard.press(k); guest.wait_for_timeout(1100)
+    n = host.evaluate('__blows.length')
+    if n != 30: print(host.evaluate('__blows'), flush=True)
+    check(n == 30, f"every tap of the friend's six buttons is a blow in the host's game ({n} of 30)")
     guest.screenshot(path=f'{OUT}/online-guest.png')
     host.evaluate('''() => { const g = __suds.g, C = __suds.core; C.enterArea(g, 'market', 14); g.spawnT = 1e9; g.money = 100; g.players[0].x = 30; g.players[1].x = 14; g.players[1].z = 0.6; }''')
     guest.wait_for_selector('#prompt:visible', timeout=10000)

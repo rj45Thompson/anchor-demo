@@ -7,6 +7,7 @@ import {createPlayLog} from './playlog.js';
 import {loadClips, clipUrl} from '../anim/anim.js';
 import * as A from './audio.js';
 import {FirstHelp} from './firsthelp.js';
+import {GuestInput} from './guestinput.js';
 
 const $ = (s) => document.querySelector(s);
 const SAVE_KEY = 'suds.save.v1';
@@ -45,8 +46,8 @@ function lagBar(key, k, dt) {
 let pip = null;   // whoever was last hit, and for how much longer their health shows
 // online co-op: null, or {role: 'host' | 'guest', room, N}. N is net.js
 let phones = null;   // phones as controllers: the PhonePad room, once it is open
-let net = null, remote = {}, remoteAt = 0, outEvents = [], sendT = 0, sentInput = '', sentAt = 0;
-const latch = new Set();   // a guest's taps, held until the host's game has seen them once
+let net = null, outEvents = [], sendT = 0, sentInput = '', sentAt = 0;
+const friend = new GuestInput();   // the friend's buttons, held until the host's game has seen each of them once
 
 // ---- input ----
 const held = new Set();
@@ -68,13 +69,7 @@ const ACTS = ['punch', 'kick', 'block', 'jump', 'grab', 'special'];
 
 let shopGoal = null, shopWas = false, shopOn = false;
 function readPlayer(i) {
-  if (i === 1 && net?.role === 'host') {
-    if (performance.now() - remoteAt > 1500) return {};
-    const inp = {...remote};
-    for (const a of latch) inp[a] = true;
-    latch.clear();
-    return inp;
-  }
+  if (i === 1 && net?.role === 'host') return friend.read(performance.now());
   const solo = g.players.length === 1 || net, sets = solo ? KEYS : [KEYS[i]];
   const has = (k) => sets.some((s) => s[k].some((c) => held.has(c) || taps[i].has(c)));
   const inp = {x: (has('right') ? 1 : 0) - (has('left') ? 1 : 0), z: (has('down') ? 1 : 0) - (has('up') ? 1 : 0)};
@@ -543,7 +538,7 @@ function closePhones() {
 // ---- online ----
 function leaveNet() {
   if (net) net.room.leave();
-  net = null; remote = {}; latch.clear(); outEvents = []; sentInput = '';
+  net = null; friend.clear(); outEvents = []; sentInput = '';
 }
 function toTitle(message) {
   leaveNet(); closePhones(); g = C.newGame(); view.areaId = null; showTitle();
@@ -591,8 +586,8 @@ async function hostRoom(versus = false) {
   try {
     const room = await N.openRoom(code, true, {
       onGuest: () => { if (g.players[1]) g.players[1].away = false; const b = $('#go'); if (b) { b.disabled = false; b.textContent = save ? 'Your friend is in. Continue' : 'Your friend is in. Start'; } else banner('Your friend is back'); },
-      onGuestGone: () => { remote = {}; if (g.players[1]) g.players[1].away = true; const b = $('#go'); if (b) { b.disabled = true; b.textContent = 'Waiting for your friend'; } else banner('Your friend dropped out. They can join again with the same code'); },
-      onInput: (d) => { for (const a of ACTS) if (d[a] && !remote[a]) latch.add(a); remote = d; remoteAt = performance.now(); },
+      onGuestGone: () => { friend.clear(); if (g.players[1]) g.players[1].away = true; const b = $('#go'); if (b) { b.disabled = true; b.textContent = 'Waiting for your friend'; } else banner('Your friend dropped out. They can join again with the same code'); },
+      onInput: (d) => friend.take(d, performance.now()),
       onAsk: (d) => {
         const q = g.players[1]; if (!q || mode !== 'play' && mode !== 'shop' && mode !== 'pause') return;
         const before = g.events; g.events = [];
