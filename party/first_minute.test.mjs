@@ -1,0 +1,13 @@
+// The first minute of a party game with one button, on the shipped main.js: a touch anywhere on the picture is the button, hits land (in PILLOW 414 of 418 swings used to bounce off, because the bots got new random numbers every frame), nothing throws.   node party/first_minute.test.mjs
+import { boot } from './test_harness.mjs';
+let bad = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) bad++; };
+let hits = 0, bounced = 0, rounds = 0, withHit = 0;
+for (let k = 0; k < 8; k++) {
+  const w = await boot({ query: '?game=pillow&cpu=1', dateNow: 1000 + k * 977, touch: true }); await w.until(() => w.P.mode === 'play', 40); if (w.P.mode !== 'play') { ok(false, 'round ' + k + ' starts'); continue; }
+  const c = w.P.core, push = c.ev.push.bind(c.ev); let h = 0; c.ev.push = (...a) => { for (const e of a) if (e[1] === 0) { if (e[0] === 'pop') h++; else if (e[0] === 'bad') bounced++; } return push(...a); };
+  for (let f = 0; w.P.mode === 'play' && c.alive[0] && f < 60 * 20; f++) { if (f % 24 === 0) w.$('c').fire('pointerdown', { pointerId: 1, pointerType: 'touch', clientX: 200, clientY: 200 }); if (f % 24 === 3) w.fire('pointerup', { pointerId: 1 }); await w.frame(); }
+  rounds++; hits += h; if (h) withHit++;
+}
+ok(hits + bounced > 10, `a touch on the picture swings the pillow (${hits + bounced} swings landed or bounced)`);
+ok(hits > (hits + bounced) * 0.25, `hits land: ${hits} of ${hits + bounced}`); ok(withHit >= rounds - 2, `a beginner who only taps lands a hit in ${withHit} of ${rounds} rounds`);
+process.exit(bad ? 1 : 0);
