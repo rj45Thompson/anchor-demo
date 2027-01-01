@@ -18,7 +18,7 @@ globalThis.__LOOK = (g) => {
     if (near) { const q = P.get(key) || {t: 0, kind}; q.t += DT; P.set(key, q); if (q.t > 0.2) add(box[street] ||= {}, q.kind, DT); if (Math.abs(q.t - 0.2) < DT) add(box[street] ||= {}, q.kind + '#'); } else P.delete(key);
   }
   for (const f of U) if (!(f.y > 0.3) && ['idle', 'walk', 'block'].includes(f.state)) for (const o of g.objects) if (['crate', 'barrel', 'planter', 'can'].includes(o.kind) && Math.hypot((f.x - o.x) / 0.45, (f.z - o.z) / 0.32) < 0.8) add(box[street] ||= {}, 'thing', DT);
-  for (const f of U) { const q = prev.get(f.id); if (q && ['idle', 'walk', 'block'].includes(f.state) && q.s === f.state && Math.hypot(f.x - q.x, f.z - q.z) > 0.1) jump++; prev.set(f.id, {x: f.x, z: f.z, s: f.state}); }
+  for (const f of U) { const q = prev.get(f.id); if (q && ['idle', 'walk', 'block'].includes(f.state) && q.s === f.state && Math.hypot(f.x - q.x, f.z - q.z) > 0.1 && !(f.stepT > 0)) jump++; prev.set(f.id, {x: f.x, z: f.z, s: f.state}); }
   for (const f of g.fighters) { if (f.state !== 'attack') { seenAtk.delete(f.id); continue; } const m = C.moveFor(f); if (!m?.dmg) continue; let q = seenAtk.get(f.id); if (!q || q.mv !== f.move || q.t > f.t) seenAtk.set(f.id, q = {mv: f.move, t: f.t, n: 0, through: false}); q.t = f.t;
     const reach = R?.[f.team === 1 ? f.kind : 'mags']?.moves[f.move]?.drawn, own = f.team === 1 ? f.kind : 'hero', id = own + ' ' + f.move;
     for (const o of g.fighters) { if (o === f || o.team === f.team) continue; const was = prevHp.get(o.id); const ahead = (o.x - f.x) * f.face, dz = Math.abs(o.z - f.z);

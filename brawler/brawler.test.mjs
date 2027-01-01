@@ -232,8 +232,8 @@ for (const area of ['yards', 'market', 'ledger', 'tower']) {
     if (foes.length && Math.floor(t / DT) % 240 === 239) C.damage(g, Object.assign(foes[0], {inv: 0, state: 'idle'}), 1e6, 1, 5, true, p);
   }
   check(first >= 2.5, `${area}: nobody comes for the first moments after walking in (${first?.toFixed(1)} s)`);
-  const end = {yards: 2, market: 3, ledger: 3, tower: 3}[area]; check(end ? Math.max(...most) <= 5 && Math.max(...most.slice(0, end)) <= end && most[end] <= 2 : Math.max(...most.slice(0, 3)) === 1, `${area}: ${end ? 'the first group is ' + end + ' men, the next waits for its end, never more than five' : 'the first three come one at a time'}: ${most}`);
-  check(Math.max(...most.slice(3, 6)) <= 2, `${area}: the next three come in pairs at most: ${most}`);
+  const end = {yards: 4, market: 6, ledger: 4, tower: 6}[area], stay = {market: 3, tower: 3}[area] || 2; check(end ? Math.max(...most) <= 6 && Math.max(...most.slice(0, end)) <= end && most[end] <= stay + 1 : Math.max(...most.slice(0, 3)) === 1, `${area}: ${end ? 'the first group is ' + end + ' men, the next comes while the last two or three still stand, never more than six' : 'the first three come one at a time'}: ${most}`);
+  if (!end) check(Math.max(...most.slice(3, 6)) <= 2, `${area}: the next three come in pairs at most: ${most}`);
 }
 
 // two people trading punches keep a body's width between them
@@ -592,7 +592,7 @@ check(pressure([]) === 2, `four suits, no leader down yet: never more than two c
 check(pressure(['bigcoo']) > 2, 'after the first leader falls they crowd you');
 
 // waves: the screen locks until they are down, then GO
-{ const g = C.newGame(); C.enterArea(g, 'market', 25); const p = g.players[0], ev = [];
+{ const g = C.newGame(); C.enterArea(g, 'ledger', 25); const p = g.players[0], ev = [];
   const run1 = (s, inp = {}) => { for (let i = 0; i < 60 * s; i++) { p.hp = 120; p.inv = 9; C.step(g, DT, [inp]); ev.push(...g.events); } };
   check(!g.lock, 'a street is open when you walk in');
   run1(5);
@@ -603,11 +603,11 @@ check(pressure(['bigcoo']) > 2, 'after the first leader falls they crowd you');
     for (const f of g.fighters) if (f.team === 1 && f.state !== 'ko') { f.inv = 0; f.state = 'idle'; C.damage(g, f, 1e6, 1, 5, true, p); }
     ev.push(...g.events); run1(1);
   }
-  check(g.spawned === 3, `the first wave is three: ${g.spawned}`);
+  check(g.spawned === 4, `the first wave is four; whoever beats them all at one stroke gets his breath before the next: ${g.spawned}`);
   check(ev.some((v) => v.type === 'go') && !g.lock, 'with the last of them down it says GO and the screen unlocks');
   const x = p.x; run1(2, {x: 1}); check(p.x > x + 3, 'and you can walk on');
   run1(12);
-  check(g.spawned > 3 && g.lock, 'further on the next wave comes and locks it again'); }
+  check(g.spawned > 4 && g.lock, 'further on the next wave comes and locks it again'); }
 { const g = C.newGame(); C.enterArea(g, 'market', 25); for (let i = 0; i < 300; i++) { g.players[0].inv = 9; C.step(g, DT, [{}]); }
   C.revive(g); check(!g.lock, 'going down unlocks the street'); }
 
@@ -809,7 +809,7 @@ check(C.grade({secs: 20, hurt: 0, parries: 0}).score > C.grade({secs: 20, hurt: 
 
 // bodies, reach and getting up (the owner, 12-31: "collisions very buggy", "Mother Iron's collision seems off", "hammered as soon as I got up")
 { const arena = (kind, dx, dz) => { const g = C.newGame({seed: 9}); g.beaten = ['bigcoo']; C.enterArea(g, 'market', 25); g.spawnT = 1e9; g.fighters = g.fighters.filter((f) => f.team !== 1); const p = g.players[0], f = C.spawnForTest(g, kind, 25, 2.2); f.think = 1e9; f.hp = f.max = 1e6; f.face = 1; p.x = 25 + dx; p.z = 2.2 + dz; p.hp = 1e5; return {g, p, f}; };
-  const meets = (mv, dx, dz, y = 0) => { const {g, p, f} = arena('crumb', dx, dz); f.state = 'attack'; f.move = mv; f.t = 0; f.hits = []; const h = p.hp; for (let i = 0; i < 120 && f.state === 'attack'; i++) { p.x = 25 + dx; p.z = 2.2 + dz; p.y = y; p.vy = 0; p.vx = p.vz = 0; p.state = y ? 'jump' : 'idle'; C.step(g, 1 / 60, [{}]); } return p.hp < h; };
+  const meets = (mv, dx, dz, y = 0) => { const {g, p, f} = arena('crumb', dx, dz); f.state = 'attack'; f.move = mv; f.t = 0; f.hits = []; const h = p.hp; for (let i = 0; i < 120 && f.state === 'attack' && f.move === mv; i++) { p.x = 25 + dx; p.z = 2.2 + dz; p.y = y; p.vy = 0; p.vx = p.vz = 0; p.state = y ? 'jump' : 'idle'; C.step(g, 1 / 60, [{}]); } return p.hp < h; };
   check(meets('swing', 1.5, 0) && !meets('swing', 2.3, 0), 'Mother Iron\'s iron meets him at 1.5 m and not at 2.3 m, where it is not drawn');
   check(!meets('swing', 1.3, 0.6) && !meets('kick', 1.3, 0.6), 'whoever steps 0.6 m out of her lane is not hit');
   check(meets('slam', 2.3, 0) && !meets('slam', 2.9, 0) && !meets('slam', 1.5, 0, 0.6), 'her ground blow counts inside the drawn ring (2.6 m), not outside, and a jump goes over it');

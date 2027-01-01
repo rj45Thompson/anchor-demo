@@ -18,7 +18,7 @@ for (const two of [false, true]) for (const dir of [-1, 1]) for (const [name, ke
   const sx = stance === 'walk' ? 0 : 0, tag = `${two ? '2P' : '1P'} ${name} dir ${dir} stick ${when} ${stance}`;
   const inp = (x, extra = {}) => [{x, z: stance === 'walk' ? 0.3 : 0, block: stance === 'block' && !extra.punch && !extra.kick && !extra.special && !extra.move, ...extra}, {}];
   const press = {punch: key.punch, kick: key.kick, special: key.special, move: key.move};
-  let hp0 = f.hp;
+  let hp0 = f.hp; if (stance === 'block') for (let i = 0; i < 4; i++) C.step(g, DT, inp(0));   // he stands in his guard already; a guard that is raised only after the press takes the blow back (the sharp controls)
   if (when === 'with') C.step(g, DT, inp(dir, press));
   else if (when === 'before') { for (let i = 0; i < 6; i++) C.step(g, DT, inp(dir)); C.step(g, DT, inp(0, press)); }
   else { C.step(g, DT, inp(0, press)); for (let i = 0; i < 2; i++) C.step(g, DT, inp(dir)); }

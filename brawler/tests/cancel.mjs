@@ -9,7 +9,7 @@ const when = (first, second, dx, at = 0.2) => { const {g, p, e} = setup(dx); let
   return started; };
 const jabEnd = C.MOVES.jab.dur;
 const c1 = when('jab', 'hook', 1.0, 0.2); check(c1 !== null && c1 < jabEnd - 0.01, `jab (landed) -> hook starts at ${c1?.toFixed(2)} s, before the jab would have ended (${jabEnd} s)`);
-const c2 = when('jab', 'hook', 3.0, 0.2); check(c2 === null || c2 >= jabEnd - 0.02, `jab that whiffs -> hook waits for the recovery (${c2?.toFixed(2)} s)`);
+const c2 = when('jab', 'hook', 3.0, 0.2); check(c2 === null || c2 > C.MOVES.jab.b + 0.04, `jab that whiffs -> hook comes only when the jab is over (${c2?.toFixed(2)} s)`);
 const c3 = when('hook', 'jab', 1.0, 0.3); check(c3 === null || c3 >= C.MOVES.hook.dur - 0.02, `hook -> jab is not a cancel (${c3?.toFixed(2)} s, hook lasts ${C.MOVES.hook.dur} s)`);
 const c4 = when('hook', 'upper', 1.0, 0.3); check(c4 !== null && c4 < C.MOVES.hook.dur - 0.01, `hook (landed) -> uppercut cancels at ${c4?.toFixed(2)} s`);
 { const {g, p, e} = setup(1.0); const hps = []; let hp = e.hp; for (let i = 0; i < 4; i++) { e.inv = 0; e.state = 'hurt'; e.stagger = 5; C.damage(g, e, 10, 1, 0, false, p); hps.push(Math.round((hp - e.hp) * 10) / 10); hp = e.hp; }

@@ -172,6 +172,7 @@ function gearModel(file, size, fix) {   // size: the longest side in metres; fix
   }).catch(() => {});
   return h;
 }
+const _rq = new T.Quaternion(), _rz = new T.Vector3(0, 0, 1);
 const _kq = new T.Quaternion(), _bv = new T.Vector3();
 function syncGear(p, f) {
   const key = (f.gear || []).join(','); if (p.gearKey === key) return; p.gearKey = key;
@@ -276,6 +277,10 @@ function withHit(base, p, dt) {
   if (!pose) { p.hr = null; p.noGuard = 0; return base; }
   return (P) => { if (base) base(P); for (const [n, x, y, z] of pose.bones) bendBone(P, n, x, y, z, 1); P[1] -= pose.drop; };
 }
+// Getting up in time (rules: f.tech): a roll to the side, drawn as the body curled up and turned once over its own middle, or a kick upward: straight from the back onto the feet.
+const TUCK = (k) => (P) => { const B = (n, x) => bendBone(P, n, x, 0, 0, k), two = (n, x) => { B('Left' + n, x); B('Right' + n, x); }; B('Spine', 0.55); B('Spine1', 0.35); B('Spine2', 0.3); B('Neck', 0.5); two('UpLeg', -1.9); two('Leg', 2.1); two('Arm', -0.8); two('ForeArm', -0.6); };
+const rolling = (f) => f.state === 'getup' && Math.abs(f.tech) === 1 && f.rise > 0;
+function rollBody(root, f, size) { const u = clamp01(f.t / f.rise / 0.86), a = -f.tech * 2 * Math.PI * u * u * (3 - 2 * u), h = 0.45 * size, c = Math.cos(a), s = Math.sin(a); root.quaternion.premultiply(_rq.setFromAxisAngle(_rz, a)); root.position.x += h * s; root.position.y += h - h * c; }
 const solidKind = (kind) => (KINDS[kind]?.hp || 0) >= 54 || !!KINDS[kind]?.boss || (KINDS[kind]?.size || 1) >= 1.3;
 let heroDown = false;   // nobody left to fight this moment: the gang has time
 function animate(p, f, dt, g) {
@@ -286,6 +291,7 @@ function animate(p, f, dt, g) {
     if (p.warn) { p.warn.visible = on; if (on) { const k = Math.min(1, f.t / moveFor(f).a); p.warn.scale.setScalar((0.35 + 0.75 * k) / p.root.scale.x); p.warn.material.opacity = 0.35 + 0.6 * k * (0.7 + 0.3 * Math.sin(f.t * 28)); } } }
   const fresh = s !== p.was || (s === 'attack' && f.t < p.stateT);
   p.stateT = f.t; a.footLock = false; if (p.cheer > 0) p.cheer -= dt; a.poseMod = hipsHeld(withHit(jumpMod(f, p), p, dt), f, a);
+  if (p.reach > 0) { p.reach -= dt; const k = Math.sin(Math.PI * clamp01(p.reach / 0.26)), base = a.poseMod; a.poseMod = (P) => { if (base) base(P); for (const s of ['Left', 'Right']) { bendBone(P, s + 'Arm', -1.1, 0, 0, k); bendBone(P, s + 'ForeArm', 0.5, 0, 0, k); } bendBone(P, 'Spine', 0.25, 0, 0, k); }; }   // a grab into the air: the arms go out all the same
   if (f.team === 1 && f.player < 0) { const sp = Math.hypot(f.vx, f.vz); a.poseMod = styleStep(p, f, dt, {next: a.poseMod, bend: bendBone, moving: s === 'walk' && sp > 0.4, speed: sp, waiting: heroDown || (f.think > 0.9 && !f.goal)}); }
   if (a.reacting) { a.reacting.legs = s === 'walk' && Math.hypot(f.vx, f.vz) > 0.6 ? Math.max(0.3, a.reacting.legs - dt * 5) : Math.min(1, a.reacting.legs + dt * 5); if (s === 'attack' || s === 'jump' || s === 'block') a.reacting.leave ||= 0.12; }
   if (p.fallQ && !['down', 'ko', 'getup'].includes(s)) { if (p.fallQ.on !== 'rise') a.reset(); p.fallQ = null; p.clip = null; if (p.sm) p.sm.state = null; }   // helped up or set on the feet by the rules
@@ -299,9 +305,12 @@ function animate(p, f, dt, g) {
     }
     q.ft = f.t;
     if (q.on === 'fall') { const was = q.tr.t, t = fallTime(q, f, dt, GRAV); q.tr.speed = dt > 0 ? (t - was) / dt : 0; }
-    if (q.on === 'fall' && s === 'down' && q.landed && f.y <= 0 && f.t > Math.max(lieTime(f) - RISE_LEAD, 0.55)) { q.on = 'rise'; a.play(q.rise, {from: RISE_FROM, speed: RISE_SPEED, fade: 0.2, mirror: q.mirror}); }
+    if (q.on === 'fall' && s === 'down' && q.landed && f.y <= 0 && f.t > Math.max(lieTime(f) - (f.mash || 0) - RISE_LEAD, f.mash ? 0.45 : 0.55)) { q.on = 'rise'; a.play(q.rise, {from: RISE_FROM, speed: RISE_SPEED, fade: 0.2, mirror: q.mirror}); }
+  } else if (rolling(f)) {
+    if (p.clip !== 'roll') { const c = a.clips.rise_back; a.reacting = null; p.hr = null; p.fallQ = null; if (a.state === 'ragdoll') a.reset(); a.play('rise_back', {from: c.duration - 0.05, speed: 0, fade: 0.06}); p.clip = 'roll'; if (p.sm) p.sm.state = null; }
+    a.poseMod = TUCK(clamp01(f.t / 0.06) * clamp01((f.rise - f.t) / 0.1));
   } else if (s === 'getup' && p.fallQ) {
-    if (p.fallQ.on !== 'rise') { p.fallQ.on = 'rise'; a.play(p.fallQ.rise, {from: RISE_FROM, speed: RISE_SPEED * 1.5, fade: 0.2, mirror: p.fallQ.mirror}); }
+    if (p.fallQ.on !== 'rise') { p.fallQ.on = 'rise'; a.play(p.fallQ.rise, {from: RISE_FROM, speed: RISE_SPEED * (f.tech === 2 ? 3 : 1.5 * Math.max(1, 0.5 / (f.rise || 0.5))), fade: f.tech ? 0.08 : 0.2, mirror: p.fallQ.mirror}); }
   } else if (s === 'down' || s === 'ko') {
     if (a.state !== 'ragdoll') a.knockout({part: 'body', dir: {x: Math.sign(f.vx) || -f.face, y: 0.35, z: 0}, power: s === 'ko' ? 1 : 0.8});
   } else if (s === 'getup') {
@@ -1243,6 +1252,7 @@ export class View {
         const position = new T.Vector3(e.x, e.y, e.z + 0.35);
         this.fx.play('sparks', {position, scale: (e.heavy ? 1.25 : 0.7) * (e.counter ? 1.7 : 1)});   // no cartoon stars, no pixel art: this street is serious
       }
+      if (e.type === 'reach') { const p = this.puppets.get(e.id); if (p) p.reach = 0.26; }
       if (e.type === 'slam' && this.fx) this.fx.play('dust', {position: new T.Vector3(e.x, 0.3, e.z), scale: 1.5});
       if (e.type === 'hit') { if (!this.fx && !g.zone) this.spark(e.x, e.y, e.z, e.heavy); this.shake = Math.max(this.shake, e.counter ? 0.3 : e.heavy ? 0.22 : 0.09); }
       if (e.type === 'open') { if (this.fx) this.fx.play('sparks', {position: new T.Vector3(e.x, 1.4, e.z + 0.35), scale: 1.5}); else this.spark(e.x, 1.4, e.z, true, 0xffc93c); this.shake = Math.max(this.shake, 0.14); }
@@ -1287,7 +1297,7 @@ export class View {
       p.root.scale.setScalar(p.scale * size);
       animate(p, f, g.hitstop > 0 ? 0 : dt * (g.zone ? (f.player >= 0 ? 0.7 : 0.25) : 1), g);   // THE ZONE: the world at a quarter speed, Suds at 0.7
       if (p.fallQ?.landed && !p.fallQ.dust) { p.fallQ.dust = true; if (f.state === 'down') { this.shake = Math.max(this.shake, 0.08); this.fx?.play('dust', {position: new T.Vector3(f.x, 0.25, f.z), scale: 0.65}); } }   // the ground takes the body (a last blow has its own thud)
-      this.yawFor(g, f, p, dt); this.checkFacing(f, p); if (f.player >= 0) syncGear(p, f);
+      this.yawFor(g, f, p, dt); if (rolling(f)) rollBody(p.root, f, size); else this.checkFacing(f, p); if (f.player >= 0) syncGear(p, f);
       if (CORE_FALL) { if ((f.state === 'down' || f.state === 'ko') && p.actor.state === 'ragdoll') { p.root.updateMatrixWorld(true); (p.fall ||= new CoreFall(T, p.root, {x: f.vx || 0, y: Math.max(1.5, f.vy || 0), z: f.vz || 0}, {g: 18})).update(g.hitstop > 0 ? 0 : dt); } else if (p.fall) { if (p.fall.blending) p.fall.blend(g.hitstop > 0 ? 0 : dt); else p.fall = null; } }
       if (p.gearObjs?.some((o) => o.userData.keepUp)) { p.root.updateMatrixWorld(true); for (const o of p.gearObjs) if (o.userData.keepUp) { o.parent.getWorldQuaternion(_kq); _kq.invert(); o.quaternion.copy(_kq); o.rotateZ(f.face > 0 ? -0.18 : 0.18); } }
       p.shadow.position.y = (0.02 - f.y) / (size * p.scale);
@@ -1303,7 +1313,7 @@ export class View {
         p.ring.position.y = (0.03 - f.y) / (size * p.scale);
         p.ring.scale.setScalar((1 + Math.sin(time * 3) * 0.04) / p.scale);
         p.ring.material.opacity = 0.75;
-        p.ring.visible = !['down', 'ko'].includes(f.state);
+        p.ring.visible = !['down', 'ko'].includes(f.state) && !rolling(f);
       }
       if (f.player >= 0 && look === 'mags' && !f.away && p.actor.bones.Head && p.root.visible !== false && !globalThis.__NOCLOTH) {   // the headband tails of Suds
         p.root.updateMatrixWorld(true); const B = p.actor.bones, [cH, cS, cA] = this.clothV, fx = f.face || 1, fz = 0, k = size, wind = g.area === 'oddshop' ? [0, 0] : [1.6, 0.6];

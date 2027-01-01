@@ -28,6 +28,7 @@ function bout(seed, smart) {
       const o = targets.sort((x, y) => Math.abs(x.x - a.x) - Math.abs(y.x - a.x))[0];
       if (targets.length > 1 && Math.sign(targets[0].x - a.x) !== Math.sign(targets[1].x - a.x) && Math.abs(Math.abs(targets[0].x - a.x) - Math.abs(targets[1].x - a.x)) < 0.15) continue;   // two foes the same distance on both sides: either way is right
       if (a === p && Math.sign(inp.x || 0) === a.face && g.fighters.some((q) => q.team !== a.team && q.state !== 'ko' && Math.abs(q.x - a.x) < 1.8 && Math.abs(q.z - a.z) < 1.3 && Math.sign(q.x - a.x) === a.face)) continue;   // men on both sides (Spin Street's groups): the stick points at one of them and he goes for that one
+      if (a === p && Math.abs(inp.x || 0) > 0.15 && Math.sign(inp.x) === a.face) continue;   // a press kept from a moment ago goes where the stick is pushed NOW (rule a in core.js)
       blows++; byMove[a.move] = (byMove[a.move] || 0) + 1;
       if (Math.sign(o.x - a.x) !== a.face) bad.push(`[${g.fighters.filter((q)=>q.team!==a.team&&q.state!=='ko').map((q)=>q.state+'@'+(q.x-a.x).toFixed(2)+'/'+(q.z-a.z).toFixed(2)).join(' ')}] ${a.kind || 'player'} ${a.move} face ${a.face} target at dx ${(o.x - a.x).toFixed(2)} (seed ${seed})`);
     }

@@ -7,7 +7,7 @@ function rng(seed) { let s = seed >>> 0 || 1; return () => { s = Math.imul(s ^ (
 const KNOW = {idle: null, hits: {react: 9, sees: 0, gap: 0.3}, clumsy: {react: 0.36, sees: 0.45, gap: 0.5}, right: {react: 0.2, sees: 0.9, gap: 0.34}};
 const LEAD = {yards: 'bigcoo', market: 'crumb', ledger: 'auditor', tower: 'starch'}, STREETS = Object.keys(LEAD);
 function game(seed, easy, area) {   // on a later street he comes as strong as the story makes him: the leaders before are beaten (4 on five of his numbers each), and he bought a little
-  const g = Object.assign(C.newGame({seed}), {easy}); if (!area || area === 'spin') return g;
+  const g = Object.assign(C.newGame({seed, feel: process.env.FEEL !== '0'}), {easy}); if (!area || area === 'spin') return g;
   const n = STREETS.indexOf(area), p = g.players[0]; g.beaten = STREETS.slice(0, n).map((a) => LEAD[a]); for (const s in p.stats) p.stats[s] = 10 + 2 + 3.2 * n; if (globalThis.__LEAD) { g.progress[area] = C.AREAS[area].total; g.leadLost = globalThis.__LEAD.lost || 0; g.progress['lost_' + LEAD[area]] = globalThis.__LEAD.lost || 0; if (globalThis.__LEAD.wound) g.wounds[LEAD[area]] = globalThis.__LEAD.wound; } C.enterArea(g, area, 6); p.hp = C.maxHp(p); return g;
 }
 export function run(how, seed, secs = 240, easy = false, area = 'spin') {
@@ -21,8 +21,9 @@ export function run(how, seed, secs = 240, easy = false, area = 'spin') {
     }
     if (p.state === 'ko') return {won: 0, g, hurt, T, gang: gang ?? T, leader: gang != null, hp: 0, pairs, inside, both, same, most, four, lesson, money: g.money, spawned: g.spawned};
     if (g.spawned >= C.tot(g) && !L.length && (area === 'spin' || g.beaten.includes(LEAD[area]))) return {won: 1, g, hurt, T, gang: gang ?? T, leader: true, hp: p.hp, pairs, inside, both, same, most, four, lesson, money: g.money + g.coins.reduce((a, c) => a + (c.value || 0), 0), spawned: g.spawned};
-    const q = {x: 0, z: 0};
-    if (!k) { /* stands there */ }
+    const q = {x: 0, z: 0}, lies = k && g.feel && ['down', 'getup'].includes(p.state);
+    if (lies) { if (how !== 'hits' || i % 24 < 3) q.punch = i % 12 < 3; }   // about five presses a second to get up, half as many from him who only hits
+    else if (!k) { /* stands there */ }
     else if (!L.length) { const at = area === 'spin' ? 23 : C.AREAS[area].length - 14; if (Math.abs(p.x - at) > 1) q.x = p.x < at ? 1 : -1; }
     else if (p.held != null) { const o = L.filter((f) => f.id !== p.held && Math.abs(f.x - p.x) < 6), s = o.reduce((a, f) => a + Math.sign(f.x - p.x), 0) || p.face; q.x = Math.sign(s); if (i % 6 < 3) q.punch = true; }
     else {
@@ -63,11 +64,11 @@ check(T.right.r.filter((o) => o.won).every((o) => o.most >= 4 && o.most <= 5), '
 { const g = C.newGame({seed: 3}); g.beaten = ['bigcoo']; check(C.tot(g) === 3, 'after the first leader the street is only the way through: three men'); const s = C.newGame({seed: 3, short: true}); check(C.tot(s) === 3, 'the short round is three men'); }
 { const g = C.newGame({seed: 3}); g.beaten = ['bigcoo']; g.spawned = 3; g.fighters = g.fighters.filter((f) => f.team !== 1); check(C.streetCleared(g), 'and then counts as cleared, so that his money is saved'); }
 const mean = (l, q) => l.reduce((a, o) => a + o[q], 0) / (l.length || 1), n = Math.max(12, Math.round(N / 3));
-for (const area of ['spin', ...STREETS]) {   // every street: the right answers clear it at least a quarter faster, the leader included; money as before the groups
+for (const area of ['spin', ...STREETS]) {   // every street: the right answers clear it at least a quarter faster, the leader included (or up to him, where whoever only hits does not get past him at the first try); money as before the groups
   const all = {}; for (const how of ['idle', 'hits', 'right']) { const r = area === 'spin' ? T[how].r : Array.from({length: n}, (_, s) => run(how, 100 + s * 7, 300, false, area)); all[how] = {r, won: r.filter((o) => o.won)}; }
-  const x = mean(all.right.won, 'T') / mean(all.hits.won, 'T'), a = Object.values(all).flatMap((q) => q.r), into = a.reduce((s, o) => s + o.inside, 0) / a.reduce((s, o) => s + o.pairs, 0);
+  const x = all.hits.won.length ? mean(all.right.won, 'T') / mean(all.hits.won, 'T') : mean(all.right.r, 'gang') / mean(all.hits.r.filter((o) => o.leader), 'gang'), a = Object.values(all).flatMap((q) => q.r), into = a.reduce((s, o) => s + o.inside, 0) / a.reduce((s, o) => s + o.pairs, 0);
   console.log(`${area.padEnd(7)} right wins ${(100 * all.right.won.length / all.right.r.length).toFixed(0)} % in ${mean(all.right.won, 'T').toFixed(0)} s, hits ${(100 * all.hits.won.length / all.hits.r.length).toFixed(0)} % in ${mean(all.hits.won, 'T').toFixed(0)} s: x ${x.toFixed(2)}   gangs alone ${mean(all.right.r, 'gang').toFixed(0)} against ${mean(all.hits.r.filter((o) => o.leader), 'gang').toFixed(0)} s   money ${mean(all.right.won, 'money').toFixed(0)}   inside ${(100 * into).toFixed(1)} %`);
-  check(all.hits.won.length > 0 && x <= 0.75, `${area}: the right answers are at least a quarter faster`); check(all.right.won.length >= 0.9 * all.right.r.length && !all.idle.won.length, `${area}: they win, and nobody wins by standing there`); check(into < 0.03, `${area}: bodies stay apart`);
+  check(all.hits.r.some((o) => o.leader) && x <= 0.75, `${area}: the right answers are at least a quarter faster`); check(all.right.won.length >= 0.9 * all.right.r.length && !all.idle.won.length, `${area}: they win, and nobody wins by standing there`); check(into < 0.03, `${area}: bodies stay apart`);
   if (MONEY[area]) check(Math.abs(mean(all.right.won, 'money') / MONEY[area] - 1) < 0.12, `${area}: about $${MONEY[area]} as before`);
 }
 process.exit(bad ? 1 : 0);

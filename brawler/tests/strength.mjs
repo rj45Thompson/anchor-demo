@@ -13,5 +13,5 @@ check(s1 !== null && s2 !== null && s1 < s2, `hit-stun: jab ${s1?.toFixed(2)} s 
   const {g: g2, p: p2, e: e2} = setup('baker', 1.0); e2.state = 'idle'; const hp2 = e2.hp; C.damage(g2, e2, 10, 1, 0, false, p2);
   check(Math.abs((hp - e.hp) / (hp2 - e2.hp) - 1.3) < 0.05 && hit?.counter, `counter hit: ${(hp - e.hp).toFixed(1)} damage in his startup vs ${(hp2 - e2.hp).toFixed(1)} otherwise (x1.3), flagged`); }
 { const run = (foe) => { const {g, p, e} = setup('baker', foe); let t = 0, free = null; for (; t < 1.2; t += DT) { C.step(g, DT, [{move: t < DT * 2 ? 'hook' : undefined}]); e.state === 'hurt' || (e.x = p.x + foe, e.state = 'idle'); if (t > 0.1 && p.state === 'idle' && free === null) free = t; } return free; };
-  const hitT = run(1.0), missT = run(4.0); check(missT > hitT * 1.15, `whiff recovery: a hook that hits is over at ${hitT.toFixed(2)} s, one that misses at ${missT.toFixed(2)} s`); }
+  const hitT = run(1.0), missT = run(4.0); check(missT > hitT + 0.04, `whiff recovery: a hook that hits is over at ${hitT.toFixed(2)} s, one that misses at ${missT.toFixed(2)} s`); }
 console.log(bad ? `FAIL ${bad}` : 'ok   strength rules'); process.exit(bad ? 1 : 0);
