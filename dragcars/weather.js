@@ -2,7 +2,7 @@
 // The rain is the shared core part (core/gfx/rain.js, its MIT source is credited there). The road, the sky and the light are written here from how the thing behaves,
 // and every number below is our own choice for this strip.
 //
-//   buildRain(THREE, { quality }) -> { group, update(camera, dt), dispose() }          rain around the camera, with splashes on the road
+//   buildRain(THREE, { quality, night }) -> { group, update(camera, dt), dispose() }          rain around the camera, with splashes on the road
 //   wetRoad(THREE, material, { quality }) -> { wetness, undo() }                       a node material made wet, and back
 //   overcast(THREE, skyMaterial) -> { amount, undo() }                                 the clear sky turned grey, and back
 //   buildShafts(THREE, { light, places? }) -> { mesh, update(camera), places }         columns of light along the sun's direction, ONE draw call
@@ -16,17 +16,18 @@ export const RAIN = {
   shutter: 0.05,                // s: a drop is drawn as long as the way it goes in this time
   share: 0.3,                   // how much of the car's speed leans the drops. All of it and the rain becomes a star field at 70 m/s
   cut: 200,                     // m/s: a camera faster than this has jumped, not driven
-  light: 0xffffff,
+  light: [0xffffff, 1.5], night: [0xa9bce6, 1],   // what the drops catch, and how much of it: a grey sky, or the glow of the lamps and the city
+  crown: 0.07,                  // m: a small splash; the rings do the rest
 };
 export const WET = {
   dark: 0.6, gloss: 0.34,       // wet asphalt: its colour times this, and the roughness of the film on it
   pool: { along: 0.045, across: 0.17, from: 0.12, to: 0.34, dark: 0.5, gloss: 0.04 },   // standing water: long down the strip (the ruts hold it), noise per m and the band where it begins
 };
 export const RING = {
-  cell: 0.5, every: 0.9,        // m, s: one drop lands in each square of this size this often
+  cell: 0.5, every: 1.2,        // m, s: one drop lands in each square of this size this often
   speed: 0.34, life: 0.55,      // m/s, s: a small ring runs outwards and is gone
   wave: 0.05, band: 0.028,      // m: from crest to crest, and how wide the running ring is
-  slope: 0.42, rough: 0.2,      // how steep its flanks are, and how much it dulls the film
+  slope: 0.2, rough: 0.12,      // how steep its flanks are, and how much it dulls the film
   seen: [10, 28],               // m from the eye: further off rings would only flicker
 };
 export const OVERCAST = { grey: [0.8, 0.84, 0.9], dim: 0.8, amount: 0.8 };
@@ -34,7 +35,7 @@ export const SHAFTS = {
   count: 22, from: -10, to: 560,   // m along the strip
   side: [15, 42],               // m from the middle: outside the 24 m of road, so no column stands in the driver's view of it
   width: [5, 11], length: [46, 70],   // m, to where the light has faded out
-  colour: [1, 0.96, 0.86], strength: 0.2,
+  colour: [1, 0.96, 0.86], strength: 0.42,
   air: 30, haze: 170,           // m: the glow needs this much air in front of it to build up, and the haze takes it again over this
   foot: 0.14, head: 0.45,       // share of the length over which it fades in from the ground and out into the cloud
 };
@@ -62,8 +63,8 @@ export function shaftPlaces(o = {}) {
 
 // ---------------------------------------------------------------- rain
 export function buildRain(THREE, o = {}) {
-  const n = RAIN[level(o.quality)];
-  const rain = makeRain(kit(THREE), { ...n, wind: RAIN.wind, fall: RAIN.fall, sky: RAIN.light, shutter: RAIN.shutter, share: RAIN.share, cut: RAIN.cut });
+  const n = RAIN[level(o.quality)], light = o.night ? RAIN.night : RAIN.light;
+  const rain = makeRain(kit(THREE), { ...n, wind: RAIN.wind, fall: RAIN.fall, sky: new THREE.Color(light[0]).multiplyScalar(light[1]), crown: RAIN.crown, lens: true, shutter: RAIN.shutter, share: RAIN.share, cut: RAIN.cut });
   return { group: rain.group, counts: n, update: (camera, dt) => rain.update(dt, camera), dispose: rain.dispose };
 }
 
@@ -93,7 +94,7 @@ export function wetRoad(THREE, mat, o = {}) {
   const drop = T.vec2(chance(63.7, 27.9), chance(35.3, 71.2)).mul(0.3).add(0.35);           // near the middle of its square, so the ring is all but gone at the edge
   const way = T.fract(at).sub(drop).mul(RING.cell), d = T.max(T.length(way), 1e-4), x = d.sub(age.mul(RING.speed));
   const left = T.max(T.oneMinus(age.div(RING.life)), 0), near = T.oneMinus(T.smoothstep(RING.seen[0], RING.seen[1], T.length(T.cameraPosition.sub(P))));
-  const bell = T.exp(x.div(RING.band).pow2().negate()).mul(left.mul(left)).mul(near).mul(wet);
+  const bell = T.exp(x.mul(x).div(-(RING.band ** 2))).mul(left.mul(left)).mul(near).mul(wet);
   const steep = T.sin(x.mul(2 * Math.PI / RING.wave)).mul(bell).mul(RING.slope);             // minus the slope: the way the normal leans
   const lean = T.vec3(way.x.div(d).mul(steep), 0, way.y.div(d).mul(steep));
   const flat = was.normalNode ?? ((mat.normalMap || mat.bumpMap) ? T.materialNormal : T.normalView);

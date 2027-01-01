@@ -14,4 +14,5 @@ assert.ok(at.some((p) => p.z > 0) && at.some((p) => p.z < 0));
 const w = read('dragcars/weather.js'), app = read('dragcars/app.js'), fx = read('dragcars/fx.js');
 assert.match(w, /from '\.\.\/core\/gfx\/rain\.js'/); for (const [n, s] of [['weather.js', w], ['app.js', app], ['fx.js', fx]]) assert.doesNotMatch(s, /\bAssets\/|\.prefab|\.hlsl|\.shader\b|sunTracker|godRays/i, n + ': nothing taken from another project\'s files');
 assert.match(app, /if \(NIGHT_ON\) shafts\.mesh\.visible = false; else rainDay\.shaft\(shafts\);/);
+assert.doesNotMatch(w, /\.pow2?\(|T\.pow2?\(/, 'a power of a number below 0 is undefined on the graphics card (the rings were black holes): write x.mul(x)');
 console.log('weather ok');

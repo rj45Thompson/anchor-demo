@@ -720,23 +720,24 @@ const rainDay = {
     const tv = trackView;
     let changed = false;
     if (!this.envDry) this.envDry = tv.scene.environment;
-    for (const m of this.roads) {                      // a road registered since the last run (the strip) is set too
+    for (const m of NIGHT_ON ? [] : this.roads) {      // by night the road is a wet black mirror already (night.js nightRoad). A road registered since the last run (the strip) is set too
       if (want && !this.wet.has(m)) { this.wet.set(m, wetRoad(THREE, m, { quality: GFX_Q })); changed = true; }
       if (!want && this.wet.has(m)) { this.wet.get(m).undo(); this.wet.delete(m); changed = true; }
     }
     for (const s of this.shafts) if (s.mesh.visible !== want) { s.mesh.visible = want; changed = true; }
     if (want === this.on) return changed;
     if (want) {
-      if (!this.rain) this.rain = buildRain(THREE, { quality: GFX_Q });
+      if (!this.rain) this.rain = buildRain(THREE, { quality: GFX_Q, night: NIGHT_ON });
       tv.scene.add(this.rain.group);
+    } else tv.scene.remove(this.rain.group);
+    if (want && !NIGHT_ON) {                           // a black sky has nothing to turn grey, and keeps its own probe
       this.sky = overcast(THREE, tv.sky.material);
       if (!this.envWet) {                              // the probe of the grey sky: a clone of the sky the camera sees shares its material
         const s = tv.sky.clone(); s.position.set(0, 0, 0); s.scale.setScalar(100);
         this.envWet = skyEnv(renderer, s, TRACK.landscape_material.ground_col);
       }
       tv.scene.environment = this.envWet;
-    } else {
-      tv.scene.remove(this.rain.group);
+    } else if (this.sky) {
       this.sky.undo(); this.sky = null;
       tv.scene.environment = this.envDry;
     }
