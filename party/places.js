@@ -294,6 +294,26 @@ export const PLACES = {
       root.add(b.mesh()); put('crate', w + 2.8, 3.4, 1.3, 0.7);
       return fans(seats); } },
 
+  // COLOUR CLASH: the paint shop; its colours are soft and not the four of the answers
+  paintshop: { mood: { sky: ['#e8d8f0', '#f4e8ea', '#fff4e0'], hemi: [0xfffaf2, 0xc0a8b8, 1.55], sun: [0xfff2dc, 2], fog: 0xece0e6 }, sign: [0x6a4a7a, 0xf4e8ff],
+    models: {},
+    build({ T, S, root, D, LW, rnd, ctex, put, fans }) {
+      const P = [0xf09ab8, 0x9ad4d8, 0xc4a4e4, 0xf6b48a, 0xa8b8ec, 0xe8e0d0], PS = ['#f0a8c0', '#a4d8dc', '#ccb0e8', '#f6c0a0', '#b0bef0'];
+      floor(T, root, ctex(512, 512, (x) => { x.fillStyle = '#dccdb8'; x.fillRect(0, 0, 512, 512); for (let j = 0; j < 8; j++) { x.fillStyle = 'rgba(120,96,80,.35)'; x.fillRect(0, j * 64, 512, 2); x.fillRect((j * 197) % 512, j * 64, 2, 64); } for (let i = 0; i < 26; i++) { const u = 40 + rnd() * 432, v = 40 + rnd() * 432, r = 8 + rnd() * 20; x.fillStyle = PS[(rnd() * 5) | 0]; x.beginPath(); x.arc(u, v, r, 0, 7); x.fill(); for (let k = 0; k < 7; k++) { const a = rnd() * 7, d = r * (1.1 + rnd() * 0.7); x.beginPath(); x.arc(u + Math.cos(a) * d, v + Math.sin(a) * d, 2 + rnd() * r * 0.24, 0, 7); x.fill(); } } }), 6, 4);
+      const b = bag(T), w = LW / 2, wz = -D - 7, seats = [];
+      b.box(60, 15, 0.4, 0, G, wz - 0.3, 0xb99cc6); b.box(60, 1.1, 0.3, 0, G, wz - 0.1, 0x8a6a9a);
+      // a tin of paint: silver, a coloured band, paint over the rim
+      const tin = (x, y, z, r, c) => { b.cyl(r, r, r * 1.9, x, y, z, 0xd8dce4, 14, 0.75); b.cyl(r * 1.02, r * 1.02, r * 1.1, x, y + r * 0.35, z, c, 14); b.cyl(r * 1.06, r * 1.06, r * 0.14, x, y + r * 1.85, z, 0xf4f6fa, 14); b.cyl(r * 0.9, r * 0.9, r * 0.1, x, y + r * 1.94, z, c, 14); b.box(r * 0.3, r * 0.9, r * 0.12, x + r * 0.3, y + r * 1.05, z + r * 1.0, c); };
+      for (const s of [-1, 1]) for (let q = 0; q < 2; q++) { const cx = s * (w - 0.6 + q * 5.2); for (const k of [-1, 1]) b.box(0.22, 6.6, 1.2, cx + k * 2.4, G, wz + 0.7, 0xb8844e); for (let r = 0; r < 4; r++) { b.box(4.9, 0.18, 1.3, cx, G + 0.3 + r * 1.65, wz + 0.7, 0xd8a868); for (let u = -1.85; u < 2; u += 0.92) if (rnd() < 0.9) tin(cx + u, G + 0.48 + r * 1.65, wz + 0.8, 0.38, P[(r + Math.round(u * 1.1) + q + 8) % 6]); } }
+      // the chart of colours on the wall in the middle, under the sign
+      for (let r = 0; r < 3; r++) for (let i = 0; i < 7; i++) b.box(0.72, 0.72, 0.1, -2.6 + i * 0.86, G + 1.5 + r * 0.86, wz + 0.05, new T.Color(P[i % 5]).lerp(new T.Color(0xffffff), 0.12 + r * 0.22).getHex());
+      // big tins to stand between, giant brushes, a ladder
+      tin(-w - 3.2, G, -D + 1, 1.15, P[2]); tin(-w - 5.4, G, 0.4, 0.9, P[0]); tin(w + 3.4, G, -D + 1.2, 1.15, P[1]); tin(w + 5.4, G, 0.6, 0.9, P[3]); tin(-w - 2.9, G, 3, 0.6, P[4]); tin(w + 3, G, 3.2, 0.6, P[2]);
+      const brush = (x, z, c, ry) => { const at = (g, dx) => g.rotateZ(Math.PI / 2).translate(dx, 0, 0).rotateY(ry).translate(x, G + 0.32, z); b.add(at(new T.CylinderGeometry(0.16, 0.24, 2.4, 8), 0), 0xd89a58); b.add(at(new T.BoxGeometry(0.9, 0.5, 0.34), -1.4), 0xc8ccd4); b.add(at(new T.BoxGeometry(0.86, 0.9, 0.3), -2.05), c); }; brush(-w - 4.6, 4, P[0], 0.5); brush(w + 5, 4.2, P[1], 2.5);
+      for (const k of [-1, 1]) b.box(0.16, 6, 0.16, w + 7.6 + k * 0.6, G, -D - 1.6, 0xe8b45a, 0, 1, 0); for (let r = 0; r < 7; r++) b.box(1.2, 0.12, 0.14, w + 7.6, G + 0.6 + r * 0.8, -D - 1.6, 0xf2c878);
+      for (let r = 0; r < 2; r++) { const z = -D - 1.8 - r * 1.5; for (let x = -w - 1.4; x < w + 2; x += 1.35) if (rnd() < 0.74) seats.push({ x: x + (rnd() - 0.5) * 0.3, y: G + r * 0.55, z, s: 1.42, ry: (rnd() - 0.5) * 0.5 }); } b.box(2 * w + 5, 0.55, 1.3, 0, G, -D - 3.4, 0x9a7aac, 0, 0.8);
+      root.add(b.mesh()); return fans(seats); } },
+
   // NUMBER RUSH: the classroom
   classroom: { mood: { sky: ['#a8d8f0', '#dcefe8', '#fff4d8'], hemi: [0xfff8ea, 0xc0a888, 1.55], sun: [0xfff0cc, 2], fog: 0xe8e0c8 }, sign: [0x9a6636, 0xe0b070],
     models: { chalkboard: U('arcade/models/low/chalkboard.glb') },
