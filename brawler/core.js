@@ -308,7 +308,7 @@ function versusStep(g, dt) {
 
 // ---- THREE AND FOUR PLAYERS (newGame({four: true})). crew() is 0 with one or two on the street, and then every rule and number is the older one, to the last bit (tests/same12.mjs).
 //   men: so many foes for one; strike: how many may strike at once in the whole street, never more than two at one hero; lead: a leader's health, shake: so many blows in a row he takes, pause: how long he waits between his own; help: the men he calls at half health; cap: foes at once; pay: what the street pays in all
-export const CREW = {3: {men: 1.5, strike: 3, lead: 2.6, shake: 2, pause: 0.7, help: 3, cap: 7, pay: 1.25}, 4: {men: 1.9, strike: 4, lead: 3.9, shake: 2, pause: 0.6, help: 4, cap: 7, pay: 1.5}};
+export const CREW = {3: {men: 1.5, strike: 3, lead: 2.6, shake: 2, pause: 0.7, help: 3, cap: 7, pay: 1.25}, 4: {men: 1.9, strike: 4, lead: 4.8, shake: 2, pause: 0.5, help: 4, cap: 7, pay: 1.5}};
 export const SPAN = 9, HELP_T = 1.5, HELP_HP = 0.3, HELPS = 2;   // nobody is more than SPAN m from the farthest friend; a friend holds GRAB for HELP_T s beside who was knocked out, HELPS times in a street
 export const crew = (g) => { if (!g.four || g.versus) return 0; let n = 0; for (const p of g.players) if (!p.away) n++; return n > 2 ? Math.min(n, 4) : 0; };
 const owed = (g) => !!crew(g) && g.owed > 0.999;   // men of a group who have not come yet

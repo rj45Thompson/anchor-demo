@@ -1,5 +1,5 @@
 import { execSync } from 'node:child_process';
-const dir = process.argv[2], N = +process.argv[3] || 100, res = {};
+const dir = process.argv[2] || import.meta.dirname + '/..', N = +process.argv[3] || 100, res = {};
 for (const back of [0, 1]) { const first = {}; const seen = {};
   for (let n = 1; n <= N; n++) {
     let out = ''; try { out = execSync(`node ${import.meta.dirname}/story_hb.mjs ${dir} ${process.env.TEMP || '.'}/hb${back} ${n}`, {env: {...process.env, BACK: back ? '1' : ''}, encoding: 'utf8'}); } catch (e) { out = e.stdout || ''; }
