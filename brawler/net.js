@@ -63,7 +63,7 @@ export async function openRoom(code, host, h) {
 export function encode(g, events, mode) {
   return {a: g.area, m: g.money, b: g.beaten, sb: mustClear(g) ? 1 : 0, vs: g.versus || null, lk: g.lock, md: mode, ev: events,
     f: g.fighters.map((f) => ({id: f.id, kind: f.kind, look: f.look, team: f.team, player: f.player, x: f.x, y: f.y, z: f.z, vx: f.vx, face: f.face, state: f.state, t: f.t, move: f.move,
-      hp: f.hp, grey: f.grey, away: f.away, max: f.max, flash: f.flash, inv: f.inv, way: f.way, open: f.open, stagger: f.stagger, mash: f.mash || undefined, rise: f.rise || undefined, tech: f.tech || undefined, hold: f.hold, held: f.held, limbs: f.limbs, struck: f.struck, stats: f.stats, moves: f.moves, special: f.special})),
+      hp: f.hp, grey: f.grey, away: f.away, max: f.max, flash: f.flash, inv: f.inv, way: f.way, open: f.open, stagger: f.stagger, mash: f.mash || 0, rise: f.rise || 0, tech: f.tech || 0, rung: f.rung || 0, hold: f.hold, held: f.held, limbs: f.limbs, struck: f.struck, stats: f.stats, moves: f.moves, special: f.special})),
     o: g.objects, fl: g.flying, c: g.coins};
 }
 // puts a snapshot into the guest's copy of the game. Fighters already on screen keep their place and are eased to the new one by ease().

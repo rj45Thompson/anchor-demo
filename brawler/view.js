@@ -1,5 +1,5 @@
 // Suds & Thunder: the drawing. Fighters are chunky toy puppets built in code, cel-shaded with an ink outline; the town is built the same way.
-import {foesOf, GRAV, lieTime, KINDS, MOVES, moveOf, moveFor, wearStage, AREAS, DEPTH, OBJECT_KINDS, GOODS, maxHp, doorsOf, doorList, doorShut, DOOR_IN, DOOR_DARK} from './core.js';
+import {foesOf, GRAV, lieTime, ringOf, KINDS, MOVES, moveOf, moveFor, wearStage, AREAS, DEPTH, OBJECT_KINDS, GOODS, maxHp, doorsOf, doorList, doorShut, DOOR_IN, DOOR_DARK} from './core.js';
 import {FoeLight} from './foelight.js';
 import {standStep, blowStart, blowClock} from './stands.js';
 import {shake as camShake, damp} from '../camkit/camkit.js';
@@ -189,7 +189,7 @@ function syncGear(p, f) {
   }
 }
 function dropPuppet(scene, p) {
-  scene.remove(p.root);
+  scene.remove(p.root); if (p.up) scene.remove(p.up.g);
   p.mats.forEach((m) => m.dispose()); p.shadow.material.dispose();
 }
 
@@ -1163,6 +1163,14 @@ export class View {
     if (this.fx) for (const s of [-1, 1]) this.fx.play('dust', {position: new T.Vector3(x + s * r * 0.75, 0.15, z), scale: 0.9});
   }
   shockStep(dt) { for (const s of this.shocks || []) { s.t += dt; const u = Math.min(1, s.t / 0.12), k = 0.3 + (s.r - 0.3) * u; s.m.scale.set(k, k * 0.5, 1); s.m.material.opacity = 0.85 * (1 - Math.max(0, s.t - 0.12) / 0.35); if (s.t > 0.47) { this.scene.remove(s.m); s.m.material.dispose(); s.done = true; } } if (this.shocks) this.shocks = this.shocks.filter((s) => !s.done); }
+  // GET UP IN TIME: round whoever lies there an open ring closes on a fixed one; both turn white in the moment that counts. Always towards the camera and in front of everything. Pressed too soon: it stops and goes grey
+  upRing(p, f, g, dt) {
+    const r = ringOf(g, f); let u = p.up; if (r) { if (u) u.left = 0.22; } else if (u && f.state === 'down' && f.rung === 1) u.left -= dt; else if (u) u.left = 0;
+    if (!r && !(u?.left > 0)) { if (u) u.g.visible = false; return; }
+    if (!u) { const mk = (name, a, b) => { const m = new T.Mesh(geo(name, () => new T.RingGeometry(a, b, 56)), new T.MeshBasicMaterial({transparent: true, depthWrite: false, depthTest: false, fog: false, toneMapped: false, side: T.DoubleSide})); m.renderOrder = 7; return m; }; u = p.up = {g: new T.Group(), mark: mk('upMark', 0.42, 0.48), run: mk('upRun', 0.9, 1), left: 0.22, k: 1}; u.g.add(u.mark, u.run); this.scene.add(u.g); }
+    if (r) u.k = r.k; u.g.visible = true; u.g.position.set(f.x, Math.max(0.6, f.y + 0.5), f.z + 0.3); u.g.quaternion.copy(this.cam.quaternion);
+    u.run.scale.setScalar(0.5 + 1.0 * u.k); u.mark.scale.setScalar(r?.now ? 1.15 : 1); u.mark.material.color.setHex(r ? r.now ? 0xffffff : 0xf4ecd8 : 0x77727a); u.run.material.color.setHex(r ? r.now ? 0xffffff : 0xffc93c : 0x77727a);
+  }
   ring(x, y, z, color, size) {
     const m = new T.Mesh(new T.RingGeometry(0.22, 0.3, 40), new T.MeshBasicMaterial({color, transparent: true, depthWrite: false, depthTest: false, side: T.DoubleSide, blending: T.AdditiveBlending}));
     m.position.set(x, y, z + 0.5); m.renderOrder = 6; this.scene.add(m); this.sparks.push({m, vx: 0, vy: 0, t: 0, life: 0.5, grow: size});
@@ -1260,6 +1268,8 @@ export class View {
       if (e.type === 'block') { this.spark(e.x, e.y, e.z, false, 0x9be7ff); }
       if (e.type === 'hit' && g.zone) this.splash(e);   // every blow in the zone: a water sheet from the contact point in the blow's direction, a thin shock line, drops hanging in the air
       if (e.type === 'ring') this.ring(e.x, 1.1, e.z, 0xcfefff, 0.6);
+      if (e.type === 'ringpress' && e.q > 1) this.ring(e.x, 0.7, e.z, e.q > 2 ? 0xffffff : 0xffc93c, e.q > 2 ? 5 : 2.5);
+      if (e.type === 'burst' && e.r) this.groundRing(e.x, e.z, e.r);   // the kick upward: as wide as it throws them back
       /* dash: no drawn line, he just slides */
       if (e.type === 'shutter') { const m = (this.doors || []).find((q) => q.userData.d.side === e.side); if (m) m.userData.shake = 0.4; }
       if (e.type === 'zone') { this.shake = 0.25; }
@@ -1313,7 +1323,7 @@ export class View {
         p.ring.position.y = (0.03 - f.y) / (size * p.scale);
         p.ring.scale.setScalar((1 + Math.sin(time * 3) * 0.04) / p.scale);
         p.ring.material.opacity = 0.75;
-        p.ring.visible = !['down', 'ko'].includes(f.state) && !rolling(f);
+        p.ring.visible = !['down', 'ko'].includes(f.state) && !rolling(f); this.upRing(p, f, g, dt);
       }
       if (f.player >= 0 && look === 'mags' && !f.away && p.actor.bones.Head && p.root.visible !== false && !globalThis.__NOCLOTH) {   // the headband tails of Suds
         p.root.updateMatrixWorld(true); const B = p.actor.bones, [cH, cS, cA] = this.clothV, fx = f.face || 1, fz = 0, k = size, wind = g.area === 'oddshop' ? [0, 0] : [1.6, 0.6];

@@ -841,7 +841,7 @@ let padUse = false, padPause = false, padSeen = false;
 const STEPS = [['move', 'Drag the stick to move', 'WASD to move'], ['hit', 'Tap LP or LK to hit', 'J to hit'], ['block', 'Hold the shield to block', 'L to block'], ['grab', 'Tap the hand to grab', 'I to grab'], ['special', 'Tap the lightning for your special', 'U for your special']];
 let helpDone = new Set(savedList('suds.help')), helpMove = 0, helpShown = {}, helpStage = 0, helpArea = null;
 const helpTick = (step) => { if (helpDone.has(step)) return; helpDone.add(step); localStorage.setItem('suds.help', JSON.stringify([...helpDone])); };
-const ASK = {block: 'BLOCK', grab: 'GRAB', dodge: 'STEP ASIDE', held: 'THROW HIM', open: 'HIT HIM'}; let answerId = null, answerT = 0;
+const ASK = {block: 'BLOCK', grab: 'GRAB', dodge: 'STEP ASIDE', held: 'THROW HIM', open: 'HIT HIM'}; let answerId = null, answerT = 0, upDone = 0;
 const firstHelp = new FirstHelp(), lessonEv = []; let lesson = null;
 function litPlates() {
   const p = g.players[0]; if (!p || mode !== 'play') return;
@@ -880,6 +880,7 @@ function handle(events) {
     if (e.type === 'over') A.prop('game_over');
     if (e.type === 'boss-down') A.prop('boss_down');
     if (e.type === 'parry') A.prop('parry');
+    if (e.type === 'ringpress' && e.q > 1) { if (e.q > 2) A.prop('parry'); if (e.id === g.players[net?.role === 'guest' ? 1 : 0]?.id) upDone++; }
     if (e.type === 'doorEnd') A.prop('heavy_door', 0.5);
     if (e.type === 'behind' && g.players.some((q) => q.id === e.to)) { A.sfx([{type: 'behind'}]); behind = {until: performance.now() + 900, side: e.side < 0 ? -1 : 1, id: e.to}; const bm = $('#behindMark'); bm.className = (e.side < 0 ? 'l' : 'r'); void bm.offsetWidth; bm.classList.add('on'); }
     if (e.type === 'squeak') A.prop('chicken_squeak');
@@ -1002,6 +1003,7 @@ function hud(dt) {
       if (next?.id !== answerId) { answerId = next?.id ?? null; answerT = 0.4; }
       el.hidden = !next;
       if (next) { const w = C.wayNow(g, next), ask = next.id === me.held ? 'held' : next.open > 0 ? 'open' : w === 'grab' && next.state === 'attack' ? 'block' : w, left = ask === 'open' ? 1 - next.t / next.stagger : ask === 'held' ? (me.holdT ?? 1.8) / 1.8 : 0, at = view.screen(next.x, next.y + 2.3 * C.KINDS[next.kind].size, next.z), high = C.warnLive(next) ? 34 : 0; el.textContent = ASK[ask]; el.className = left ? 'pays' : w; el.style.setProperty('--left', Math.round(left * 100) + '%'); el.style.left = Math.max(48, Math.min(VP.w - 48, at.x)) + 'px'; el.style.top = Math.max(84, at.y - high) + 'px'; }
+      const lie = mode === 'play' && me && upDone < 2 && C.ringOf(g, me); if (lie) { const at = view.screen(me.x, me.y + 2.2, me.z); el.hidden = false; el.textContent = lie.now ? 'NOW' : 'PRESS AS IT CLOSES'; el.className = lie.now ? 'pays' : ''; el.style.setProperty('--left', '100%'); el.style.left = Math.max(96, Math.min(VP.w - 96, at.x)) + 'px'; el.style.top = Math.max(84, at.y) + 'px'; answerId = null; }   // until he has got up in time twice
     }
     { const rs = [...warns, $('#answer')].filter((e) => !e.hidden).map((e) => e.getBoundingClientRect()); for (const sy of document.querySelectorAll('.say')) { const r = sy.getBoundingClientRect(); sy.style.visibility = rs.some((m) => m.right > r.left && m.left < r.right && m.bottom > r.top && m.top < r.bottom) ? 'hidden' : ''; } }   // a bubble never lies under the mark of a blow that is coming: the mark wins
   }
