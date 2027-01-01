@@ -768,7 +768,7 @@ function usePlace() {
   g.events = []; C.rest(g); A.sfx(g.events); writeSave();
   banner(quickRun ? 'Rested' : 'Rested and saved');
 }
-let ctlN = 0, ctlRects = null, liftShown = false, grabPad = null;   // the prompt names a thing to pick up (a weapon beside the hero): tapping the plate is the GRAB button
+let ctlN = 0, ctls = null, liftShown = false, grabPad = null;   // the prompt names a thing to pick up (a weapon beside the hero): tapping the plate is the GRAB button
 $('#prompt').addEventListener('click', () => { if (mode !== 'play') return; if (place) usePlace(); else if (liftShown) touch.tapped.add('grab'); });
 $('#pauseBtn').addEventListener('click', () => { if (mode === 'play') showPause(); });
 
@@ -1014,10 +1014,10 @@ function hud(dt) {
   const pr = $('#prompt');
   const wp0 = g.players[net?.role === 'guest' ? 1 : 0], wNear = mode === 'play' && wp0 && !wp0.hold && wp0.held == null && ['idle', 'walk'].includes(wp0.state) ? g.objects.find((o) => C.OBJECT_KINDS[o.kind]?.swing && Math.hypot(o.x - wp0.x, (o.z - wp0.z) * 1.2) < 1.15) : null;
   { const gp = (grabPad ||= document.querySelector('#pads [data-pad=grab]')); if (gp) gp.classList.toggle('lit', !!wNear || lesson?.pad === 'grab'); }   // the GRAB button lights up beside a weapon
-  if (touchy && mode === 'play' && (++ctlN % 3) === 0) {   // B85: a stick or a button that covers someone who is attacking fades to 35 % for the moment
-    if (ctlN % 60 === 0 || !ctlRects) ctlRects = [...document.querySelectorAll('#pads .pad, #strikes [data-move], #stick')].filter((e) => e.offsetParent !== null).map((e) => e.getBoundingClientRect()).filter((r) => r.width > 8);
-    let cov = false; for (const o of g.fighters) { if (o.team !== 1 || o.state !== 'attack') continue; const a = view.screen(o.x - 0.45, 0, o.z), b2 = view.screen(o.x + 0.45, 1.9, o.z), l = Math.min(a.x, b2.x), r = Math.max(a.x, b2.x), t = Math.min(a.y, b2.y), bt = Math.max(a.y, b2.y), area = (r - l) * (bt - t); if (area < 1) continue; let c = 0; for (const q of ctlRects) { const w = Math.max(0, Math.min(r, q.right) - Math.max(l, q.left)), h = Math.max(0, Math.min(bt, q.bottom) - Math.max(t, q.top)); c += w * h; } if (c / area > 0.5) { cov = true; break; } }
-    document.body.classList.toggle('ctlFade', cov);
+  if (touchy && (++ctlN % 3) === 0) {   // a stick or a button is only a ghost while a fighter is under it, and for 0.3 s after (each for itself, as in Chunky Puck)
+    if (ctlN % 60 === 0 || !ctls) { const was = ctls || []; ctls = [...document.querySelectorAll('#pads .pad, #strikes [data-move], #stick')].filter((e) => e.offsetParent !== null).map((e) => ({e, r: e.getBoundingClientRect(), t: was.find((q) => q.e === e)?.t || 0})).filter((q) => q.r.width > 8); }
+    const boxes = mode !== 'play' ? [] : g.fighters.filter((o) => o.state !== 'ko' && !o.away).map((o) => { const lying = o.state === 'down', w = lying ? 0.9 : 0.4, a = view.screen(o.x - w, o.y || 0, o.z), b2 = view.screen(o.x + w, (o.y || 0) + (lying ? 0.5 : 1.85 * (C.KINDS[o.kind]?.size || 1)), o.z); return [Math.min(a.x, b2.x), Math.min(a.y, b2.y), Math.max(a.x, b2.x), Math.max(a.y, b2.y)]; });
+    for (const q of ctls) { const r = q.r, under = boxes.some((k) => k[0] < r.right && k[2] > r.left && k[1] < r.bottom && k[3] > r.top); q.t = under ? performance.now() + 300 : q.t; q.e.classList.toggle('ghost', performance.now() < q.t); }
   }
   const lift = !place && mode === 'play' && wp0 && !C.foeNear(g, wp0) && (canTeachGrab() || !!wNear);   // no plate on the hero while a foe is within reach; the GRAB button still lights up beside a weapon
   liftShown = lift;

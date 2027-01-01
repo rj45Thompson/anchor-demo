@@ -232,7 +232,7 @@ for (const area of ['yards', 'market', 'ledger', 'tower']) {
     if (foes.length && Math.floor(t / DT) % 240 === 239) C.damage(g, Object.assign(foes[0], {inv: 0, state: 'idle'}), 1e6, 1, 5, true, p);
   }
   check(first >= 2.5, `${area}: nobody comes for the first moments after walking in (${first?.toFixed(1)} s)`);
-  check(Math.max(...most.slice(0, 3)) === 1, `${area}: the first three come one at a time: ${most}`);
+  const end = {yards: 2, market: 3, ledger: 3, tower: 3}[area]; check(end ? Math.max(...most) <= 5 && Math.max(...most.slice(0, end)) <= end && most[end] <= 2 : Math.max(...most.slice(0, 3)) === 1, `${area}: ${end ? 'the first group is ' + end + ' men, the next waits for its end, never more than five' : 'the first three come one at a time'}: ${most}`);
   check(Math.max(...most.slice(3, 6)) <= 2, `${area}: the next three come in pairs at most: ${most}`);
 }
 
@@ -770,7 +770,7 @@ check(C.grade({secs: 20, hurt: 0, parries: 0}).score > C.grade({secs: 20, hurt: 
     for (let i = 0; i < 600 && !g.fighters.some((f) => f.team === 1); i++) C.step(g, 1 / 60, [{}]);
     const e = g.fighters.find((f) => f.team === 1);
     g.fighters = [p, e]; g.objects = []; g.spawnT = 1e9; g.lock = null;
-    Object.assign(e, {kind, hp: 1e6, max: 1e6, x: 20, z: 2.4, y: 0, vx: 0, vz: 0, vy: 0, state: 'idle', t: 0, move: null, inv: 0, frozen: false, think: 99, face: -side, goal: {move, patience: 9}, limbs: {armR: 999, armL: 999, legR: 999, legL: 999}});
+    Object.assign(e, {way: undefined, group: false, flank: 0, kind, hp: 1e6, max: 1e6, x: 20, z: 2.4, y: 0, vx: 0, vz: 0, vy: 0, state: 'idle', t: 0, move: null, inv: 0, frozen: false, think: 99, face: -side, goal: {move, patience: 9}, limbs: {armR: 999, armL: 999, legR: 999, legL: 999}});
     Object.assign(p, {x: 20 + side * gap, z: 2.4, y: 0, vx: 0, vz: 0, vy: 0, state: 'idle', t: 0, move: null, face: -side, inv: 0, hp: 1e6, hold: null, buffer: null});
     return {g, p, e};
   };
@@ -807,5 +807,16 @@ check(C.grade({secs: 20, hurt: 0, parries: 0}).score > C.grade({secs: 20, hurt: 
   for (const [what, ok] of cases) check(ok, what);
 }
 
+// bodies, reach and getting up (the owner, 12-31: "collisions very buggy", "Mother Iron's collision seems off", "hammered as soon as I got up")
+{ const arena = (kind, dx, dz) => { const g = C.newGame({seed: 9}); g.beaten = ['bigcoo']; C.enterArea(g, 'market', 25); g.spawnT = 1e9; g.fighters = g.fighters.filter((f) => f.team !== 1); const p = g.players[0], f = C.spawnForTest(g, kind, 25, 2.2); f.think = 1e9; f.hp = f.max = 1e6; f.face = 1; p.x = 25 + dx; p.z = 2.2 + dz; p.hp = 1e5; return {g, p, f}; };
+  const meets = (mv, dx, dz, y = 0) => { const {g, p, f} = arena('crumb', dx, dz); f.state = 'attack'; f.move = mv; f.t = 0; f.hits = []; const h = p.hp; for (let i = 0; i < 120 && f.state === 'attack'; i++) { p.x = 25 + dx; p.z = 2.2 + dz; p.y = y; p.vy = 0; p.vx = p.vz = 0; p.state = y ? 'jump' : 'idle'; C.step(g, 1 / 60, [{}]); } return p.hp < h; };
+  check(meets('swing', 1.5, 0) && !meets('swing', 2.3, 0), 'Mother Iron\'s iron meets him at 1.5 m and not at 2.3 m, where it is not drawn');
+  check(!meets('swing', 1.3, 0.6) && !meets('kick', 1.3, 0.6), 'whoever steps 0.6 m out of her lane is not hit');
+  check(meets('slam', 2.3, 0) && !meets('slam', 2.9, 0) && !meets('slam', 1.5, 0, 0.6), 'her ground blow counts inside the drawn ring (2.6 m), not outside, and a jump goes over it');
+  for (const mv of ['swing', 'kick', 'slam']) check(C.moveOf('crumb', mv).a >= 0.5, `her ${mv} is announced for half a second or more`);
+  const {g, p, f} = arena('baker', 1.1, 0); C.damage(g, p, 5, 1, 4, true, f); let hit = 0, stood = 0; for (let i = 0; i < 400; i++) { const h = p.hp; if (i % 3 === 0 && (p.state !== 'down' || p.y <= 0)) C.damage(g, p, 5, 1, 1, false, f); if (p.hp < h) { hit = i; break; } C.step(g, 1 / 60, [{}]); if (p.state === 'idle') stood++; }
+  check(hit && stood >= 34 && stood <= 40, `nothing hits him from the ground until 0.6 s after he stands (${(stood / 60).toFixed(2)} s)`);
+  const q = arena('baker', 0.05, 0.02); for (let i = 0; i < 60; i++) C.step(q.g, 1 / 60, [{}]); check(Math.hypot((q.p.x - q.f.x) / 0.7, (q.p.z - q.f.z) / 0.6) > 0.95, 'two standing bodies inside each other are apart within a second');
+}
 console.log(bad ? `\n${bad} of ${n} FAILED` : `\nall ${n} passed`);
 process.exit(bad ? 1 : 0);

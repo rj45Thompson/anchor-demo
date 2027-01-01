@@ -1,5 +1,5 @@
 // Suds & Thunder: the drawing. Fighters are chunky toy puppets built in code, cel-shaded with an ink outline; the town is built the same way.
-import {GRAV, lieTime, KINDS, MOVES, moveOf, moveFor, wearStage, AREAS, DEPTH, OBJECT_KINDS, GOODS, maxHp, doorsOf, doorList, doorShut, DOOR_IN, DOOR_DARK} from './core.js';
+import {foesOf, GRAV, lieTime, KINDS, MOVES, moveOf, moveFor, wearStage, AREAS, DEPTH, OBJECT_KINDS, GOODS, maxHp, doorsOf, doorList, doorShut, DOOR_IN, DOOR_DARK} from './core.js';
 import {FoeLight} from './foelight.js';
 import {standStep, blowStart, blowClock} from './stands.js';
 import {shake as camShake, damp} from '../camkit/camkit.js';
@@ -106,7 +106,7 @@ export async function upgradeCast(view) {
     try {
       const g = await L.loadAsync(new URL(OWN[kind].replace('models/', 'models/hq/'), import.meta.url).href);
       view.cast[kind] = g.scene;
-      for (const [id, p] of [...view.puppets]) if (p.kind === kind) { dropPuppet(view.scene, p); view.puppets.delete(id); }   // they are built again, from the new body, on the next frame
+      for (const [id, p] of [...view.puppets]) if (p.kind === kind) { dropPuppet(view.scene, p); view.puppets.delete(id); } { const w = view.warmed?.get(kind); if (w) { view.foeLight?.drop(w); dropPuppet(view.scene, w); view.warmed.delete(kind); } }   // they are built again, from the new body, on the next frame
     } catch (e) { console.warn('Suds & Thunder: the full-quality ' + kind + ' did not load; keeping the light one', e); }
   }
 }
@@ -209,7 +209,10 @@ const BOX_STEP = !/[?&]box=0/.test(location.search);
 const FOE_FISTS_UP = !/[?&]fists=0/.test(location.search);   // from 2.8 m the foe's arms go up: the recorded boxing step's upper body over the run (the legs still run until 1.9 m)
 const LAYERED = ['jab', 'cross', 'hook', 'upper', 'body'];   // hand blows ride on the arms while the legs keep walking
 // how far (metres) the body drives into each strike, out and back again around the moment it lands
-const LUNGE = {jab: 0.24, cross: 0.32, hook: 0.26, upper: 0.24, body: 0.28, kick: 0.16, heavykick: 0.24, front: 0.2, headbutt: 0.3, swing: 0.26};
+const LUNGE = {jab: 0.24, cross: 0.32, hook: 0.26, upper: 0.24, body: 0.28, kick: 0.16, heavykick: 0.24, front: 0.2, headbutt: 0.3, swing: 0.12, breaker: 0.45};
+const HIP_AT = 0.2;   // the overhand capture takes a step of a metre: in a swing the hips stay this far (times size) in front of where the rules have him, or he is drawn through the one he hits
+const HIP_HELD = ['swing', 'slam', 'toss'];
+const hipsHeld = (next, f, a) => f.state === 'attack' && HIP_HELD.includes(f.move) ? (P) => { if (next) next(P); P[2] = Math.min(P[2], HIP_AT / 0.846); } : next;
 function lunge(f) {
   if (f.state !== 'attack' || !LUNGE[f.move]) return 0;
   const m = moveFor(f), u = f.t < m.a ? f.t / m.a : 1 - (f.t - m.a) / (m.dur - m.a);
@@ -282,7 +285,7 @@ function animate(p, f, dt, g) {
     if (on && !p.warn) { p.warn = new T.Sprite(new T.SpriteMaterial({map: puff(), color: 0xff7a1a, transparent: true, depthWrite: false, blending: T.AdditiveBlending, depthTest: false})); p.warn.renderOrder = 6; const hb = p.actor.bones.LeftHand; if (hb) { hb.add(p.warn); p.warn.position.set(0, 0.08, 0.02); } else { p.root.add(p.warn); p.warn.position.set(0, 1.15, 0.2); } }   // in the fist that throws it (the uppercut clip's left hand), not at the hips
     if (p.warn) { p.warn.visible = on; if (on) { const k = Math.min(1, f.t / moveFor(f).a); p.warn.scale.setScalar((0.35 + 0.75 * k) / p.root.scale.x); p.warn.material.opacity = 0.35 + 0.6 * k * (0.7 + 0.3 * Math.sin(f.t * 28)); } } }
   const fresh = s !== p.was || (s === 'attack' && f.t < p.stateT);
-  p.stateT = f.t; a.footLock = false; if (p.cheer > 0) p.cheer -= dt; a.poseMod = withHit(jumpMod(f, p), p, dt);
+  p.stateT = f.t; a.footLock = false; if (p.cheer > 0) p.cheer -= dt; a.poseMod = hipsHeld(withHit(jumpMod(f, p), p, dt), f, a);
   if (f.team === 1 && f.player < 0) { const sp = Math.hypot(f.vx, f.vz); a.poseMod = styleStep(p, f, dt, {next: a.poseMod, bend: bendBone, moving: s === 'walk' && sp > 0.4, speed: sp, waiting: heroDown || (f.think > 0.9 && !f.goal)}); }
   if (a.reacting) { a.reacting.legs = s === 'walk' && Math.hypot(f.vx, f.vz) > 0.6 ? Math.max(0.3, a.reacting.legs - dt * 5) : Math.min(1, a.reacting.legs + dt * 5); if (s === 'attack' || s === 'jump' || s === 'block') a.reacting.leave ||= 0.12; }
   if (p.fallQ && !['down', 'ko', 'getup'].includes(s)) { if (p.fallQ.on !== 'rise') a.reset(); p.fallQ = null; p.clip = null; if (p.sm) p.sm.state = null; }   // helped up or set on the feet by the rules
@@ -1119,8 +1122,19 @@ export class View {
     { const moving = new Set((this.area.group.userData.cloth || []).concat(this.doors, this.doors.flatMap((m) => [m.userData.shutter, m.userData.arrow, m.userData.halo]))); this.area.group.traverse((o) => { if (o !== this.area.group && !moving.has(o)) { o.matrixAutoUpdate = false; o.updateMatrix(); } }); for (const lv of this.area.group.userData.live || []) lv.traverse((o) => { o.matrixAutoUpdate = true; }); this.area.group.updateMatrixWorld(true); }   // the street never moves: its matrices are worked out once, not every frame (speed)
     document.body.style.setProperty('--sky1', this.area.sky[0]); document.body.style.setProperty('--sky2', this.area.sky[1]);
     this.scene.background = canvasTexture(4, 256, (c, w, h) => { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, this.area.sky[0]); gr.addColorStop(0.62, this.area.sky[1]); c.fillStyle = gr; c.fillRect(0, 0, w, h); });
-    this.camX = null;
+    this.camX = null; this.warmUp(id);
   }
+  /** Every kind of man this street can send is drawn once now, far under the ground, while the street is still dark: his pictures and shaders go to the graphics card here and not in the middle of the first fight (it stood still for 150 to 500 ms). They stay in memory, so that the next group finds them there too. */
+  warmUp(id) {
+    const all = this.warmed ||= new Map(); this.foeLight ||= new FoeLight(this.r, this.scene, puff());
+    for (const k of foesOf(id)) {
+      let p = all.get(k); if (!this.cast[k]) continue; wantStyle(k, this.clips);
+      if (!p) { p = buildPuppet(k, this.cast, this.clips); p.root.position.set(0, -60, 0); this.scene.add(p.root); all.set(k, p); }
+      p.root.visible = true; if (EDGE) { this.foeLight.set(p, k, 1, true, this.area.group.userData.lampList); const q = p.foeLight; q.line.frustumCulled = q.pool.frustumCulled = false; }
+    }
+    this.warmN = 2;
+  }
+  warmEnd() { for (const p of this.warmed.values()) { p.root.visible = false; if (p.foeLight) p.foeLight.line.visible = p.foeLight.pool.visible = false; } }
   splash(e) {   // a water sheet from the contact point along the blow, round drops that hang, one thin bright line; cyan-white, no squares
     const dir = e.dir || 1;
     if (!this.softTex) this.softTex = canvasTexture(64, 64, (c) => { const gr = c.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.45, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = gr; c.fillRect(0, 0, 64, 64); });
@@ -1133,6 +1147,13 @@ export class View {
     }
     const line = sp(1.0, 0.045, 0xe8fbff, 1); line.position.set(e.x + dir * 0.5, e.y, e.z + 0.35); this.sparks.push({m: line, vx: dir * 3, vy: 0, t: 0, life: 0.12, drag: 1, grav: 0});
   }
+  // the shock of a ground blow, lying on the street: it runs out exactly as far as the blow counts (core RING), half as deep as wide
+  groundRing(x, z, r) {
+    const m = new T.Mesh(this.ringGeo ||= new T.RingGeometry(0.8, 1, 48), new T.MeshBasicMaterial({color: 0xe8d9bd, transparent: true, opacity: 0.85, depthWrite: false, side: T.DoubleSide}));
+    m.rotation.x = -Math.PI / 2; m.position.set(x, 0.05, z); m.renderOrder = 3; m.scale.set(0.3, 0.15, 1); this.scene.add(m); (this.shocks ||= []).push({m, t: 0, r});
+    if (this.fx) for (const s of [-1, 1]) this.fx.play('dust', {position: new T.Vector3(x + s * r * 0.75, 0.15, z), scale: 0.9});
+  }
+  shockStep(dt) { for (const s of this.shocks || []) { s.t += dt; const u = Math.min(1, s.t / 0.12), k = 0.3 + (s.r - 0.3) * u; s.m.scale.set(k, k * 0.5, 1); s.m.material.opacity = 0.85 * (1 - Math.max(0, s.t - 0.12) / 0.35); if (s.t > 0.47) { this.scene.remove(s.m); s.m.material.dispose(); s.done = true; } } if (this.shocks) this.shocks = this.shocks.filter((s) => !s.done); }
   ring(x, y, z, color, size) {
     const m = new T.Mesh(new T.RingGeometry(0.22, 0.3, 40), new T.MeshBasicMaterial({color, transparent: true, depthWrite: false, depthTest: false, side: T.DoubleSide, blending: T.AdditiveBlending}));
     m.position.set(x, y, z + 0.5); m.renderOrder = 6; this.scene.add(m); this.sparks.push({m, vx: 0, vy: 0, t: 0, life: 0.5, grow: size});
@@ -1233,7 +1254,7 @@ export class View {
       if (e.type === 'shutter') { const m = (this.doors || []).find((q) => q.userData.d.side === e.side); if (m) m.userData.shake = 0.4; }
       if (e.type === 'zone') { this.shake = 0.25; }
       if (e.type === 'break') { if (props?.[e.kind]) this.fx?.play('dust', {position: new T.Vector3(e.x, 0.3, e.z), scale: 1.2}); else if (e.kind !== 'arm' && e.kind !== 'leg') this.burst(e.kind, e.x, e.z); this.spark(e.x, 0.8, e.z, true, 0xc98a3e); this.shake = Math.max(this.shake, 0.16); }
-      if (e.type === 'slam') { this.spark(e.x, 0.4, e.z, true, 0xffffff); this.shake = 0.42; }
+      if (e.type === 'slam') { this.spark(e.x, 0.4, e.z, true, 0xffffff); this.shake = 0.42; if (e.r) this.groundRing(e.x, e.z, e.r); }
       if (e.type === 'land') { this.fx?.play('dust', {position: new T.Vector3(e.x, 0.2, e.z), scale: 0.45}); this.shake = Math.max(this.shake, 0.05); }   // knees take it: a puff and a small thud
       if (BIG && e.type === 'ko' && g.fighters.some((o) => o.id === e.id && o.player >= 0)) for (const o of g.fighters) if (o.team === 1 && o.state !== 'ko' && !o.away && Math.abs(o.x - e.x) < 6) { const q = this.puppets.get(o.id); if (q) q.cheer = 3; }
       if (BIG && (e.type === 'boss-down' || e.type === 'won' || (e.type === 'round' && e.winner >= 0))) for (const f of g.players) { const p = this.puppets.get(f.id); if (p && f.state !== 'ko' && (e.type !== 'round' || f.player === e.winner)) p.cheer = 3; }
@@ -1459,7 +1480,8 @@ export class View {
     const koNear = tall && this.touch && ps.length === 1 && g.fighters.some((o) => o.team !== ps[0].team && !o.away && ((o.state === 'ko' && o.t < 1.6) || (o.state === 'down' && this.puppets.get(o.id)?.fallQ)) && Math.abs(o.x - ps[0].x) < 5); this.koEase = damp(this.koEase || 0, koNear ? 1 : 0, koNear ? 7 : 2.5, dt);
     // a group: with three or more standing men within 6 m the camera backs off until they are in the picture
     const pack = ps.length === 1 && !g.versus && !this.close ? g.fighters.filter((o) => o.team !== ps[0].team && !o.away && o.state !== 'ko' && Math.abs(o.x - ps[0].x) < 6) : [], group = pack.length > 2;
-    this.free = !this.touch ? [0.08, 0.92] : tall ? [0.25 - 0.14 * this.koEase, 0.75 + 0.14 * this.koEase] : [0.22, 0.62];
+    this.packEase = damp(this.packEase || 0, group && this.touch && !tall ? 1 : 0, 3, dt);
+    this.free = !this.touch ? [0.08, 0.92] : tall ? [0.25 - 0.14 * this.koEase, 0.75 + 0.14 * this.koEase] : [0.22 - 0.05 * this.packEase, 0.62 - 0.05 * this.packEase];   /* sideways a group is framed further to the left, beside the buttons */
     // a knock-out, a heavy hit and last words (rank 4 and under) are framed here too: the director's shot looked half way to the body without standing back, and on an upright phone the body fell outside the picture
     if ((this.touch || group) && (!this.shot || this.shot.rank <= 4) && !this.close && ps.length === 1) {
       const p0 = ps[0]; let lo = p0.x, hi = p0.x, near = null, bd = 1e9;
@@ -1526,11 +1548,11 @@ export class View {
       const cp = this.cam.position.clone(), look = new T.Vector3(this.camX + sx, (tall ? 1.3 : 1.75), 1.2 + this.zOff);
       this.cam.position.lerpVectors(cp, tp, k); this.cam.lookAt(look.lerp(tl, k)); this.camX = lerp(this.camX, lx, k);
     }
-    this.fx?.update(dt, this.cam);
+    this.fx?.update(dt, this.cam); this.shockStep(dt);
     this.feel.step(dt);
     this.feel.apply(this.cam);
     this.foeLight?.render(this.cam);
-    this.r.render(this.scene, this.cam);
+    this.r.render(this.scene, this.cam); if (this.warmN && !--this.warmN) this.warmEnd();
     this.feel.release(this.cam);
   }
   rainStep(dt) {

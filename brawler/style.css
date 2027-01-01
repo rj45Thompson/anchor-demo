@@ -444,5 +444,6 @@ body.shopmode #banner { display: none !important; }   /* the 'got it' banner sat
 #pads .pad.lit { animation: gripLit 0.9s ease-in-out infinite; }   /* GRAB lights up beside a weapon */
 @keyframes gripLit { 0%, 100% { filter: drop-shadow(0 0 4px #ffd75e); transform: scale(1); } 50% { filter: drop-shadow(0 0 14px #ffe9a0) brightness(1.25); transform: scale(1.06); } }
 @media (prefers-reduced-motion: reduce) { #pads .pad.lit { animation: none; filter: drop-shadow(0 0 10px #ffd75e); } }
-body.ctlFade #pads, body.ctlFade #stick, body.ctlFade #strikes { opacity: .35; }
-#pads, #stick, #strikes { transition: opacity .15s; }   /* B85: fades while it covers a foe who is attacking */
+#pads .pad, #stick, #strikes [data-move] { transition: opacity .15s; }
+body #pads .pad.ghost, body #stick.ghost, body #strikes [data-move].ghost { opacity: .3; }   /* a fighter is under it: he shows through */
+body #pads .pad.ghost.lit { opacity: .6; }

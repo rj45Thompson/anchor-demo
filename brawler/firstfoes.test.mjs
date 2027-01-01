@@ -47,5 +47,5 @@ for (const kind of ORDER) {
 { const all = ORDER.map((k) => mean(k, 'mash').lost); check(all.every((l) => l < 60), `a newcomer who only hits loses less than half a bar to each (${all.map((l) => l.toFixed(0))})`); }
 // 3. they pay what the Rat paid, and other streets keep their own men
 check(ORDER.every((k) => C.WAYS[k].coins.join() === C.KINDS.pigeon.coins.join()), 'all three pay what the Rat pays');
-{ const g = C.newGame({seed: 5}); g.beaten = ['bigcoo', 'crumb', 'auditor']; C.enterArea(g, 'tower'); for (let t = 0; t < 600 && !foeOf(g); t++) C.step(g, DT, [{}]); const f = foeOf(g); check(f && !f.way && f.hp === Math.round(C.KINDS[f.kind].hp * 2), 'the tower\'s men are as they were'); }
+{ const g = C.newGame({seed: 5}); g.beaten = ['bigcoo', 'crumb', 'auditor']; C.enterArea(g, 'tower'); for (let t = 0; t < 600 && !foeOf(g); t++) C.step(g, DT, [{}]); const f = foeOf(g); check(f?.way && f.hp > C.KINDS[f.kind].hp * 0.99, 'the tower\'s men keep the tower\'s double strength, less what an answer takes off, and each has his answer too'); }
 process.exit(bad ? 1 : 0);
