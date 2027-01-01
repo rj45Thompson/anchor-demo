@@ -3,12 +3,14 @@
 // Changed: three and TSL are passed in, lamps instead of a baked city light map, a roof function instead of a height map, one uniform per setting.
 import { hashes } from './noise.js';
 
+// For a fast camera (a race car). share: how much of the camera's speed leans the drops, shutter: seconds of its way a drop is drawn long, cut: a camera faster than this (m/s) has jumped.
+
 // how many drops for a level of picture (0 .. 1)
 export const dropCounts = (full, q) => { const k = Math.max(0, Math.min(1, q)); return { near: Math.round(full.near * k), far: Math.round(full.far * k), splash: Math.round(full.splash * k) }; };
 
 // K = { THREE, TSL } (three/webgpu and three/tsl). lamps: up to 8 of { x, y, z, color, reach, power }. roof(xz) -> node with the height that keeps the rain off.
 // over: for a camera that looks down on a board from outside the rain. { x, z, wide, deep, high, crown, bright, thick, long }: the rain stands round that place and not round the camera; crown = size of a splash in metres, bright = how strongly a drop is seen, thick and long = times its size (1). x, z, wide and deep may be uniforms.
-export function makeRain(K, { near = 5000, far = 7000, splash = 900, wind = [1.6, 0.6], fall = 11.5, floor = 0, roof = null, lamps = [], sky = 0x6b7690, seed = 1, over = null } = {}) {
+export function makeRain(K, { near = 5000, far = 7000, splash = 900, wind = [1.6, 0.6], fall = 11.5, floor = 0, roof = null, lamps = [], sky = 0x6b7690, seed = 1, over = null, share = 0.85, shutter = 0.034, cut = 80 } = {}) {
   const { THREE, TSL } = K, { hash12 } = hashes(K), full = { near, far, splash };
   const { Fn, instanceIndex, positionGeometry, cameraPosition, varyingProperty, vec2, vec3, float, fract, mix, smoothstep, step, normalize, cross, length, max, abs, uniform } = TSL;
   const time = uniform(0), amount = uniform(1), camVel = uniform(new THREE.Vector3()), skyCol = uniform(new THREE.Color(sky));
@@ -32,7 +34,7 @@ export function makeRain(K, { near = 5000, far = 7000, splash = 900, wind = [1.6
       const vel = vec3(wind[0], -fall, wind[1]).mul(mix(float(0.85), float(1.15), hash12(vec2(id, 9.3)))), size = over ? vec3(over.wide, over.high, over.deep) : vec3(box, height, box);
       // a fixed place in the world that falls and drifts, folded into the box round the camera
       const rel = h.mul(size).add(vel.mul(time)).sub(spot), p = spot.add(fract(rel.div(size).add(0.5)).sub(0.5).mul(size)).toVar();
-      const seenVel = vel.sub(camVel.mul(0.85)), axis = normalize(seenVel), len = length(seenVel).mul(0.034 * (over?.long ?? 1)).clamp(0.2, 2.2);
+      const seenVel = vel.sub(camVel.mul(share)), axis = normalize(seenVel), len = length(seenVel).mul(shutter * (over?.long ?? 1)).clamp(0.2, 2.2);
       const to = p.sub(cameraPosition), dist = length(to).max(1e-3), side = normalize(cross(axis, to.div(dist)));
       const w = max(float(width), dist.mul(0.0011 * (over?.thick ?? 1)));   // never thinner than about a pixel; as it widens it dims
       vA.assign(float(alpha).mul(float(width).div(w)).mul(smoothstep(0.6, 2.5, dist)).mul(over ? inside(p, 0.5, 0.3).mul(bright) : smoothstep(box * 0.5, box * 0.28, length(to.xz))).mul(step(cover(p.xz), p.y)).mul(amount));
@@ -66,7 +68,7 @@ export function makeRain(K, { near = 5000, far = 7000, splash = 900, wind = [1.6
     // once a frame, after the camera has moved. A jump of the camera (a cut) does not smear the drops.
     update(dt, camera) {
       time.value += dt; camera.getWorldPosition(now);
-      if (seen && dt > 0) { camVel.value.copy(now).sub(last).divideScalar(dt); if (camVel.value.length() > 80) camVel.value.set(0, 0, 0); }
+      if (seen && dt > 0) { camVel.value.copy(now).sub(last).divideScalar(dt); if (camVel.value.length() > cut) camVel.value.set(0, 0, 0); }
       last.copy(now); seen = true;
     },
     setQuality(q) { const n = dropCounts(full, q); for (const k in n) { parts[k].geometry.instanceCount = n[k]; parts[k].visible = n[k] > 0; } },
