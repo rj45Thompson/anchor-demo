@@ -275,6 +275,25 @@ export const PLACES = {
       root.add(b.mesh()); put('rocks', -w - 3.4, -D + 3, 1.5, 0.5); put('rocks', w + 3.6, -D + 3.4, 1.6, 2.2); put('barrel', w + 3, 4, 1.4, 1);
       return fans(seats); } },
 
+  // QUICK MATHS: the market on the square, fruit and price tags
+  market: { mood: { sky: ['#6fc0f0', '#c8e8f0', '#fff0cc'], hemi: [0xfff8e4, 0xb8a080, 1.5], sun: [0xfff0c8, 2.2], fog: 0xd8e4dc }, sign: [0x8a5a30, 0xffe2a0],
+    models: { crate: U('bomber/models/crate.glb') },
+    build({ T, S, root, D, LW, rnd, ctex, put, fans }) {
+      floor(T, root, ctex(256, 256, (x) => { x.fillStyle = '#a89a86'; x.fillRect(0, 0, 256, 256); for (let j = 0; j < 8; j++) for (let i = -1; i < 8; i++) { x.fillStyle = ['#cbbda4', '#c0b198', '#d4c7ae', '#b8aa92'][(rnd() * 4) | 0]; x.fillRect(i * 32 + (j % 2) * 16 + 2, j * 32 + 2, 28, 28); } }), 13, 8.6);
+      const b = bag(T), w = LW / 2, seats = [], F = [0xe0452f, 0xf59a2a, 0xf2cf3a, 0x6cb840, 0x8a4ab0, 0xe87a9a], A = [0xd8452f, 0x2f8f9a, 0xe8a02e, 0x4f9a4c];
+      // a stall: table with boxes full of fruit, price tags, a striped awning on posts
+      const stall = (x, z, L, c, tall = 3.6) => { b.box(L, 1, 1.7, x, G, z, 0xa8703e, 0, 0.7); b.box(L + 0.1, 0.12, 1.85, x, G + 1, z, 0xd8a868); const n = Math.floor(L / 1.25); for (let k = 0; k < n; k++) { const u = x - L / 2 + (k + 0.5) * L / n, hue = F[(rnd() * 6) | 0]; b.box(L / n - 0.12, 0.34, 1.3, u, G + 1.12, z, 0x8a5a30); for (let q = 0; q < 11; q++) b.add(new T.IcosahedronGeometry(0.2, 1).translate(u - 0.32 + (q % 4) * 0.21 + (rnd() - 0.5) * 0.06, G + 1.5 + (q > 7 ? 0.16 : 0), z - 0.42 + Math.floor(q / 4) * 0.4), hue); b.box(0.5, 0.36, 0.06, u, G + 1.32, z + 0.9, 0xfffdf0); b.box(0.3, 0.09, 0.07, u, G + 1.46, z + 0.91, 0x3a2a20); }
+        for (const k of [-1, 1]) b.box(0.16, tall, 0.16, x + k * (L / 2), G, z + 0.75, 0x7a4c2a); const m = Math.round(L / 0.7); for (let k = 0; k < m; k++) { const u = x - L / 2 - 0.15 + (k + 0.5) * (L + 0.3) / m, h = k % 2 ? 0xfff6e2 : c; b.add(new T.BoxGeometry((L + 0.3) / m, 0.1, 2.5).rotateX(0.36).translate(u, G + tall + 0.2, z), h); b.box((L + 0.3) / m, 0.4, 0.08, u, G + tall - 0.6, z + 1.2, h); } };
+      for (let i = 0, x = -w - 4.5; x < w + 5; i++, x += 5.9) { if (Math.abs(x) > 2) stall(x, -D - 4.4, 4.7, A[i % 4]); }
+      stall(-w - 3.9, -D + 1.6, 3.6, A[1], 3.2); stall(w + 4, -D + 1.8, 3.6, A[0], 3.2);
+      // houses of the square behind
+      for (let i = 0, x = -24; x < 24; i++) { const W = 4.4 + rnd() * 1.6, h = 6.5 + rnd() * 2.2, z = -D - 11.5, c = [0xf2d8a8, 0xe8a888, 0xb8d0b0, 0xf0e8d0, 0xa8c4d8][i % 5]; b.box(W, h, 3, x + W / 2, G, z - 1.5, c, 0, 0.85); b.box(W + 0.3, 0.5, 3.4, x + W / 2, G + h, z - 1.5, 0xa85038); for (let r = 0; r < 2; r++) for (const k of [-0.25, 0.25]) { b.box(1.1, 1.4, 0.12, x + W / 2 + k * W, G + 2.6 + r * 2.1, z + 0.05, 0xffffff); b.box(0.85, 1.15, 0.16, x + W / 2 + k * W, G + 2.72 + r * 2.1, z + 0.05, 0x5f8fae); } x += W; }
+      // the customers, bunting, two lamps
+      for (let x = -w - 2; x < w + 2; x += 1.25) if (rnd() < 0.72) seats.push({ x: x + (rnd() - 0.5) * 0.4, y: G, z: -D - 1.5 - (rnd() < 0.4 ? 0.9 : 0), s: 1.42, ry: (rnd() - 0.5) * 0.7 });
+      for (let i = 0; i < 46; i++) { const x = -w - 6 + i * (2 * w + 12) / 45, k = (i % 15) / 15; b.add(new T.ConeGeometry(0.24, 0.5, 3).rotateX(Math.PI).translate(x, 5.4 - Math.sin(k * Math.PI) * 0.8, -D - 7), [0xff5a3c, 0x2f9bff, 0xffd23a, 0xffffff][i % 4]); }
+      root.add(b.mesh()); put('crate', w + 2.8, 3.4, 1.3, 0.7);
+      return fans(seats); } },
+
   // NUMBER RUSH: the classroom
   classroom: { mood: { sky: ['#a8d8f0', '#dcefe8', '#fff4d8'], hemi: [0xfff8ea, 0xc0a888, 1.55], sun: [0xfff0cc, 2], fog: 0xe8e0c8 }, sign: [0x9a6636, 0xe0b070],
     models: { chalkboard: U('arcade/models/low/chalkboard.glb') },
