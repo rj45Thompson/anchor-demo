@@ -489,7 +489,7 @@
    "status": "done",
    "kind": "feature",
    "title": "UC-SBF21 (LAST): a projector disc descends over the walkway at fight start, casts god rays and a sweeping laser line that etches the battleground grid in; the grid glows faintly and pulses on big impacts. Rebuild the LOOK of the studio project's projector in three.js from scratch (watch how it behaves for reference); do not copy studio code into the public game",
-   "why": "RJ 12-09: 'have the disc from elami project the battleground grid ... Do to last'",
+   "why": "the owner, 12-09: a disc projects the battleground grid; do this one last",
    "note": "reconciled 2026-12-10: built and live (AAA_BACKLOG.md DONE / main history)"
   }
  ]

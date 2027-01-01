@@ -16,6 +16,7 @@ from all five classes, and checks the game's ROWS against the same text. Its old
 The project and studio of the current role stay unnamed on every public page (RJ, 2026-09-17: "I don't want to
 tell my employer just yet"); the two-page builds already leave them out, and the check below refuses a name.
 """
+import hashlib
 import re
 import shutil
 import sys
@@ -27,7 +28,20 @@ SITE = Path(__file__).resolve().parent.parent
 CLASSES = ["Lead", "AI", "Games", "Cpp", "DotNet"]
 PUBLIC_CLASS = "Lead"
 # words that must never reach a public resume: the old home address and the current project's names
-REFUSED = ["Lac Ste", "Lac Ste.", "Port Moody", "Surrey", "Tami", "Elami", "tactics RPG"]
+REFUSED = ["Lac Ste", "Lac Ste.", "Port Moody", "Surrey", "tactics RPG"]
+# the current project's own names, kept as (length, hash) so this public file does not say them
+REFUSED_HASHED = {(4, "bc48b4c659f3da14"), (5, "afe6ac421e3ded14")}
+
+
+def refused_in(text):
+    """every refused word found anywhere in the text, upper or lower case"""
+    t = text.lower()
+    found = [w for w in REFUSED if w.lower() in t]
+    for n, digest in sorted(REFUSED_HASHED):
+        if digest in {hashlib.sha256(t[i:i + n].encode("utf-8")).hexdigest()[:16] for i in range(len(t) - n + 1)}:
+            found.append("a private project name of %d letters" % n)
+    return found
+
 
 HEADER = """R.J. Thompson: software engineer and engineering lead, 30 years in software (since 1996).
 Canadian citizen. Authorized to work in Canada with no sponsorship needed there. Relocates to the job at his own expense.
@@ -76,16 +90,14 @@ def main(folder):
         if len(r.pages) != 2:
             refuse("%s has %d pages, not 2" % (pdf.name, len(r.pages)))
         texts[c] = text_of(pdf)
-        for w in REFUSED:
-            if w.lower() in texts[c].lower():
-                refuse("%s names %r" % (pdf.name, w))
+        for w in refused_in(texts[c]):
+            refuse("%s names %r" % (pdf.name, w))
 
     every = "\n".join(texts.values())
     bad = []
     for name, years, line in game_rows():
-        for w in REFUSED:
-            if w.lower() in (name + line).lower():
-                bad.append("game row %r names %r" % (name, w))
+        for w in refused_in(name + line):
+            bad.append("game row %r names %r" % (name, w))
         employer = name.split(",")[0]          # exactly as the resume writes it, so "Unity (Finger Food)" cannot pass
         near = [m.start() for m in re.finditer(re.escape(employer), every, re.I)]
         if not near:
