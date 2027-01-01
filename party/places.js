@@ -335,6 +335,26 @@ export const PLACES = {
       root.add(b.mesh()); put('amp', -w - 3.6, -D - 0.2, 2.6, 0.35); put('amp', w + 3.7, -D - 0.2, 2.6, -0.35); put('amp', -w - 3.7, -D - 0.5, 2.2, 0.35, 2.6); put('amp', w + 3.8, -D - 0.5, 2.2, -0.35, 2.6);
       const crowd = fans(seats); return (t, dt, cheer) => { crowd(t, dt, cheer); lay(t, (cheer || 0) * 0.8); beams.forEach((m, i) => { m.rotation.z = Math.sin(t * 0.7 + i * 1.3) * 0.3; m.rotation.x = -0.15; }); }; } },
 
+  // BALANCE BEAM: the circus
+  circus: { mood: { sky: ['#7a2f48', '#c05a4a', '#f0a860'], hemi: [0xfff0dc, 0xb07858, 1.5], sun: [0xffeac0, 2.1], fog: 0xb86850 }, sign: [0x8a2430, 0xffd060], signUp: 3,
+    models: { bear: U('arcade/play3d/models/prize-bear.glb'), duck: U('arcade/play3d/models/prize-duck.glb') },
+    build({ T, S, root, D, LW, rnd, ctex, put, fans }) {
+      floor(T, root, ctex(256, 256, (x) => { x.fillStyle = '#e4bc7c'; x.fillRect(0, 0, 256, 256); for (let i = 0; i < 700; i++) { x.fillStyle = ['#d8ae6c', '#eecb90', '#cc9f5e'][i % 3]; x.fillRect(rnd() * 252, rnd() * 252, 2 + rnd() * 5, 2); } }), 11, 7.3);
+      const b = bag(T), w = LW / 2, wz = -D - 9, seats = [];
+      // the tent: stripes that fall from the top, a scalloped edge
+      for (let i = 0; i < 28; i++) { const x = -26 + i * 1.93, h = i % 2 ? 0xfff0d4 : 0xd23a3a; b.box(1.95, 14, 0.3, x, G, wz - 0.5, h, 0, 0.72); b.add(new T.BoxGeometry(1.95, 0.1, 5.4).rotateX(-0.3).translate(x, 8.2, wz + 1.6), h); b.cyl(0.97, 0.97, 0.24, x, 6.4, wz + 4.1, h, 14); }
+      // the ring: red and yellow blocks behind the beams, with an entrance of stars at both sides
+      const R = 2 * w + 7; for (let i = 0; i < 22; i++) b.box(R / 22 - 0.05, 0.75, 0.75, -R / 2 + (i + 0.5) * R / 22, G, -D - 0.5, i % 2 ? 0xffd060 : 0xd23a3a, 0, 0.85); b.box(R, 0.12, 0.85, 0, G + 0.75, -D - 0.5, 0xfff4dc);
+      // three rows of benches full of people
+      for (let r = 0; r < 3; r++) { const z = -D - 2.2 - r * 1.75, y = G + 0.35 + r * 0.95; b.box(R + 4, y - G, 1.75, 0, G, z - 0.2, r % 2 ? 0x3a5a9a : 0x34508a, 0, 0.75); b.box(R + 4, 0.14, 0.75, 0, y, z, 0xe8b45a); for (let x = -w - 4; x < w + 4.2; x += 1.25) if (rnd() < 0.8) seats.push({ x: x + (rnd() - 0.5) * 0.3, y: y + 0.12, z, s: 1.42, sit: rnd() < 0.7, ry: (rnd() - 0.5) * 0.4 }); }
+      // drums for the animals, big balls, a hoop
+      const drum = (x, z, s) => { b.cyl(1.05 * s, 1.25 * s, 1.1 * s, x, G, z, 0x2f6fc0, 18, 0.85); b.cyl(1.15 * s, 1.15 * s, 0.16 * s, x, G + 1.1 * s, z, 0xffd060, 18); b.cyl(1.32 * s, 1.32 * s, 0.16 * s, x, G, z, 0xffd060, 18); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; b.box(0.26 * s, 0.26 * s, 0.1, x + Math.sin(a) * 1.18 * s, G + 0.42 * s, z + Math.cos(a) * 1.18 * s, 0xffffff, a, 1, 0); } }; drum(-w - 3.2, -D + 2.4, 1); drum(w + 3.4, -D + 2.4, 1);
+      const ball = (x, z, r, c, d) => { for (let k = 0; k < 8; k++) b.add(new T.SphereGeometry(r, 3, 10, k * Math.PI / 4, Math.PI / 4).rotateZ(0.4).translate(x, G + r, z), k % 2 ? c : d); }; ball(-w - 4.8, 2.6, 0.9, 0x2f9bff, 0xffffff); ball(w + 4.6, 3, 0.8, 0xff7ab0, 0xfff4dc); ball(w + 3, 4.2, 0.5, 0xffd23a, 0xd23a3a);
+      b.add(new T.TorusGeometry(1.2, 0.12, 8, 28).translate(-w - 5.4, G + 1.9, -D + 0.6), 0xffb030); b.box(0.16, 0.8, 0.16, -w - 5.4, G, -D + 0.6, 0x8a5a30);
+      for (let i = 0; i < 46; i++) { const k = (i % 15) / 15; b.add(new T.ConeGeometry(0.24, 0.5, 3).rotateX(Math.PI).translate(-w - 6 + i * (2 * w + 12) / 45, 5.9 - Math.sin(k * Math.PI) * 0.7, -D - 7.4), [0xffd060, 0x2f9bff, 0xffffff, 0x4fc07a][i % 4]); }
+      root.add(b.mesh()); put('bear', -w - 3.2, -D + 2.4, 2, 0.4, 1.26); put('duck', w + 3.4, -D + 2.4, 1.7, -0.4, 1.26);
+      return fans(seats); } },
+
   // NUMBER RUSH: the classroom
   classroom: { mood: { sky: ['#a8d8f0', '#dcefe8', '#fff4d8'], hemi: [0xfff8ea, 0xc0a888, 1.55], sun: [0xfff0cc, 2], fog: 0xe8e0c8 }, sign: [0x9a6636, 0xe0b070],
     models: { chalkboard: U('arcade/models/low/chalkboard.glb') },
