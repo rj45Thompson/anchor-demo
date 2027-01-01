@@ -13,7 +13,7 @@ import rps from './games/rps.js'; import heart from './games/heartbeat.js'; impo
 import pillow from './games/pillow.js'; import numrush from './games/numberrush.js'; import oddone from './games/oddone.js'; import balance from './games/balance.js'; import whack from './games/whack.js'; import boulder from './games/boulder.js'; import magnet from './games/magnet.js'; import rocket from './games/rocket.js';
 export const GAMES = [sprint, coin, echo, potato, red, maths, clash, cake, balloon, hurdle, rps, heart, swim, pit, limbo, balance, whack, boulder, magnet, pillow, numrush, oddone];
 // a game not named here sits on the "in the oven" shelf (not in random-5 / play-all) until it reaches 4.0; ?oven=1 unlocks it for QA. Since 12-31 all 22 are open
-const TOP = new Set(['sprint', 'coinrain', 'redlight', 'hurdle', 'potato', 'balloon', 'swim', 'rps', 'pillow', 'numrush', 'oddone', 'magnet', 'heart', 'pit', 'whack', 'cake', 'limbo']), OVEN = /oven=1/.test(location.search);
+const TOP = new Set(['sprint', 'coinrain', 'redlight', 'hurdle', 'potato', 'balloon', 'swim', 'rps', 'pillow', 'numrush', 'oddone', 'magnet', 'heart', 'pit', 'whack', 'cake', 'limbo', 'boulder', 'maths', 'clash', 'echo', 'balance']), OVEN = /oven=1/.test(location.search);
 const ready = (g) => OVEN || TOP.has(g.id), PLAY = GAMES.filter(ready);
 const $ = (id) => document.getElementById(id), sfx = new Sfx(), pads = new Pads(), S = new Stage($('c')), COL = [0xff5a3c, 0x2f9bff, 0xffd23a, 0x3ddc84];
 const QP = new URLSearchParams(location.search);
