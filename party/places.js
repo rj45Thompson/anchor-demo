@@ -314,6 +314,27 @@ export const PLACES = {
       for (let r = 0; r < 2; r++) { const z = -D - 1.8 - r * 1.5; for (let x = -w - 1.4; x < w + 2; x += 1.35) if (rnd() < 0.74) seats.push({ x: x + (rnd() - 0.5) * 0.3, y: G + r * 0.55, z, s: 1.42, ry: (rnd() - 0.5) * 0.5 }); } b.box(2 * w + 5, 0.55, 1.3, 0, G, -D - 3.4, 0x9a7aac, 0, 0.8);
       root.add(b.mesh()); return fans(seats); } },
 
+  // ECHO TILES: the evening concert; the bars of light behind the band wall move with the round
+  concert: { mood: { sky: ['#241a4a', '#4a2a6a', '#8a3a7a'], hemi: [0xffe8ff, 0x6a4a9a, 1.45], sun: [0xffdcc8, 2], sunPos: [6, 13, 9], fog: 0x3a2458 }, sign: [0x2a2040, 0xff9ad0], signUp: 3,
+    models: { amp: U('jukebox/models/venue_amp.glb') },
+    build({ T, S, root, D, LW, rnd, ctex, put, fans }) {
+      floor(T, root, ctex(256, 256, (x) => { for (let j = 0; j < 8; j++) { x.fillStyle = ['#6a4a5e', '#624458', '#725266', '#5c3f52'][j % 4]; x.fillRect(0, j * 32, 256, 32); x.fillStyle = '#3a2438'; x.fillRect(0, j * 32, 256, 2); x.fillRect((j * 97) % 256, j * 32, 2, 32); } }), 10, 6.6);
+      const b = bag(T), w = LW / 2, wz = -D - 7.4, seats = [];
+      // the curtain, the truss with lamps
+      for (let i = 0; i < 40; i++) b.box(1.56, 13, 0.5 + (i % 2) * 0.35, -30 + i * 1.54, G, wz - 1.2, i % 2 ? 0x5a2470 : 0x481c5e, 0, 0.7);
+      for (const y of [6.3, 7.1]) b.box(2 * w + 12, 0.14, 0.14, 0, y, wz + 1.6, 0xb8bccc); for (let i = 0; i < 26; i++) { const x = -w - 6 + i * (2 * w + 12) / 25; b.box(0.09, 1, 0.09, x, 6.25, wz + 1.6, 0xa0a4b8, 0, 1, i % 2 ? 0.6 : -0.6); } for (const k of [-1, 1]) for (let i = 0; i < 9; i++) { b.box(0.8, 0.12, 0.12, k * (w + 5.6), G + i * 0.86, wz + 1.6, 0xb8bccc); for (const q of [-1, 1]) if (!i) b.box(0.14, 7.6, 0.14, k * (w + 5.6) + q * 0.4, G, wz + 1.6, 0xb8bccc); }
+      const L = [0xff7ab8, 0x7ad0ff, 0xffd87a, 0xa88aff], beams = [];
+      for (let i = 0; i < 6; i++) { const x = -w - 3 + i * (2 * w + 6) / 5; if (Math.abs(x) < 2.4) continue; b.cyl(0.34, 0.24, 0.6, x, 5.6, wz + 1.7, 0x22202e, 10); const m = new T.Mesh(new T.ConeGeometry(1.5, 7.2, 20, 1, true).translate(0, -3.6, 0), new T.MeshBasicMaterial({ color: L[i % 4], transparent: true, opacity: 0.13, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending })); m.position.set(x, 5.7, wz + 1.7); root.add(m); beams.push(m); }
+      // the wall of light bars
+      const n = 26, bars = new T.InstancedMesh(new T.BoxGeometry(0.62, 1, 0.3).translate(0, 0.5, 0), new T.MeshBasicMaterial({ color: 0xffffff }), n), o = new T.Object3D(), c = new T.Color(); bars.frustumCulled = false; for (let i = 0; i < n; i++) bars.setColorAt(i, c.set(L[(i >> 1) % 4]).multiplyScalar(0.8)); root.add(bars);
+      const lay = (t, k) => { for (let i = 0; i < n; i++) { o.position.set((i - (n - 1) / 2) * (2 * w + 9) / n, G + 1.3, wz - 0.3); o.scale.set(1, 0.7 + (1.1 + k) * (1 + Math.sin(t * 3.1 + i * 0.9) * 0.6 + Math.sin(t * 5.3 + i * 1.7) * 0.4), 1); o.updateMatrix(); bars.setMatrixAt(i, o.matrix); } bars.instanceMatrix.needsUpdate = true; }; lay(0, 0);
+      // steps with the public, records and notes at the sides
+      for (let r = 0; r < 2; r++) { const z = -D - 2 - r * 1.7; if (r) b.box(2 * w + 7, 0.7, 1.6, 0, G, z, 0x3a2a5a, 0, 0.8); for (let x = -w - 2; x < w + 2.4; x += 1.3) if (rnd() < 0.78) seats.push({ x: x + (rnd() - 0.5) * 0.4, y: G + r * 0.7, z, s: 1.42, ry: (rnd() - 0.5) * 0.4 }); }
+      const note = (x, z, s, hue) => { b.add(new T.SphereGeometry(0.42 * s, 12, 8).scale(1.2, 0.85, 0.6).translate(x, G + 0.45 * s, z), hue); b.box(0.13 * s, 2 * s, 0.13 * s, x + 0.42 * s, G + 0.5 * s, z, hue); b.box(0.85 * s, 0.3 * s, 0.13 * s, x + 0.8 * s, G + 2.2 * s, z, hue, 0, 1, -0.3); }; note(-w - 3.6, 3, 1.1, 0xffd87a); note(w + 3, 3.4, 1, 0xff7ab8);
+      for (const [x, z] of [[-w - 5.2, 1.4], [w + 5.2, 1.6]]) { b.cyl(1.2, 1.2, 0.12, x, G, z, 0x1a1622, 24); b.cyl(0.45, 0.45, 0.14, x, G, z, 0xff9ad0, 18); }
+      root.add(b.mesh()); put('amp', -w - 3.6, -D - 0.2, 2.6, 0.35); put('amp', w + 3.7, -D - 0.2, 2.6, -0.35); put('amp', -w - 3.7, -D - 0.5, 2.2, 0.35, 2.6); put('amp', w + 3.8, -D - 0.5, 2.2, -0.35, 2.6);
+      const crowd = fans(seats); return (t, dt, cheer) => { crowd(t, dt, cheer); lay(t, (cheer || 0) * 0.8); beams.forEach((m, i) => { m.rotation.z = Math.sin(t * 0.7 + i * 1.3) * 0.3; m.rotation.x = -0.15; }); }; } },
+
   // NUMBER RUSH: the classroom
   classroom: { mood: { sky: ['#a8d8f0', '#dcefe8', '#fff4d8'], hemi: [0xfff8ea, 0xc0a888, 1.55], sun: [0xfff0cc, 2], fog: 0xe8e0c8 }, sign: [0x9a6636, 0xe0b070],
     models: { chalkboard: U('arcade/models/low/chalkboard.glb') },
