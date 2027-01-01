@@ -8,7 +8,7 @@ export class Mood {
   step(dt, events = [], { torch = false, wish = null, rival = 0, x = 0 } = {}) {
     this.t += dt; if (this.face !== 'watch' && this.t > LONG[this.face]) { this.face = 'watch'; this.t = 0; }
     for (const e of events) { const mine = rival === null || (e.who || 0) === rival; if (e.type === 'win') this.feel(mine ? (e.q?.kind === wish || rival ? 'joy' : 'happy') : 'ouch'); else if (e.type === 'slip' || e.type === 'miss') { if (mine) this.feel('ouch'); } else if (e.type === 'hold' && mine && e.q?.kind === wish) this.feel('hope'); }
-    // one window for two: the friend goes down before the watchman is there, and comes back when he has left
-    this.guard = Math.max(0, Math.min(1, this.guard + (torch && this.up < 0.25 ? 4 : -4) * dt)); this.up = Math.max(0, Math.min(1, this.up + (!torch && this.guard < 0.25 ? 3.4 : -5) * dt)); this.look += (Math.max(-1, Math.min(1, x)) - this.look) * Math.min(1, dt * 7); return this;
+    // one window for two: the friend goes down while the watchman comes in from the side, and comes up while he leaves; the window is never empty for long
+    this.guard = Math.max(0, Math.min(1, this.guard + (torch && this.up < 0.65 ? 4 : -4) * dt)); this.up = Math.max(0, Math.min(1, this.up + (!torch && this.guard < 0.65 ? 3.4 : -5) * dt)); this.look += (Math.max(-1, Math.min(1, x)) - this.look) * Math.min(1, dt * 7); return this;
   }
 }
