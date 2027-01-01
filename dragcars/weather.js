@@ -1,6 +1,6 @@
 // weather.js - a rain day on the strip: falling rain, a wet road, a grey sky and soft columns of light where the clouds break.
 // The rain is the shared core part (core/gfx/rain.js, its MIT source is credited there). The road, the sky and the light are written here from how the thing behaves,
-// and every number was picked by looking at the strip, not taken from anywhere.
+// and every number below is our own choice for this strip.
 //
 //   buildRain(THREE, { quality }) -> { group, update(camera, dt), dispose() }          rain around the camera, with splashes on the road
 //   wetRoad(THREE, material, { quality }) -> { wetness, undo() }                       a node material made wet, and back
