@@ -1,5 +1,7 @@
 // Online: two browsers find each other by a 4-letter code and talk directly (Trystero over WebRTC, as Saltwater Slam does).
 // The host runs the match and sends snapshots; the guest sends commands. No server of ours.
+import { inApp, goLive } from '../../core/rooms/live.js';   // in our downloads online opens the live page
+import { checked } from '../../core/rooms/version.js';   // everyone in a room has the same rules, or a friendly PLEASE UPDATE
 const TRYSTERO = 'https://cdn.jsdelivr.net/npm/trystero@0.26.0/+esm';
 const ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 export const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) => ABC[b % ABC.length]).join('');
@@ -7,8 +9,9 @@ export const readCode = (s) => { const c = String(s || '').toUpperCase().replace
 
 // h: onMessage(data) / onLink(up) / onFull()
 export async function openRoom(code, host, me, h) {
+  if (inApp()) return goLive(host ? '' : '#' + code);
   const { joinRoom } = await import(TRYSTERO);
-  const room = joinRoom({ appId: 'anchor-demo-og-tower-defense' }, 'ogtd-' + code);
+  const room = await checked(import.meta.url, ['../rules/match.js', '../rules/sim.js', '../rules/elements.js', '../rules/maze.js', 'snap.js', 'net.js'], () => joinRoom({ appId: 'anchor-demo-og-tower-defense' }, 'ogtd-' + code));
   let other = null;            // the peer we are playing with
   let friend = null;           // host: the id of the player who holds seat 2, so they get it back after a drop
   const hello = room.makeAction('hi'), data = room.makeAction('d');

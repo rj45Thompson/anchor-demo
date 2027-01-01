@@ -1,0 +1,52 @@
+/* the arcade's look: its carpet, its plates (pictures with their own hover and pressed states), square corners */
+@font-face{font-family:"Cinzel";font-weight:400 900;font-display:swap;src:url(../../void-titan/ui/fonts/Cinzel-var.woff2) format("woff2")}
+@font-face{font-family:"Chakra Petch";font-weight:500;font-display:swap;src:url(../../void-titan/ui/fonts/ChakraPetch-500.woff2) format("woff2")}
+@font-face{font-family:"Chakra Petch";font-weight:700;font-display:swap;src:url(../../void-titan/ui/fonts/ChakraPetch-700.woff2) format("woff2")}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html{background:#05030f}
+body{margin:0;color:#f4efe4;font:500 17px/1.5 "Chakra Petch",system-ui,sans-serif;background:#0b0618 url(../arcade-carpet.webp) center top/420px}
+main{max-width:1080px;margin:0 auto;background:#0b0618f0;min-height:100vh;padding:max(16px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(40px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
+header{text-align:center}
+h1{font:800 clamp(28px,5.4vw,46px)/1.1 "Cinzel",serif;color:#f0cd7a;margin:22px 0 8px}
+h2{font:800 clamp(24px,3vw,32px)/1.15 "Cinzel",serif;color:#f0cd7a;margin:0 0 8px}
+p{margin:0 0 12px}
+.sub{margin:0 auto 4px;max-width:36em}
+.pass{display:flex;gap:18px;align-items:center;justify-content:center;margin:18px auto 0;max-width:36em}.pass p{margin:0}.pass p b{display:block;color:#f0cd7a}.pass img{flex:none;display:block}
+button.plate{background:none;font:inherit;cursor:pointer;padding:0}
+.kick{color:#22e4ff;font-weight:700;margin:0 0 4px}
+a{color:#ffc53d}a:hover{color:#fff0b0}a:focus-visible{outline:3px solid #fff;outline-offset:2px}
+kbd,code{font:700 15px/1.4 Consolas,Menlo,monospace;color:#fff0b0;background:#05030f;padding:2px 6px;overflow-wrap:anywhere}
+#cards{display:flex;flex-direction:column;gap:28px;margin-top:26px}
+.card{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px 28px;align-items:start;padding:20px;background:#120a26;border:3px solid #3b2560;border-top-color:#ff2fb3}
+.card.words,.card:not(:has(.shot)){grid-template-columns:minmax(0,1fr)}
+.card.words p{max-width:60em}
+.card.words h2+p{margin-bottom:12px}.card.words p+h2{margin-top:26px}
+.shot{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border:3px solid #f0cd7a}
+.plate{display:inline-block;color:#fff;text-align:center;text-decoration:none;border:16px solid transparent;border-image:url(../ui/plate.svg) 16 fill/16px/0 stretch}
+.plate:hover,.plate:focus-visible{color:#fff;border-image-source:url(../ui/plate-hover.svg)}
+.plate:active{border-image-source:url(../ui/plate-down.svg)}
+.plate.gold{border-image-source:url(../ui/plate-gold.svg)}
+.plate.gold:hover,.plate.gold:focus-visible{border-image-source:url(../ui/plate-gold-hover.svg)}
+.plate.gold:active{border-image-source:url(../ui/plate-gold-down.svg)}
+.plate.off{border-image-source:url(../ui/plate-off.svg);color:#c9c2dd}
+.plate b{display:block;font-size:22px;line-height:1.2}
+.plate span{display:block}
+.small{font-weight:700;font-size:16px;line-height:1}
+.get .plate,.say>div>.plate{width:min(100%,340px)}
+.get{margin:0 0 14px}
+dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 14px;margin:0;font-size:16px}
+dt{color:#f0cd7a;font-weight:700}dd{margin:0}
+.steps{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:0;padding:0;list-style:none;counter-reset:n}
+.steps li{counter-increment:n;position:relative}
+.steps img{display:block;width:100%;max-width:260px;height:auto;margin-bottom:8px}
+.steps li::before{content:counter(n);position:absolute;left:0;top:0;width:34px;height:34px;font-weight:700;font-size:20px;line-height:34px;text-align:center;color:#2a1a06;background:#ffc53d}
+.fine{grid-column:1/-1;margin:0;font-size:14px;color:#cfc8e4;overflow-wrap:anywhere}
+.fine:empty{display:none}
+@media (max-width:760px){
+  .card{grid-template-columns:minmax(0,1fr);padding:14px;gap:16px}
+  .steps{grid-template-columns:minmax(0,1fr);gap:12px}
+  .steps li{display:grid;grid-template-columns:132px minmax(0,1fr);gap:14px;align-items:center}
+  .steps img{margin:0}.steps li::before{width:28px;height:28px;font-size:17px;line-height:28px}
+}
+@media (max-width:420px){dl{grid-template-columns:minmax(0,1fr);gap:0}dd{margin-bottom:8px}}
+.pass .addr{display:block;margin-top:8px;font-size:22px;line-height:1.25;overflow-wrap:anywhere}

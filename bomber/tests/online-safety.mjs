@@ -3,7 +3,8 @@ import fs from 'node:fs'; import assert from 'node:assert'; import { DIR, url, s
 const N = await import(url('net.js')), core = await import(url('core.js')), src = fs.readFileSync(DIR + '/main.js', 'utf8'); let bad = 0;
 const say = (ok, m) => { if (!ok) bad = 1; console.log((ok ? 'PASS ' : 'FAIL ') + m); };
 const got = { seats: [], snaps: [], lobby: [], full: 0, gone: 0 }, inputs = [];
-const evil = globalThis.__trystero.joinRoom({}, 'bb-SAFE'), E = Object.fromEntries(['hi', 'snap', 'lobby', 'inp', 'pick'].map((k) => [k, evil.makeAction(k)]));
+const evil = globalThis.__trystero.joinRoom({}, 'bb-SAFE'), E = Object.fromEntries(['hi', 'snap', 'lobby', 'inp', 'pick', 'ver'].map((k) => [k, evil.makeAction(k)]));
+const { rulesVersion } = await import(url('../core/rooms/version.js')), v = await rulesVersion(url('net.js'), ['core.js', 'net.js']); evil.onPeerJoin = (id) => E.ver.send({ v }, { target: id });   // the stranger knows the right version: the check is for old pages, not a lock
 const host = await N.openRoom('SAFE', true, { onInput: (s, d) => inputs.push([s, d]) }); await settle();   // the stranger holds seat 1
 const guest = await N.openRoom('SAFE', false, { onWelcome: (s) => got.seats.push(s), onSnap: (d) => got.snaps.push(d), onLobby: (d) => got.lobby.push(d), onFull: () => got.full++, onHostGone: () => got.gone++ }); await settle();
 say(guest.slot === 2, `the guest is seated by the host: seat ${guest.slot}`);

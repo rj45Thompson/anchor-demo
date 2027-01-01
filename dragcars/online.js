@@ -13,6 +13,7 @@
 // NICKNAMES go only to the other players, over the WebRTC data channel. Every name shown here is written with textContent, never
 // as HTML.
 import { joinRoom, selfId, getRelaySockets } from 'https://cdn.jsdelivr.net/npm/trystero@0.26.0/+esm';
+import { inApp, goLive } from '../core/rooms/live.js';   // in our downloads online opens the live page
 import { makeOnline, sanitizeName, NAME_MAX, CHALLENGE_MS } from './online_core.js';
 
 export * from './online_core.js';
@@ -25,6 +26,7 @@ const makeId = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) 
  *  see online_core.js makeOnline for each event's payload. Returns { list, challenge, answer, ready, sendPose, sendFinish, leave,
  *  stats, state, on, debugSend } */
 export function createOnline(opts) {
+  if (inApp()) { goLive(); throw new Error("Online opens the web version"); }
   return makeOnline({ joinRoom, selfId, relaySockets: getRelaySockets, now: () => performance.now(), setTimer: (fn, ms) => setTimeout(fn, ms), clearTimer: (h) => clearTimeout(h), makeId }, opts);
 }
 

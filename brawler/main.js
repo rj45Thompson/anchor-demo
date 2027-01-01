@@ -418,6 +418,8 @@ function showTitle(pressed) {
       <button class="plate lg" id="online" data-ico="online">Online<small>A friend, a code each</small></button>
       <button class="plate lg" id="options" data-ico="options">Options<small>Controls, sound, phones</small></button>
     </div>`, 'title menu');
+  // on a Windows PC the title says that a PC version exists (only while its download is ready)
+  import('../arcade/download/offer.js').then((m) => m.offer('suds-pc')).then((o) => { const box = $('#screen.menu .menu'); if (!o || !box || $('#pcver')) return; const b = document.createElement('button'); b.className = 'plate lg'; b.id = 'pcver'; b.innerHTML = `PC version<small>${o.text}, for a gaming PC</small>`; b.onclick = () => { location.href = o.href; }; box.append(b); }).catch(() => {});
   if (save) $('#cont').onclick = () => couch() ? showCount(save) : begin(1, save);
   $('#mstory').onclick = () => couch() ? showCount(null) : newStory(1);   // a phone has one player: no "how many" screen
   $('#versus').onclick = showVersus;

@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Download the arcade</title>
+<meta name="description" content="The arcade for Windows PCs and Android phones, and Suds &amp; Thunder for Windows. Free, no account, no ads.">
+<link rel="icon" href="../icon-192.png">
+<link rel="stylesheet" href="download.css">
+</head>
+<body>
+<main>
+<header>
+  <a class="plate small" href="../">BACK TO THE ARCADE</a>
+  <h1>Take the arcade with you</h1>
+  <p class="sub">Free. No account, no ads.</p>
+  <p class="sub" id="you" role="status"></p>
+</header>
+
+<div class="pass" id="toPhone"><img src="pic/qr.svg" width="132" height="132" alt="QR code of this page"><p><b>For your phone or tablet</b>Point its camera at this code. This page opens there and shows the right download first. Or type:<b class="addr">rj45thompson.github.io/<wbr>anchor-demo/arcade/download</b></p></div>
+<div class="pass" id="toPc" hidden><p><b>For your PC</b>Send this page to yourself and open it on the PC.</p><button class="plate" id="send" type="button"><b>SEND THE LINK</b></button></div>
+
+<div id="cards">
+
+<section class="card" id="arcade-pc" data-item="arcade-pc" data-for="pc">
+  <img class="shot" src="pic/arcade-pc.webp" width="1280" height="720" alt="The arcade hall on a PC">
+  <div class="say">
+    <p class="kick">Windows PC</p>
+    <h2>The Arcade</h2>
+    <p>The hall and its games as one program. The games are inside, so they play without internet.</p>
+    <div class="get"></div>
+    <dl>
+      <dt>Needs</dt><dd>Windows 10 or 11. About 450 MB of free space.</dd>
+      <dt>Online</dt><dd>Yes, with friends on phones and PCs. It opens the web version inside the program. Progress there is separate.</dd>
+      <dt>Not in it</dt><dd>Old shareware games like Doom, phones as controllers and the shared score board. Those are in the <a href="../">browser version</a>.</dd>
+      <dt>Sends</dt><dd>Nothing while you play alone. PLAY ONLINE opens the web version: there your PC connects to our game server, or to a public relay and then to your friend, who can see your internet address. Camera games fetch their camera code when you start them; the picture stays on your PC.</dd>
+      <dt>Good to know</dt><dd>Some of the games are violent.</dd>
+    </dl>
+  </div>
+  <ol class="steps">
+    <li><img src="pic/pc-1.svg" width="200" height="120" alt="">Download the zip.</li>
+    <li><img src="pic/pc-2.svg" width="200" height="120" alt="">Right-click it, choose Extract All, open the new folder.</li>
+    <li><img src="pic/pc-3.svg" width="200" height="120" alt="">Start Arcade.exe. Windows warns you: see below.</li>
+  </ol>
+  <p class="fine" data-fine></p>
+</section>
+
+<section class="card" id="suds-pc" data-item="suds-pc" data-for="pc">
+  <img class="shot" src="pic/suds-pc.webp" width="1280" height="720" alt="A street fight in Suds and Thunder">
+  <div class="say">
+    <p class="kick">Windows PC with a gaming graphics card</p>
+    <h2>Suds &amp; Thunder</h2>
+    <p>The street fight, built again for strong PCs. Story, and two players on one PC. No online yet.</p>
+    <div class="get"></div>
+    <dl>
+      <dt>Needs</dt><dd>Windows 10 or 11 and a graphics card for games (DirectX 12). We tested it on one card only, an NVIDIA RTX 2080. Weaker cards may be slow or may not start it. About 2 GB of free space while you unpack it.</dd>
+      <dt>Sends</dt><dd>It asks for no account. Your saved game stays on your PC.</dd>
+      <dt>Good to know</dt><dd>Violent. No strong card? <a href="../?at=brawler">Play it in the browser</a>.</dd>
+    </dl>
+  </div>
+  <ol class="steps">
+    <li><img src="pic/pc-1.svg" width="200" height="120" alt="">Download the zip.</li>
+    <li><img src="pic/pc-2.svg" width="200" height="120" alt="">Right-click it, choose Extract All, open the new folder.</li>
+    <li><img src="pic/pc-3.svg" width="200" height="120" alt="">Start SudsUE.exe. Windows warns you: see below.</li>
+  </ol>
+  <p class="fine" data-fine></p>
+</section>
+
+<!-- D-Day for Windows goes here: a section like the one above with data-item="dday-pc" and data-for="pc", its picture in pic/, and its entry in versions.json. -->
+
+<section class="card words" data-for="pc" id="warning">
+  <div class="say">
+    <h2>Why Windows warns you</h2>
+    <p>Windows shows a blue window, "Windows protected your PC", for programs from makers without a paid signature. We have none. If you want to go on, click <b>More info</b>, then <b>Run anyway</b>. If you would rather not, play in the browser.</p>
+    <p>You can check first that your file is the one we made. Open the folder with the zip, click the address bar, type <kbd>cmd</kbd> and press Enter. Then type this and compare the long number with the one on this page:</p>
+    <p><code id="hash">certutil -hashfile YOUR-FILE.zip SHA256</code></p>
+    <h2>Without a download</h2>
+    <p>Open <a href="../">the arcade</a> in Edge or Chrome, open the browser's menu and choose to install the page as an app. You get an icon and a window of its own. It is always the newest version, and online play works. It needs internet.</p>
+  </div>
+</section>
+
+<section class="card" id="arcade-android" data-item="arcade-android" data-for="android">
+  <img class="shot" src="pic/arcade-android.webp" width="1280" height="720" alt="The arcade on a phone, upright and sideways">
+  <div class="say">
+    <p class="kick">Android phone or tablet</p>
+    <h2>The Arcade</h2>
+    <p>The hall and its games as an app. The games are inside, so they play without internet.</p>
+    <div class="get"></div>
+    <dl>
+      <dt>Needs</dt><dd>Android 8 or newer. About 500 MB of free space. Use Wi-Fi for the download.</dd>
+      <dt>Online</dt><dd>Yes, with friends on phones and PCs. It opens the web version inside the app. Progress there is separate.</dd>
+      <dt>Not in it</dt><dd>Old shareware games like Doom, phones as controllers and the shared score board. Those are in the <a href="../">browser version</a>.</dd>
+      <dt>Sends</dt><dd>Nothing while you play alone. PLAY ONLINE opens the web version: there your phone connects to our game server, or to a public relay and then to your friend, who can see your internet address. Camera games fetch their camera code when you start them; the picture stays on your phone. Camera and microphone only after you say yes.</dd>
+      <dt>Good to know</dt><dd>Some of the games are violent. It is not from the Play Store, so Android asks before it installs.</dd>
+    </dl>
+  </div>
+  <ol class="steps">
+    <li><img src="pic/android-1.svg" width="200" height="120" alt="">Tap the button and wait for the download.</li>
+    <li><img src="pic/android-2.svg" width="200" height="120" alt="">Open the file. If Android asks, allow your browser to install apps.</li>
+    <li><img src="pic/android-3.svg" width="200" height="120" alt="">Tap Install, then Open.</li>
+  </ol>
+  <p class="fine" data-fine></p>
+</section>
+
+<section class="card" data-for="iphone">
+  <div class="say">
+    <p class="kick">iPhone and iPad</p>
+    <h2>Play in the browser</h2>
+    <p>There is no app to download for iPhone. The arcade plays in Safari, and you can put it on your home screen so that it fills the whole screen. It needs internet. We have not tested it on a real iPhone or iPad yet.</p>
+    <div><a class="plate gold" href="../"><b>OPEN THE ARCADE</b></a></div>
+  </div>
+  <ol class="steps">
+    <li><img src="pic/iphone-1.svg" width="200" height="120" alt="">Open the arcade in Safari and tap Share.</li>
+    <li><img src="pic/iphone-2.svg" width="200" height="120" alt="">Choose Add to Home Screen.</li>
+    <li><img src="pic/iphone-3.svg" width="200" height="120" alt="">Start it from its picture on your home screen.</li>
+  </ol>
+</section>
+
+</div>
+<noscript><p class="sub">This page needs JavaScript to show the download buttons.</p></noscript>
+</main>
+<script src="download.js"></script>
+</body>
+</html>

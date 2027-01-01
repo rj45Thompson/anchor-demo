@@ -1,6 +1,8 @@
 // Online play, no server: Trystero (0.26) finds the other browsers over public relays and connects them by WebRTC (the same thing House
 // of Cars uses). The host's browser runs the game; guests send their keys and draw what the host sends. Import it only when someone
 // opens the Online menu, so the game never waits on the CDN.
+import { inApp, goLive } from '../core/rooms/live.js';   // in our downloads online opens the live page
+import { checked } from '../core/rooms/version.js';   // everyone in a room has the same rules, or a friendly PLEASE UPDATE
 const TRYSTERO = 'https://cdn.jsdelivr.net/npm/trystero@0.26.0/+esm';
 const ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 export const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) => ABC[b % ABC.length]).join('');
@@ -15,8 +17,9 @@ export function clean(v, deep = 0) {
 }
 
 export async function openRoom(code, host, h) {
+  if (inApp()) return goLive(host ? '' : '?join=' + code);
   const { joinRoom, selfId } = await import(TRYSTERO);
-  const room = joinRoom({ appId: 'anchor-demo-bakudan-bash' }, 'bb-' + code, { onJoinError: (d) => h.onError?.(d) });
+  const room = await checked(import.meta.url, ['core.js', 'net.js'], () => joinRoom({ appId: 'anchor-demo-bakudan-bash' }, 'bb-' + code, { onJoinError: (d) => h.onError?.(d) }));
   const act = (name, on) => { const a = room.makeAction(name); a.onMessage = (data, meta) => { const d = clean(data); if (d && typeof d === 'object') on?.(d, meta.peerId); }; return a; };
   const send = (a, data, target) => a.send(data, target ? { target } : undefined).catch(() => {});
   const slots = new Map();   // peerId -> slot (host only)

@@ -1,5 +1,7 @@
 // Online co-op for up to four, no server of our own (the same way brawler/ does it): Trystero finds the other browsers
 // over public relays and connects them by WebRTC. The host's browser runs the show; guests send their sticks and draw what comes back.
+import { inApp, goLive } from '../core/rooms/live.js';   // in our downloads online opens the live page
+import { checked } from '../core/rooms/version.js';   // everyone in a room has the same rules, or a friendly PLEASE UPDATE
 const TRYSTERO = 'https://cdn.jsdelivr.net/npm/trystero@0.26.0/+esm';
 const ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 export const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) => ABC[b % ABC.length]).join('');
@@ -43,10 +45,10 @@ export function safeCard(text) {
 }
 
 export async function openRoom(code, host) {
+  if (inApp()) return goLive(host ? '' : '?join=' + code);
   const local = /^(127\.0\.0\.1|localhost)$/.test(location.hostname) && new URLSearchParams(location.search).get('net') === 'local';
-  let room, selfId;
-  if (local) { room = localRoom(code); selfId = room.selfId; }
-  else room = (await import(TRYSTERO).then((m) => { selfId = m.selfId; return m; })).joinRoom({appId: 'anchor-demo-smashed-tv'}, 'tv-' + code);
+  const T = local ? null : await import(TRYSTERO); let selfId = T?.selfId;
+  const room = await checked(import.meta.url, ['page', 'net.js'], () => { if (!local) return T.joinRoom({appId: 'anchor-demo-smashed-tv'}, 'tv-' + code); const r = localRoom(code); selfId = r.selfId; return r; });   // this game's rules stand in its page
   const peers = new Map();   // host: guest id -> {input, at}
   let hostId = null, snap = null;
   const hi = room.makeAction('hi'), inp = room.makeAction('inp'), sn = room.makeAction('snap');

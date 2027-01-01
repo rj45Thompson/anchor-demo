@@ -15,6 +15,7 @@ export const NEEDS = [
   ['leaving a game: loop, sound and graphics given back', 'core/leave/leave.js', 'pagehide dispose memory back forward'],
   ['stick and buttons on a phone', 'kit/pad.js, kit/input.js, gameui/touch.js', 'touch thumb joystick controls swipe tap drag'],
   ['body tracking through the phone camera', 'gameui/camsetup.js', 'pose webcam motion wave'],
+  ['online rooms: everyone has the same rules, or PLEASE UPDATE', 'core/rooms/version.js, core/rooms/live.js', 'online multiplayer join room version old page trystero'],
   ['phones as controllers: the relay address', 'gameui/relay-url.js', 'online multiplayer room code join network'],
   ['a camera that follows, shakes and fits upright and sideways', 'camkit/camkit.js', 'view zoom portrait landscape frame'],
   ['a wall or thing between camera and player fades', 'arcade/clearview.js', 'occlusion hidden behind transparent'],

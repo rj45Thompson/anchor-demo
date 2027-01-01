@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 120">
+<path d="M0 0H200V120H0Z" fill="#1b0f33"/>
+<path d="M2 2H198V118H2Z" fill="none" stroke="#ff2fb3" stroke-width="2"/>
+<path d="M70 8H130V112H70Z" fill="#07030f" stroke="#f4efe4" stroke-width="4"/><path d="M92 105H108" stroke="#f4efe4" stroke-width="3"/><path d="M84 22H116V54H84Z" fill="#ffc53d"/><path d="M92 28H108V40H92Z" fill="#07030f"/><path d="M90 45H110V50H90Z" fill="#ff2fb3"/><path d="M78 68H122V86H78Z" fill="#22e4ff"/><text x="100" y="81" font-family="Arial,sans-serif" font-weight="700" font-size="11" text-anchor="middle" fill="#07030f">INSTALL</text><path d="M112 82L132 99L123 101L129 113L123 116L117 104L111 110Z" fill="#f4efe4" stroke="#07030f" stroke-width="2"/>
+</svg>

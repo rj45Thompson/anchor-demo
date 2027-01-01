@@ -1,0 +1,10 @@
+{
+ "about": "What the download page offers. One change here is a new version. state: ready (button works), coming (shown, no button), hidden (not shown). Written by publish-download.sh; checked by check.mjs.",
+ "repo": "rj45Thompson/anchor-demo",
+ "items": {
+  "arcade-pc": {"state": "coming", "about": "The arcade for Windows"},
+  "suds-pc": {"state": "coming", "about": "Suds & Thunder for Windows"},
+  "arcade-android": {"state": "coming", "about": "The arcade for Android"},
+  "dday-pc": {"state": "hidden", "about": "D-Day for Windows"}
+ }
+}

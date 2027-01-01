@@ -2,6 +2,8 @@
 // The host's browser runs the game. The guest sends what they are pressing and draws what the host sends back.
 // Imported only when someone opens the Online menu, so the game never waits on the CDN.
 import {mustClear} from './core.js';
+import { inApp, goLive } from '../core/rooms/live.js';   // in our downloads online opens the live page
+import { checked } from '../core/rooms/version.js';   // everyone in a room has the same rules, or a friendly PLEASE UPDATE
 const TRYSTERO = 'https://cdn.jsdelivr.net/npm/trystero@0.26.0/+esm';
 // three busy public relays instead of the library's long default list (one dead relay used to leave the host waiting for ever)
 const RELAYS = ['wss://relay.damus.io', 'wss://nos.lol', 'wss://relay.primal.net'];
@@ -25,13 +27,12 @@ function localRoom(code) {
 
 // h: onGuest() / onGuestGone() / onInput(input) / onAsk(request) for the host; onWelcome() / onSnap(snapshot) / onFull() / onHostGone() for the guest
 export async function openRoom(code, host, h) {
+  if (inApp()) return goLive();
   const local = /^(127\.0\.0\.1|localhost)$/.test(location.hostname) && new URLSearchParams(location.search).get('net') === 'local';
-  let room, T = null;
-  if (local) room = localRoom(code);
-  else {
-    T = await import(TRYSTERO);
-    room = T.joinRoom({appId: 'anchor-demo-suds-and-thunder', relayConfig: {urls: RELAYS, redundancy: 3}, relayUrls: RELAYS, relayRedundancy: 3}, 'st-' + code);
-  }
+  let T = null;
+  if (!local) T = await import(TRYSTERO);
+  const room = await checked(import.meta.url, ['core.js', 'net.js'], () => local ? localRoom(code)
+    : T.joinRoom({appId: 'anchor-demo-suds-and-thunder', relayConfig: {urls: RELAYS, redundancy: 3}, relayUrls: RELAYS, relayRedundancy: 3}, 'st-' + code));
   const act = (name, on) => { const a = room.makeAction(name); a.onMessage = (data, meta) => on?.(data, meta.peerId); return a; };
   const send = (a, data, target) => a.send(data, target ? {target} : undefined).catch((e) => console.warn('Suds & Thunder online: a message was not sent', e));
   let peer = null;   // host: the guest. guest: the host.

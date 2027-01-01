@@ -1,5 +1,7 @@
 // Saltwater Slam online: a friend joins by room code. See ONLINE.md. The host runs core.js; the guest sends input and draws snapshots.
 // Imported only when someone opens PLAY WITH A FRIEND, so the game never waits on the CDN.
+import { inApp, goLive } from '../core/rooms/live.js';   // in our downloads online opens the live page
+import { checked } from '../core/rooms/version.js';   // everyone in a room has the same rules, or a friendly PLEASE UPDATE
 const TRYSTERO = 'https://cdn.jsdelivr.net/npm/trystero@0.26.0/+esm';
 const ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 export const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) => ABC[b % ABC.length]).join('');
@@ -24,13 +26,10 @@ function localRoom(code) {
 // seats: the kids friends may take, in the order they are handed out.
 // h: onGuest(seat) / onGuestGone(seat) / onInput(seat, input) for the host; onWelcome() / onSnap(snapshot) / onFull() / onHostGone() for a guest
 export async function openRoom(code, host, seats, h) {
+  if (inApp()) return goLive();
   const local = /^(127\.0\.0\.1|localhost)$/.test(location.hostname) && new URLSearchParams(location.search).get('net') === 'local';
-  let room;
-  if (local) room = localRoom(code);
-  else {
-    const {joinRoom} = await import(TRYSTERO);
-    room = joinRoom({appId: 'anchor-demo-saltwater-slam'}, 'ss-' + code);
-  }
+  const T = local ? null : await import(TRYSTERO);
+  const room = await checked(import.meta.url, ['core.js', 'net.js'], () => local ? localRoom(code) : T.joinRoom({appId: 'anchor-demo-saltwater-slam'}, 'ss-' + code));
   const act = (name, on) => { const a = room.makeAction(name); a.onMessage = (data, meta) => on?.(data, meta.peerId); return a; };
   const send = (a, data, target) => a.send(data, target ? {target} : undefined).catch((e) => console.warn('Saltwater Slam online: a message was not sent', e));
   const guests = new Map();   // host: who has which seat

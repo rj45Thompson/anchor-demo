@@ -1,3 +1,5 @@
+import {inApp,goLive} from '../core/rooms/live.js';   // in our downloads online opens the live page
+import {rulesVersion,mineIsOld,pleaseUpdate} from '../core/rooms/version.js';
 // Stickman Boss Fight - online play through the room server (server/worker.js on Cloudflare).
 // The server runs the fight; every player sends presses and draws the snapshots it sends back.
 //   player -> room : {t:'hello',ch,create} {t:'in',s,c} {t:'pick',ch} {t:'again'}
@@ -9,7 +11,11 @@ export const SERVER=LOCAL&&/^ws:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(LOCAL
 const PUBLIC_SLOTS=8;
 export const code4=()=>{const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<4;i++)s+=A[Math.floor(Math.random()*A.length)];return s};
 
-export function join(roomId,{ch,create=false,mod=null,name=''},{onSnap,onBye,onWelcome,onVsErr}){   // mod: {mod,id} to run in a room this player creates (BossRipperPro mods)
+// an old page is asked to update before its first room (once a page: coming back into a room after a drop never asks)
+const RULES=['sim.js','versus.js','net.js'];let old=null;
+const isOld=()=>old??=typeof document==='undefined'||LOCAL?Promise.resolve(false):rulesVersion(import.meta.url,RULES).then(v=>mineIsOld(import.meta.url,RULES,v),()=>false);
+export async function join(...a){if(inApp())return goLive(a[1]?.create||/^PUB/.test(a[0])?'':'?room='+a[0]);if(await isOld()){pleaseUpdate(true);throw new Error('Please update this page, then join again')}return joinRoom(...a)}
+function joinRoom(roomId,{ch,create=false,mod=null,name=''},{onSnap,onBye,onWelcome,onVsErr}){   // mod: {mod,id} to run in a room this player creates (BossRipperPro mods)
  return new Promise((res,rej)=>{let done=false,ws;
   let dead=false;const fail=e=>{if(!done){done=true;dead=true;try{ws.close()}catch(_){};rej(e)}};
   try{ws=new WebSocket(SERVER+'/room/'+roomId)}catch(e){fail(new Error('Could not reach the game server'));return}
@@ -51,6 +57,7 @@ function lobbyShard(shard,hello,{onMsg,onBye}){
   setTimeout(()=>fail(new Error('The lobby did not answer')),10000)})}
 // want: the shard a friend's link names (?town=L3), tried first so the two of them meet; full or unknown, the first with space
 export async function enterLobby(hello,handlers,status,want){
+ if(inApp())throw new Error('This hall is yours alone. Online play is on the start page');   // no call to the server at all
  const order=Array.from({length:LOBBY_SHARDS},(_,i)=>'L'+(i+1));if(order.includes(want))order.unshift(want);
  for(const sh of order){status('Entering the lobby… ('+sh.slice(1)+')');
   try{return await lobbyShard(sh,hello,handlers)}catch(e){if(e.message==='full')continue;throw e}}

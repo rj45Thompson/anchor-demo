@@ -300,6 +300,7 @@ function start() {
     for (const b of document.querySelectorAll('#amSound button')) b.setAttribute('aria-pressed', String((b.dataset.v === '1') === (save.data.settings.sound !== false)));
     for (const b of document.querySelectorAll('#amGfx button')) b.setAttribute('aria-pressed', String(b.dataset.d === DETAIL));
   }
+  if (window.AppHost || window.ARCADE_PC) $('#amGet').hidden = true; else $('#amGet button').onclick = () => { location.href = new URL('download/', location.href).href; };   // the apps are the download
   $('#amProfile').onclick = () => { menu(false); profile.open(); };
   function offerLast() {
     const s = ROOM === 'hall' && PLACED.find((p) => p.cab.id === lastPlayed()); let b = $('#amLast');

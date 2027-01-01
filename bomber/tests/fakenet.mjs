@@ -13,4 +13,6 @@ globalThis.__trystero = { selfId: 'page', joinRoom(cfg, name) {
   me.room = room; for (const p of all) later(() => { p.room.onPeerJoin?.(me.id); room.onPeerJoin?.(p.id); }); all.add(me); return room; } };
 module.registerHooks({ resolve(s, c, next) { return s.includes('trystero') ? { url: 'data:text/javascript,export const joinRoom=(...a)=>globalThis.__trystero.joinRoom(...a);export const selfId="page";', shortCircuit: true } : next(s, c); } });
 globalThis.location ||= { hostname: 'play.example', search: '', href: 'https://play.example/' };
+// the version check at joining (core/rooms/version.js) reads the game's own files: here from the disk
+{ const real = globalThis.fetch; globalThis.fetch = async (u, o) => String(u).startsWith('file:') ? new Response(await (await import('node:fs/promises')).readFile(new URL(u))) : real(u, o); }
 export const settle = (ms = 40) => new Promise((r) => setTimeout(r, ms));

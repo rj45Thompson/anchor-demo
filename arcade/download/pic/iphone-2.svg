@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 120">
+<path d="M0 0H200V120H0Z" fill="#1b0f33"/>
+<path d="M2 2H198V118H2Z" fill="none" stroke="#ff2fb3" stroke-width="2"/>
+<path d="M70 8H130V112H70Z" fill="#07030f" stroke="#f4efe4" stroke-width="4"/><path d="M92 105H108" stroke="#f4efe4" stroke-width="3"/><path d="M74 40H126V60H74Z" fill="#f4efe4"/><text x="78" y="49" font-family="Arial,sans-serif" font-weight="700" font-size="7" fill="#07030f">Add to Home</text><text x="78" y="57" font-family="Arial,sans-serif" font-weight="700" font-size="7" fill="#07030f">Screen</text><path d="M114 44H123V56H114ZM118.500 47V53M115.500 50H121.500" fill="none" stroke="#07030f" stroke-width="1.600"/><path d="M78 28H122M78 72H122M78 84H112" stroke="#6b5a9a" stroke-width="4"/><path d="M108 56L128 73L119 75L125 87L119 90L113 78L107 84Z" fill="#f4efe4" stroke="#07030f" stroke-width="2"/>
+</svg>

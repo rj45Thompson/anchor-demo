@@ -17,6 +17,7 @@
 | leaving a game: loop, sound and graphics given back | `core/leave/leave.js` | <!-- pagehide dispose memory back forward --> |
 | stick and buttons on a phone | `kit/pad.js`, `kit/input.js`, `gameui/touch.js` | <!-- touch thumb joystick controls swipe tap drag --> |
 | body tracking through the phone camera | `gameui/camsetup.js` | <!-- pose webcam motion wave --> |
+| online rooms: everyone has the same rules, or PLEASE UPDATE | `core/rooms/version.js`, `core/rooms/live.js` | <!-- online multiplayer join room version old page trystero --> |
 | phones as controllers: the relay address | `gameui/relay-url.js` | <!-- online multiplayer room code join network --> |
 | a camera that follows, shakes and fits upright and sideways | `camkit/camkit.js` | <!-- view zoom portrait landscape frame --> |
 | a wall or thing between camera and player fades | `arcade/clearview.js` | <!-- occlusion hidden behind transparent --> |
@@ -125,6 +126,8 @@
 | `core/quality/quality.js` | how much picture a device gets: starts from a guess, times the real frames, steps down or up a level at a time, and remembers the phone. No imports, no DOM: the game applies the level. | DEFAULTS, firstLevel(), createQuality(options = {}) | 73 | 1 | 6: (core), bomber, dday, hockey, severance, tidewall |
 | `core/ragdoll/human.js` | the 15-point human skeleton as DATA for core/ragdoll/ragdoll.js, and posePoints() (joint angles -> the 15 points: a ragdoll starts from the pose it is in). | JN, J, NP, DIMS, RAD, HINGE_MAX, HUMAN, BODIES, posePoints(P, x, y, z, f, s = 1, out = new Float64Array(NP * 3) | 55 | 2 | 2: (core), brawler |
 | `core/ragdoll/ragdoll.js` | a Verlet ragdoll as pure maths (no three.js, no DOM, no randomness: the same start gives the same fall). | STEP, frameOf(P, l, r, s0, s1, F = {f: v3(), clampArc(ph, lo, hi), Ragdoll | 142 | 1 | 2: (core), brawler |
+| `core/rooms/live.js` | Inside our own downloads (the Android app, the Windows program) online play opens the live page of the same game: everyone online has the newest version, | inApp, liveUrl, LINE, goLive(more = '', {doc = w.document, go = (u) | 19 | 1 | 8: bomber, brawler, dragcars, ogtd, puzzle, swarmbreak, void-titan, volley |
+| `core/rooms/version.js` | Everyone in an online room runs the same rules. Put sameVersion() round a Trystero-like room: nobody is let in before both sides have shown the same version; | WAIT, rulesVersion(base, files, {fresh = false, get = (u), mineIsOld(base, files, mine), checked(base, files, join, opt = {}), sameVersion(room, version, {onOld = (), WORDS, pleaseUpdate(mine, {doc = document_() | 74 | 1 | 7: bomber, brawler, ogtd, puzzle, swarmbreak, void-titan, volley |
 | `core/save/save.js` | A save that cannot stop a game or lose a player's progress: get/set never throw, a version with step-by-step upgrades, one bad entry never takes the rest with it, old keys are read and never deleted. | createStore(o = {}) | 60 | 1 | 2: (core), puzzle |
 | `core/skeleton/capsules.js` | capsules and a skull sphere made from a humanoid skeleton, once, for everyone who needs a body shape: | PARTS, SETS, skeletonCapsules(root, {set = 'full', parts = null, radiusScale = 1} = {}) | 95 | 1 | 1: (core) |
 

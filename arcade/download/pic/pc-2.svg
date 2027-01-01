@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 120">
+<path d="M0 0H200V120H0Z" fill="#1b0f33"/>
+<path d="M2 2H198V118H2Z" fill="none" stroke="#ff2fb3" stroke-width="2"/>
+<path d="M22 28H78V96H22Z" fill="#f4efe4"/><path d="M46 28H54V72H46Z" fill="#1b0f33"/><path d="M46 34H50M50 42H54M46 50H50M50 58H54M46 66H50" stroke="#ffc53d" stroke-width="4"/><text x="50" y="90" font-family="Arial,sans-serif" font-weight="700" font-size="14" text-anchor="middle" fill="#1b0f33">ZIP</text><path d="M88 62H112M102 51L113 62L102 73" fill="none" stroke="#ffc53d" stroke-width="7"/><path d="M122 38H144L150 46H180V94H122Z" fill="#ffc53d"/><path d="M122 54H180V94H122Z" fill="#e09a1a"/><path d="M136 66H166V84H136Z" fill="#07030f"/><path d="M147 69L159 75L147 81Z" fill="#22e4ff"/>
+</svg>
