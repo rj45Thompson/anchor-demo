@@ -1,0 +1,12 @@
+// TWO PLAYERS ONLINE: the guest's copy, fed only with what goes over the line (as text, 15 pictures a second), has to show both heroes in the same pose as the host's game: falls, rolls, kick-ups, the ring.   node brawler/tests/guestpose.mjs
+import * as C from '../core.js'; const N = await import(process.argv[2] || '../net.js');
+let bad = 0; const check = (c, what) => { if (!c) bad++; console.log((c ? 'ok   ' : 'FAIL ') + what); }, DT = 1 / 60;
+// what the picture is made of: lying and rising (view.js: tech, rise, mash) and the ring
+const pose = (f) => [f.state, ['down', 'getup'].includes(f.state) ? [f.tech || 0, +(f.rise || 0).toFixed(3), +(f.mash || 0).toFixed(2), f.rung || 0] : 0].join(' ');
+for (const [name, at, x, later] of [['a kick-up, then a slow getting up', C.RING_T ?? 0.6, 0, null], ['a roll, then a kick-up', C.RING_T ?? 0.6, 1, C.RING_T ?? 0.6], ['nearly in time, then hammering', (C.RING_T ?? 0.6) - 0.18, 0, 'hammer'], ['too soon, then a roll', 0.15, 0, -1]]) for (const who of [0, 1]) {
+  const g = C.newGame({seed: 9}); C.addPlayer(g, 'dez'); g.spawnT = 1e9; const h = C.newGame({seed: 9}); let wrong = [], seen = new Set(), last = null, n = 0; const p = g.players[who]; for (let i = 0; i < 30; i++) C.step(g, DT, [{}, {}]); p.x = 14;
+  for (let round = 0; round < 2; round++) { p.inv = p.safe = 0; p.state = 'idle'; p.downAt = null; C.damage(g, p, 5, 1, 4, true, null);
+    for (let i = 0; i < 190; i++) { const q = [{}, {}], lies = p.state === 'down'; if (round === 0) q[who] = {x, punch: lies && p.t >= at && p.t < at + 0.1}; else if (later === 'hammer') q[who] = {punch: lies && i % 12 < 3}; else if (later != null) q[who] = {x: later < 0 ? -1 : 0, punch: lies && p.t >= (later < 0 ? C.RING_T : later) && p.t < C.RING_T + 0.1};
+      C.step(g, DT, q); if (i % 4 === 0) { last = JSON.parse(JSON.stringify(N.encode(g, g.events, 'play'))); N.decode(h, last); const a = g.players.map(pose).join(' | '), b = h.players.map(pose).join(' | '); n++; seen.add(pose(p).split(' ')[1]?.split(',')[0]); if (a !== b) wrong.push(`${a}  <>  ${b}`); const r = C.ringOf?.(g, p), s = C.ringOf?.(h, h.players[who]); if (!!r !== !!s || r && Math.abs(r.k - s.k) > 0.01) wrong.push('the ring'); } else N.ease(h, DT); } }
+  check(!wrong.length, `${who ? 'guest' : 'host'}: ${name}: the same pose on both screens (${wrong.length} of ${n} pictures differ${wrong.length ? ', first: ' + wrong[0] : ''})`); }
+console.log(bad ? `FAIL ${bad}` : 'ok   host and guest show the same'); process.exit(bad ? 1 : 0);
