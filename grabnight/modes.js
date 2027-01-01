@@ -22,8 +22,8 @@ export const STAGES = [
 ];
 /** The lamp of the case, a colour of its own every night. */
 export const LAMP = [0xffe9ff, 0xfff08a, 0xffb878, 0x8affb0, 0xff8ab8, 0x80c0ff, 0x9a90ff, 0xff8060, 0xe08aff, 0xffd040];
-/** Where the machine stands: the arcade, then the night market. */
-export const PLACE = ['hall', 'hall', 'hall', 'market', 'market', 'market', 'hall', 'hall', 'market', 'market'], placeOf = (mode, stage = 0, day = 0) => (mode === 'ladder' ? PLACE[stage] : mode === 'duel' || (mode === 'today' && day % 2) ? 'market' : 'hall');
+/** Where the machine stands: the arcade, the night market, the train station. */
+export const PLACE = ['hall', 'hall', 'hall', 'market', 'market', 'market', 'station', 'station', 'station', 'market'], placeOf = (mode, stage = 0, day = 0) => (mode === 'ladder' ? PLACE[stage] : mode === 'duel' || (mode === 'today' && day % 3 === 1) ? 'market' : mode === 'rush' || (mode === 'today' && day % 3 === 2) ? 'station' : 'hall');
 export const GOALS = { bring: (n, k) => `BRING ${n} ${NAME[k]}${n > 1 ? (k === 'pizza' ? 'S' : 'S') : ''}`, row: (n) => `${n} IN A ROW`, kinds: (n) => `${n} DIFFERENT TOYS`, catch: (n) => `CATCH ${n}`, clean: (n) => `${n} AND DROP NONE` };
 export class Tally { constructor() { Object.assign(this, { got: {}, n: 0, row: 0, best: 0, slips: 0 }); }
   see(ev, who = 0) { for (const e of ev) { if (e.who !== who) continue; if (e.type === 'win') { this.n++; this.got[e.q.kind] = (this.got[e.q.kind] || 0) + 1; this.best = Math.max(this.best, ++this.row); } else if (e.type === 'slip' || e.type === 'miss') { this.row = 0; if (e.type === 'slip') this.slips++; } } return this; } }

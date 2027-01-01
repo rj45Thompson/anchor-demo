@@ -8,4 +8,4 @@ A claw machine you play for fun: no coins, no tries to buy, no luck draw. The ru
 - Tests: `node grabnight/core.test.mjs`, `node grabnight/modes.test.mjs`, `PW=... node grabnight/tests/modes.browser.mjs out both clumsy`.
 - The lobby's own claw machine is `arcade/play3d/claw` and shares nothing with this page but the models.
 
-Places: modes.js PLACE says where each night is (the arcade, or market.js: the night market). V.place(name) moves the machine; the people of the hall come along. Nights 4 to 6, 9, 10, TWO and every second TODAY are at the market. A third place gets its own file like market.js.
+Places: modes.js PLACE says where each night is (the arcade, or market.js: the night market, or station.js: the train platform). V.place(name) moves the machine; the people of the hall come along. Market: nights 4 to 6, 10 and TWO. Station: nights 7 to 9 and RUSH. TODAY goes round all three. A new place gets its own file like station.js and a line in view.js PLACES.

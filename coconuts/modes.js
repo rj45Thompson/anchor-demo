@@ -9,12 +9,12 @@ export const SAYS = { nut: 'ONE LINE, ONE CUT', crate: 'TOUCH THE COIN', puff: '
 /** Ten stages. n: how many in a line (first, last); mix: what is in the shapes, one after the other ('' = coconuts only, a+b = both); then once in the stage: whale, big, chest, giant. win, two: share of all coconuts for the first and second star. */
 export const STAGES = [
   { name: 'FIRST CUT', new: 'nut', show: ['nut'], n: [3, 3], gap: 2.9, kinds: ['row', 'arc'], mix: [''], win: 0.5, two: 0.8, goal: ['lines', 2], light: 'day' },
-  { name: 'COIN CRATES', new: 'crate', show: ['nut', 'crate'], n: [3, 4], gap: 2.8, kinds: ['row', 'arc'], mix: ['crate', ''], win: 0.5, two: 0.78, goal: ['coins', 2], light: 'day' },
+  { name: 'COIN CRATES', new: 'crate', show: ['nut', 'crate'], n: [3, 4], gap: 2.8, kinds: ['row', 'arc'], mix: ['crate', ''], win: 0.5, two: 0.78, goal: ['coins', 2], light: 'harbour' },
   { name: 'POP THE PUFFER', new: 'puff', show: ['nut', 'puff'], n: [3, 4], gap: 2.7, kinds: ['row', 'arc', 'steps'], mix: ['puff', 'puff+crate', ''], win: 0.5, two: 0.62, goal: ['puffs', 2], light: 'day' },
   { name: 'JELLY NIGHT', new: 'mine', show: ['nut', 'mine'], n: [3, 4], gap: 2.7, mix: ['', 'mine', 'mine+crate'], win: 0.55, two: 0.78, goal: ['clean', 1], light: 'night' },
-  { name: 'MELON MARKET', new: 'melon', show: ['nut', 'melon'], n: [4, 4], gap: 2.6, mix: ['melon', 'melon+puff', 'melon+crate'], win: 0.55, two: 0.72, goal: ['best', 5], light: 'gold' },
+  { name: 'MELON MARKET', new: 'melon', show: ['nut', 'melon'], n: [4, 4], gap: 2.6, mix: ['melon', 'melon+puff', 'melon+crate'], win: 0.55, two: 0.72, goal: ['best', 5], light: 'harbour' },
   { name: 'THAR SHE BLOWS', new: 'whale', show: ['whale', 'nut', 'puff'], n: [3, 4], gap: 2.6, mix: ['', 'puff', 'mine'], whale: 2, win: 0.45, two: 0.56, goal: ['whale', 7], light: 'day' },
-  { name: 'TREASURE TIDE', new: 'chest', show: ['chest', 'nut', 'crate'], n: [4, 5], gap: 2.55, mix: ['crate', 'melon', 'mine'], chest: 2, win: 0.5, two: 0.75, goal: ['chest', 1], light: 'gold' },
+  { name: 'TREASURE TIDE', new: 'chest', show: ['chest', 'nut', 'crate'], n: [4, 5], gap: 2.55, mix: ['crate', 'melon', 'mine'], chest: 2, win: 0.5, two: 0.75, goal: ['chest', 1], light: 'harbour' },
   { name: 'ICE COLD', new: 'ice', show: ['ice', 'nut', 'mine'], n: [4, 5], gap: 2.45, mix: ['ice', 'mine', 'puff', 'ice+mine'], win: 0.55, two: 0.76, goal: ['whole', 4], light: 'cove' },
   { name: 'THE BIG MELON', new: 'big', show: ['big', 'melon', 'puff'], n: [4, 5], gap: 2.4, mix: ['melon', 'puff', 'mine+crate'], big: 2, win: 0.55, two: 0.72, goal: ['burst', 1], light: 'gold' },
   { name: 'STORM TIDE', new: 'star', show: ['star', 'whale', 'big'], n: [4, 5], gap: 2.35, mix: ['star', 'mine', 'melon', 'ice+puff', 'crate+mine'], whale: 1, big: 1, giant: true, win: 0.5, two: 0.7, goal: ['giant', 5], light: 'storm' },
