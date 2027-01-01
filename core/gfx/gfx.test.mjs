@@ -1,10 +1,11 @@
 // node core/gfx/gfx.test.mjs : the parts of core/gfx that are plain numbers. What the picture looks like: core/gfx/demo/shots.mjs.
 import assert from 'node:assert/strict'; import fs from 'node:fs';
-import { valueNoise, fbm, web, noisePixels } from './noise.js'; import { dropCounts } from './rain.js'; import { mirrorSize } from './wet.js'; import { outwardPlanes, clipRay } from './rays.js'; import { scaleOf, SCALES, setPassScale } from './upscale.js'; import { waveNumbers, heightOf, LOOKS } from './water.js';
+import { valueNoise, fbm, web, noisePixels } from './noise.js'; import { dropCounts, lensPull } from './rain.js'; import { mirrorSize } from './wet.js'; import { outwardPlanes, clipRay } from './rays.js'; import { scaleOf, SCALES, setPassScale } from './upscale.js'; import { waveNumbers, heightOf, LOOKS } from './water.js';
 let n = 0; const ok = (name, f) => { f(); n++; console.log('ok ' + name); }; const near = (a, b, e = 1e-6) => assert.ok(Math.abs(a - b) <= e, `${a} is not ${b}`);
 ok('noise joins its own edge and stays in 0 .. 1', () => { for (let i = 0; i < 40; i++) { const v = i / 40; for (const f of [valueNoise, fbm, web]) { near(f(0, v, 8, 3), f(1, v, 8, 3)); near(f(v, 0, 8, 3), f(v, 1, 8, 3)); const x = f(v, v * 0.37, 8, 3); assert.ok(x >= 0 && x <= 1); } } });
 ok('the noise picture is the same every time and uses its range', () => { const a = noisePixels(64, 5), b = noisePixels(64, 5), c = noisePixels(64, 6); assert.deepEqual(a, b); assert.notDeepEqual(a, c); for (let k = 0; k < 4; k++) { let lo = 255, hi = 0; for (let i = k; i < a.length; i += 4) { lo = Math.min(lo, a[i]); hi = Math.max(hi, a[i]); } assert.ok(hi - lo > 90, 'channel ' + k + ' ' + lo + '..' + hi); } });
 ok('drops follow the picture level, never negative', () => { const f = { near: 100, far: 200, splash: 10 }; assert.deepEqual(dropCounts(f, 0.5), { near: 50, far: 100, splash: 5 }); assert.deepEqual(dropCounts(f, -1), { near: 0, far: 0, splash: 0 }); assert.deepEqual(dropCounts(f, 9), f); });
+ok('a long lens pulls, a wide one never pushes', () => { near(lensPull(60), 1); near(lensPull(90), 1); assert.ok(lensPull(20) > 3 && lensPull(20) < 3.5); assert.ok(Number.isFinite(lensPull(0))); });
 ok('mirror picture is never empty', () => { assert.deepEqual(mirrorSize(1920, 1080, 0.5), [960, 540]); assert.deepEqual(mirrorSize(0, 0, 0.5), [2, 2]); });
 ok('a ray is clipped to the shadow box, from outside, inside and past it', () => {
   // orthographic box: x and y from -2 to 2, depth 1 to 11 along -z

@@ -3,17 +3,21 @@
 // Changed: three and TSL are passed in, lamps instead of a baked city light map, a roof function instead of a height map, one uniform per setting.
 import { hashes } from './noise.js';
 
-// For a fast camera (a race car). share: how much of the camera's speed leans the drops, shutter: seconds of its way a drop is drawn long, cut: a camera faster than this (m/s) has jumped.
+// For a fast camera (a race car). share: how much of the camera's speed leans the drops, shutter: seconds of its way a drop is drawn long, cut: a camera faster than this (m/s) has jumped. crown: size of a splash in metres.
+// lens: true for a game that films with a long lens: it makes the drops right in front of it as wide as poles, so they fade out further away.
+
+// how much nearer a lens draws things than a plain one of 60 degrees; never less than 1
+export const lensPull = (fov) => Math.max(1, Math.tan(Math.PI / 6) / Math.tan(Math.max(1, fov) * Math.PI / 360));
 
 // how many drops for a level of picture (0 .. 1)
 export const dropCounts = (full, q) => { const k = Math.max(0, Math.min(1, q)); return { near: Math.round(full.near * k), far: Math.round(full.far * k), splash: Math.round(full.splash * k) }; };
 
 // K = { THREE, TSL } (three/webgpu and three/tsl). lamps: up to 8 of { x, y, z, color, reach, power }. roof(xz) -> node with the height that keeps the rain off.
 // over: for a camera that looks down on a board from outside the rain. { x, z, wide, deep, high, crown, bright, thick, long }: the rain stands round that place and not round the camera; crown = size of a splash in metres, bright = how strongly a drop is seen, thick and long = times its size (1). x, z, wide and deep may be uniforms.
-export function makeRain(K, { near = 5000, far = 7000, splash = 900, wind = [1.6, 0.6], fall = 11.5, floor = 0, roof = null, lamps = [], sky = 0x6b7690, seed = 1, over = null, share = 0.85, shutter = 0.034, cut = 80 } = {}) {
+export function makeRain(K, { near = 5000, far = 7000, splash = 900, wind = [1.6, 0.6], fall = 11.5, floor = 0, roof = null, lamps = [], sky = 0x6b7690, seed = 1, over = null, share = 0.85, shutter = 0.034, cut = 80, crown = 0.15, lens = false } = {}) {
   const { THREE, TSL } = K, { hash12 } = hashes(K), full = { near, far, splash };
   const { Fn, instanceIndex, positionGeometry, cameraPosition, varyingProperty, vec2, vec3, float, fract, mix, smoothstep, step, normalize, cross, length, max, abs, uniform } = TSL;
-  const time = uniform(0), amount = uniform(1), camVel = uniform(new THREE.Vector3()), skyCol = uniform(new THREE.Color(sky));
+  const time = uniform(0), amount = uniform(1), camVel = uniform(new THREE.Vector3()), zoom = uniform(1), skyCol = uniform(new THREE.Color(sky));
   const L = lamps.slice(0, 8).map((l) => ({ at: uniform(new THREE.Vector3(l.x, l.y, l.z)), col: uniform(new THREE.Color(l.color).multiplyScalar(l.power ?? 1)), reach: l.reach ?? 8 }));
   const lit = (p) => { let c = vec3(skyCol).mul(0.3); for (const l of L) { const k = float(1).sub(length(p.sub(l.at)).div(l.reach)).max(0); c = c.add(vec3(l.col).mul(k.mul(k))); } return c; };
   const cover = (xz) => roof ? max(roof(xz), float(floor)) : float(floor);
@@ -37,7 +41,7 @@ export function makeRain(K, { near = 5000, far = 7000, splash = 900, wind = [1.6
       const seenVel = vel.sub(camVel.mul(share)), axis = normalize(seenVel), len = length(seenVel).mul(shutter * (over?.long ?? 1)).clamp(0.2, 2.2);
       const to = p.sub(cameraPosition), dist = length(to).max(1e-3), side = normalize(cross(axis, to.div(dist)));
       const w = max(float(width), dist.mul(0.0011 * (over?.thick ?? 1)));   // never thinner than about a pixel; as it widens it dims
-      vA.assign(float(alpha).mul(float(width).div(w)).mul(smoothstep(0.6, 2.5, dist)).mul(over ? inside(p, 0.5, 0.3).mul(bright) : smoothstep(box * 0.5, box * 0.28, length(to.xz))).mul(step(cover(p.xz), p.y)).mul(amount));
+      vA.assign(float(alpha).mul(float(width).div(w)).mul(smoothstep(0.6, 2.5, lens ? dist.div(zoom) : dist)).mul(over ? inside(p, 0.5, 0.3).mul(bright) : smoothstep(box * 0.5, box * 0.28, length(to.xz))).mul(step(cover(p.xz), p.y)).mul(amount));
       vC.assign(lit(p)); vX.assign(positionGeometry.x);
       return p.add(axis.mul(positionGeometry.y.mul(len))).add(side.mul(positionGeometry.x.mul(w)));
     })();
@@ -51,7 +55,7 @@ export function makeRain(K, { near = 5000, far = 7000, splash = 900, wind = [1.6
     m.positionNode = Fn(() => {
       const id = float(instanceIndex), t = time.div(0.55).add(hash12(vec2(id, 5.3))), turn = t.floor(), life = fract(t);
       const xz = spot.xz.add(vec2(hash12(vec2(id, turn)), hash12(vec2(turn, id.add(3.3)))).sub(0.5).mul(over ? vec2(over.wide, over.deep) : box)), y = cover(xz).add(0.02), p = vec3(xz.x, y, xz.y);
-      const s = smoothstep(0, 0.18, life).mul(over?.crown ?? 0.15).add(0.02), to = cameraPosition.sub(p), right = normalize(vec3(to.z, 0, to.x.negate()));
+      const s = smoothstep(0, 0.18, life).mul(over?.crown ?? crown).add(0.02), to = cameraPosition.sub(p), right = normalize(vec3(to.z, 0, to.x.negate()));
       vA.assign(step(life, 0.3).mul(float(1).sub(smoothstep(0.05, 0.3, life))).mul(over ? inside(p, 0.5, 0.35).mul(bright) : smoothstep(box * 0.5, box * 0.2, length(to))).mul(amount).mul(0.55));
       vC.assign(lit(p).mul(1.4)); vP.assign(positionGeometry.xy.add(0.5));
       return p.add(right.mul(positionGeometry.x.mul(s))).add(vec3(0, positionGeometry.y.add(0.5).mul(s).mul(0.7), 0));
@@ -69,7 +73,7 @@ export function makeRain(K, { near = 5000, far = 7000, splash = 900, wind = [1.6
     update(dt, camera) {
       time.value += dt; camera.getWorldPosition(now);
       if (seen && dt > 0) { camVel.value.copy(now).sub(last).divideScalar(dt); if (camVel.value.length() > cut) camVel.value.set(0, 0, 0); }
-      last.copy(now); seen = true;
+      last.copy(now); seen = true; if (lens && camera.isPerspectiveCamera) zoom.value = Math.sqrt(lensPull(camera.getEffectiveFOV()));   // the root: all of it and a long shot has no rain left
     },
     setQuality(q) { const n = dropCounts(full, q); for (const k in n) { parts[k].geometry.instanceCount = n[k]; parts[k].visible = n[k] > 0; } },
     dispose() { group.removeFromParent(); for (const k in parts) { parts[k].geometry.dispose(); parts[k].material.dispose(); } },
