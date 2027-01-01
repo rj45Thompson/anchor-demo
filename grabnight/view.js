@@ -3,11 +3,12 @@ import { T, model, stage, loader } from '../arcade/play3d/common.js';
 import { inHall } from '../arcade/play3d/arcadehall.js';
 import { market } from './market.js';
 import { station } from './station.js';
+import { createWindow } from './window.js';
 import { TOYS, BOX, CHUTE, there } from './core.js';
 export const S = 0.335, H = 2;   // a metre of the rules is S in the picture; the cabinet's height
 const COLOR = { bear: 0xffb35a, duck: 0xffe14a, cat: 0xff8fb8, dino: 0x7fe06a, ghost: 0xd8f4ff, robot: 0x8fb8ff, rocket: 0xff6a5a, pizza: 0xffc04a, secret: 0xffe9a0 }, NAMES = Object.keys(TOYS).filter((k) => k !== 'secret');
 const lerp = (a, b, k) => a + (b - a) * k, ease = (v) => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); };
-const PLACES = { market, station };
+const PLACES = { market, station }, PAINT = { hall: 0xffffff, market: 0xffd08a, station: 0x9af0dc };   // the machine has a coat of its own in every place
 export async function createView() {
   const { r, scene, cam, key } = stage({ fov: 40 }), V = { r, scene, cam, toys: new Map(), sparks: [], shake: 0, cheer: 0, light: 1, tint: 0xffe9ff }, v3 = new T.Color(), v1 = new T.Vector3(), v2 = new T.Vector3(), ray = new T.Raycaster(), m4 = new T.Matrix4(), q4 = new T.Quaternion();
   const [cab, head, secret, ...kinds] = await Promise.all([model('claw-cabinet', H, { h: true }), model('claw-head', 0.34, { h: true }), loader.loadAsync(new URL('../arcade/decor/secret-prize.glb', import.meta.url).href).then((g) => g.scene).catch(() => null), ...NAMES.map((n) => model('prize-' + n, 0.17))]);
@@ -36,6 +37,9 @@ export async function createView() {
   /** Where a finger points: the place on the pile under it. */
   V.field = (px, py, h = 0.25) => { ray.setFromCamera({ x: px / innerWidth * 2 - 1, y: 1 - py / innerHeight * 2 }, cam); const o = ray.ray, k = (FLOOR + h * S - o.origin.y) / o.direction.y; return { x: (o.origin.x + o.direction.x * k) / S, z: (o.origin.z + o.direction.z * k) / S }; };
   V.screen = (p) => { v2.copy(p).project(cam); return [(v2.x + 1) / 2 * innerWidth, (1 - v2.y) / 2 * innerHeight]; };
+  // the window in the back wall: as wide as the wall allows, above the heap. V.who, V.wish, V.rival: whose face, what it asked for, which claw it cheers (play.js)
+  const wallAt = (y) => { const p = hit(new T.Vector3(0, y, 0), new T.Vector3(0, 0, -1)), l = hit(new T.Vector3(0, y, 0), new T.Vector3(-1, 0, 0)), q = hit(new T.Vector3(0, y, 0), new T.Vector3(1, 0, 0)); return { z: p?.z ?? -0.34, l: l?.x ?? -0.36, r: q?.x ?? 0.36 }; }, wa = wallAt(FLOOR + 0.3), ww = Math.min(0.46, (wa.r - wa.l) * 0.7), wh = ww * 0.68, slope = Math.atan2(wallAt(FLOOR + 0.42).z - wallAt(FLOOR + 0.18).z, 0.24);
+  V.face = null; createWindow(r, { w: ww, h: wh }).then((w) => { V.face = w; w.mesh.position.set((wa.l + wa.r) / 2, FLOOR + 0.15 + wh / 2, wa.z + 0.014); w.mesh.rotation.x = Math.abs(slope) < 0.3 ? slope : 0; scene.add(w.mesh); }).catch((e) => console.error(e));
   /** The glass fills the picture; k 0..1: the first page stands a little further back and shows the sign. */
   let back = 1; V.back = 1; const frame = (dt) => { back = lerp(back, V.back, 1 - Math.exp(-dt * 4)); const por = innerWidth < innerHeight, t = Math.tan(cam.fov * Math.PI / 360), need = por ? 0.495 / (t * cam.aspect) : 0.46 / t, D = need + 0.33 + back * (por ? 0.55 : 0.35), y = FLOOR + lerp(0.2, 0.33, back); const s = V.shake; cam.position.set(Math.sin(s * 40) * s * 0.01, y + D * 0.58, D * 0.86); cam.lookAt(0, y - (por ? 0.03 : 0.02), 0); };
   /** A phone that cannot keep up gets a softer picture, not a slower game. */
@@ -43,7 +47,7 @@ export async function createView() {
   /** Where the machine stands tonight: 'hall' (the arcade), 'market' or 'station'. The people of the hall come along and stand at the stalls. */
   let place = 'hall', MK = null; const people = [];
   const settle = () => { const h = V.hall; if (!h) return; const out = place !== 'hall'; for (const o of h.root.children) { let who = false; o.traverse((n) => { if (n.isSkinnedMesh) who = true; }); if (!who) { o.userData.was ??= o.visible; o.visible = !out && o.userData.was; } else { let q = people.find((k) => k.o === o); if (!q) people.push(q = { o, x: o.position.x, z: o.position.z, r: o.rotation.y }); const s = out && MK.places[people.indexOf(q)]; o.position.set(s ? s[0] : q.x, o.position.y, s ? s[1] : q.z); o.rotation.y = s ? s[2] : q.r; } } h.mir.position.y = out ? -50 : 0; };
-  const made = {}; V.place = (name) => { if (name === place) return; place = name; if (PLACES[name]) made[name] ||= PLACES[name](T, scene, { sign: V.sign.position, toys: ['bear', 'duck', 'cat', 'dino', 'rocket'].map((k) => kinds[NAMES.indexOf(k)]) }); MK = made[name] || null; for (const q of Object.values(made)) q.root.visible = q === MK; pink.visible = cyan.visible = !MK; settle(); };
+  const made = {}; V.place = (name) => { if (name === place) return; place = name; if (PLACES[name]) made[name] ||= PLACES[name](T, scene, { sign: V.sign.position, toys: ['bear', 'duck', 'cat', 'dino', 'rocket'].map((k) => kinds[NAMES.indexOf(k)]) }); MK = made[name] || null; for (const q of Object.values(made)) q.root.visible = q === MK; pink.visible = cyan.visible = !MK; cab.traverse((n) => { if (n.isMesh) { n.userData.own ??= n.material.color.clone(); n.material.color.copy(n.userData.own).multiply(v3.set(PAINT[name])); } }); settle(); };
   let seen0 = 0;
   let game = null;
   V.draw = (G, dt, events = []) => {
@@ -57,6 +61,7 @@ export async function createView() {
     V.sparks = V.sparks.filter((s) => (s.t += dt) < 1.1); V.sparks.forEach((s, i) => { s.vy -= 1.9 * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt; const k = 1 - ease(s.t / 1.1); q4.setFromEuler(new T.Euler(s.r + s.t * 7, s.r + s.t * 5, 0)); m4.compose(v1.set(s.x, s.y, s.z), q4, v2.setScalar(k)); conf.setMatrixAt(i, m4); conf.setColorAt(i, s.c); }); conf.count = V.sparks.length; conf.instanceMatrix.needsUpdate = true; if (conf.instanceColor) conf.instanceColor.needsUpdate = true;
     V.hall?.tick?.(performance.now() / 1000); if (V.hall && V.hall.root.children.length !== seen0) { seen0 = V.hall.root.children.length; settle(); } if (MK) MK.tick(performance.now() / 1000);
     lit = lerp(lit, G.torch && !V.menu ? 1 : 0, 0.12); spot.visible = beam.visible = lit > 0.02; if (spot.visible) { const a = G.t * 1.5; spot.position.set(Math.sin(a) * 0.2, FLOOR + 0.17, Math.cos(a * 0.8) * 0.16); spot.material.opacity = 0.2 * lit; torch.position.copy(spot.position).setY(FLOOR + 0.42); torch.intensity = 0.32 * lit; v2.copy(spot.position).sub(from); beam.scale.y = v2.length(); beam.position.copy(from).addScaledVector(v2, 0.5); beam.quaternion.setFromUnitVectors(v1.set(0, -1, 0), v2.normalize()); beam.material.opacity = 0.05 * lit; }
+    if (V.face) { const c = G.claws[0]; V.face.step(dt, V.menu ? [] : events, { who: V.who, wish: V.wish, rival: V.rival, torch: !!G.torch && !V.menu, watch: G.watch, place, x: V.menu ? Math.sin(G.t) : c ? c.x / BOX.x : 0 }); }
     lamp.color.lerp(v3.set(V.tint), 0.08); lamp.intensity = lerp(lamp.intensity, 3.4 * V.light * (1 - 0.55 * lit), 0.08); r.render(scene, cam);
   };
   // the arcade's own hall behind it, without its JACKPOT sign: this is a game for fun

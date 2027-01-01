@@ -20,6 +20,8 @@ export const STAGES = [
   { name: 'THE WHOLE GANG', new: null, show: ['cat', 'ghost', 'robot'], mix: ['cat', 'ghost', 'robot', 'rocket', 'dino', 'duck', 'pizza', 'bear'], who: 'nana', goal: ['kinds', 5], win: 4, two: 8, len: 50, watch: true },
   { name: 'THE GOLDEN ONE', new: 'secret', show: ['secret', 'dino', 'ghost'], mix: ['secret', 'dino', 'ghost', 'cat', 'robot', 'dino', 'rocket', 'cat'], one: true, who: 'dez', goal: ['bring', 1, 'secret'], win: 3, two: 8, len: 50, watch: true },
 ];
+/** On EASY the second star asks for more on most nights: the clumsiest hands may have all three at once in fewer than half of their first tries (modes.test.mjs). */
+export const EASY2 = [9, 9, 9, 6, 8, 10, 9, 9, 9, 8], twoOf = (i, easy) => (easy ? EASY2[i] : STAGES[i].two);
 /** The lamp of the case, a colour of its own every night. */
 export const LAMP = [0xffe9ff, 0xfff08a, 0xffb878, 0x8affb0, 0xff8ab8, 0x80c0ff, 0x9a90ff, 0xff8060, 0xe08aff, 0xffd040];
 /** Where the machine stands: the arcade, the night market, the train station. */
@@ -32,7 +34,7 @@ export const have = (T, [w, n, k]) => [Math.min(n, w === 'bring' ? T.got[k] || 0
 const soft = (easy, help) => ({ grip: (easy ? 1.2 : 1) * (1 + 0.1 * help), calm: (easy ? 1.3 : 1) * (1 + 0.25 * help) }), deal = (mix, n, one) => { const L = [], m = one ? mix.slice(1) : mix; for (let i = 0; i < n; i++) L.push(m[i % m.length]); if (one) L[n - 1] = mix[0]; return L; };
 export function begin(M, seed = 1) { M.T = [new Tally(), new Tally()]; M.see = (ev) => { M.T.forEach((t, i) => t.see(ev, i)); return ev; }; const G = new Case({ seed: M.seed ?? seed, toys: deal(M.mix, 15, M.one), claws: M.claws || 1, len: M.len, watch: M.watch, keep: 13, ...M.opts }); if (M.one) G.deal = deal(M.mix.slice(1), 15); return G; }
 const three = (M) => () => { const T = M.T[0], [a, b] = have(T, M.goal); return [T.n >= M.win, T.n >= M.two, a >= b]; };
-export function ladder(i, { easy = false, help = 0 } = {}) { const s = STAGES[i], M = { mode: 'ladder', stage: i, ...s, seed: 300 + i * 17, opts: soft(easy, help) }; M.stars = three(M); return M; }
+export function ladder(i, { easy = false, help = 0 } = {}) { const s = STAGES[i], M = { mode: 'ladder', stage: i, ...s, two: twoOf(i, easy), seed: 300 + i * 17, opts: soft(easy, help) }; M.stars = three(M); return M; }
 export const rush = ({ easy = false } = {}) => ({ mode: 'rush', len: 60, mix: ['bear', 'duck', 'pizza', 'dino', 'cat', 'robot', 'rocket', 'ghost'], watch: true, opts: soft(easy, 0), stars: () => [] });
 /** Two claws in one case; cpu: the friend on the other one. */
 export const duel = ({ easy = false, seed = 1, cpu = null } = {}) => ({ mode: 'duel', len: 50, claws: 2, cpu, seed, mix: ['bear', 'duck', 'dino', 'pizza', 'robot', 'cat'], opts: soft(easy, 0), stars: () => [] });

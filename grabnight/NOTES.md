@@ -9,3 +9,5 @@ A claw machine you play for fun: no coins, no tries to buy, no luck draw. The ru
 - The lobby's own claw machine is `arcade/play3d/claw` and shares nothing with this page but the models.
 
 Places: modes.js PLACE says where each night is (the arcade, or market.js: the night market, or station.js: the train platform). V.place(name) moves the machine; the people of the hall come along. Market: nights 4 to 6, 10 and TWO. Station: nights 7 to 9 and RUSH. TODAY goes round all three. A new place gets its own file like station.js and a line in view.js PLACES.
+
+Faces: window.js is the window in the back wall of the case. mood.js decides (glad, joy, sorry, hope; the friend ducks, the watchman looks in while his torch is on), mood.test.mjs tries it on all ten nights. view.js PAINT: the machine has a coat of its own in every place. modes.js EASY2: the second star on EASY.

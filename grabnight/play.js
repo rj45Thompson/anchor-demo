@@ -88,6 +88,7 @@ const lead = () => { const c = G.claws[0]; if (hud.said === 'x') return; const w
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000 || 0.016); V.pace((now - last) / 1000); last = now; const ev = [], halt = window.__gn.still;
   if (mode === 'play' && !halt) { if (count.on) count.tick(dt); else { if (hub) camera(now); acc += dt; while (acc >= DT) { acc -= DT; ev.push(...M.see(G.step(hands()))); } lead(); won(); } } else if (mode === 'card' && G) { acc += dt; while (acc >= DT) { acc -= DT; G.t += DT; G.acts(DT); G.heap(DT); } }
+  V.who = M?.who || (M?.cpu ? 'wren' : M ? 'prof' : menu.who || 'nana'); V.wish = M?.goal?.[0] === 'bring' ? M.goal[2] : null; V.rival = M?.mode === 'duel' ? (M.cpu ? 1 : null) : 0;
   V.tint = M?.mode === 'ladder' ? LAMP[M.stage] : M?.mode === 'today' ? LAMP[M.day % 10] : 0xffe9ff; V.light = M && mode === 'play' ? 1 : 0.9; ev.forEach(tell); V.draw(G, mode === 'pause' || halt ? 0 : dt, ev); hud.off = mode === 'card'; hud.draw(signs()); if (mode === 'play' && G.over) finish(); requestAnimationFrame(frame);
 }
 window.__setup = setup; window.__gn = { P, menu, home, V, hud, setup, get G() { return G; }, get M() { return M; }, get mode() { return mode; }, get counting() { return count.on; }, still: false }; home(); $('touch').disabled = false; requestAnimationFrame(frame);
