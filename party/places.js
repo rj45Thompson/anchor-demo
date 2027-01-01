@@ -258,6 +258,23 @@ export const PLACES = {
       const seats = []; for (const [z, p] of [[-D - 2.3, 0.75], [-D - 3.5, 0.6]]) for (let x = -w - 3; x < w + 3.2; x += 1.2) if (rnd() < p) seats.push({ x: x + (rnd() - 0.5) * 0.4, y: G, z: z + (rnd() - 0.5) * 0.3, s: 1.42, ry: (rnd() - 0.5) * 0.5 });
       root.add(b.mesh()); put('carA', -w - 7.6, -D - 4.3, 1.75, 1.2); put('carB', w + 6.4, -D - 4.2, 1.7, -1.35); return fans(seats); } },
 
+  // BOULDER ALLEY: the red canyon; the stones come down the wooden slides
+  canyon: { mood: { sky: ['#5ab0e8', '#f2d8a8', '#f8b070'], hemi: [0xfff0d8, 0xb87850, 1.45], sun: [0xffe2b0, 2.3], sunPos: [8, 13, 9], fog: 0xf0b888 }, sign: [0x7a4a28, 0xf2c878], signUp: 2.4,
+    models: { rocks: U('ogtd/assets/models/low/maze-rocks.glb'), barrel: U('whomp/models/barrel.glb') },
+    build({ T, S, root, D, LW, rnd, ctex, put, fans }) {
+      floor(T, root, ctex(256, 256, (x) => { x.fillStyle = '#d99058'; x.fillRect(0, 0, 256, 256); for (let i = 0; i < 500; i++) { x.fillStyle = ['#cc824c', '#e4a06a', '#c47844'][i % 3]; x.fillRect(rnd() * 250, rnd() * 252, 3 + rnd() * 8, 3); } for (let i = 0; i < 30; i++) { x.fillStyle = '#b06a3c'; x.fillRect(rnd() * 250, rnd() * 250, 5, 4); } }), 12, 8);
+      const b = bag(T), w = LW / 2, R = [0xc8683c, 0xb85a34, 0xd87c48, 0xa84e30], seats = [];
+      // the walls: steps of rock, each one higher and further back; people sit on the lower ones
+      for (let r = 0; r < 6; r++) { const z = -D - 2.6 - r * 1.9, h = 0.9 + r * 1.15; for (let x = -23; x < 23;) { const W = 2.2 + rnd() * 2.6, k = h + (rnd() - 0.5) * 0.5; b.box(W, k, 2.6, x + W / 2, G, z - 0.6 + (rnd() - 0.5) * 0.5, R[(r + ((rnd() * 2) | 0)) % 4], 0, 0.72); b.box(W + 0.06, 0.2, 2.66, x + W / 2, G + k - 0.16, z - 0.6, 0xeaa468); if (r < 3 && Math.abs(x + W / 2) < w + 5) for (let u = 0.6; u < W - 0.3; u += 1.2) if (rnd() < 0.62) seats.push({ x: x + u, y: G + k + 0.04, z: z + 0.25, sit: rnd() < 0.7, s: 1.42, ry: (rnd() - 0.5) * 0.4 }); x += W; } }
+      // towers of rock left and right, a wooden bridge between them
+      const tower = (x, z, s) => { for (let i = 0; i < 6; i++) b.box((3.4 - i * 0.24 + (i % 2) * 0.4) * s, 1.3 * s, (3 - i * 0.2) * s, x + (rnd() - 0.5) * 0.3, G + i * 1.25 * s, z, R[i % 4], rnd() * 0.3, 0.85); }; tower(-w - 5, -D - 0.6, 1); tower(w + 5.2, -D - 1, 1.05);
+      // cacti, barrels, a warning sign
+      const cactus = (x, z, s) => { b.cyl(0.36 * s, 0.4 * s, 2.7 * s, x, G, z, 0x4f9a4c, 8, 0.75); b.add(new T.SphereGeometry(0.36 * s, 8, 6).translate(x, G + 2.7 * s, z), 0x5aa855); for (const [k, y] of [[-1, 1.1], [1, 1.5]]) { b.box(0.75 * s, 0.36 * s, 0.4 * s, x + k * 0.55 * s, G + y * s, z, 0x4f9a4c); b.cyl(0.22 * s, 0.24 * s, 0.95 * s, x + k * 0.86 * s, G + y * s, z, 0x5aa855, 8); } b.box(0.22 * s, 0.16 * s, 0.22 * s, x, G + 3.02 * s, z, 0xff7ab0); };
+      cactus(-w - 2.6, 1.6, 1); cactus(w + 2.7, 0.6, 1.1); cactus(-w - 4.6, 3.4, 0.8); cactus(w + 4.4, 3, 0.8);
+      for (const k of [-1, 1]) { const x = k * (w + 1.5), z = -D + 0.7; b.box(0.2, 2, 0.2, x, G, z, 0x7a4a28); b.add(new T.CylinderGeometry(0.85, 0.85, 0.12, 3).rotateX(Math.PI / 2).translate(x, G + 2, z + 0.1), 0xffc23a); b.box(0.16, 0.55, 0.06, x, G + 1.85, z + 0.2, 0x3a2418); b.box(0.16, 0.14, 0.06, x, G + 1.62, z + 0.2, 0x3a2418); }
+      root.add(b.mesh()); put('rocks', -w - 3.4, -D + 3, 1.5, 0.5); put('rocks', w + 3.6, -D + 3.4, 1.6, 2.2); put('barrel', w + 3, 4, 1.4, 1);
+      return fans(seats); } },
+
   // NUMBER RUSH: the classroom
   classroom: { mood: { sky: ['#a8d8f0', '#dcefe8', '#fff4d8'], hemi: [0xfff8ea, 0xc0a888, 1.55], sun: [0xfff0cc, 2], fog: 0xe8e0c8 }, sign: [0x9a6636, 0xe0b070],
     models: { chalkboard: U('arcade/models/low/chalkboard.glb') },
