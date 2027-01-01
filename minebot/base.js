@@ -214,7 +214,9 @@ function errandStep(w, dt) {
   if (e) { const have = g.stock[e.ore] >= e.n; if (have) e.t = (e.t || 0) + 0.5; if (have && (g.stock.copper + 1 < e.copper || e.t > 12 && e.ore !== 'silver') || e.ore !== 'silver' && needs(w).some((q) => q.foe && missing(w, nextOf(w, q.kind, q.side).cost).silver)) setSite(w, 'home'); return; }
   g.stuckT = stuckOn(w) ? (g.stuckT || 0) + 0.5 : 0;
 }
-export const canSend = (w) => { const t = w.big.stuckT || 0, q = t >= STUCK.ask ? stuckOn(w) : null; return q && (q.ask || t >= (w.big.sent ? STUCK.secs : STUCK.first)) ? q : null; };
+// while another side is announced and not ready, no button for the side that is ready stands in front of the line that says where to turn
+export const elsewhere = (w) => { if (w.pirates.length) return false; const m = missingFor(w); return m.length > 0 && !m.some((o) => o.side === frontOf(w)); };
+export const canSend = (w) => { const t = w.big.stuckT || 0, q = t >= STUCK.ask ? stuckOn(w) : null; return q && !elsewhere(w) && (q.ask || t >= (w.big.sent ? STUCK.secs : STUCK.first)) ? q : null; };
 
 /* ---------- riding ---------- */
 export const RAILX = 3.2;
