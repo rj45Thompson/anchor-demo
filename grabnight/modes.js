@@ -3,7 +3,7 @@
 //   EASY: a claw closes on toys from further off and holds them better. help 0..2: more of it, for somebody who lost.
 import { Case } from './core.js';
 import { mulberry32 } from '../kit/rng.js';
-export const NAME = { bear: 'BEAR', duck: 'DUCK', cat: 'CAT', dino: 'DINO', ghost: 'GHOST', robot: 'ROBOT', rocket: 'ROCKET', pizza: 'PIZZA', secret: 'GOLDEN ONE' };
+export const NAME = { bear: 'BEAR', duck: 'DUCK', cat: 'CAT', dino: 'DINO', ghost: 'GHOST', robot: 'ROBOT', rocket: 'ROCKET', pizza: 'PIZZA', secret: 'GOLD CUP' };
 export const SAYS = { bear: 'SITS STILL', duck: 'SMALL AND LIGHT', cat: 'RUNS FROM THE CLAW', dino: 'HEAVY: GO SLOW', ghost: 'COMES AND GOES', robot: 'WALKS AROUND', rocket: 'JUMPS', pizza: 'FLAT AND TASTY', secret: 'ONLY ONE!' };
 /** The friends in front of the glass: each wants something of their own. */
 export const FRIENDS = { nana: 'NANA', dez: 'DEZ', prof: 'THE PROF', wren: 'WREN' };
@@ -22,7 +22,9 @@ export const STAGES = [
 ];
 /** The lamp of the case, a colour of its own every night. */
 export const LAMP = [0xffe9ff, 0xfff08a, 0xffb878, 0x8affb0, 0xff8ab8, 0x80c0ff, 0x9a90ff, 0xff8060, 0xe08aff, 0xffd040];
-export const GOALS = { bring: (n, k) => `BRING ${n} ${NAME[k]}${n > 1 ? (k === 'pizza' ? 'S' : 'S') : ''}`, row: (n) => `${n} CATCHES IN A ROW`, kinds: (n) => `${n} DIFFERENT TOYS`, catch: (n) => `CATCH ${n}`, clean: (n) => `${n} AND DROP NONE` };
+/** Where the machine stands: the arcade, then the night market. */
+export const PLACE = ['hall', 'hall', 'hall', 'market', 'market', 'market', 'hall', 'hall', 'market', 'market'], placeOf = (mode, stage = 0, day = 0) => (mode === 'ladder' ? PLACE[stage] : mode === 'duel' || (mode === 'today' && day % 2) ? 'market' : 'hall');
+export const GOALS = { bring: (n, k) => `BRING ${n} ${NAME[k]}${n > 1 ? (k === 'pizza' ? 'S' : 'S') : ''}`, row: (n) => `${n} IN A ROW`, kinds: (n) => `${n} DIFFERENT TOYS`, catch: (n) => `CATCH ${n}`, clean: (n) => `${n} AND DROP NONE` };
 export class Tally { constructor() { Object.assign(this, { got: {}, n: 0, row: 0, best: 0, slips: 0 }); }
   see(ev, who = 0) { for (const e of ev) { if (e.who !== who) continue; if (e.type === 'win') { this.n++; this.got[e.q.kind] = (this.got[e.q.kind] || 0) + 1; this.best = Math.max(this.best, ++this.row); } else if (e.type === 'slip' || e.type === 'miss') { this.row = 0; if (e.type === 'slip') this.slips++; } } return this; } }
 /** How far a goal is: [now, wanted]. */

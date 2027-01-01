@@ -15,7 +15,7 @@ export const STAGES = [
   { name: 'MELON MARKET', new: 'melon', show: ['nut', 'melon'], n: [4, 4], gap: 2.6, mix: ['melon', 'melon+puff', 'melon+crate'], win: 0.55, two: 0.72, goal: ['best', 5], light: 'gold' },
   { name: 'THAR SHE BLOWS', new: 'whale', show: ['whale', 'nut', 'puff'], n: [3, 4], gap: 2.6, mix: ['', 'puff', 'mine'], whale: 2, win: 0.45, two: 0.56, goal: ['whale', 7], light: 'day' },
   { name: 'TREASURE TIDE', new: 'chest', show: ['chest', 'nut', 'crate'], n: [4, 5], gap: 2.55, mix: ['crate', 'melon', 'mine'], chest: 2, win: 0.5, two: 0.75, goal: ['chest', 1], light: 'gold' },
-  { name: 'ICE COLD', new: 'ice', show: ['ice', 'nut', 'mine'], n: [4, 5], gap: 2.45, mix: ['ice', 'mine', 'puff', 'ice+mine'], win: 0.55, two: 0.76, goal: ['whole', 4], light: 'night' },
+  { name: 'ICE COLD', new: 'ice', show: ['ice', 'nut', 'mine'], n: [4, 5], gap: 2.45, mix: ['ice', 'mine', 'puff', 'ice+mine'], win: 0.55, two: 0.76, goal: ['whole', 4], light: 'cove' },
   { name: 'THE BIG MELON', new: 'big', show: ['big', 'melon', 'puff'], n: [4, 5], gap: 2.4, mix: ['melon', 'puff', 'mine+crate'], big: 2, win: 0.55, two: 0.72, goal: ['burst', 1], light: 'gold' },
   { name: 'STORM TIDE', new: 'star', show: ['star', 'whale', 'big'], n: [4, 5], gap: 2.35, mix: ['star', 'mine', 'melon', 'ice+puff', 'crate+mine'], whale: 1, big: 1, giant: true, win: 0.5, two: 0.7, goal: ['giant', 5], light: 'storm' },
 ];

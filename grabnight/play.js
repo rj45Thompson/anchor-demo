@@ -2,7 +2,7 @@
 // One finger plays it all: it leads the claw, lifting it sends the claw down, and then it carries the toy to the chute. A tap on a toy does the first two at once.
 import { createView } from './view.js';
 import { Hand, DT, BOX, CHUTE } from './core.js';
-import { STAGES, LAMP, GOALS, FRIENDS, NAME, ladder, rush, today, duel, begin, have, load, settle, helpFor } from './modes.js';
+import { STAGES, LAMP, placeOf, GOALS, FRIENDS, NAME, ladder, rush, today, duel, begin, have, load, settle, helpFor } from './modes.js';
 import { createMenu, pictures, toy } from './menu.js';
 import { icon } from '../beachkeeper/menu.js';
 import { createHud } from '../beachkeeper/hud.js';
@@ -20,7 +20,7 @@ const [V, hud] = await Promise.all([createView(), createHud($('hud')), pictures(
 const count = makeCount(hud, q.has('nocount')), card = makeCard(hud, snd, play), KEY = 'grabnight.save', P = load(localStorage.getItem(KEY)), keep = () => localStorage.setItem(KEY, JSON.stringify(P)); if (localStorage.getItem(KEY) === null) keep();
 const fit = () => hud.fit(innerWidth, innerHeight, Math.min(2, devicePixelRatio || 1)); addEventListener('resize', fit); fit();
 let mode = 'card', M = null, G = null, bot = null, seed = +(q.get('seed') || 0), hub = null, motion = null, plane = null, shot = -1, acc = 0, last = 0, goals = [], told = false, camHand = null, camTell = null, low = 0;
-const menu = createMenu({ hud, P, keep, play, face, onPick: () => { const two = menu?.mode === 'duel'; hud.label($('touch'), matchMedia('(pointer:coarse)').matches ? 'PLAY ON TOUCH' : 'PLAY', 'gold'); hud.label($('cam'), two ? 'WITH THE CAMERA' : 'PLAY WITH CAMERA'); } });
+const menu = createMenu({ hud, P, keep, play, face, onPick: (m) => { V.place(placeOf(m.mode, m.stage, m.day)); const two = menu?.mode === 'duel'; hud.label($('touch'), matchMedia('(pointer:coarse)').matches ? 'PLAY ON TOUCH' : 'PLAY', 'gold'); hud.label($('cam'), two ? 'WITH THE CAMERA' : 'PLAY WITH CAMERA'); } });
 
 // ---------- fingers: each claw has one; the claw hangs above the fingertip, so the hand hides nothing ----------
 const F = [0, 1].map(() => ({ id: null, x: 0, z: 0, tap: false, on: false, t: 0, far: 0 })), LIFT = 34, onPause = (e) => Math.hypot(e.clientX - hud.pause.x, e.clientY - hud.pause.y) < hud.pause.r + 6;
@@ -51,7 +51,7 @@ function resume() { $('card').hidden = true; mode = 'play'; snd.suspend(false); 
 function start(h, lock) {
   const m = menu.mode, sd = seed++ || (Math.random() * 1e6) | 0, easy = P.easy; keep(); $('menu').hidden = true; $('card').hidden = true;
   M = m === 'ladder' ? ladder(menu.stage, { easy, help: helpFor(P, m, menu.stage) }) : m === 'today' ? today(menu.day, { easy, help: helpFor(P, m, menu.day) }) : m === 'duel' ? duel({ easy, seed: sd, cpu: menu.cpu || h ? 'wren' : null }) : rush({ easy });
-  G = begin(M, sd); bot = M.cpu ? new Hand(sd, easy ? 0.1 : 0.55, 1) : null; hub = h; setup.round(h); motion = h ? new Motion({ kinds: ['slash'], n: 1, lock }) : null; plane = h ? new Plane({ w: 1, y0: 0.1, y1: 1.7, shoulder: 0.8 }) : null; shot = -1; camHand = null; camTell = camHands(); acc = 0; goals = []; flights.length = 0; told = false; V.back = 0; V.menu = false; F.forEach((f) => Object.assign(f, { id: null, on: false, tap: false }));
+  V.place(placeOf(m, M.stage, M.day)); G = begin(M, sd); bot = M.cpu ? new Hand(sd, easy ? 0.1 : 0.55, 1) : null; hub = h; setup.round(h); motion = h ? new Motion({ kinds: ['slash'], n: 1, lock }) : null; plane = h ? new Plane({ w: 1, y0: 0.1, y1: 1.7, shoulder: 0.8 }) : null; shot = -1; camHand = null; camTell = camHands(); acc = 0; goals = []; flights.length = 0; told = false; V.back = 0; V.menu = false; F.forEach((f) => Object.assign(f, { id: null, on: false, tap: false }));
   mode = 'play'; hud.said = null; count.go(); hud.banner(M.goal ? GOALS[M.goal[0]](M.goal[1], M.goal[2]) + '!' : M.mode === 'duel' ? 'WHO CATCHES MORE?' : 'GRAB THEM ALL!', 'gold'); music('play');
 }
 function home() { mode = 'card'; hub = null; M = null; setup.round(null); V.back = 1; V.menu = true; G = begin(ladder(9), 5); hud.banner(null); hud.extra = null; music('menu'); card('menu', '', '', () => start(null), openCam); $('out').hidden = true; menu.show(true); }
@@ -90,4 +90,4 @@ function frame(now) {
   if (mode === 'play' && !halt) { if (count.on) count.tick(dt); else { if (hub) camera(now); acc += dt; while (acc >= DT) { acc -= DT; ev.push(...M.see(G.step(hands()))); } lead(); won(); } } else if (mode === 'card' && G) { acc += dt; while (acc >= DT) { acc -= DT; G.t += DT; G.acts(DT); G.heap(DT); } }
   V.tint = M?.mode === 'ladder' ? LAMP[M.stage] : M?.mode === 'today' ? LAMP[M.day % 10] : 0xffe9ff; V.light = M && mode === 'play' ? 1 : 0.9; ev.forEach(tell); V.draw(G, mode === 'pause' || halt ? 0 : dt, ev); hud.off = mode === 'card'; hud.draw(signs()); if (mode === 'play' && G.over) finish(); requestAnimationFrame(frame);
 }
-window.__gn = { P, menu, home, V, hud, setup, get G() { return G; }, get M() { return M; }, get mode() { return mode; }, get counting() { return count.on; }, still: false }; home(); $('touch').disabled = false; requestAnimationFrame(frame);
+window.__setup = setup; window.__gn = { P, menu, home, V, hud, setup, get G() { return G; }, get M() { return M; }, get mode() { return mode; }, get counting() { return count.on; }, still: false }; home(); $('touch').disabled = false; requestAnimationFrame(frame);

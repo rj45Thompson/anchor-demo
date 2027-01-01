@@ -1,6 +1,7 @@
 // Grab Night: the picture. The claw cabinet of the arcade with its glass filling the phone, sixteen toys in it, the claw on its rope; draws what core.js says and decides nothing.
 import { T, model, stage, loader } from '../arcade/play3d/common.js';
 import { inHall } from '../arcade/play3d/arcadehall.js';
+import { market } from './market.js';
 import { TOYS, BOX, CHUTE, there } from './core.js';
 export const S = 0.335, H = 2;   // a metre of the rules is S in the picture; the cabinet's height
 const COLOR = { bear: 0xffb35a, duck: 0xffe14a, cat: 0xff8fb8, dino: 0x7fe06a, ghost: 0xd8f4ff, robot: 0x8fb8ff, rocket: 0xff6a5a, pizza: 0xffc04a, secret: 0xffe9a0 }, NAMES = Object.keys(TOYS).filter((k) => k !== 'secret');
@@ -8,6 +9,7 @@ const lerp = (a, b, k) => a + (b - a) * k, ease = (v) => { v = Math.max(0, Math.
 export async function createView() {
   const { r, scene, cam, key } = stage({ fov: 40 }), V = { r, scene, cam, toys: new Map(), sparks: [], shake: 0, cheer: 0, light: 1, tint: 0xffe9ff }, v3 = new T.Color(), v1 = new T.Vector3(), v2 = new T.Vector3(), ray = new T.Raycaster(), m4 = new T.Matrix4(), q4 = new T.Quaternion();
   const [cab, head, secret, ...kinds] = await Promise.all([model('claw-cabinet', H, { h: true }), model('claw-head', 0.34, { h: true }), loader.loadAsync(new URL('../arcade/decor/secret-prize.glb', import.meta.url).href).then((g) => g.scene).catch(() => null), ...NAMES.map((n) => model('prize-' + n, 0.17))]);
+  const [pink, cyan] = scene.children.filter((o) => o.isPointLight);
   scene.add(cab); cab.updateMatrixWorld(true); cab.traverse((n) => { if (n.isMesh) { n.receiveShadow = true; n.material.side = T.DoubleSide; } });
   const hit = (o, d) => { ray.set(o, d); return ray.intersectObject(cab, true)[0]?.point; }, FLOOR = hit(new T.Vector3(0.03, H * 0.6, 0.02), new T.Vector3(0, -1, 0))?.y ?? H * 0.42, REST = H * 0.835 - 0.06;
   V.at = (x, y, z, out = new T.Vector3()) => out.set(x * S, FLOOR + y * S, z * S);
@@ -36,6 +38,11 @@ export async function createView() {
   let back = 1; V.back = 1; const frame = (dt) => { back = lerp(back, V.back, 1 - Math.exp(-dt * 4)); const por = innerWidth < innerHeight, t = Math.tan(cam.fov * Math.PI / 360), need = por ? 0.405 / (t * cam.aspect) : 0.46 / t, D = need + 0.33 + back * (por ? 0.55 : 0.35), y = FLOOR + lerp(0.2, 0.33, back); const s = V.shake; cam.position.set(Math.sin(s * 40) * s * 0.01, y + D * 0.58, D * 0.86); cam.lookAt(0, y - (por ? 0.03 : 0.02), 0); };
   /** A phone that cannot keep up gets a softer picture, not a slower game. */
   let slow = 0; V.pace = (raw) => { if (raw > 0.2) return; slow += ((raw > 0.022 ? 1 : 0) - slow) * 0.012; const p = r.getPixelRatio(); if (slow > 0.6 && p > 0.8) { r.setPixelRatio(Math.max(0.8, p * 0.75)); r.setSize(innerWidth, innerHeight, false); if (p < 1.3) r.shadowMap.autoUpdate = false; slow = 0; } };
+  /** Where the machine stands tonight: 'hall' (the arcade) or 'market'. The people of the hall come along and stand at the stalls. */
+  let place = 'hall', MK = null; const people = [];
+  const settle = () => { const h = V.hall; if (!h) return; const out = place !== 'hall'; for (const o of h.root.children) { let who = false; o.traverse((n) => { if (n.isSkinnedMesh) who = true; }); if (!who) { o.userData.was ??= o.visible; o.visible = !out && o.userData.was; } else { let q = people.find((k) => k.o === o); if (!q) people.push(q = { o, x: o.position.x, z: o.position.z, r: o.rotation.y }); const s = out && MK.places[people.indexOf(q)]; o.position.set(s ? s[0] : q.x, o.position.y, s ? s[1] : q.z); o.rotation.y = s ? s[2] : q.r; } } h.mir.position.y = out ? -50 : 0; };
+  V.place = (name) => { if (name === place) return; place = name; if (name === 'market' && !MK) MK = market(T, scene, { sign: V.sign.position, toys: ['bear', 'duck', 'cat', 'dino', 'rocket'].map((k) => kinds[NAMES.indexOf(k)]) }); if (MK) MK.root.visible = place === 'market'; pink.visible = cyan.visible = place === 'hall'; settle(); };
+  let seen0 = 0;
   let game = null;
   V.draw = (G, dt, events = []) => {
     if (G !== game) { game = G; for (const o of V.toys.values()) scene.remove(o); V.toys.clear(); V.sparks.length = 0; } if (V.sign.lights !== !!V.menu) V.sign.show(V.sign.lights = !!V.menu);
@@ -46,11 +53,11 @@ export async function createView() {
       v1.set(c.x * S, H * 0.835, c.z * S); v2.copy(k.g.position).sub(v1); const L = v2.length() || 0.01; k.rope.position.copy(v1).addScaledVector(v2, 0.5); k.rope.quaternion.setFromUnitVectors(new T.Vector3(0, -1, 0), v2.normalize()); k.rope.scale.y = L; const u = c.state === 'aim' ? G.under(c) : null; k.ring.position.set(c.x * S, FLOOR + 0.02 + (u ? u.q.y + u.q.r * 0.7 : 0.05) * S, c.z * S); k.ring.material.color.set(c.state === 'carry' ? (c.slip > 0.15 ? 0xff3a3a : 0x8dff6a) : u ? 0xffe14a : i ? 0xff6ab8 : 0x5af0ff); k.ring.scale.setScalar(c.state === 'carry' ? 0.8 + c.slip * 0.5 : 1); });
     for (const e of events) { if (e.type === 'win') { V.cheer = 1.2; V.burst(v1.set(cx, FLOOR + 0.1, cz), 34, [COLOR[e.q.kind], 0xffffff, 0xff4fa8, 0x5af0ff], 1.5); V.shake = 0.6; } else if (e.type === 'slip') { V.shake = 0.35; V.burst(V.at(e.q.x, e.q.y, e.q.z, v1), 8, [0xffffff, 0xb8c0d8], 0.3); } else if (e.type === 'hold') V.burst(V.at(e.q.x, e.q.y + 0.2, e.q.z, v1), 6 + 10 * e.fit | 0, [0xffe14a, 0xffffff], 0.5); }
     V.sparks = V.sparks.filter((s) => (s.t += dt) < 1.1); V.sparks.forEach((s, i) => { s.vy -= 1.9 * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt; const k = 1 - ease(s.t / 1.1); q4.setFromEuler(new T.Euler(s.r + s.t * 7, s.r + s.t * 5, 0)); m4.compose(v1.set(s.x, s.y, s.z), q4, v2.setScalar(k)); conf.setMatrixAt(i, m4); conf.setColorAt(i, s.c); }); conf.count = V.sparks.length; conf.instanceMatrix.needsUpdate = true; if (conf.instanceColor) conf.instanceColor.needsUpdate = true;
-    V.hall?.tick?.(performance.now() / 1000);
+    V.hall?.tick?.(performance.now() / 1000); if (V.hall && V.hall.root.children.length !== seen0) { seen0 = V.hall.root.children.length; settle(); } if (place === 'market') MK.tick(performance.now() / 1000);
     lit = lerp(lit, G.torch && !V.menu ? 1 : 0, 0.12); spot.visible = beam.visible = lit > 0.02; if (spot.visible) { const a = G.t * 1.5; spot.position.set(Math.sin(a) * 0.2, FLOOR + 0.17, Math.cos(a * 0.8) * 0.16); spot.material.opacity = 0.2 * lit; torch.position.copy(spot.position).setY(FLOOR + 0.42); torch.intensity = 0.32 * lit; v2.copy(spot.position).sub(from); beam.scale.y = v2.length(); beam.position.copy(from).addScaledVector(v2, 0.5); beam.quaternion.setFromUnitVectors(v1.set(0, -1, 0), v2.normalize()); beam.material.opacity = 0.05 * lit; }
     lamp.color.lerp(v3.set(V.tint), 0.08); lamp.intensity = lerp(lamp.intensity, 3.4 * V.light * (1 - 0.55 * lit), 0.08); r.render(scene, cam);
   };
   // the arcade's own hall behind it, without its JACKPOT sign: this is a game for fun
-  Promise.resolve(inHall(scene, cab, { r, cam, ready: () => true })).then((h) => { V.hall = h; if (h) { h.signs[2].visible = false; h.mir.traverse((n) => { if (n.isMesh && n.geometry === h.signs[2].geometry) n.visible = false; }); } });
+  Promise.resolve(inHall(scene, cab, { r, cam, ready: () => true })).then((h) => { V.hall = h; if (h) { h.signs[2].visible = false; h.mir.traverse((n) => { if (n.isMesh && n.geometry === h.signs[2].geometry) n.visible = false; }); settle(); } });
   V.floor = FLOOR; V.key = key; return V;
 }
