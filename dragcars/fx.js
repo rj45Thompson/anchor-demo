@@ -5,7 +5,6 @@ import * as THREE from 'three/webgpu';
 import { positionLocal, positionView, normalView, abs, vertexColor, mx_fractal_noise_float, mx_noise_float, nodeObject, pass, uniform, uv, float, vec2, vec3, vec4, color as tslColor, texture, mix, max, min, smoothstep, luminance, length, reflector, positionWorld, cameraPosition, normalize, dot, pow, oneMinus, normalWorld, output, normalLocal, materialColor, materialEmissive, renderOutput } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { SkyMesh } from 'three/addons/objects/SkyMesh.js';
-import { godRays } from './weather.js';                    // UC-40: the light shafts, put in front of the bloom (makePost o.godRays)
 
 // ---------------------------------------------------------------- studio environment (UC-7.2)
 // A dark room with softboxes: one long overhead strip, two side strips and a warm accent strip in the dealer's orange, so a
@@ -251,13 +250,10 @@ export function makeInset(renderer, w, h) {
   };
 }
 export function makePost(renderer, scene, camera, o) {
-  if (o.lowTier) return { post: null, scenePass: null, bloomNode: null, rays: null, render: () => renderer.render(scene, camera) };   // 12-24 the low tier draws straight to the canvas: no scene pass, no bloom, no vignette (the post chain is most of the first warm step)
+  if (o.lowTier) return { post: null, scenePass: null, bloomNode: null, render: () => renderer.render(scene, camera) };   // 12-24 the low tier draws straight to the canvas: no scene pass, no bloom, no vignette (the post chain is most of the first warm step)
   const post = new THREE.PostProcessing(renderer);
   const scenePass = pass(scene, camera, { samples: o.lowTier ? 1 : 4 });   // 12-24 the low tier: 1x, no bloom (app.js LOW_TIER)
-  const raw = scenePass.getTextureNode('output');
-  // UC-40 o.godRays { sun: weather.js sunTracker, quality }: weather.js godRays (LSPP's light scattering) added to the scene's colour
-  // before the bloom, as test/weather_view.html draws it; without it the chain is the one below, unchanged (the lot's)
-  const col = o.godRays ? godRays(THREE, raw, o.godRays.sun, { depth: scenePass.getTextureNode('depth'), quality: o.godRays.quality }) : raw;
+  const col = scenePass.getTextureNode('output');
   // UC-37.5 (AUTHORED): what feeds the bloom is capped, so a sun glint on a clear coat glows instead of swelling into a white blob
   // over the windscreen (11-07, the strip's head-on shots); the picture graded a touch more saturated (o.saturation, 1 = none)
   const b = bloom(min(col, vec4(o.bloomCap ?? 6, o.bloomCap ?? 6, o.bloomCap ?? 6, 1)), o.bloomStrength, o.bloomRadius, o.bloomThreshold);
@@ -265,7 +261,7 @@ export function makePost(renderer, scene, camera, o) {
   const vig = oneMinus(smoothstep(0.35, 0.85, d).mul(o.vignette));
   const lit = o.lowTier ? col.rgb : col.rgb.add(b.rgb), grey = luminance(lit);
   post.outputNode = vec4(mix(vec3(grey, grey, grey), lit, o.saturation ?? 1).mul(vig), 1);
-  return { post, scenePass, bloomNode: b, rays: o.godRays ? col : null, render: () => post.render() };
+  return { post, scenePass, bloomNode: b, render: () => post.render() };
 }
 
 // ---------------------------------------------------------------- the track's sky (UC-7.5)

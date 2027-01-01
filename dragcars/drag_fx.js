@@ -188,7 +188,7 @@ export function buildSmoke(THREE, opts = {}) {
   return { mesh, pool: P, update, clear() { clearSmoke(P); mesh.visible = false; } };
 }
 // the puff: a round falloff filled with soft blobs, lighter at the top (AUTHORED; drawn once on a canvas, the page's own)
-export function rng(seed) {                             // mulberry32 (weather.js makeRng's): the same puff every visit
+export function rng(seed) {                             // mulberry32: the same puff every visit
   let t = seed >>> 0;
   return () => { t = (t + 0x6d2b79f5) >>> 0; let x = Math.imul(t ^ (t >>> 15), 1 | t); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
 }

@@ -10,7 +10,7 @@ import { loadWorld } from './world.js';
 import { rotatorAxes, threeMatrix, threeMatrixFromAxes, toThreePoint, toThreeDir, verticalFovDeg } from './ue_space.js';
 import { makeRig, updateRig } from './camera_rig.js';
 import { studioEnvironment, upgradePaint, glowMaterial, makePost, physicalSky, skyEnv, fetchProbeFile, loadBakedProbe, paint, groundDetail, asphaltRoad, concreteWall, contactShadow, makeInset } from './fx.js';
-import { buildRain, wetRoad, sunTracker, overcast, buildShafts } from './weather.js';        // UC-40: rain, a wet road, a grey sky, the strip's shafts (the circuit's: fx.js makePost)
+import { buildRain, wetRoad, overcast, buildShafts } from './weather.js';        // UC-40: rain, a wet road, a grey sky, columns of light beside the strip
 import { makeAudio, driveSound, silence, blip, loadSfx, loadTakes, playTake, sfx, grind, crack, launchBark, crowd } from './audio.js';
 import { engineOf } from './engine_voice.js';                                  // UC-50.2 the engine's voice from its listing's engine line
 import { Radio } from './radio.js';                                                       // UC-27: the car radio
@@ -710,17 +710,16 @@ async function buildTrack(stripOnly = false) {   // stripOnly (?drag=only): the 
 // ---------------------------------------------------------------- UC-40 a rain day on the track's scene (weather.js)
 // The circuit and the strip share the track's scene, so they share one rain day: weather.js's rain around the race camera, every road
 // registered with road() made wet (the circuit's asphalt and shoulders, the strip's asphalt and launch pad), the sky greyed and the
-// paint's light probe rebuilt from that grey sky (fx.js skyEnv), and the light shafts in the run's post chain (rays(), handed to fx.js
-// makePost). set() puts all of it on, or takes all of it off, at the start of a run (startRace / startDrag): a switch mid-run waits for
+// paint's light probe rebuilt from that grey sky (fx.js skyEnv), and the columns of light a scene registered with shaft(). set() puts all of it on, or takes all of it off, at the start of a run (startRace / startDrag): a switch mid-run waits for
 // the next one. Dry, nothing of it is left: the rain out of the scene, every road undone, the clear sky and its own probe back
 const rainDay = {
-  on: false, roads: [], shafts: [], wet: new Map(), rain: null, sky: null, sunT: null, envDry: null, envWet: null,
+  on: false, roads: [], shafts: [], wet: new Map(), rain: null, sky: null, envDry: null, envWet: null,
   road(mat) { this.roads.push(mat); },
   shaft(s) { this.shafts.push(s); s.mesh.visible = this.on; },   // UC-40.4 a scene's own shafts (weather.js buildShafts): shown on a rain day
   set(want) {                                          // -> whether anything changed (its shaders are then new)
     const tv = trackView;
     let changed = false;
-    if (!this.sunT) { this.sunT = sunTracker(THREE, tv.sun); this.envDry = tv.scene.environment; }
+    if (!this.envDry) this.envDry = tv.scene.environment;
     for (const m of this.roads) {                      // a road registered since the last run (the strip) is set too
       if (want && !this.wet.has(m)) { this.wet.set(m, wetRoad(THREE, m, { quality: GFX_Q })); changed = true; }
       if (!want && this.wet.has(m)) { this.wet.get(m).undo(); this.wet.delete(m); changed = true; }
@@ -744,8 +743,7 @@ const rainDay = {
     this.on = want;
     return true;
   },
-  rays() { return this.on ? { sun: this.sunT, quality: GFX_Q } : null; },
-  frame(camera, dt) { if (this.on) { this.rain.update(camera, dt); this.sunT.update(camera); for (const s of this.shafts) if (s.mesh.parent && s.mesh.parent.visible) s.update(camera); } },   // each frame, before the post renders
+  frame(camera, dt) { if (this.on) { this.rain.update(camera, dt); for (const s of this.shafts) if (s.mesh.parent && s.mesh.parent.visible) s.update(camera); } },   // each frame, before the post renders
 };
 window.HOC.rainDay = rainDay;                                                  // UC-40 for the page check
 
@@ -962,11 +960,9 @@ async function buildDragStrip(scene) {
   pad.rotation.x = -Math.PI / 2; pad.position.set(45, 0.005, 0); pad.receiveShadow = true; g.add(pad);
   asphalt.material.name = 'strip-asphalt'; pad.material.name = 'strip-pad';
   rainDay.road(asphalt.material); rainDay.road(pad.material);                         // UC-40: the strip's road gets wet, the launch pad too
-  // UC-40.4 the sun's shafts over the strip: Elami's GodRayShaft quads along the sun's own direction (weather.js buildShafts). They
-  // replace the screen-space LSPP pass here (the owner 11-08: "god rays ... not visible, do shafts"; Elami replaced it the same way)
-  const shafts = buildShafts(THREE, { light: trackView.sun }); g.add(shafts.mesh); rainDay.shaft(shafts);
-  shafts.mesh.visible = false;                                         // 12-23: the sun's shaft quads read as thick white beams in the middle of the picture; off
-  if (NIGHT_ON) { shafts.mesh.visible = false; scenery.grassMaterial.colorNode = scenery.grassMaterial.colorNode.mul(0.1); }   // ?night: no sun shafts, grass in the dark
+  // UC-40.4 on a rain day the sun breaks through beside the strip: soft columns of light along its own direction (weather.js buildShafts)
+  const shafts = buildShafts(THREE, { light: trackView.sun }); g.add(shafts.mesh); if (NIGHT_ON) shafts.mesh.visible = false; else rainDay.shaft(shafts);
+  if (NIGHT_ON) { scenery.grassMaterial.colorNode = scenery.grassMaterial.colorNode.mul(0.1); }   // ?night: no sun shafts, grass in the dark
   const line = (x0, x1, z, w, color = 0xf2f2f2) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, w), NIGHT_ON ? mat(new THREE.Color(color).multiplyScalar(color === 0xffd400 ? 0.3 : 0.45), 1) : mat(color, 0.6)); if (NIGHT_ON) m.material.emissive.copy(new THREE.Color(color)).multiplyScalar(color === 0xffd400 ? 0.16 : 0.2); /* ?night: paint is matte (roughness 1: at the road's grazing angle a glossy line caught the sky and glowed) and dim */ m.rotation.x = -Math.PI / 2; m.position.set((x0 + x1) / 2, 0.01, z); g.add(m); };
   line(-behind, END, -W / 2 + 0.3, 0.2); line(-behind, END, W / 2 - 0.3, 0.2); line(-behind, END, 0, 0.18, 0xffd400);   // the lane edges and the centre line
   line(-0.15, 0.15, -W / 4, W / 2 - 0.8); line(-0.15, 0.15, W / 4, W / 2 - 0.8);                                       // the start line, both lanes
