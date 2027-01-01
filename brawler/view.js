@@ -1512,6 +1512,12 @@ export class View {
       const needZ = Math.max(1, Math.min(group ? (tall ? 1.9 : 1.6) : koNear ? (hi - lo > 3.6 ? 1.65 : 1.45) : 1.35, spanM / freeM)); this.tz = damp(this.tz || 1, needZ, needZ > (this.tz || 1) ? 5 : 1.5, dt);
       let fx = (lo + hi) / 2; fx = p0.x + Math.max(-0.9 * halfW, Math.min(0.9 * halfW, fx - p0.x)) + (hi - lo < 0.01 ? ahead : 0);
       focus = fx + (0.5 - (this.free[0] + this.free[1]) / 2) * 2 * halfW;
+      // sideways, men on both sides of him: who strikes or stands at him is never framed under the stick (the left thumb) or the buttons. Both do not fit: the side that strikes, else the middle
+      if (this.touch && !tall) {
+        const men = g.fighters.filter((o) => o.team !== p0.team && !o.away && !['down', 'ko', 'getup'].includes(o.state) && Math.abs(o.x - p0.x) < (o.state === 'attack' ? 5 : 2.6)), hit = (q) => q.some((o) => o.state === 'attack'), L = men.filter((o) => o.x < p0.x), R = men.filter((o) => o.x >= p0.x);
+        const a = L.length ? Math.min(...L.map((o) => o.x)) + 0.265 * 2 * halfW : Infinity, b = R.length ? Math.max(...R.map((o) => o.x)) - 0.14 * 2 * halfW : -Infinity;
+        focus = a >= b ? Math.max(b, Math.min(a, focus)) : hit(L) === hit(R) ? (a + b) / 2 : hit(L) ? a : b;
+      }
     } else if (this.tz) this.tz = damp(this.tz, 1, 3, dt);
     const want = L + 3 < halfW * 2 ? L / 2 : Math.min(L + 1.5 - halfW, Math.max(halfW - 1.5, focus));
     { const stp = this.camX == null ? 0 : (want - this.camX) * (1 - Math.exp(-5 * dt)), cap = (this.touch ? 5 : 99) * dt; this.camX = this.camX == null ? want : this.camX + Math.max(-cap, Math.min(cap, stp)); }   // never faster than 5 m/s on a phone
