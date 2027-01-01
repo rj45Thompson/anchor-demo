@@ -67,7 +67,7 @@ export const PLAN = [
 export const planOf = (w, n) => (PLAN[n - 1] || PLAN[PLAN.length - 1]).map(([f, who]) => { const m = {...who}; if (LV(w).sneak && n > 2 && m.raider > 2) { const k = Math.floor(m.raider / 2); m.raider -= k; m.sneak = (m.sneak || 0) + k; } return {side: LV(w).fronts[f], who: m}; });
 // they come over the plain at a run and slow down where the fight is
 export const RUSH = {r: 330, x: 1.6};
-export const TUNE = {boss: 1.6, boss2: 2.7, hpUp: 2, far: 6.1, late: 0.5, dpsUp: 0.38, gunBite: 8, held: 4.2, domeFix: 1.5, trapRun: 4, crack: 1.8, led: 1.5, guard: 2.6, home: 5, unready: 0.4, ready: 1.5};
+export const TUNE = {boss: 1.6, boss2: 2.7, hpUp: 2, far: 6.1, late: 0.5, dpsUp: 0.38, gunBite: 8, held: 4.2, domeFix: 1.5, trapRun: 4, crack: 1.8, led: 1.5, guard: 2.6, home: 5, unready: 0.4, ready: 1.4};
 export const LV = (w) => LEVELS[w.big.level];
 // the last wave of this run: the Captain in wave 6 wins it; who goes on after that (goOn) plays to wave 12
 export const lastOf = (w) => (w.big.on ? LV(w).waves : LV(w).win);
@@ -98,7 +98,7 @@ export function createBig(seed = 1, level = 0, perks = {}, ease = 0) {
   const w = createWorld(seed), L = LEVELS[level];
   w.ore = []; w.hidden = []; w.money = 0; w.nextWave = L.first;
   const start = {...L.start}; start.copper += KIT.copper * (perks.crate || 0); start.silver += KIT.silver * (perks.crate || 0);
-  w.big = {level, ease: EASE[ease] ? ease : 0, stock: start, dug: {copper: 0, silver: 0, ruby: 0, core: 0}, site: 'home', rails: {}, side: null, dome: 0, max: DOME.hp[0] + KIT.hull * (perks.hull || 0), extra: KIT.hull * (perks.hull || 0), pulse: 0.5, perks: {...perks}, kills: {}, built: 0, shells: [], sparks: [], bossN: 0,
+  w.big = {level, ease: EASE[ease] ? ease : 0, stock: start, dug: {copper: 0, silver: 0, ruby: 0, core: 0}, site: 'home', rails: {}, side: L.fronts[PLAN[0][0][0]], dome: 0, max: DOME.hp[0] + KIT.hull * (perks.hull || 0), extra: KIT.hull * (perks.hull || 0), pulse: 0.5, perks: {...perks}, kills: {}, built: 0, shells: [], sparks: [], bossN: 0,
     sides: [0, 1, 2, 3].map(() => ({wall: [null], gun: [null, null], mortar: [null], trap: [null], lamp: [null]}))};
   w.base.hull = w.big.max; Object.assign(w.drone, off(BIGDOCK, 0));
   for (const z in L.zones) for (let i = 0; i < L.zones[z].stock; i++) spawnIn(w, z);
@@ -130,9 +130,11 @@ export function nextOf(w, kind, side) {
   let best = -1; list.forEach((b, i) => { if (b.lvl < B.cost.length - 1 && (best < 0 || b.lvl < list[best].lvl)) best = i; });
   return best < 0 ? null : {slot: best, lvl: list[best].lvl + 1, cost: cut(w, B.cost[list[best].lvl + 1])};
 }
-// the side a tap builds on: the one the player picked, else where the next (or this) wave comes from
-// (in quiet time: the first side that still lacks something against the next wave)
-export const frontOf = (w) => w.big.side ?? (w.pirates.length ? threat(w) : (needs(w)[0] || {side: threat(w)}).side);
+// the side a tap builds on: the one the player picked. It starts where the first wave lands and never moves by itself: where they come from is announced, and answering it is the player's move (L110)
+export const frontOf = (w) => w.big.side ?? threat(w);   // a run kept from before this rule has no side yet
+export const faceTo = (w, side) => { w.big.side = side & 3; };
+// the sides of the wave that is here or comes next
+export const comingTo = (w) => { const n = w.pirates.length ? w.wave : w.wave + 1; return n > lastOf(w) ? [] : planOf(w, n).map((f) => f.side); };
 // what the next wave asks for and is not there yet, the most pressing first: {kind, side, lvl, foe, n}. The advice line, the yellow button and the simulated players all read this
 export function needs(w, n = w.wave + 1) {
   if (n > lastOf(w)) return []; const out = [], ps = planOf(w, n), open = w.big.open, late = n > 7 ? 1 : 0;
@@ -176,7 +178,7 @@ export function pulse(w) {
 // the dome is going: what one tap can still do, and about how many seconds each buys (checks/base-rescue.mjs plays every answer out and compares). Best first; what buys less than LEAST is not worth the tap and is left out
 export const LEAST = 1.5;
 export function rescue(w) {
-  const g = w.big, S = g.stock, f = frontOf(w), hull = w.base.hull, out = []; let near = 0, all1 = 0, hp = 0, n = 0, back = 0;
+  const g = w.big, S = g.stock, f = threat(w), hull = w.base.hull, out = []; let near = 0, all1 = 0, hp = 0, n = 0, back = 0;
   for (const p of w.pirates) { const r = dist(p, BASE); if (r > PULSE.r) { all1 += r < 420 ? p.dps * 0.3 : 0; continue; } near += p.dps; all1 += p.dps; hp += p.hp; n++; back += p.dps * (p.kind === 'boss' ? 1.2 : p.hp <= PULSE.dmg * (1 + g.dome * 0.5) ? 9 : PULSE.stun + 55 / p.sp); }
   if (!n) return out; const rate = (max) => Math.max(1, Math.min(all1, max * HOLD.half)), R = rate(g.max), left = hull / R;
   const to = Math.min(S.copper * TUNE.domeFix, g.max - hull); if (to > 0) out.push({do: 'fix', secs: 0.85 * to / R, copper: Math.min(Math.floor(S.copper), repairCost(w))});
@@ -194,9 +196,12 @@ export function setSite(w, z) { if (z !== 'auto' && !LV(w).zones[z]) return fals
 /* ---------- copper lies idle and every step wants another ore ---------- */
 // stuck: nothing on the side that comes next can be paid, and what is missing is not copper. One button then sends the robot for it, and it stays there until a step that needs that ore is paid
 const FROM = {silver: 'silver', ruby: 'ruby', core: 'wreck'}, WANT = ['mortar', 'gun', 'wall', 'trap', 'lamp', 'dome'];
-export const STUCK = {secs: 15, first: 4, copper: 40};
+export const STUCK = {secs: 15, first: 4, ask: 1.5, copper: 40};
 export function stuckOn(w) {
-  const g = w.big, S = g.stock; if (w.over || w.wave < 1 || g.errand || S.copper < STUCK.copper) return null;
+  const g = w.big, S = g.stock; if (w.over || w.wave < 1 || g.errand) return null;
+  // turned to the side that is announced, and what stops them there waits for silver alone: the button comes at once, whatever else could be bought
+  if (!w.pirates.length && g.site !== FROM.silver) { const q = missingFor(w).find((o) => o.foe && o.side === frontOf(w)), n = q && nextOf(w, q.kind, q.side), m = n && missing(w, n.cost); if (m && m.silver && !m.ruby && !m.core) { const R = LV(w).zones.silver.rail; return {ask: true, kind: q.kind, side: q.side, lvl: n.lvl, ore: 'silver', zone: 'silver', n: n.cost.silver, copper: n.cost.copper || 0, rail: !g.rails.silver && afford(w, R) && S.copper - R.copper >= (n.cost.copper || 0) ? R : null}; } }
+  if (S.copper < STUCK.copper) return null;
   const f = frontOf(w), open = g.open || WANT, first = needs(w).filter((q) => q.side === f).map((q) => q.kind), next = [...new Set([...first, ...WANT])].filter((k) => open.includes(k)).map((k) => ({kind: k, n: nextOf(w, k, f)})).filter((q) => q.n); if (next.some((q) => afford(w, q.n.cost))) return null;
   for (const ore of w.wave < 4 ? ['silver'] : ['silver', 'ruby', 'core']) { const q = next.find((o) => { const m = missing(w, o.n.cost); return m[ore] && Object.keys(m).length === 1; }); if (!q || g.site === FROM[ore]) continue; const R = LV(w).zones[FROM[ore]].rail; return {kind: q.kind, side: f, lvl: q.n.lvl, ore, zone: FROM[ore], n: q.n.cost[ore], copper: q.n.cost.copper || 0, rail: !g.rails[FROM[ore]] && afford(w, R) && S.copper - R.copper >= (q.n.cost.copper || 0) ? R : null}; }
   return null;
@@ -209,7 +214,7 @@ function errandStep(w, dt) {
   if (e) { const have = g.stock[e.ore] >= e.n; if (have) e.t = (e.t || 0) + 0.5; if (have && (g.stock.copper + 1 < e.copper || e.t > 12 && e.ore !== 'silver') || e.ore !== 'silver' && needs(w).some((q) => q.foe && missing(w, nextOf(w, q.kind, q.side).cost).silver)) setSite(w, 'home'); return; }
   g.stuckT = stuckOn(w) ? (g.stuckT || 0) + 0.5 : 0;
 }
-export const canSend = (w) => ((w.big.stuckT || 0) >= (w.big.sent ? STUCK.secs : STUCK.first) ? stuckOn(w) : null);
+export const canSend = (w) => { const t = w.big.stuckT || 0, q = t >= STUCK.ask ? stuckOn(w) : null; return q && (q.ask || t >= (w.big.sent ? STUCK.secs : STUCK.first)) ? q : null; };
 
 /* ---------- riding ---------- */
 export const RAILX = 3.2;

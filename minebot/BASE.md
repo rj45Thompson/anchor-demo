@@ -30,9 +30,11 @@ Pirates come for the ore in the dome. A run is 6 waves and is won at the Captain
 | Captain (waves 6 and 12) | shells one spot, marked 1.9 s before | pulse breaks it off, repair |
 
 ## The plan
-`needs()` in base.js: what the next wave brings, on which side, and what is still missing against it. In quiet time the advice line says it ("Next: 9 runners, EAST. Guns miss them. TRAP stops them."), the tile that answers it glows (before the first three waves only: later the line has to be read, or tapping whatever is lit would be a plan), a tap builds on the side that lacks it, and the yellow button fetches ore for it first.
+`needs()` in base.js: what the next wave brings, on which side, and what is still missing against it. In quiet time the advice line says it ("Next: 9 runners, EAST. Guns miss them. TRAP stops them."), the tile that answers it glows (before the first three waves only: later the line has to be read, or tapping whatever is lit would be a plan), and the yellow button fetches ore for it at once when the player has turned to that side. A tap does NOT go to that side by itself (round 7): the side is the player's answer.
 
-A side is READY when a wall, two guns and what stops the wave's kinds stand there at the moment they land (`missingFor()`). Everything on a ready side hits almost four times as hard as on one that is not (`TUNE.ready` 1.5 against `TUNE.unready` 0.4). The advice line says when it is ready, the line at the landing says ready or what is missing, and the end card names it. This is what makes a plan worth more than quick taps.
+The four sides stand round a small dome on the screen from the first wave that lands somewhere else (`#sides`, `faceTo()`): gold is where a tap builds, a red mark is where they come and something is missing, a green one is where it is ready. A tap on the ground near the base, or an arrow key, does the same. The advice line says it in words ("They come next from the SOUTH. Tap S: then you build there."), the end card names it when a run was lost that way.
+
+A side is READY when a wall, two guns and what stops the wave's kinds stand there at the moment they land (`missingFor()`). Everything on a ready side hits more than three times as hard as on one that is not (`TUNE.ready` 1.4 against `TUNE.unready` 0.4). The advice line says when it is ready, the line at the landing says ready or what is missing, and the end card names it. This is what makes a plan worth more than quick taps.
 
 The robot is part of the plan: taught to guard, it comes home for every wave, stands on the side they come from, shoots harder, and everything built on that side hits half again as hard (`TUNE.led`). The taught rule now stands above "shoot when a pirate is near": before, the robot ran after the first pirate and hardly ever guarded. Rule lists already saved keep their order.
 
@@ -44,7 +46,7 @@ No place name and no advice stands on the base (held sideways, the picture moves
 In a fight the camera goes to the side with the most pirates (`lookAtFight`). The last pirate of every wave falls in slow time, close up, with a big blast (`finale`).
 
 ## Building
-One tap builds on the side that comes next (or the side tapped in the base view); the same button raises it when the places are full. Wall, 2 guns, mortar, coil trap, lamp on each of four sides, three steps each (lamp two), and three dome steps. REPAIR mends everything for copper. PULSE throws them back, once in 36 s.
+One tap builds on the side the player turned to; the same button raises it when the places are full. Wall, 2 guns, mortar, coil trap, lamp on each of four sides, three steps each (lamp two), and three dome steps. REPAIR mends everything for copper. PULSE throws them back, once in 36 s.
 
 ## Mining against defending
 Ore is the only money, so a robot at home earns nothing and a robot far away does not fight. The rule "when a wave is landing: guard the base" is the answer the game teaches at wave 2. Improvements of the robot cost the same ore as walls (drill 20 copper, cargo 20 copper and 8 silver).
@@ -55,70 +57,78 @@ About 5 to 6 minutes. Win: the Captain of wave 6. The win card pays at once and 
 Saved: credit, workshop, best wave and wins per rock, and the run itself after every wave beaten (GO ON on the start card). Rules and the small rock's best stay in their old places, so old saves load. A run stored when a run was 12 waves long gets its win card if it is past wave 6, and can go on.
 
 ## Balance
-`node minebot/checks/base-balance.mjs 60 0` (and `60 1` for NIGHT SIDE). The players are programs: weak uses the starter rules, builds guns and a wall and misses half of its looks; normal knows walls, guns, mortars, silver; strong plans ahead, guards, fetches ruby; quick has no plan at all, it taps whatever is lit within a second and a half and uses the yellow button; advised is quick with one difference, it follows the advice line; random is quick hands that buy any tile they can pay, whichever, and the lit one while tiles are lit. All but weak are taught to guard in wave 2, weak in wave 4.
+`node minebot/checks/base-balance.mjs 60 0` (and `60 1` for NIGHT SIDE). The players are programs: weak uses the starter rules, builds guns and a wall and misses half of its looks; normal knows walls, guns, mortars, silver; strong plans ahead, guards, fetches ruby; quick has no plan, it taps whatever is lit within a second and a half, uses the yellow button and turns to the announced side now and then (one look in ten); advised is quick with one difference, it follows the advice line; random is quick hands that buy any tile they can pay, whichever, and the lit one while tiles are lit. "Lights first" is the critic's robot, one tap in two seconds: lit buttons, then any tile it can pay. All but weak are taught to guard in wave 2, weak in wave 4.
 
 RUST ROCK, 60 first runs each, 6 waves:
 
 | Player | Won | Waves beaten (median, lowest to highest) | Minutes |
 |---|---|---|---|
-| weak | 0 % | 2 (2 to 4) | 2.6 |
-| normal | 43 % | 5 (2 to 6) | 5.1 |
-| quick | 48 % | 5 (3 to 6) | 5.3 |
-| random | 7 % | 4 (3 to 6) | 4.3 |
-| strong | 93 % | 6 (5 to 6) | 5.1 |
-| advised | 63 % | 6 (3 to 6) | 5.2 |
+| weak | 0 % | 4 (2 to 4) | 4.1 |
+| normal | 38 % | 5 (3 to 6) | 5.2 |
+| quick | 72 % | 6 (4 to 6) | 5.2 |
+| quick, never turns | 0 % | 4 (3 to 4) | 4.2 |
+| random | 0 % | 4 (3 to 4) | 4.2 |
+| lights first, then any tile | 0 % | 4 (3 to 4) | 4.2 |
+| the same, turns to the side | 28 % | 5 (3 to 6) | 5.1 |
+| the same, reads and builds there | 98 % | 6 (4 to 6) | 5.1 |
+| advised | 98 % | 6 (5 to 6) | 5.1 |
+| strong | 92 % | 6 (4 to 6) | 5.1 |
 | guns only | 0 % | 2 (2 to 3) | 2.6 |
 | walls only | 0 % | 3 (3 to 3) | 3.7 |
-| mortars only | 0 % | 3 (2 to 4) | 3.3 |
+| mortars only | 0 % | 3 (3 to 4) | 3.3 |
 | traps only | 0 % | 3 (3 to 4) | 3.4 |
 | no walls | 0 % | 4 (3 to 4) | 4.1 |
-| no guns | 0 % | 4 (4 to 5) | 4.5 |
+| no guns | 0 % | 4 (3 to 5) | 4.6 |
 
 NIGHT SIDE, 60 first runs each:
 
 | Player | Won | Waves beaten (median, lowest to highest) | Minutes |
 |---|---|---|---|
 | weak | 0 % | 2 (2 to 3) | 2.7 |
-| normal | 45 % | 5 (2 to 6) | 5.3 |
-| quick | 3 % | 5 (3 to 6) | 5.5 |
-| random | 0 % | 4 (3 to 5) | 4.6 |
-| strong | 72 % | 6 (3 to 6) | 5.3 |
-| advised | 40 % | 5 (3 to 6) | 5.5 |
-| guns only | 0 % | 2 (2 to 2) | 2.9 |
-| walls only | 0 % | 2 (2 to 3) | 3.8 |
-| mortars only | 0 % | 3 (2 to 4) | 3.5 |
-| traps only | 0 % | 3 (3 to 4) | 3.8 |
-| no walls | 0 % | 4 (3 to 4) | 4.4 |
-| no guns | 0 % | 4 (3 to 5) | 4.5 |
+| normal | 42 % | 5 (2 to 6) | 5.4 |
+| quick | 23 % | 5 (3 to 6) | 5.5 |
+| quick, never turns | 0 % | 4 (3 to 4) | 4.4 |
+| random | 0 % | 4 (3 to 5) | 4.4 |
+| lights first, then any tile | 0 % | 4 (3 to 4) | 4.4 |
+| the same, turns to the side | 22 % | 5 (3 to 6) | 5.4 |
+| the same, reads and builds there | 82 % | 6 (4 to 6) | 5.3 |
+| advised | 87 % | 6 (4 to 6) | 5.4 |
+| strong | 67 % | 6 (4 to 6) | 5.4 |
+| guns only | 0 % | 2 (2 to 2) | 2.8 |
+| walls only | 0 % | 2 (2 to 3) | 3.7 |
+| mortars only | 0 % | 2 (2 to 4) | 3.5 |
+| traps only | 0 % | 3 (3 to 4) | 3.7 |
+| no walls | 0 % | 4 (3 to 4) | 4.3 |
+| no guns | 0 % | 4 (4 to 5) | 4.5 |
 
 Going on, all 12 waves won (median waves beaten, runs lost before wave 6 counted too):
 
 | Workshop steps | normal, RUST | strong, RUST | normal, NIGHT | strong, NIGHT |
 |---|---|---|---|---|
-| 5 | 38 % (10) | 92 % (12) | 20 % (10) | 97 % (12) |
-| 10 | 55 % (12) | 100 % (12) | 62 % (12) | 100 % (12) |
+| 5 | 18 % (10) | 97 % (12) | 15 % (10) | 100 % (12) |
+| 10 | 58 % (12) | 100 % (12) | 43 % (10) | 100 % (12) |
 
 The "only" and "no" rows are the strong player with one kind of building, or without one.
 
-No building wins alone. A plan is worth more than quick hands: the same hands win 63 % with the advice and 48 % without it, and 7 % when they buy at random.
+No building wins alone. Where you build decides: the robot that taps lights and buys any tile wins 0 %, the same hands that turn to the announced side 28 %, and when they also build there what is asked for 98 % (NIGHT SIDE 0, 22 and 82 %). The waves are not stronger than before; the bonus of a ready side went from 1.5 to 1.4.
 
 ## Several runs, workshop credit kept
 `node minebot/checks/base-campaign.mjs [people] [level] [runs] [players]`: the same player again and again, who never plays better, only buys the cheapest thing in the workshop. A cell is mean waves beaten of 6, runs won, steps bought before the run.
 
 | run | weak, RUST | normal, RUST | strong, RUST | weak, NIGHT | normal, NIGHT | strong, NIGHT |
 |---|---|---|---|---|---|---|
-| 1 | 2.7, 0 %, 0 | 4.9, 38 %, 0 | 5.9, 92 %, 0 | 2.0, 0 %, 0 | 5.1, 57 %, 0 | 5.6, 78 %, 0 |
-| 2 | 3.1, 0 %, 1 | 5.8, 83 %, 3 | 6.0, 100 %, 6 | 2.0, 0 %, 1 | 5.7, 78 %, 6 | 6.0, 100 %, 6 |
-| 3 | 5.6, 68 %, 3 | 6.0, 98 %, 8 | 6.0, 100 %, 10 | 5.6, 68 %, 2 | 6.0, 98 %, 10 | 6.0, 100 %, 10 |
-| 4 | 5.8, 87 %, 8 | 6.0, 100 %, 11 | 6.0, 100 %, 13 | 5.9, 95 %, 7 | 6.0, 98 %, 12 | 6.0, 100 %, 13 |
-| 5 | 5.7, 72 %, 11 | 5.9, 95 %, 14 | 6.0, 100 %, 15 | 6.0, 98 %, 11 | 5.8, 95 %, 14 | 6.0, 100 %, 15 |
-| 6 | 5.8, 80 %, 12 | 6.0, 98 %, 15 | 6.0, 100 %, 15 | 6.0, 100 %, 13 | 6.0, 100 %, 15 | 6.0, 100 %, 15 |
-| 7 | 5.8, 87 %, 14 | 6.0, 98 %, 15 | 6.0, 100 %, 15 | 6.0, 98 %, 15 | 6.0, 100 %, 15 | 6.0, 100 %, 15 |
+| 1 | 3.0, 0 %, 0 | 5.3, 50 %, 0 | 5.9, 93 %, 0 | 2.0, 0 %, 0 | 5.1, 48 %, 0 | 5.4, 65 %, 0 |
+| 2 | 3.4, 0 %, 2 | 5.7, 80 %, 6 | 6.0, 100 %, 6 | 2.1, 0 %, 1 | 5.8, 88 %, 4 | 6.0, 100 %, 6 |
+| 3 | 5.9, 93 %, 4 | 6.0, 100 %, 8 | 6.0, 100 %, 10 | 5.7, 80 %, 2 | 5.9, 98 %, 8 | 6.0, 100 %, 10 |
+| 4 | 6.0, 100 %, 8 | 6.0, 98 %, 11 | 6.0, 100 %, 13 | 5.9, 95 %, 7 | 6.0, 98 %, 12 | 6.0, 100 %, 13 |
+| 5 | 5.9, 95 %, 11 | 6.0, 98 %, 14 | 6.0, 100 %, 15 | 6.0, 100 %, 11 | 5.7, 88 %, 14 | 6.0, 100 %, 15 |
+| 6 | 6.0, 100 %, 13 | 6.0, 100 %, 15 | 6.0, 100 %, 15 | 6.0, 100 %, 13 | 6.0, 100 %, 15 | 6.0, 100 %, 15 |
+| 7 | 6.0, 98 %, 15 | 6.0, 100 %, 15 | 6.0, 100 %, 15 | 5.9, 95 %, 15 | 5.9, 98 %, 15 | 6.0, 100 %, 15 |
 
-First win, median: on RUST ROCK (60 people) weak run 3, normal run 2, strong run 1; on NIGHT SIDE from nothing (40) weak run 3 (68 % by then), normal run 1, strong run 1. The weak player takes the weaker pirates when they are offered.
+First win, median (40 people): weak run 3 on both rocks (93 % by then on RUST ROCK, 80 % on NIGHT SIDE), normal run 2, strong run 1. The weak player takes the weaker pirates when they are offered.
 
 ### Weaker pirates
-After two lost runs on a rock that was never held, the end card offers TRY IT WITH WEAKER PIRATES (`EASE`: plates 42 %, bite 70 %), after four a second step (30 %, 55 %); a side that is not ready is then not punished. The pay is the same; one tap on the start card turns it off. Before the offer a weak player wins no run, with it 68 % and more. NIGHT SIDE has its own (`LEVELS[1].ease`: plates 37 %, bite 60 %): what stopped a weak player there was not the plates but the cloaked ones, so with the weaker pirates the dome's own lights find them (`glow`). First runs are the same as before for everybody. The random buyer wins no first run there; with the workshop and the offer it wins by run 3, before this change and after it.
+After two lost runs on a rock that was never held, the end card offers TRY IT WITH WEAKER PIRATES (`EASE`: plates 42 %, bite 70 %), after four a second step (30 %, 55 %); a side that is not ready is then not punished. The pay is the same; one tap on the start card turns it off. Before the offer a weak player wins no run, with it 80 % and more. NIGHT SIDE has its own (`LEVELS[1].ease`: plates 37 %, bite 60 %): what stopped a weak player there was not the plates but the cloaked ones, so with the weaker pirates the dome's own lights find them (`glow`). First runs are the same as before for everybody. The random buyer wins no first run there; with the workshop and the offer it wins by run 3, before this change and after it.
 
 ### In the real game
 First runs in the browser, speed 2: a robot that follows the advice line won wave 6 with a whole dome in all three window sizes (390 x 844 and 844 x 390 by touch, 1280 x 720 with the mouse), went on and fell in wave 10. A robot that buys any tile at random lost all of 5 runs in wave 4 or 5. No real phone was used.
