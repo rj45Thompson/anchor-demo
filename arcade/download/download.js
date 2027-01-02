@@ -36,7 +36,7 @@ function show(v) {
   }
   if (v) for (const td of all('[data-dl]')) { const web = td.dataset.dl.startsWith('arcade-android') && !isReady(items['arcade-android']);   // the table says the same as the cards below
     if (!web) td.textContent = ''; for (const id of td.dataset.dl.split(' ')) { if (web && id === 'arcade-android') continue;
-      const i = items[id], name = $('h2', document.getElementById(id)).textContent, d = document.createElement('div'); if (i?.state === 'hidden') continue;
+      const i = items[id], name = $('h2', document.getElementById(id)).textContent, d = document.createElement('div'); if (!i || i.state === 'hidden') continue;
       if (isReady(i)) { const a = document.createElement('a'); a.href = '#' + id; a.textContent = name; d.append(a, ', ' + size(i.bytes).replace(' ', '\u00a0')); } else d.textContent = name + ', coming'; td.append(d);
     }
   }
