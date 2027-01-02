@@ -20,7 +20,7 @@ kbd,code{font:700 15px/1.4 Consolas,Menlo,monospace;color:#fff0b0;background:#05
 .works{margin-top:26px;padding:20px;background:#120a26;border:3px solid #3b2560;border-top-color:#22e4ff;scroll-margin-top:12px}
 .works table{width:100%;border-collapse:collapse;font-size:16px;line-height:1.4;margin:0 0 24px}
 .works thead th{color:#f0cd7a;text-align:left;padding:4px 10px 8px}
-.works tbody th{color:#fff;text-align:left;font-weight:700;width:31%}.works tbody th img{float:left;display:block;width:80px;height:48px;margin-right:12px}
+.works tbody th{color:#fff;text-align:left;font-weight:700;width:31%}.works tbody th img{display:inline-block;vertical-align:middle;width:80px;height:48px;margin-right:12px}.works tbody th{line-height:48px;white-space:nowrap}.works td a{white-space:nowrap}.works td:nth-child(2) a{white-space:normal}
 .works tbody th,.works tbody td{padding:12px 10px;border-top:2px solid #3b2560;vertical-align:middle}
 .works td b{color:#ffc53d}
 .works tr.mine>*{background:#2a1552;border-top-color:#ffc53d;border-bottom:2px solid #ffc53d}
@@ -55,7 +55,7 @@ dt{color:#f0cd7a;font-weight:700}dd{margin:0}
 .fine:empty{display:none}
 @media (max-width:760px){
   .works{padding:14px}.works table,.works tbody,.works tr,.works td,.works tbody th{display:block;width:auto}.works thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-  .works tr{padding:12px 10px;border-top:2px solid #3b2560}.works tbody th{min-height:48px;display:flex;align-items:center;font-size:18px;margin-bottom:6px}.works tbody th,.works tbody td{padding:0;border:0}.works tbody td{padding:2px 0}
+  .works tr{padding:12px 10px;border-top:2px solid #3b2560}.works tbody th{min-height:48px;display:flex;align-items:center;font-size:18px;margin-bottom:6px;line-height:1.3;white-space:normal}.works tbody th,.works tbody td{padding:0;border:0}.works tbody td{padding:2px 0}
   .works tr.mine{background:#2a1552;border:2px solid #ffc53d}.works tr.mine>*{background:none;border:0}
   .works td:nth-child(2)::before{content:"Play: "}.works td:nth-child(3)::before{content:"Download: "}.works td::before{color:#f0cd7a;font-weight:700}
   .works dl{grid-template-columns:minmax(0,1fr);gap:0}.works dd{margin-bottom:8px}
