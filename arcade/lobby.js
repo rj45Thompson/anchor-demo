@@ -106,7 +106,7 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
     if (ghosted && ghosted.g !== g) { for (const [n, m] of ghosted.was) { n.material.dispose(); n.material = m; } ghosted = null; }
     if (!g) return;
     if (!ghosted) { ghosted = {g, was: []}; g.traverse((n) => { if (n.isMesh && n.material && !Array.isArray(n.material)) { ghosted.was.push([n, n.material]); n.material = n.material.clone(); n.material.transparent = true; } }); }
-    for (const [n, m] of ghosted.was) n.material.opacity = (m.transparent ? m.opacity : 1) * (1 - 0.72 * ghost);
+    for (const [n, m] of ghosted.was) n.material.opacity = (m.transparent ? m.opacity : 1) * (1 - 0.64 * ghost);
   }
   function fitStep(a, dt, atStart) {
     if (!atStart || !a || !a.hero || !a.hero.group.parent) { pull += (0 - pull) * Math.min(1, dt * 3); return; }
@@ -413,7 +413,7 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
       cam.fov = 42 + 17 * up + 10 * bmix;
       fitStep(a, dt, !!a && !CAMERA && ROOM === 'hall' && Math.hypot(a.x - START.x, a.z - START.z) < 0.6 && up > 0.5 && !focus.k && shot.k < 0.05 && !push.s);
       const w = s ? sm((3.4 - sd) / 2.6) * 0.88 : 0;
-      ghostAt = w > 0.6 && !!a && !a.m;
+      ghostAt = w > 0.6 && !!a && !a.m && Math.hypot(a.x - START.x, a.z - START.z) > 0.6;   // solid on the first screen: a visitor meets their own figure there
       if (w) { const fe = [s.x - (px - s.x) * 0.35, s.h * 0.92 + 0.75 * up, s.front.z + 3.5 + 2.7 * up], fl = [s.x + (px - s.x) * 0.12, s.h * (0.62 - 0.12 * up), s.z];
         if (s.table && ROOM === 'hall') fe[0] = fl[0] = s.x + (px - s.x) * 0.45;   // the air hockey table and the player beside it, both in an upright picture
         // the featured cabinet is the first thing a visitor sees: whole, large, the player before it, from far enough back that nothing is distorted
