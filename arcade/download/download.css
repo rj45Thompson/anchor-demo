@@ -22,7 +22,7 @@ kbd,code{font:700 15px/1.4 Consolas,Menlo,monospace;color:#fff0b0;background:#05
 .works thead th{color:#f0cd7a;text-align:left;padding:4px 10px 8px}
 .works tbody th{color:#fff;text-align:left;font-weight:700;width:31%}.works tbody th img{display:inline-block;vertical-align:middle;width:80px;height:48px;margin-right:12px}.works tbody th{line-height:48px;white-space:nowrap}.works td a{white-space:nowrap}.works td:nth-child(2) a{white-space:normal}
 .works tbody th,.works tbody td{padding:12px 10px;border-top:2px solid #3b2560;vertical-align:middle}
-.works td b{color:#ffc53d}
+.works td b,.works .find b{color:#ffc53d}.works .find{margin:0 0 24px;font-size:17px;line-height:1.4}
 .works tr.mine>*{background:#2a1552;border-top-color:#ffc53d;border-bottom:2px solid #ffc53d}
 .works dl{margin-bottom:12px}
 .mark{color:#fff0b0;border-left:6px solid #ffc53d;padding:2px 0 2px 12px}

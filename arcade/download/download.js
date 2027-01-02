@@ -4,7 +4,7 @@ const $ = (q, el = document) => el.querySelector(q), all = (q, el = document) =>
 const me = device(), phone = me.kind === 'android' || me.kind === 'iphone', url = location.origin + location.pathname;
 
 const row = $(`.works tr[data-on="${me.kind}"]`); if (row) { row.classList.add('mine'); row.parentNode.prepend(row); }
-const you = {windows: 'You are on a Windows PC.', android: 'You are on Android.', chromebook: 'You are on a Chromebook: play right here in Chrome, nothing to download.', iphone: 'You are on an iPhone or iPad: play right here in Safari, nothing to download.', mac: 'You are on a Mac: play right here, nothing to download.', other: 'There is no download for this device. You can play in the browser.'};
+const you = {windows: 'You are on a Windows PC.', android: 'You are on Android: play right here in Chrome.', chromebook: 'You are on a Chromebook: play right here in Chrome, nothing to download.', iphone: 'You are on an iPhone or iPad: play right here in Safari, nothing to download.', mac: 'You are on a Mac: play right here, nothing to download.', other: 'There is no download for this device. You can play in the browser.'};
 $('#you').textContent = you[me.kind]; const warn = browserLine(me); if (warn) { $('#yours').textContent = warn; $('#yours').hidden = false; }
 const box = $('#cards'), order = {windows: ['pc', 'android', 'iphone'], android: ['android', 'pc', 'iphone'], iphone: ['iphone', 'android', 'pc']}[me.kind] || ['pc', 'android', 'iphone'];
 for (const k of order) for (const c of all(`.card[data-for="${k}"]`)) box.append(c);
@@ -30,9 +30,11 @@ function show(v) {
     if (isReady(i)) {
       get.append(plate('gold', `https://github.com/${v.repo}/releases/download/${encodeURIComponent(i.tag)}/${encodeURIComponent(i.file)}`, 'DOWNLOAD', size(i.bytes) + (/\.apk$/.test(i.file) ? ', Android app' : ', zip file')));
       $('[data-fine]', c).textContent = `Version ${i.version}, ${day(i.date)}. File ${i.file}, ${i.bytes.toLocaleString('en-US')} bytes. SHA-256: ${i.sha256}`;
+    } else if (v && c.dataset.item === 'arcade-android') {   // the app waits for the owner's word about its key: until then the browser is the way
+      get.append(plate('gold', '../', 'OPEN IT IN CHROME', 'Nothing to download')); for (const e of all('[data-ready]', c)) e.hidden = true; $('[data-browser]', c).hidden = false;
     } else get.append(v ? plate('off', '', 'COMING', 'Not ready to download yet') : plate('', 'https://github.com/rj45Thompson/anchor-demo/releases', 'LIST OF DOWNLOADS', 'The buttons could not be loaded'));
   }
-  if (v) for (const td of all('[data-dl]')) {   // the table says the same as the cards below
+  if (v) for (const td of all('[data-dl]')) { if (td.dataset.dl === 'arcade-android' && !isReady(items['arcade-android'])) continue;   // the table says the same as the cards below
     td.textContent = ''; for (const id of td.dataset.dl.split(' ')) {
       const i = items[id], name = $('h2', document.getElementById(id)).textContent, d = document.createElement('div'); if (i?.state === 'hidden') continue;
       if (isReady(i)) { const a = document.createElement('a'); a.href = '#' + id; a.textContent = name; d.append(a, ', ' + size(i.bytes).replace(' ', '\u00a0')); } else d.textContent = name + ', coming'; td.append(d);

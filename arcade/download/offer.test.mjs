@@ -32,4 +32,5 @@ assert.ok(!/d-?day/i.test(fs.readFileSync(new URL('./versions.json', import.meta
 const main = fs.readFileSync(new URL('../main.js', import.meta.url), 'utf8'), ASKED = ['noGl', 'amBack', 'amBroken', 'amNet', 'posterCard', 'schoolIntro', 'siTitle', 'siKnown', 'siUnknown', 'siHere', 'siGo', 'siOpen', 'siStart'];   // these sit behind an if of their own
 const needs = [...new Set([...main.matchAll(/\$\('#(\w+)[^']*'\)\./g)].map((m) => m[1]))].filter((i) => !ASKED.includes(i)); assert.ok(needs.length > 10);
 for (const room of ['arcade', 'camera', 'partyroom', 'puzzle', 'quake', 'school']) { const h = fs.readFileSync(new URL(`../../${room}/index.html`, import.meta.url), 'utf8'); assert.deepEqual(needs.filter((i) => !h.includes(`id="${i}"`)), [], room + ' has what main.js needs'); }
+assert.match(fs.readFileSync(new URL('../style.css', import.meta.url), 'utf8'), /#arcMenu\.games :is\([^)]*#amGet[^)]*\)\{display:none\}/, 'the row stays out of the wall of pictures'); assert.match(page, /press G, pick a picture/); assert.match(page, /Android: open it in Chrome/);
 console.log('offer: ok');
