@@ -421,7 +421,7 @@ function start() {
     createGreeter({find: (id) => SPOTS.find((s) => s.cab.id === id) || null, walk: goCabinet, title: (id) => titles[id] || id, coarse, games: [...CABINETS, ...MACHINES3D].filter((c) => !c.broken).map((c) => ({id: c.id, title: c.title})).sort((a, b) => a.title.localeCompare(b.title)), note: (t) => lobby.note(t)});
   }
   // one small line, once: a better browser, or what there is for this device (tip.js). Never over a game, a menu, a card or the greeter's words; a test browser asks for it with ?tip
-  if (ROOM === 'hall' && (!navigator.webdriver || q.has('tip'))) mountTip({go: getPage, installed: !!window.arcFit?.installed(), busy: () => !!game.cab || leaving || !$('#arcMenu').hidden || profile.isOpen() || !!openCard() || ['#grSay', '#grPanel', '#lInviteBox', '#lGo'].some((q) => $(q) && !$(q).hidden) || !!$('#lNote').textContent || !!$('#lChat.open')}).then((el) => { if (el) panels.push(el); });
+  if (ROOM === 'hall' && (!navigator.webdriver || q.has('tip'))) mountTip({go: getPage, installed: !!window.arcFit?.installed(), busy: () => !!game.cab || leaving || !$('#arcMenu').hidden || profile.isOpen() || !!openCard() || ['#grSay', '#grPanel', '#lInviteBox', '#lGo'].some((q) => $(q) && !$(q).hidden) || !!$('#lNote').textContent || !!$('#lChat.open') || !document.body.classList.contains('desk') && !!$('#lobby .lhelp:not(.gone)')?.getClientRects().length}).then((el) => { if (el) panels.push(el); });
   boardText();
   lobby.enterLocal(profile.pick, at ? {...(at.arrive || at.front), f: at.arrive ? 0 : Math.PI} : START); profile.chip();
   const askProfile = ROOM === 'hall' && q.has('profile');   // only a link that asks for it; a first visit walks in as a guest
