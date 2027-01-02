@@ -304,7 +304,7 @@ function start() {
   }
   // the download page opens in the whole tab: a phone keeps the hall in a frame, in full screen, where nobody sees a download run. The apps are the download: no door there
   const getPage = (u) => { let w = window; try { if (window.top.__arcShell) w = window.top; } catch { /* framed by another site */ } w.location.href = u; };
-  if (inOwnApp()) $('#amGet').hidden = true; else $('#amGet button').onclick = () => getPage(new URL('./download/', import.meta.url).href);
+  const amGet = $('#amGet'); if (amGet && inOwnApp()) amGet.hidden = true; else if (amGet) amGet.querySelector('button').onclick = () => getPage(new URL('./download/', import.meta.url).href);   // the other rooms use this file too and have no such row
   $('#amProfile').onclick = () => { menu(false); profile.open(); };
   function offerLast() {
     const s = ROOM === 'hall' && PLACED.find((p) => p.cab.id === lastPlayed()); let b = $('#amLast');

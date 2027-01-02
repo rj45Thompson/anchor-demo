@@ -28,4 +28,8 @@ assert.equal(await ids('Chrome on Windows', 'ready', {win: {navigator: {userAgen
 // the words on the page say the same as the code
 const page = fs.readFileSync(new URL('./index.html', import.meta.url), 'utf8'), rows = [...page.matchAll(/<tr data-on="([^"]+)"/g)].map((m) => m[1]); assert.deepEqual(rows.sort(), ['android', 'chromebook', 'iphone', 'mac', 'windows']);
 assert.ok(!/d-?day/i.test(fs.readFileSync(new URL('./versions.json', import.meta.url), 'utf8')), 'no D-Day download anywhere'); for (const t of page.match(/[^<>]*D-Day[^<>]*/g) || []) assert.match(t, /browser|picture/, 'D-Day only as a browser game: ' + t);
+// the five other rooms load the hall's main.js with their own, shorter page: what main.js reaches for without asking must stand there too
+const main = fs.readFileSync(new URL('../main.js', import.meta.url), 'utf8'), ASKED = ['noGl', 'amBack', 'amBroken', 'amNet', 'posterCard', 'schoolIntro', 'siTitle', 'siKnown', 'siUnknown', 'siHere', 'siGo', 'siOpen', 'siStart'];   // these sit behind an if of their own
+const needs = [...new Set([...main.matchAll(/\$\('#(\w+)[^']*'\)\./g)].map((m) => m[1]))].filter((i) => !ASKED.includes(i)); assert.ok(needs.length > 10);
+for (const room of ['arcade', 'camera', 'partyroom', 'puzzle', 'quake', 'school']) { const h = fs.readFileSync(new URL(`../../${room}/index.html`, import.meta.url), 'utf8'); assert.deepEqual(needs.filter((i) => !h.includes(`id="${i}"`)), [], room + ' has what main.js needs'); }
 console.log('offer: ok');
