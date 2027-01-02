@@ -26,16 +26,16 @@ const isReady = (i) => !!i && i.state === 'ready' && !!i.file && !!i.tag && i.by
 function show(v) {
   const items = v?.items || {};
   for (const c of all('.card[data-item]')) {
-    const i = items[c.dataset.item], get = $('.get', c); if (i?.state === 'hidden') { c.hidden = true; continue; } get.textContent = '';
+    const i = items[c.dataset.item], get = $('.get', c); if (i?.state === 'hidden' || !i && c.hidden) { c.hidden = true; continue; } c.hidden = false; if (i?.gpuGB && $('[data-gpu]', c)) $('[data-gpu]', c).textContent = `${i.gpuGB} GB of its own memory or more`; get.textContent = '';
     if (isReady(i)) {
-      get.append(plate('gold', `https://github.com/${v.repo}/releases/download/${encodeURIComponent(i.tag)}/${encodeURIComponent(i.file)}`, 'DOWNLOAD', size(i.bytes) + (/\.apk$/.test(i.file) ? ', Android app' : ', zip file')));
+      get.append(plate('gold', `https://github.com/${v.repo}/releases/download/${encodeURIComponent(i.tag)}/${encodeURIComponent(i.file)}`, /\.apk$/.test(i.file) ? 'ANDROID APP' : 'DOWNLOAD', size(i.bytes) + (/\.apk$/.test(i.file) ? '' : ', zip file')));
       $('[data-fine]', c).textContent = `Version ${i.version}, ${day(i.date)}. File ${i.file}, ${i.bytes.toLocaleString('en-US')} bytes. SHA-256: ${i.sha256}`;
     } else if (v && c.dataset.item === 'arcade-android') {   // the app waits for the owner's word about its key: until then the browser is the way
       get.append(plate('gold', '../', 'OPEN IT IN CHROME', 'Nothing to download')); for (const e of all('[data-ready]', c)) e.hidden = true; $('[data-browser]', c).hidden = false;
     } else get.append(v ? plate('off', '', 'COMING', 'Not ready to download yet') : plate('', 'https://github.com/rj45Thompson/anchor-demo/releases', 'LIST OF DOWNLOADS', 'The buttons could not be loaded'));
   }
-  if (v) for (const td of all('[data-dl]')) { if (td.dataset.dl === 'arcade-android' && !isReady(items['arcade-android'])) continue;   // the table says the same as the cards below
-    td.textContent = ''; for (const id of td.dataset.dl.split(' ')) {
+  if (v) for (const td of all('[data-dl]')) { const web = td.dataset.dl.startsWith('arcade-android') && !isReady(items['arcade-android']);   // the table says the same as the cards below
+    if (!web) td.textContent = ''; for (const id of td.dataset.dl.split(' ')) { if (web && id === 'arcade-android') continue;
       const i = items[id], name = $('h2', document.getElementById(id)).textContent, d = document.createElement('div'); if (i?.state === 'hidden') continue;
       if (isReady(i)) { const a = document.createElement('a'); a.href = '#' + id; a.textContent = name; d.append(a, ', ' + size(i.bytes).replace(' ', '\u00a0')); } else d.textContent = name + ', coming'; td.append(d);
     }

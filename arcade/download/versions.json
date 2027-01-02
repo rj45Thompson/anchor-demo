@@ -4,6 +4,8 @@
  "items": {
   "arcade-pc": {"state": "coming", "about": "The arcade for Windows"},
   "suds-pc": {"state": "coming", "about": "Suds & Thunder for Windows"},
-  "arcade-android": {"state": "coming", "about": "The arcade for Android"}
+  "arcade-android": {"state": "coming", "about": "The arcade for Android"},
+  "dday-pc": {"state": "hidden", "about": "D-Day for Windows, the public edition", "gpuGB": null},
+  "dday-android": {"state": "hidden", "about": "D-Day for Android, the public edition"}
  }
 }

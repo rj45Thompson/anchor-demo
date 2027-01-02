@@ -23,8 +23,8 @@
   <table>
     <thead><tr><th scope="col">Your device</th><th scope="col">How you play</th><th scope="col">To download</th><th scope="col">Tested?</th></tr></thead>
     <tbody>
-      <tr data-on="windows"><th scope="row"><img src="pic/dev-windows.svg" width="100" height="60" alt="">Windows PC</th><td>Here in Chrome or Edge, or as a program.</td><td data-dl="arcade-pc suds-pc">The Arcade, Suds &amp; Thunder</td><td><b>Tested</b> in Chrome. Edge should work.</td></tr>
-      <tr data-on="android"><th scope="row"><img src="pic/dev-android.svg" width="100" height="60" alt="">Android phone or tablet</th><td>Here in Chrome, upright or sideways.</td><td data-dl="arcade-android"><a href="../" target="_top">Open it in Chrome</a></td><td><b>Tested</b> on a Pixel phone in Chrome. Others should work.</td></tr>
+      <tr data-on="windows"><th scope="row"><img src="pic/dev-windows.svg" width="100" height="60" alt="">Windows PC</th><td>Here in Chrome or Edge, or as a program.</td><td data-dl="arcade-pc suds-pc dday-pc">The Arcade, Suds &amp; Thunder</td><td><b>Tested</b> in Chrome. Edge should work.</td></tr>
+      <tr data-on="android"><th scope="row"><img src="pic/dev-android.svg" width="100" height="60" alt="">Android phone or tablet</th><td>Here in Chrome, upright or sideways.</td><td data-dl="arcade-android dday-android"><a href="../" target="_top">Open it in Chrome</a></td><td><b>Tested</b> on a Pixel phone in Chrome. Others should work.</td></tr>
       <tr data-on="chromebook"><th scope="row"><img src="pic/dev-chromebook.svg" width="100" height="60" alt="">Chromebook</th><td>Here in Chrome. D-Day draws a lighter picture there.</td><td>Nothing needed</td><td>Should work. Big 3D games can be slow.</td></tr>
       <tr data-on="iphone"><th scope="row"><img src="pic/dev-iphone.svg" width="100" height="60" alt="">iPhone or iPad</th><td>Here in Safari. <a href="#iphone">Put it on your home screen</a>.</td><td>Nothing needed</td><td>Should work. Not tested on a real one yet.</td></tr>
       <tr data-on="mac"><th scope="row"><img src="pic/dev-mac.svg" width="100" height="60" alt="">Mac</th><td>Here in Chrome or Edge.</td><td>Nothing needed</td><td>Should work. Not tested yet.</td></tr>
@@ -102,6 +102,35 @@
   </div>
 </section>
 
+<!-- D-Day for Windows and for Android: state "hidden" in versions.json until the public edition exists (publish-download.sh turns them on) -->
+<section class="card" id="dday-pc" data-item="dday-pc" data-for="pc" hidden>
+  <div class="say">
+    <p class="kick">Windows PC with a real graphics card</p>
+    <h2>D-Day</h2>
+    <p><b>18 and over: strong language, war.</b> Free, in remembrance, not for sale.</p>
+    <div class="get"></div>
+    <dl>
+      <dt>Needs</dt><dd><b>A real graphics card for games</b> with <span data-gpu>enough memory of its own</span>, DirectX 12, Windows 10 or 11.</dd>
+      <dt>In the browser</dt><dd>There is a smaller D-Day to play <a href="../../dday/" target="_top">in the browser</a>, on any device.</dd>
+    </dl>
+  </div>
+  <p class="fine" data-fine></p>
+</section>
+
+<section class="card" id="dday-android" data-item="dday-android" data-for="android" hidden>
+  <div class="say">
+    <p class="kick">Android phone or tablet</p>
+    <h2>D-Day</h2>
+    <p><b>18 and over: strong language, war.</b> Free, in remembrance, not for sale.</p>
+    <div class="get"></div>
+    <dl>
+      <dt>Needs</dt><dd>A fast Android phone or tablet. Use Wi-Fi for the download. Android asks once whether Chrome may install apps: say yes, then tap Install.</dd>
+      <dt>In the browser</dt><dd>There is a smaller D-Day to play <a href="../../dday/" target="_top">in the browser</a>, on any device.</dd>
+    </dl>
+  </div>
+  <p class="fine" data-fine></p>
+</section>
+
 <section class="card" id="arcade-android" data-item="arcade-android" data-for="android">
   <img class="shot" src="pic/arcade-android.webp" width="1280" height="720" alt="The arcade on a phone, upright and sideways">
   <div class="say">
@@ -110,17 +139,18 @@
     <p data-ready>The hall and its games as an app. The games are inside, so they play without internet.</p>
     <p data-browser hidden>Android: open it in Chrome. All the games, upright or sideways, nothing to install. For an icon on your home screen: Chrome&rsquo;s menu, then Add to home screen.</p>
     <div class="get"></div>
+    <p data-ready>Android asks once whether Chrome may install apps. Say yes, then tap Install. It asks because the app does not come from the Play Store.</p>
     <dl data-ready>
       <dt>Needs</dt><dd>Android 8 or newer. About 500 MB of free space. Use Wi-Fi for the download.</dd>
       <dt>Online</dt><dd>Yes, with friends on phones and PCs. It opens the web version inside the app. Progress there is separate.</dd>
       <dt>Not in it</dt><dd>Old shareware games like Doom, phones as controllers and the shared score board. Those are in the <a href="../">browser version</a>.</dd>
       <dt>Sends</dt><dd>Nothing while you play alone. PLAY ONLINE opens the web version: there your phone connects to our game server, or to a public relay and then to your friend, who can see your internet address. Camera games fetch their camera code when you start them; the picture stays on your phone. Camera and microphone only after you say yes.</dd>
-      <dt>Good to know</dt><dd>Some of the games are violent. It is not from the Play Store, so Android asks before it installs.</dd>
+      <dt>Good to know</dt><dd>Some of the games are violent.</dd>
     </dl>
   </div>
   <ol class="steps" data-ready>
     <li><img src="pic/android-1.svg" width="200" height="120" alt="">Tap the button and wait for the download.</li>
-    <li><img src="pic/android-2.svg" width="200" height="120" alt="">Open the file. If Android asks, allow your browser to install apps.</li>
+    <li><img src="pic/android-2.svg" width="200" height="120" alt="">Open the file. Android asks once whether Chrome may install apps: allow it.</li>
     <li><img src="pic/android-3.svg" width="200" height="120" alt="">Tap Install, then Open.</li>
   </ol>
   <p class="fine" data-fine></p>

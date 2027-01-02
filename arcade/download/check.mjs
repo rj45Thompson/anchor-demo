@@ -6,7 +6,7 @@
 //   node check.mjs --set <item> <version> <date> <tag> <path>   writes the entry (publish-download.sh does this, after the live check)
 import fs from 'node:fs'; import path from 'node:path'; import { createHash } from 'node:crypto'; import { fileURLToPath } from 'node:url'; import { inflateRawSync } from 'node:zlib';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), VF = process.env.VERSIONS_JSON || HERE + '/versions.json', MAX = 2 * 1024 ** 3, bad = [];
-const KIND = { 'arcade-pc': /^Arcade-Windows-[\d.]+\.zip$/, 'suds-pc': /^SudsAndThunder-Windows-[\d.]+\.zip$/, 'arcade-android': /^Arcade-Android-[\d.]+\.apk$/ };
+const KIND = { 'arcade-pc': /^Arcade-Windows-[\d.]+\.zip$/, 'suds-pc': /^SudsAndThunder-Windows-[\d.]+\.zip$/, 'arcade-android': /^Arcade-Android-[\d.]+\.apk$/, 'dday-pc': /^DDay-Windows-[\d.]+\.zip$/, 'dday-android': /^DDay-Android-[\d.]+\.apk$/ };
 const V = JSON.parse(fs.readFileSync(VF, 'utf8')), [cmd, item, ...rest] = process.argv.slice(2);
 const urlOf = (i) => `https://github.com/${V.repo}/releases/download/${i.tag}/${i.file}`;
 const shaOf = async (stream) => { const h = createHash('sha256'); let n = 0; for await (const b of stream) { h.update(b); n += b.length; } return { bytes: n, sha256: h.digest('hex') }; };
@@ -28,7 +28,9 @@ async function inspect(id, p) {
     const m = z.read('AndroidManifest.xml'), t = m ? m.toString('utf16le') + m.subarray(1).toString('utf16le') + m.toString('latin1') : '';
     if (!t.includes('games.arcade.open')) bad.push(f + ': not the public app (games.arcade.open)');
     if (z.before.includes(Buffer.from('Debug'))) bad.push(f + ': signed with the test key. Strangers need the release key.');
-  } else for (const n of ['READ ME.txt', ...(id === 'suds-pc' ? ['CREDITS.txt'] : [])]) if (!z.names.some((x) => x.endsWith('/' + n))) bad.push(`${f}: ${n} is missing`);
+  } else if (id === 'dday-android') { if (z.before.includes(Buffer.from('Debug'))) bad.push(f + ': signed with the test key. Strangers need the release key.');
+  } else for (const n of ['READ ME.txt', ...(id === 'arcade-pc' ? [] : ['CREDITS.txt'])]) if (!z.names.some((x) => x.endsWith('/' + n))) bad.push(`${f}: ${n} is missing`);
+  if (/^dday/.test(id) && !z.names.some((n) => /(^|\/)PUBLIC_EDITION\.txt$/.test(n))) bad.push(f + ': no PUBLIC_EDITION.txt in it. Only the edition made for everybody may go out, never one of our own test builds.');
   return { file: f, ...(await shaOf(fs.createReadStream(p))) };
 }
 const same = (i, g, what) => { if (g.bytes !== i.bytes) bad.push(`${what}: ${g.bytes} bytes, versions.json says ${i.bytes}`); if (g.sha256 !== i.sha256) bad.push(`${what}: SHA-256 ${g.sha256}, versions.json says ${i.sha256}`); };
@@ -37,12 +39,12 @@ function base() {
   for (const c of cards) if (!V.items[c]) bad.push('the page has a card without an entry: ' + c);
   for (const m of page.matchAll(/(?:src|href)="((?:pic\/|\.\.\/ui\/|download)[^"]+)"/g)) if (!fs.existsSync(path.join(HERE, m[1]))) bad.push('the page asks for a missing file: ' + m[1]);
   for (const [k, i] of Object.entries(V.items)) {
-    if (!['ready', 'coming', 'hidden'].includes(i.state)) bad.push(k + ': state ' + i.state); if (i.state !== 'hidden' && !cards.includes(k)) bad.push(k + ': no card on the page'); if (i.state !== 'ready') continue;
+    if (!['ready', 'coming', 'hidden'].includes(i.state)) bad.push(k + ': state ' + i.state); if (i.state !== 'hidden' && !cards.includes(k)) bad.push(k + ': no card on the page'); if (i.state !== 'ready') continue; if (k === 'dday-pc' && !(i.gpuGB > 0)) bad.push(k + ': gpuGB is missing, how many GB of graphics memory it needs (measured)');
     if (!KIND[k] || !KIND[k].test(i.file || '')) bad.push(k + ': file name ' + i.file); if (!(i.bytes > 1e6 && i.bytes < MAX)) bad.push(k + ': bytes ' + i.bytes); if (!/^[0-9a-f]{64}$/.test(i.sha256 || '')) bad.push(k + ': sha256'); if (!/^\d{4}-\d\d-\d\d$/.test(i.date || '')) bad.push(k + ': date'); if (!/^[\w.-]+$/.test(i.tag || '')) bad.push(k + ': tag'); if (!i.version || !(i.file || '').includes(i.version)) bad.push(k + ': version ' + i.version);
   }
 }
 if (cmd === '--file') { if (V.items[item]?.state !== 'ready') bad.push(item + ' is not ready in versions.json'); else same(V.items[item], await shaOf(fs.createReadStream(rest[0])), path.basename(rest[0])); }
 else if (cmd === '--inspect') { const g = await inspect(item, rest[0]); if (!bad.length) console.log(JSON.stringify(g)); }
-else if (cmd === '--set') { const [version, date, tag, p] = rest, g = await inspect(item, p); if (!bad.length) { V.items[item] = { state: 'ready', about: V.items[item]?.about, version, date, tag, ...g }; base(); } if (!bad.length) { fs.writeFileSync(VF, JSON.stringify(V, null, 1) + '\n'); console.log('versions.json: ' + item + ' ' + version + ' ready'); } }
+else if (cmd === '--set') { const [version, date, tag, p] = rest, g = await inspect(item, p); if (!bad.length) { V.items[item] = { state: 'ready', about: V.items[item]?.about, ...(V.items[item]?.gpuGB ? { gpuGB: V.items[item].gpuGB } : {}), version, date, tag, ...g }; base(); } if (!bad.length) { fs.writeFileSync(VF, JSON.stringify(V, null, 1) + '\n'); console.log('versions.json: ' + item + ' ' + version + ' ready'); } }
 else { base(); if (cmd === '--live') { let n = 0; for (const [k, i] of Object.entries(V.items)) if (i.state === 'ready' && (!item || item === k)) { n++; const r = await fetch(urlOf(i)); if (!r.ok) { bad.push(`${k}: ${r.status} at ${urlOf(i)}`); continue; } same(i, await shaOf(r.body), k + ' live'); } console.log(n + ' live file(s) compared'); } }
 if (bad.length) { console.error('FAIL\n' + bad.join('\n')); process.exit(1); } if (cmd !== '--inspect') console.log('download page: ok');

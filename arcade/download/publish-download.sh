@@ -2,14 +2,14 @@
 # Puts one download out: a GitHub release with one file, then versions.json.
 #   bash publish-download.sh <item> <version> <file>          DRY RUN: checks the file and says what it would do. Changes nothing.
 #   bash publish-download.sh <item> <version> <file> --go     does it
-# item: arcade-pc | suds-pc | arcade-android. Needs gh, signed in, and node.
+# item: arcade-pc | suds-pc | arcade-android | dday-pc | dday-android. Needs gh, signed in, and node.
 # Order: check the file, make the release as a draft, upload, make it public, download it again as a stranger and compare, only then change versions.json.
 # The commit and the push of versions.json stay with you: the last lines say how.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"; item="${1:?item}"; ver="${2:?version}"; file="${3:?file}"; go="${4:-}"
 [[ "$go" == "" || "$go" == "--go" ]] || { echo "unknown word: $go"; exit 2; }
 [[ "$ver" =~ ^[0-9]+(\.[0-9]+)+$ ]] || { echo "version looks like 0.2"; exit 2; }
-case "$item" in arcade-pc) title="The Arcade for Windows $ver";; suds-pc) title="Suds & Thunder for Windows $ver";; arcade-android) title="The Arcade for Android $ver";; *) echo "unknown item: $item"; exit 2;; esac
+case "$item" in arcade-pc) title="The Arcade for Windows $ver";; suds-pc) title="Suds & Thunder for Windows $ver";; arcade-android) title="The Arcade for Android $ver";; dday-pc) title="D-Day for Windows $ver";; dday-android) title="D-Day for Android $ver";; *) echo "unknown item: $item"; exit 2;; esac
 js() { node -e 'const j=JSON.parse(process.argv[1]);process.stdout.write(String(j[process.argv[2]]))' "$1" "$2"; }
 repo="$(node -e 'process.stdout.write(JSON.parse(require("fs").readFileSync(process.argv[1])).repo)' "$here/versions.json")"
 node "$here/check.mjs"
