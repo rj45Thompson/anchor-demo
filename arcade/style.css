@@ -200,9 +200,9 @@ body:not(.desk) #lobby:has(#lChat.open) .lp.lbar{display:none}   /* an open chat
 #arcMenu.games #amProfile{display:none}   /* GAMES is the list alone */
 
 /* arcade-plates: the hall's controls are neon marquee plates (ui/), with hover, pressed and disabled states (UI standard, 12-16) */
-body .card.lobby .ltop.ltop button,body .card.lobby .lbar.lbar button:not(#lInvite),body .card.lobby #toArcade,body .card.lobby #siOpen{border:6px solid transparent!important;border-radius:0!important;background:none!important;border-image:url(ui/plate.svg) 12 fill!important;box-shadow:none!important;padding:1px 8px!important}
-body .card.lobby .ltop.ltop button:hover,body .card.lobby .lbar.lbar button:not(#lInvite):hover,body .card.lobby #toArcade:hover,body .card.lobby #siOpen:hover{border-image-source:url(ui/plate-hover.svg)!important}
-body .card.lobby .ltop.ltop button:active,body .card.lobby .lbar.lbar button:not(#lInvite):active,body .card.lobby #toArcade:active,body .card.lobby #siOpen:active{border-image-source:url(ui/plate-down.svg)!important}
+body .card.lobby .ltop.ltop button,body .card.lobby .lbar.lbar button:not(#lInvite):not(#hubAct),body .card.lobby #toArcade,body .card.lobby #siOpen{border:6px solid transparent!important;border-radius:0!important;background:none!important;border-image:url(ui/plate.svg) 12 fill!important;box-shadow:none!important;padding:1px 8px!important}
+body .card.lobby .ltop.ltop button:hover,body .card.lobby .lbar.lbar button:not(#lInvite):not(#hubAct):hover,body .card.lobby #toArcade:hover,body .card.lobby #siOpen:hover{border-image-source:url(ui/plate-hover.svg)!important}
+body .card.lobby .ltop.ltop button:active,body .card.lobby .lbar.lbar button:not(#lInvite):not(#hubAct):active,body .card.lobby #toArcade:active,body .card.lobby #siOpen:active{border-image-source:url(ui/plate-down.svg)!important}
 body .card.lobby .ltop.ltop button:disabled,body .card.lobby .lbar.lbar button:disabled{border-image-source:url(ui/plate-off.svg)!important}
 body .card.lobby .ltop.ltop #lMe{padding:0 9px 0 0!important}
 body .card.lobby #lMePic{border-radius:0;border-color:#22e4ff;clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px)}
@@ -336,3 +336,10 @@ body.desk #arcMenu.games :is(#amList,#areaTiles,.row) button:focus,body.desk #ar
 body.desk #arcTip{left:auto;right:14px;max-width:none;bottom:14px;width:min(400px,calc(50vw - 300px))}@media (max-width:1180px){body.desk #arcTip{bottom:96px;width:min(400px,60vw)}}
 @media (max-width:560px){body:not(.desk) #arcTip{left:10px;right:10px;max-width:none;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 168px)}}
 #amGet{flex-wrap:wrap}#amGet small{flex-basis:100%;text-align:center;line-height:1.4;color:#e8dcc0;font-size:13px}
+/* computers: one calm bar at the bottom. PLAY (the machine you face), then WAVE and FIND A GAME; no wider than 600 px, so the download line beside it stays free */
+body.desk.hall .card.lobby .lp.lbar{bottom:max(30px,env(safe-area-inset-bottom));align-items:stretch;gap:6px;padding:5px 6px;background:#0d0917e0;border:1px solid #4a3a22;box-shadow:0 4px 14px #0007;border-radius:3px}
+body.desk.hall #lobby .lbar #hubAct{position:static;transform:none;animation:none;min-height:42px;max-width:330px;margin:0;padding:0 8px;font-size:15px;line-height:1.2}
+body.desk.hall #lobby .lbar #hubAct .hc{max-width:290px;margin-top:1px}
+body.desk.hall #lobby .lbar #hubAct[hidden]{display:none}
+@media (max-width:1300px){body.desk.hall .card.lobby #lChat{bottom:104px}}
+

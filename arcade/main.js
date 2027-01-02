@@ -289,7 +289,7 @@ function start() {
     machines.tick(dt, a); crew();
     if (a) {
       if (a.hero && timing.ms === null) timing.ms = Math.round(performance.now() - timing.enter);
-      if (a.m && !helped) helped = setTimeout(() => $('#lobby .lhelp').classList.add('gone'), 5000);   // the walking help fades after the first walk
+      if (a.m && !helped) helped = setTimeout(() => $('#lobby .lhelp').classList.add('gone'), 20000);   // the walking help fades a little after the first walk, and after a minute in any case
       if (last1) { const d = Math.hypot(a.x - last1.x, a.z - last1.z); if (d < 2) { walked += d; if (walked >= 1.15) { walked = 0; sfx.play('town_step'); } } }   // (a jump to a machine is not a step)
       last1 = {x: a.x, z: a.z};
       const c = machines.at(a.x, a.z);
@@ -317,7 +317,7 @@ function start() {
     b.textContent = 'PLAY AGAIN: ' + s.cab.title; b.onclick = () => { menu(false); goCabinet(s); };
   }
   // in the hall the GAMES button stands beside PLAY as MORE GAMES (the same button: a phone's under the thumb, a desktop's in the bottom bar)
-  if (front) { document.body.classList.add('hall'); const g = $('#hubGames'); g.innerHTML = 'FIND A GAME' + (coarse ? '' : ' <kbd>G</kbd>'); (coarse ? $('#lobby') : $('#lobby .lbar')).appendChild(g); }
+  if (front) { document.body.classList.add('hall'); const g = $('#hubGames'); g.innerHTML = 'FIND A GAME' + (coarse ? '' : ' <kbd>G</kbd>'); (coarse ? $('#lobby') : $('#lobby .lbar')).appendChild(g); if (!coarse) { $('#lobby .lbar').prepend($('#hubAct')); setTimeout(() => $('#lobby .lhelp').classList.add('gone'), 60000); } }
   // full screen is offered here, not over the hall: a phone's first tap goes full screen by itself anyway (fit.js)
   { const fit = window.arcFit, row = document.createElement('div'); row.className = 'row'; row.id = 'amFull';
     if (fit && fit.ios) row.innerHTML = '<small>For full screen: tap Share, then Add to Home Screen</small>';

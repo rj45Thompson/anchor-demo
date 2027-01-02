@@ -22,6 +22,7 @@ export async function dressP4({T, V, group, loadOnce, stand, high, canvas}) {
   const put = (url, h, x, y, z, yaw, into = live) => jobs.push(loadOnce(M(url)).then((got) => { const o = stand(got.scene, h, x, z, yaw); o.position.y = y; lit(o); into.add(o); return o; }));
 
   /* ======== THE LAB: white tile, teal and amber, glass tubes on the walls ======== */
+  let traces = null;
   const L = LAB, lx0 = L.w0x, lx1 = L.w1x, lz0 = L.wallZ, lz1 = 46, lH = 9, lw = lx1 - lx0, lcx = (lx0 + lx1) / 2;
   const tile = paint(256, 256, (c, w, h) => { c.fillStyle = '#f1e2c4'; c.fillRect(0, 0, w, h); for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { c.fillStyle = (i + j) % 2 ? '#e2bd7e' : '#f7ecd2'; c.fillRect(i * 128, j * 128, 128, 128); } c.strokeStyle = '#b08a4a'; c.lineWidth = 3; c.strokeRect(0, 0, w, h); c.beginPath(); c.moveTo(128, 0); c.lineTo(128, h); c.moveTo(0, 128); c.lineTo(w, 128); c.stroke(); });
   flat(lw + 1.6, lz1 - lz0, lcx, 0.015, (lz0 + lz1) / 2, lam({map: rep(tile, (lw + 1.6) / 2, (lz1 - lz0) / 2), glow: 0.75}));
@@ -37,9 +38,16 @@ export async function dressP4({T, V, group, loadOnce, stand, high, canvas}) {
   wall(5.6, 4.4, L.door.x0 - 3.4, 4.0, lz0 + 0.08, new T.MeshBasicMaterial({map: tubes(3), fog: false})); wall(5.6, 4.4, L.door.x1 + 3.4, 4.0, lz0 + 0.08, new T.MeshBasicMaterial({map: tubes(3), fog: false}));
   for (const [x, ry] of [[lx0 + 0.1, Math.PI / 2], [lx1 - 0.1, -Math.PI / 2]]) for (const z of [28.5, 35.5]) wall(5, 3.4, x, 3.6, z, new T.MeshBasicMaterial({map: tubes(2), fog: false}), ry);
   { const cw = paint(768, 640, (c, w, h) => { c.fillStyle = '#2a1a10'; c.fillRect(0, 0, w, h); c.fillStyle = '#4a2c18'; c.fillRect(10, 10, w - 20, h - 10);
-      for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { const x = 40 + i * 232, y = 40 + j * 200; c.fillStyle = '#0c1418'; c.fillRect(x, y, 212, 170); const g = c.createLinearGradient(x, y, x + 212, y + 170); g.addColorStop(0, ['#3fe8c8', '#ffb02e', '#ff7a5a'][(i + j) % 3]); g.addColorStop(1, '#10303a'); c.fillStyle = g; c.fillRect(x + 8, y + 8, 196, 154); c.strokeStyle = '#0c1418'; c.lineWidth = 4; c.beginPath(); for (let k = 0; k < 18; k++) c.lineTo(x + 14 + k * 10.5, y + 90 + Math.sin(k * 0.9 + i * 2 + j) * 46); c.stroke(); }
+      for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { const x = 40 + i * 232, y = 40 + j * 200; c.fillStyle = '#0c1418'; c.fillRect(x, y, 212, 170); const g = c.createLinearGradient(x, y, x + 212, y + 170); g.addColorStop(0, ['#3fe8c8', '#ffb02e', '#ff7a5a'][(i + j) % 3]); g.addColorStop(1, '#10303a'); c.fillStyle = g; c.fillRect(x + 8, y + 8, 196, 154); c.fillStyle = '#06151a'; c.fillRect(x + 8, y + 8, 196, 154); c.strokeStyle = ['#3fe8c8', '#ffb02e', '#ff7a5a'][(i + j) % 3] + '38'; c.lineWidth = 1.5; c.beginPath(); for (let k = 1; k < 7; k++) { c.moveTo(x + 8 + k * 28, y + 8); c.lineTo(x + 8 + k * 28, y + 162); } for (let k = 1; k < 6; k++) { c.moveTo(x + 8, y + 8 + k * 25.67); c.lineTo(x + 204, y + 8 + k * 25.67); } c.stroke(); }
       c.fillStyle = '#ffb02e'; for (let k = 0; k < 14; k++) c.fillRect(40 + k * 50, 460, 36, 14); c.fillStyle = '#0c1418'; c.fillRect(w / 2 - 70, 500, 140, 140); c.fillStyle = '#ffd9a0'; c.fillRect(w / 2 - 60, 510, 120, 130); });
-    wall(L.door.x1 - L.door.x0 + 0.2, 5.4, (L.door.x0 + L.door.x1) / 2, 2.7, lz0 + 0.06, new T.MeshBasicMaterial({map: cw, fog: false})); }   // a control wall of screens in the doorway (the walk goes through it): never the hall's empty night behind
+    wall(L.door.x1 - L.door.x0 + 0.2, 5.4, (L.door.x0 + L.door.x1) / 2, 2.7, lz0 + 0.06, new T.MeshBasicMaterial({map: cw, fog: false}));   // a control wall of screens in the doorway (the walk goes through it): never the hall's empty night behind
+    // the traces: one strip that repeats sideways, six pieces of it in one mesh, so one draw call moves them all
+    const wave = paint(512, 256, (c, w, h) => { c.clearRect(0, 0, w, h); c.lineJoin = 'round'; for (const [wd, col] of [[16, 'rgba(140,255,230,0.14)'], [8, 'rgba(140,255,230,0.32)'], [3, '#eafffa']]) { c.strokeStyle = col; c.lineWidth = wd; c.beginPath(); for (let x = -8; x <= w + 8; x += 4) { const a = x / w * Math.PI * 2; c.lineTo(x, h / 2 + Math.sin(a * 2) * 46 + Math.sin(a * 5 + 1) * 17); } c.stroke(); } });
+    wave.wrapS = T.RepeatWrapping; const pw = L.door.x1 - L.door.x0 + 0.2, pos = [], uv = [], at = (px, py) => [(px / 768 - 0.5) * pw, (0.5 - py / 640) * 5.4];
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { const x = 48 + i * 232, y = 48 + j * 200, [ax, ay] = at(x, y), [bx, by] = at(x + 196, y + 154), u = i * 0.31 + j * 0.57;
+      for (const [vx, vy, s, t] of [[ax, by, 0, 0], [bx, by, 1, 0], [bx, ay, 1, 1], [ax, by, 0, 0], [bx, ay, 1, 1], [ax, ay, 0, 1]]) { pos.push(vx, vy, 0); uv.push(u + s * 0.75, t); } }
+    const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+    const m = new T.Mesh(geo, new T.MeshBasicMaterial({map: wave, transparent: true, depthWrite: false, fog: false})); m.position.set((L.door.x0 + L.door.x1) / 2, 2.7, lz0 + 0.075); live.add(m); traces = wave; }
   sign('THE LAB', '#ffb02e', 4.4, 1.3, 120, (L.door.x0 + L.door.x1) / 2, 6.3, lz0 + 0.12, 0, '#10242a');
   sign('MAD SCIENTISTS WELCOME', '#3fe8c8', 6.4, 0.9, 64, lcx + 7.6, 7.2, lz0 + 0.12, 0, '#10242a');
   const doorW = L.door.x1 - L.door.x0; flat(doorW + 1, 3.2, (L.door.x0 + L.door.x1) / 2, 0.03, lz0 + 1.6, basic({map: glowT('rgba(255,255,255,A)', 0.5), ...off(3)}), 3);
@@ -47,7 +55,7 @@ export async function dressP4({T, V, group, loadOnce, stand, high, canvas}) {
   const S = L.star; flat(S.r * 2.3, S.r * 2.3, S.x, 0.035, S.z, basic({map: glowT('rgba(255,190,80,A)', 0.7), ...off(4)}), 3);
   const padT = paint(512, 512, (c) => { c.clearRect(0, 0, 512, 512); c.fillStyle = '#2a3a40'; c.beginPath(); c.arc(256, 256, 250, 0, 7); c.fill(); c.fillStyle = '#e8f1f3'; c.beginPath(); c.arc(256, 256, 226, 0, 7); c.fill(); c.strokeStyle = '#f2a33a'; c.lineWidth = 12; c.setLineDash([30, 20]); c.beginPath(); c.arc(256, 256, 206, 0, 7); c.stroke(); c.setLineDash([]); c.strokeStyle = '#2aa9b0'; c.lineWidth = 6; c.beginPath(); c.arc(256, 256, 150, 0, 7); c.stroke(); });
   flat(S.r * 2, S.r * 2, S.x, 0.045, S.z, lam({map: padT, transparent: true, glow: 0.8, ...off(5)}), 4);
-  const drone = new T.Group(); drone.position.set(S.x, 2.9, S.z); live.add(drone);
+  const drone = new T.Group(); drone.position.set(S.x, 4.7, S.z); live.add(drone);
   flat(S.r * 2.6, S.r * 2.6, S.x, 0.05, S.z + 0.6, basic({map: glowT('rgba(255,170,60,A)', 0.9), blending: T.AdditiveBlending, ...off(6)}), 5);
   { const lt = new T.Mesh(new T.PlaneGeometry(2.4, 2.7), new T.MeshBasicMaterial({map: glowT('rgba(255,200,120,A)', 0.8), transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false, side: T.DoubleSide})); lt.position.set(S.x, 1.4, S.z + 0.6); live.add(lt); }
   jobs.push(loadOnce(M('minebot/models/mining-drone-you.glb')).then((got) => { const o = stand(got.scene, 2.0, 0, 0, 0.3); lit(o); drone.add(o); }));
@@ -116,6 +124,6 @@ export async function dressP4({T, V, group, loadOnce, stand, high, canvas}) {
   await Promise.all(jobs.map((j) => j.catch((e) => console.error('p4 piece:', e))));
   return {
     live, setNear(on) { live.visible = on; },
-    tick(t) { drone.rotation.y = t * 0.4; drone.position.y = 2.9 + Math.sin(t * 1.2) * 0.12; beams.forEach((b, i) => { b.material.opacity = 0.38 + 0.14 * Math.sin(t * 1.3 + i * 2.1); b.rotation.z = (i - 1) * 0.12 + Math.sin(t * 0.7 + i) * 0.05; }); },
+    tick(t) { if (traces) traces.offset.x = (t * 0.06) % 1; drone.rotation.y = t * 0.4; drone.position.y = 4.7 + Math.sin(t * 1.2) * 0.12; beams.forEach((b, i) => { b.material.opacity = 0.38 + 0.14 * Math.sin(t * 1.3 + i * 2.1); b.rotation.z = (i - 1) * 0.12 + Math.sin(t * 0.7 + i) * 0.05; }); },
   };
 }
