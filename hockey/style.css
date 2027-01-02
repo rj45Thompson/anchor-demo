@@ -25,6 +25,10 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 #pen { position: absolute; top: calc(max(6px, env(safe-area-inset-top)) + 62px); left: 50%; transform: translateX(-50%); display: flex; gap: 6px; font-size: 18px; }
 #pen div { padding: 0 4px 2px; white-space: nowrap; } #pen b { font-weight: 400; color: #ffd34a; margin-left: 6px; }
 #pen u { display: inline-block; width: 14px; height: 14px; margin: 0 2px; background: #4a5078; text-decoration: none; vertical-align: -1px; } #pen u.in { background: #7be05a; } #pen u.no { background: #e0343c; }
+/* the arena scoreboard: only while play has stopped */
+#led { position: absolute; left: 50%; top: max(0px, env(safe-area-inset-top)); transform: translate(-50%, -112%); transition: transform .28s steps(7); image-rendering: pixelated; z-index: 1; } #led.on { transform: translate(-50%, 0); }
+#hud:has(#led.on) #board, .film #led { visibility: hidden; }
+body:has(#led.on) #fsTab { visibility: hidden !important; }
 #pause { position: absolute; top: max(6px, env(safe-area-inset-top)); right: max(6px, env(safe-area-inset-right)); pointer-events: auto; opacity: .9; }
 #say { position: absolute; left: 0; right: 0; top: 27%; text-align: center; font-size: min(15vw, 84px); color: #ffd34a; text-shadow: 0 4px 0 #24223a, 4px 0 0 #24223a, -4px 0 0 #24223a, 0 -4px 0 #24223a, 0 10px 0 #24223a; opacity: 0; transform: scale(.6); }
 #say.on { opacity: 1; transform: scale(1); transition: transform .12s steps(3); }

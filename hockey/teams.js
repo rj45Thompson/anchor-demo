@@ -7,5 +7,5 @@ export const TEAMS = [
   { id: 'fla', name: 'FLAMINGO FORCE', short: 'FLA', main: 0xea4f91, trim: 0x2c2338, pants: 0x661f4c, glove: 0x2c2338, line: [0, 0, 1, 0] },
   { id: 'yet', name: 'YETI YODELERS', short: 'YET', main: 0x1797b4, trim: 0xffffff, pants: 0x124c60, glove: 0xffffff, line: [1, 2, 0, 1] },
 ];
-export const BODY = [{ name: 'BEANPOLE', does: 'FAST, WINS FACE-OFFS' }, { name: 'ALL-ROUND', does: 'GOOD AT EVERYTHING' }, { name: 'BIG UNIT', does: 'HARD SHOT, HARD TO MOVE' }];
+export const BODY = [{ name: 'SKINNY', does: 'FAST, WINS FACE-OFFS' }, { name: 'ALL-ROUND', does: 'GOOD AT EVERYTHING' }, { name: 'FATTY', does: 'HARD SHOT, HARD TO MOVE' }];
 export const css = (c) => '#' + c.toString(16).padStart(6, '0');
