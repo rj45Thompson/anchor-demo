@@ -19,7 +19,7 @@ export const P4_MACHINES = [...LAB.machines.map((q, i) => ({...q, area: 'lab', k
 export const P4_IDS = P4_MACHINES.map((q) => q.id);
 export const CX = {lab: LAB.cx, stage: STAGE.cx, retro: RETRO.cx};
 // the two cabinets that are not in room.js: Chord Trainer (guitar/) stands on the stage
-export const GUITAR_CAB = {id: 'guitar', released: '2026-12-27', title: 'CHORD TRAINER', url: '../guitar/', keepEsc: true, about: 'learn the guitar chords, one finger at a time', color: 0xf59e0b, body: 0x3a2308};
+export const GUITAR_CAB = {id: 'guitar', released: '2026-12-27', title: 'CHORD TRAINER', url: '../guitar/', keepEsc: true, about: 'Learn your first chords one finger at a time.', color: 0xf59e0b, body: 0x3a2308};
 // where a walker may go ([x0, z0, x1, z1]): the lab's corridor and room; the stage's corridor, the strip beside the deck and the floor in front of it; the retro corner is the strip itself (west-map.js WEST_WALK)
 export const LAB_WALK = [[-28.0, 6.4, -23.0, 23.2], [-36.4, 22.9, -14.6, 36.6]];
 export const STAGE_WALK = [[27.4, 6.4, 30.2, 23.2], [27.0, 22.9, 30.2, 41.0], [27.0, 34.8, 37.8, 41.0]];
