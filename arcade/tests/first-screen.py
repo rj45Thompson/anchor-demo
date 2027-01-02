@@ -61,15 +61,15 @@ with sync_playwright() as p:
             ok(b['l'] >= 0 and b['r'] <= w and b['t'] >= 0 and b['b'] < h * (0.7 if h > w else 0.86) and tall > 0.4, f'{t}: the featured cabinet is whole and {tall:.0%} of the screen tall')
             ok(b['head'][1] > b['t'] and b['feet'][1] < h and 0 < b['feet'][0] < w, f'{t}: the player stands beside it (12-23: the cabinet stays free), on the screen')
             over = pg.evaluate(OVER, inner(b)); ok(not over, f'{t}: nothing lies over the cabinet {over or ""} box {b["l"]:.0f}-{b["r"]:.0f} x {b["t"]:.0f}-{b["b"]:.0f}')
-            ok('PLAY POP STACK' in ' '.join(pg.inner_text('#hubAct').split()) and pg.is_visible('#hubGames') and pg.inner_text('#hubGames') == 'MORE GAMES', f'{t}: PLAY POP STACK and MORE GAMES')
+            ok('PLAY POP STACK' in ' '.join(pg.inner_text('#hubAct').split()) and pg.is_visible('#hubGames') and 'CHOOSE GAME' in pg.inner_text('#hubGames'), f'{t}: PLAY POP STACK and CHOOSE GAME')
             ok('OFFLINE' not in pg.inner_text('#lobby') and not pg.locator('#fsPrompt').count(), f'{t}: no OFFLINE, no full-screen words')
             ok(not pg.evaluate(HID)['solid'], f'{t}: no door before the player')
             if touch:
                 P, G = pg.locator('#hubAct').bounding_box(), pg.locator('#hubGames').bounding_box()
                 ok(P['width'] * P['height'] > 2 * G['width'] * G['height'] and min(G['height'], G['width']) >= 44 and P['y'] > h * 0.5, f'{t}: PLAY is the big one, in thumb reach ({P["width"]:.0f}x{P["height"]:.0f} against {G["width"]:.0f}x{G["height"]:.0f})')
                 # MORE GAMES, MENU, the Lobby Master
-                tap(pg, '#hubGames'); pg.wait_for_timeout(300); ok(pg.is_visible('#amList [data-cab=popstack]') and pg.is_visible('#arcMenu.games'), f'{t}: MORE GAMES opens the list'); shot(pg, f'games-{t}')
-                tap(pg, '#amResume'); pg.wait_for_timeout(300); tap(pg, '#hubMenu'); pg.wait_for_timeout(300)
+                tap(pg, '#hubGames'); pg.wait_for_timeout(300); ok(pg.is_visible('.chz [data-cab=popstack]'), f'{t}: CHOOSE GAME opens the list'); shot(pg, f'games-{t}')
+                tap(pg, '.chzClose'); pg.wait_for_timeout(300); tap(pg, '#hubMenu'); pg.wait_for_timeout(300)
                 ok(pg.is_visible('#amFull button') and pg.is_visible('#amNet') and 'on your own' in pg.inner_text('#amNet'), f'{t}: MENU has FULL SCREEN and says how the shared room stands'); shot(pg, f'menu-{t}')
                 pg.locator('#amResume').tap(); pg.wait_for_timeout(300); tap(pg, '#grTab'); pg.wait_for_timeout(300)
                 ok(pg.is_visible('#grPanel') and pg.locator('#grBody button').all_inner_texts()[:2] == ['PICK ME A GAME', 'SEND A COMMENT'], f'{t}: the Lobby Master opens with PICK ME A GAME and SEND A COMMENT'); shot(pg, f'greeter-{t}')

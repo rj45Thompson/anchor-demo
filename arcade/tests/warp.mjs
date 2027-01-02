@@ -1,4 +1,4 @@
-// FIND A GAME on a Chromebook: G opens a wide wall of pictures, arrows and Enter pick, and every game and every area puts you THERE at once (nobody walks), then the game starts. A far click on a machine warps too, a near one walks.
+// CHOOSE GAME on a Chromebook: G opens the list, and every game puts you THERE (the list itself: choose-play.mjs) at once (nobody walks), then the game starts. A far click on a machine warps too, a near one walks.
 //   node arcade/tests/warp.mjs [picture folder]      three pages at once, about a minute
 import { serve, sleep } from 'file:///C:/Users/r_jay/.claude/games-polish/burndown-tools/lib.mjs'; import fs, { globSync } from 'node:fs'; import path from 'node:path'; import { pathToFileURL } from 'node:url';
 const { chromium } = await import(pathToFileURL(globSync('D:/code/*/.opus-tools/agi_proto/starfighter/node_modules/playwright-core')[0] + '/index.mjs').href);
@@ -17,9 +17,9 @@ const me = (p) => p.evaluate(() => { const m = window.__sbfLobby.me; return { x:
 const list = [...PLACED, ...MACHINES].filter((s) => !s.twin && !s.cab.poster), third = (k) => list.filter((_, i) => i % 2 === k);
 async function games(k) {
   const p = await room();
-  for (const s of third(k)) { const id = s.cab.id; if (!await p.$(`#arcMenu [data-cab="${id}"]`)) continue;
+  for (const s of third(k)) { const id = s.cab.id; 
     await p.evaluate(() => window.__sbfLobby.place(0, 2.6, Math.PI)); await sleep(60); await p.keyboard.press('g');
-    ok(await p.evaluate(() => !document.querySelector('#arcMenu').hidden), id + ': G opens the games'); await p.evaluate((i) => document.querySelector(`#arcMenu [data-cab="${i}"]`).click(), id);
+    ok(await p.evaluate(() => !document.querySelector('.chz').hidden), id + ': G opens the games'); await p.evaluate((i) => document.querySelector(`.chz [data-cab="${i}"] .chzGo`).click(), id);
     await sleep(60); const m = await me(p); ok(far(m, s) < 0.6, `${id}: stands at its machine at once (${far(m, s).toFixed(1)} m away)`); let st; for (let i = 0; i < 24; i++) { await sleep(120);   // Boss Ripper fades out first and leaves the page
       st = await p.evaluate(() => ({ url: location.pathname, frame: [...document.querySelectorAll('iframe')].some((f) => f.getClientRects().length), card: [...document.querySelectorAll('#profile,#coinCard,#hoopsCard,#guestCard,#hoops,#coins,#hoopGo')].some((e) => !e.hidden && e.getClientRects().length), ride: !!(window.__sbfLobby && window.__sbfLobby.riding) })).catch(() => ({ url: 'left' }));
       if (!st.url.startsWith('/arcade/') || st.frame || st.card || st.ride) break; }
@@ -29,13 +29,4 @@ async function games(k) {
     await p.waitForFunction(() => window.__sbfLobby && window.__sbfLobby.me, null, { timeout: 60000 }); await sleep(250); }
   await p.context().close();
 }
-async function areas() {
-  const p = await room(); await p.keyboard.press('g'); await sleep(700); await p.screenshot({ path: OUT + '/menu.png' });
-  const w = await p.evaluate(() => { const q = document.querySelector('#arcMenu .in').getBoundingClientRect(), t = [...document.querySelectorAll('#amList .amGrp button')].map((e) => e.getBoundingClientRect()); return { w: q.width, h: q.bottom, seen: t.filter((r) => r.top < innerHeight - 60).length, back: document.querySelector('#amResume').textContent }; });
-  ok(w.w > 1100 && w.h <= 641, 'the wall is wide and fits: ' + JSON.stringify(w)); ok(await p.evaluate(() => [...document.querySelectorAll('#amList img')].length === document.querySelectorAll('#amList .amGrp button').length), 'every game has its picture'); ok(w.w < 1366 - 100, 'the sound button stays beside the wall'); ok(w.seen >= 6, 'six games or more without scrolling: ' + w.seen);
-  const at = () => p.evaluate(() => document.activeElement.dataset.cab || document.activeElement.dataset.area || document.activeElement.id); const a0 = await at(); await p.keyboard.press('ArrowRight'); const a1 = await at(); await p.keyboard.press('ArrowDown'); const a2 = await at(); await p.keyboard.press('ArrowLeft'); const a3 = await at();
-  ok(new Set([a0, a1, a2]).size === 3 && a3 !== a2, `the arrows move through the cards: ${a0} > ${a1} > ${a2} > ${a3}`); await p.keyboard.press('g'); ok(await p.evaluate(() => document.querySelector('#arcMenu').hidden), 'G closes it again');
-  for (const a of AREA_SIGNS) { const s = PLACED.find((q) => q.cab.id === a.to && !q.twin); await p.evaluate(() => window.__sbfLobby.place(0, 2.6, Math.PI)); await p.keyboard.press('g'); await p.click(`#areaTiles [data-area="${a.id}"]`); await sleep(80); const m = await me(p); ok(far(m, s) < 0.6 && areaAt(m.x, m.z) === a.id, a.id + ': the picture puts you there at once'); await sleep(1100); await p.screenshot({ path: `${OUT}/area-${a.id}.png` }); ok(await p.evaluate(() => getComputedStyle(document.querySelector('#hubFade')).opacity) < 0.05, a.id + ': the dark blink is over'); }
-  await p.context().close();
-}
-await Promise.all([games(0), games(1), areas()]); await b.close(); srv.close(); console.log(bad ? `${bad} of ${n} FAILED` : `warp: all ${n} checks ok, ${list.length} machines`); process.exit(bad ? 1 : 0);
+await Promise.all([games(0), games(1)]); await b.close(); srv.close(); console.log(bad ? `${bad} of ${n} FAILED` : `warp: all ${n} checks ok, ${list.length} machines`); process.exit(bad ? 1 : 0);

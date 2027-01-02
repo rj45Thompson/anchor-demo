@@ -23,7 +23,7 @@ MAIN HALL x -39..39 (built). BEACH TERRACE x 39..99, z -12..26 (built in phase 1
 Server: world 174 x 58 m maps to the live street (|x| <= 36, z -5.4..6.5) by arcade/floor.js toServer/toWorld (one affine map per axis, round trip tested); nothing on the server changes.
 
 ## Update (producer 12-29)
-- games/2048 is CAIRN (the old stone-stacking 2048 fork, still playable; the corner cabinet TIDE PALS replaced it): now IN, Puzzle Garden, listed in FIND A GAME.
+- games/2048 is CAIRN (the old stone-stacking 2048 fork, still playable; the corner cabinet TIDE PALS replaced it): now IN, Puzzle Garden, listed in CHOOSE GAME.
 - games/resume-arkanoid.html is titled "Resume Squadron" and is the one the BREAKOUT cabinet opens. I found no separate plane-shooter squadron page in tracked files (games/assets/squadron holds models only): if a second game exists, give me its path.
 - arcade/tests/inventory.mjs fails if any folder with an index.html is in neither IN nor LEFT OUT (it already caught `vfx`, now left out: effects library page).
 

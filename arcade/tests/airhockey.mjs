@@ -14,8 +14,8 @@ for (const [room, key] of [['partyroom', 'airhockey'], ['arcade', 'hockeytable']
     const near = await p.evaluate(() => __arcade.near); ok(near === 'airhockey', `${id}: a player who comes back stands at the table`, near);
     await p.screenshot({ path: `${OUT}/ah-${room}-${key}-${nm}.png`, timeout: 90000 });
     if (key !== 'hockeytable1') { await p.goto(`${at}${room}/?offline`); await ready(p); await sleep(6000); if (room === 'partyroom') await p.screenshot({ path: `${OUT}/ah-${room}-start-${nm}.png`, timeout: 90000 });
-      const n = await p.evaluate(() => [...document.querySelectorAll('#amList [data-cab="airhockey"]')].length); ok(n === 1, `${id}: AIR HOCKEY is in the GAMES list once`, n);
-      await p.evaluate(() => document.querySelector('#amList [data-cab="airhockey"]').click()); }
+      const n = await p.evaluate(() => { document.querySelector('#hubGames').click(); return document.querySelectorAll('.chzSec:not([data-group=last]) [data-cab="airhockey"]').length; }); ok(n === 1, `${id}: AIR HOCKEY is in the GAMES list once`, n);
+      await p.evaluate(() => document.querySelector('.chz [data-cab="airhockey"] .chzGo').click()); }
     else await p.locator('#hubAct').tap();
     await p.waitForURL(/play\.html\?.*g=airhockey/, { timeout: 40000 }); ok(true, `${id}: the walk ends at the table and the game opens`); await sleep(5000);
     ok(p.frames().some((f) => /air-hockey/.test(f.url())), `${id}: the game itself is loaded`, p.url().replace(at, ''));

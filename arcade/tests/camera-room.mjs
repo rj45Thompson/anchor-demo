@@ -20,5 +20,5 @@ test("the one floor (2cefd8ec, 5d2ca0f4: RJ 12-29 one lobby with every game) has
 test('the old camera links keep working: camera/index.html is the room; ?at=whomp and ?at=grabnight are places on the one floor (no redirect since 5d2ca0f4)', async () => {
   const fs = await import('node:fs'); assert.match(fs.readFileSync(here + '../camera/index.html', 'utf8'), /ARCADE_ROOM = 'camera'/);
   const main = fs.readFileSync(here + 'main.js', 'utf8'); assert.doesNotMatch(main, /want === 'whomp'/, 'nobody is sent away from the floor');
-  assert.match(main, /const at = want === 'featured' \? null : SPOTS\.find\(\(s\) => \(s\.at \|\| s\.cab\.id\) === want\)/); const ids = run('hall', `console.log(JSON.stringify(P.SPOTS.map((s) => s.at || s.cab.id)))`); assert.ok(ids.includes('whomp') && ids.includes('grabnight'));
+  assert.match(main, /SPOTS\.find\(\(s\) => \(s\.at \|\| s\.cab\.id\) === want\)/); const ids = run('hall', `console.log(JSON.stringify(P.SPOTS.map((s) => s.at || s.cab.id)))`); assert.ok(ids.includes('whomp') && ids.includes('grabnight'));
 });

@@ -10,8 +10,8 @@ for (const [nm, w, h] of [['l', 844, 390], ['p', 390, 844]]) {
   await p.goto(`http://127.0.0.1:${srv.address().port}/arcade/?at=sumo`); await p.waitForFunction(() => window.__arcade?.near, null, { timeout: 60000 }); await sleep(5000);
   ok(await p.evaluate(() => __arcade.near) === 'sumo', nm + ': stands at FRUIT SUMO', await p.evaluate(() => __arcade.near));
   await p.screenshot({ path: `${OUT}/sumo-hall-${nm}.png` });
-  ok(await p.evaluate(() => document.querySelectorAll('#amList [data-cab="sumo"]').length) === 1, nm + ': in the GAMES list once');
-  await p.evaluate(() => document.querySelector('#amList [data-cab="sumo"]').click());
+  ok(await p.evaluate(() => { document.querySelector('#hubGames').click(); return document.querySelectorAll('.chzSec:not([data-group=last]) [data-cab="sumo"]').length; }) === 1, nm + ': in the GAMES list once');
+  await p.evaluate(() => document.querySelector('.chz [data-cab="sumo"] .chzGo').click());
   await p.waitForURL(/g=sumo|sumo3d/, { timeout: 40000 }); await sleep(9000); await p.screenshot({ path: `${OUT}/sumo-open-${nm}.png` });
   ok(true, nm + ': the game opens', p.url().replace(/.*:\d+/, '')); ok(!errs.length, nm + ': no page errors', errs.slice(0, 3).join(' | ')); await p.context().close();
 }

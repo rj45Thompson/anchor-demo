@@ -18,8 +18,9 @@ import {createCoins} from './coins.js';
 import {createHoops} from './hoopsgame.js';
 import {makeLeave} from './play3d/padkeys.js';
 import {wzone} from './west-map.js';
-import {mountWayfinding, listRank, LIST_NAMES, LIST_AREA} from './wayfinding.js';
-import {GAME_AREA} from './floor.js';
+import {mountWayfinding} from './wayfinding.js';
+import {createChooser} from './choose/chooser.js';
+import {played, ARCADE} from './choose/catalog.js';
 import {CAMERA, PARTY, BEACHY, PLACED, MACHINES, BOSS_ID, FEATURED_ID, START, ROOM, DOOR, DOORS, SPOTS, BOARD} from './places.js';
 import {guestName} from './guest.js';
 import {INTRO, SCHOOL} from './school.js';
@@ -173,7 +174,7 @@ function start() {
   function start2(s) {
     if (leaving) return;
     auto = null; lobby.halt();
-    if (ROOM === 'hall' && !s.cab.door && !s.cab.broken) try { localStorage.setItem('arcade.last', s.cab.id); } catch (e) { /* a private window keeps nothing */ }
+    if (ROOM === 'hall' && !s.cab.door && !s.cab.broken) { played(s.cab.id); try { localStorage.setItem('arcade.last', s.cab.id); } catch (e) { /* a private window keeps nothing */ } }
     if (s.cab.broken && coarse) { lobby.note(s.cab.title + ' needs a computer. Try it on a PC.'); return; }
     sfx.play('ui_confirm');
     if (s.cab.door) {   // the door to the other room
@@ -222,39 +223,14 @@ function start() {
 
   // every machine by name (an upright phone sees only the near ones): a press walks there and plays. In the hall each name carries one
   // line saying what the game is, and the game you played last is offered first (design review 12-16: 21 bare names told a stranger nothing)
-  const PITCH = {popstack: 'Chain your swaps and bury a rival in rocks.', bossripper: 'The boss is huge. Bring friends.', brawler: 'Punch your way across town.', volley: 'Spike it past a friend or the computer.',
-    dday: "You're the B-17 gunner. Keep those bombers alive.", undertow: 'A twin stick shooter full of gravity wells.', swarmbreak: 'Survive a wild game show. Bots fill the empty seats.', bomber: 'Box a friend in with your bombs.',
-    hellfall: 'A violent horror battle royale by Petr Klika (PC).', doommods: 'Pick a mod for Freedoom. It gets violent.', emberreach: 'Mine enough rocks to stay ahead of the rent.', ogtd: 'Mix six elements and hold out for 55 waves.',
-    severance: 'Horror. It hears you breathe, so hold still.', sumo: 'Flick the other fruit off the ring.', airhockey: "Grab a paddle. There's room for four.", ringroll: 'Roll underhand at your camera, skee ball style.',
-    whomp: 'Your hands are the hammer. Video stays on your device.', grabnight: 'Win your friends the toys they asked for.', rimriot: 'Camera hoops. Four can play side by side.', dragrace: 'A quarter mile, and cash if you shift it right.',
-    jukebox: 'Play solo or bring a whole band.', tidewall: 'Build a castle and man its cannons.', breakout: 'A shooter made out of a resume.', starfighter: 'Open world dogfights in space.',
-    quake: 'id Software shareware. Dark and violent.', quakeroom: 'Old Quake in a stone room.', quakemods: 'Swing through LibreQuake on our grappling hook.', openarena: 'Three bots want a quick match.',
-    cameraroom: 'In here your hands are the controller.', partyroom: 'Party games out on the beach.', puzzleroom: 'Bright puzzles with rivals who fight back.', tyrian: '1995 shooting, shareware from Epic MegaGames.',
-    omf: 'Big robot fights, freeware from Diversions Entertainment.', jazz: 'A very fast rabbit. Epic MegaGames shareware.', doom: 'The 1993 shareware. Loud and violent.', '2048': 'Swipe two matching pals together and watch them grow.',
-    hockey: 'Little players, huge slap shots and a cup to win.', minebot: 'Teach a robot to mine, then keep its base standing.', beachkeeper: 'Catch the smashes with your bare hands.', coconuts: 'One stroke can cut a whole line of coconuts.',
-    partygames: 'Quick beach games for up to four.', hurdle: 'Race the bots and try not to clip a hurdle.', coinrain: 'Catch more coins than the bots.', wobbletower: "Stack it high. Don't tip it."};
-  const lastPlayed = () => { try { return localStorage.getItem('arcade.last'); } catch (e) { return null; } };
-  // FIND A GAME lists EVERY game of the arcade (arcade/floor.js GAME_AREA): the ones that stand on this floor walk you there; the others (still in their own room's page until their area is built) open that page
-  const HERE_IDS = new Set([...DOORS, ...PLACED, ...MACHINES].map((s) => s.cab.id)), NEWG = [{id: 'beachkeeper', title: 'BEACH KEEPER', url: '../beachkeeper/'}, {id: 'coconuts', title: 'COCONUTS', url: '../coconuts/'}, {id: 'guitar', title: 'CHORD TRAINER', url: '../guitar/'}, {id: 'cairn', title: 'CAIRN', url: '../games/2048/'}];
-  const EXTRA = ROOM === 'hall' ? [...CABINETS, ...SCHOOL, ...NEWG].filter((c) => !HERE_IDS.has(c.id)).map((c) => ({extra: true, cab: {...c, released: c.released || ''}})) : [];
-  window.__findList = () => [...HERE_IDS, ...EXTRA.map((s) => s.cab.id)];
-  // FIND A GAME is grouped by area in the board's order (wayfinding.js LIST_ORDER): beach first, the dark alley last, scary games after the family ones of their area; each row carries a small picture (ui/list/<id>.webp: the game's own scene, else its area's)
-  const areaOf = (c) => LIST_AREA[c.id] || GAME_AREA[c.id] || (c.id === 'popstackgarden' ? 'puzzle' : 'hall'), groups = {};
-  const grp = (area) => groups[area] || (groups[area] = (() => { const h = document.createElement('h3'), d = document.createElement('div'); h.className = 'amArea'; h.textContent = LIST_NAMES[area] || area.toUpperCase(); d.className = 'amGrp'; d.dataset.area = area; return {h, d}; })());
-  for (const s of [...DOORS, ...PLACED, ...MACHINES, ...EXTRA].sort((a, b) => listRank(a.cab.id, areaOf(a.cab)) - listRank(b.cab.id, areaOf(b.cab)) || b.cab.released.localeCompare(a.cab.released))) {
-    if (s.twin || DOORS.includes(s)) continue;   // the hall's second air hockey table is the same game; the door rows (school, quake room, ...) are left out: the area pictures are on top
-    const el = document.createElement('button'); el.type = 'button'; el.dataset.cab = s.cab.id; { const t = document.createElement('span'); t.textContent = s.cab.title; if (GAME_AREA[s.cab.id] || s.cab.id === 'popstackgarden') { const im = document.createElement('img'); im.src = new URL('./ui/list/' + s.cab.id + '.webp', import.meta.url).href; im.width = 128; im.height = 72; im.loading = 'lazy'; im.alt = ''; im.onerror = () => im.remove(); el.append(im); } el.append(t); }
-    if (ROOM === 'hall' && s.cab.machine && s.cab.about) PITCH[s.cab.id] = s.cab.about;
-    if (ROOM === 'hall' && PITCH[s.cab.id]) { const d = document.createElement('small'); d.textContent = PITCH[s.cab.id]; el.appendChild(d); }
-    el.onclick = () => { menu(false); if (s.extra) { location.assign(carry(new URL(s.cab.url, import.meta.url).href)); return; } if (s.cab.poster || cab === s) play(s); else warp(s, play); };
-    if (ROOM === 'hall' && s.cab.corner) { if (!$('#amBack')) $('#amList').insertAdjacentHTML('afterend', '<h3 id="amBackHead">Back room</h3><div id="amBack"></div>'); $('#amBack').appendChild(el); continue; }
-    if (s.cab.broken && !$('#amBroken')) $('#amList').insertAdjacentHTML('afterend', '<h3 id="amBrokenHead">Needs a computer</h3><div id="amBroken"></div>');
-    if (s.cab.broken) { $('#amBroken').appendChild(el); continue; }
-    const g = grp(areaOf(s.cab)); if (!g.d.parentNode) $('#amList').append(g.h, g.d); g.d.appendChild(el);
-  }
-
-  // way-finding (phase 4): the signpost over the start picture, the area pictures at the top of FIND A GAME; a tap puts you in front of that area's first machine
-  if (ROOM === 'hall') mountWayfinding({menuList: $('#amList'), go: (id) => { const s = PLACED.find((q) => q.cab.id === id && !q.twin); if (s) { menu(false); warp(s); } }, near: () => !!lobby.me && $('#arcMenu').hidden && Math.hypot(lobby.me.x - START.x, lobby.me.z - START.z) < 3.2});
+  // CHOOSE GAME (arcade/choose/): the ONE list of every game, the same page over the floor. A tap starts the game; WALK THERE only puts you at its machine
+  const spotOf = (id) => [...PLACED, ...MACHINES].find((s) => s.cab.id === id && !s.twin) || null;
+  const pickGame = (g, then) => { chooser.close(); const s = spotOf(g.id); if (s) warp(s, then); else location.assign(carry(new URL(g.url, ARCADE).href)); };   // the other rooms have only a few of the machines
+  const chooser = createChooser({onPlay: (g) => { played(g.id); pickGame(g, play); }, onWalk: (g) => pickGame(g, null), closeText: 'BACK',
+    onClose: () => { lobby.pause(false); prompt(); }});
+  const openChooser = () => { if (chooser.isOpen()) return; menu(false); lobby.halt(); lobby.pause(true); chooser.open(); };
+  // way-finding (phase 4): the signpost over the start picture; a tap puts you in front of that area's first machine
+  if (ROOM === 'hall') mountWayfinding({go: (id) => { const s = PLACED.find((q) => q.cab.id === id && !q.twin); if (s) warp(s); }, near: () => !!lobby.me && $('#arcMenu').hidden && !chooser.isOpen() && Math.hypot(lobby.me.x - START.x, lobby.me.z - START.z) < 3.2});
 
   /* ---------------- Boss Ripper's sign, and name tags that do not cover things ---------------- */
   const tp = new view.showcase.THREE.Vector3();
@@ -300,8 +276,7 @@ function start() {
   }
 
   /* ---------------- the menu ---------------- */
-  function menu(open, games = false) {
-    $('#arcMenu').classList.toggle('games', games); $('#arcMenu h2').textContent = games ? 'GAMES' : 'MENU'; $('#amResume').textContent = games ? 'BACK' : 'RESUME';
+  function menu(open) {
     $('#arcMenu').hidden = !open; if (open) { lobby.halt(); $('#amResume').focus(); }
     for (const b of document.querySelectorAll('#amSound button')) b.setAttribute('aria-pressed', String((b.dataset.v === '1') === (save.data.settings.sound !== false)));
     for (const b of document.querySelectorAll('#amGfx button')) b.setAttribute('aria-pressed', String(b.dataset.d === DETAIL));
@@ -310,14 +285,8 @@ function start() {
   const getPage = (u) => { let w = window; try { if (window.top.__arcShell) w = window.top; } catch { /* framed by another site */ } w.location.href = u; };
   const amGet = $('#amGet'); if (amGet && inOwnApp()) amGet.hidden = true; else if (amGet) amGet.querySelector('button').onclick = () => getPage(new URL('./download/', import.meta.url).href);   // the other rooms use this file too and have no such row
   $('#amProfile').onclick = () => { menu(false); profile.open(); };
-  function offerLast() {
-    const s = ROOM === 'hall' && PLACED.find((p) => p.cab.id === lastPlayed()); let b = $('#amLast');
-    if (!s) return;
-    if (!b) { b = document.createElement('button'); b.type = 'button'; b.id = 'amLast'; $('#amList').before(b); }
-    b.textContent = 'PLAY AGAIN: ' + s.cab.title; b.onclick = () => { menu(false); goCabinet(s); };
-  }
   // in the hall the GAMES button stands beside PLAY as MORE GAMES (the same button: a phone's under the thumb, a desktop's in the bottom bar)
-  if (front) { document.body.classList.add('hall'); const g = $('#hubGames'); g.innerHTML = 'FIND A GAME' + (coarse ? '' : ' <kbd>G</kbd>'); (coarse ? $('#lobby') : $('#lobby .lbar')).appendChild(g); if (!coarse) { $('#lobby .lbar').prepend($('#hubAct')); setTimeout(() => $('#lobby .lhelp').classList.add('gone'), 60000); } }
+  if (front) { document.body.classList.add('hall'); const g = $('#hubGames'); g.innerHTML = '<i class="cgIc" aria-hidden="true"></i><span>CHOOSE GAME</span>' + (coarse ? '' : '<kbd>G</kbd><u class="cgY" title="controller Y">Y</u>'); (coarse ? $('#lobby') : $('#lobby .lbar')).appendChild(g); if (!coarse) { $('#lobby .lbar').prepend($('#hubAct')); setTimeout(() => $('#lobby .lhelp').classList.add('gone'), 60000); } }
   // full screen is offered here, not over the hall: a phone's first tap goes full screen by itself anyway (fit.js)
   { const fit = window.arcFit, row = document.createElement('div'); row.className = 'row'; row.id = 'amFull';
     if (fit && fit.ios) row.innerHTML = '<small>For full screen: tap Share, then Add to Home Screen</small>';
@@ -326,8 +295,8 @@ function start() {
     const net = document.createElement('p'); net.id = 'amNet'; $('#amGfx').after(row, net); }
   // 12-24: the Party Room's way in is easy to find: a plank button on the hall's first screen walks you to its door
   // (the PARTY ROOM button is gone: the party games stand on the beach terrace, one floor)
-  $('#hubMenu').onclick = () => menu(true); $('#hubGames').onclick = () => { offerLast(); menu(true, true); $('#amAll').open = true; $('#arcMenu .in').scrollTop = $('#amAll').scrollTop = 0; if (!coarse) { const b = $('#amLast') || $('#amList button'); if (b) b.focus({preventScroll: true}); } };
-  // the games menu without a mouse (a Chromebook's keys, a gamepad on the couch): arrows go to the nearest card that way, Enter or A takes it
+  $('#hubMenu').onclick = () => menu(true); $('#hubGames').onclick = openChooser; if ($('#amChoose')) $('#amChoose').onclick = openChooser;
+  // the menu without a mouse (a Chromebook's keys, a gamepad on the couch): arrows go to the nearest button that way, Enter or A takes it
   function menuStep(dx, dy) {
     const all = [...document.querySelectorAll('#arcMenu .in button')].filter((b) => b.offsetParent), cur = all.includes(document.activeElement) ? document.activeElement : all[0]; if (!cur) return;
     const mid = (b) => { const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, [cx, cy] = mid(cur); let best = null, bd = 1e9;
@@ -336,7 +305,7 @@ function start() {
   }
   addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName || '')) return; const open = !$('#arcMenu').hidden;
-    if (e.code === 'KeyG' && !e.repeat) { if (open) { e.preventDefault(); menu(false); } else if (!leaving && !pushing && !game.cab && !introOpen() && !profile.isOpen() && !openCard()) { e.preventDefault(); $('#hubGames').onclick(); } return; }
+    if (e.code === 'KeyG' && !e.repeat) { if (open) { e.preventDefault(); menu(false); } else if (!leaving && !pushing && !game.cab && !introOpen() && !profile.isOpen() && !openCard()) { e.preventDefault(); openChooser(); } return; }
     const d = open && {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]}[e.code]; if (d) { e.preventDefault(); menuStep(...d); }
   }); $('#amResume').onclick = () => menu(false);
   for (const b of document.querySelectorAll('#amSound button')) b.onclick = () => { save.data.settings.sound = b.dataset.v === '1'; save.save('settings'); if (window.__auMute) window.__auMute.set(!save.data.settings.sound); sound(); menu(true); };
@@ -348,10 +317,10 @@ function start() {
   // pad B on the hoops card: idle it closes at once; during a paid round the first B says so and only a second B within 2 s leaves (the token is gone with the round)
   const hoopsB = makeLeave({busy: () => hoops.running, warn: () => hoops.say('B again to leave'), leave: () => hoops.close()});
   const openCard = () => coins.isOpen ? {close: () => coins.close(), act: press('#coinAgain')} : hoops.isOpen ? {close: () => hoops.close(), act: () => hoops.hold(), rel: () => hoops.release(), bpad: hoopsB} : $('#posterCard') && !$('#posterCard').hidden ? {close: () => poster(false)} : guestAt ? {close: () => guestCard(null), act: press('#guestGo')} : null;
-  const back = createBackGuard({isOpen: () => !$('#arcMenu').hidden || cardUp() || !!openCard(), close: () => { if (!$('#arcMenu').hidden) menu(false); else if (openCard()) openCard().close(); else profile.close(false); }, hist: history});
+  const back = createBackGuard({isOpen: () => chooser.isOpen() || !$('#arcMenu').hidden || cardUp() || !!openCard(), close: () => { if (chooser.isOpen()) chooser.close(); else if (!$('#arcMenu').hidden) menu(false); else if (openCard()) openCard().close(); else profile.close(false); }, hist: history});
   addEventListener('popstate', () => back.pop());
-  for (const el of [$('#arcMenu'), $('#profile')]) if (el) new MutationObserver(() => back.sync()).observe(el, {attributes: true, attributeFilter: ['hidden']});
-  const key = (down) => (e) => { if ($('#arcMenu').hidden && !leaving && !introOpen() && !profile.isOpen()) lobby.key(e, down); };
+  for (const el of [$('#arcMenu'), $('#profile'), chooser.root]) if (el) new MutationObserver(() => back.sync()).observe(el, {attributes: true, attributeFilter: ['hidden']});
+  const key = (down) => (e) => { if ($('#arcMenu').hidden && !chooser.isOpen() && !leaving && !introOpen() && !profile.isOpen()) lobby.key(e, down); };
   addEventListener('keydown', key(true)); addEventListener('keyup', key(false));
 
   /* ---------------- the school's welcome card: what is known, what is not, what is here ---------------- */
@@ -389,12 +358,13 @@ function start() {
     if (game.cab) return;
     let sx = 0, sz = 0;
     for (const g of navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : []) {
-      const pad = padOf[g.index || 0] || (padOf[g.index || 0] = {a: false, s: false, b: false}), card = openCard();
+      const pad = padOf[g.index || 0] || (padOf[g.index || 0] = {a: false, s: false, b: false, y: false}), card = openCard(), y = !!(g.buttons[3] && g.buttons[3].pressed), yDown = y && !pad.y; pad.y = y;
+      if (chooser.isOpen()) { pad.a = !!(g.buttons[0] && g.buttons[0].pressed); pad.b = !!(g.buttons[1] && g.buttons[1].pressed); pad.s = !!(g.buttons[9] && g.buttons[9].pressed); continue; }   // the list reads the pad itself
       if (profile.isOpen()) { pad.a = !!(g.buttons[0] && g.buttons[0].pressed); profile.gamepad(g); continue; }   // the A that says DONE is not a press in the hall
       if (introOpen()) { const a = !!(g.buttons[0] && g.buttons[0].pressed); if (a && !pad.a) $('#siGo').click(); pad.a = a; continue; }   // nor the A that shuts the welcome card
       const B = (n) => !!(g.buttons[n] && g.buttons[n].pressed), dz = (v) => Math.abs(v) > 0.2 ? v : 0, x = dz(g.axes[0] || 0), z = dz(g.axes[1] || 0), a = B(0), st = B(9), b = B(1);
       if (card) { if (b && !pad.b) (card.bpad || card.close)(); else if (a && !pad.a && card.act) card.act(); else if (!a && pad.a && card.rel) card.rel(); pad.a = a; pad.s = st; pad.b = b; continue; }   // a card is up: B closes it, A presses its button, the hero stands still
-      if ($('#arcMenu').hidden) { sx += x; sz += z; if (a && !pad.a) $('#hubAct').onclick(); if (st && !pad.s) menu(true); }
+      if ($('#arcMenu').hidden) { sx += x; sz += z; if (a && !pad.a) $('#hubAct').onclick(); if (st && !pad.s) menu(true); if (yDown && !leaving && !pushing) openChooser(); }
       else if (st && !pad.s || B(1)) menu(false);
       else { const dx = B(15) || x > 0.6 ? 1 : B(14) || x < -0.6 ? -1 : 0, dy = dx ? 0 : B(13) || z > 0.6 ? 1 : B(12) || z < -0.6 ? -1 : 0, k = dx + ',' + dy, t = performance.now();
         if ((dx || dy) && (k !== pad.k || t > pad.t)) { pad.t = t + (k === pad.k ? 130 : 380); menuStep(dx, dy); } pad.k = k; const f = document.activeElement; if (a && !pad.a && f && f.tagName === 'BUTTON' && $('#arcMenu').contains(f)) f.click(); }
@@ -413,7 +383,7 @@ function start() {
   // a phone's cabinets carry their names as plates: painted on the machine they are a few pixels tall there
   if (coarse && ROOM === 'hall') for (const s of PLACED) if (s !== boss && s !== front) { const el = document.createElement('div'); el.className = 'hlabel name'; el.textContent = s.cab.title; el.dataset.cab = s.cab.id; el.onclick = () => goCabinet(s); $('#hubLabels').appendChild(el); labels.push({s, el, name: true, y: s.h + 0.08}); }
   panels = [...document.querySelectorAll('#lobby .lp, #hubAct, #lStick, #hubGames, #grTab')];
-  const at = want === 'featured' ? null : SPOTS.find((s) => (s.at || s.cab.id) === want);   // back from the featured game: before its cabinet, as on arrival
+  const at = want === 'featured' ? null : q.get('machine') ? spotOf(q.get('machine')) : SPOTS.find((s) => (s.at || s.cab.id) === want);   // back from the featured game: before its cabinet, as on arrival
   if (!profile.made) {   // a guest: a cute name unless this device already has one, kept on this device only
     const had = save.data.name && !/^Hunter\d{3}$/.test(save.data.name) ? save.data.name : '';
     $('#lName').value = had || guestName();
@@ -425,11 +395,11 @@ function start() {
     createGreeter({find: (id) => SPOTS.find((s) => s.cab.id === id) || null, walk: goCabinet, title: (id) => titles[id] || id, coarse, games: [...CABINETS, ...MACHINES3D].filter((c) => !c.broken).map((c) => ({id: c.id, title: c.title})).sort((a, b) => a.title.localeCompare(b.title)), note: (t) => lobby.note(t)});
   }
   // one small line, once: a better browser, or what there is for this device (tip.js). Never over a game, a menu, a card or the greeter's words; a test browser asks for it with ?tip
-  if (ROOM === 'hall' && (!navigator.webdriver || q.has('tip'))) mountTip({go: getPage, installed: !!window.arcFit?.installed(), busy: () => !!game.cab || leaving || !$('#arcMenu').hidden || profile.isOpen() || !!openCard() || ['#grSay', '#grPanel', '#lInviteBox', '#lGo'].some((q) => $(q) && !$(q).hidden) || !!$('#lNote').textContent || !!$('#lChat.open') || !document.body.classList.contains('desk') && !!$('#lobby .lhelp:not(.gone)')?.getClientRects().length}).then((el) => { if (el) panels.push(el); });
+  if (ROOM === 'hall' && (!navigator.webdriver || q.has('tip'))) mountTip({go: getPage, installed: !!window.arcFit?.installed(), busy: () => !!game.cab || leaving || !$('#arcMenu').hidden || chooser.isOpen() || profile.isOpen() || !!openCard() || ['#grSay', '#grPanel', '#lInviteBox', '#lGo'].some((q) => $(q) && !$(q).hidden) || !!$('#lNote').textContent || !!$('#lChat.open') || !document.body.classList.contains('desk') && !!$('#lobby .lhelp:not(.gone)')?.getClientRects().length}).then((el) => { if (el) panels.push(el); });
   boardText();
   lobby.enterLocal(profile.pick, at ? {...(at.arrive || at.front), f: at.arrive ? 0 : Math.PI} : START); profile.chip();
   const askProfile = ROOM === 'hall' && q.has('profile');   // only a link that asks for it; a first visit walks in as a guest
-  for (const k of ['at', 'profile']) if (q.has(k)) { q.delete(k); history.replaceState(null, '', location.pathname + (q.size ? '?' + q : '')); }
+  for (const k of ['at', 'machine', 'profile']) if (q.has(k)) { q.delete(k); history.replaceState(null, '', location.pathname + (q.size ? '?' + q : '')); }
   prompt(); requestAnimationFrame(frame);
   function online() {
     wentOnline = true;

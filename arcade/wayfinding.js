@@ -41,21 +41,17 @@ export function paintSignpost(canvas, {cols: COLS, W, H} = BOARD.tall) {
   return cells;
 }
 // mount: the signpost over the start picture (visible while the walker stands at the start) and the tile row in the FIND A GAME menu. go(machineId) goes there.
-export function mountWayfinding({doc = document, menuList, go, near}) {
+export function mountWayfinding({doc = document, go, near}) {
   const css = doc.createElement('style'); css.textContent = `#signpost{position:fixed;left:50%;transform:translateX(-50%);top:98px;width:min(72vw,280px);aspect-ratio:880/400;z-index:6;pointer-events:none}#signpost img,#signpost canvas{width:100%;height:100%;display:block}#signpost[hidden]{display:none}
 /* it hangs UNDER the top bar (name, MENU: 10 to 70 px), never on it; on a phone held sideways the bar stands at the right and the sign beside it, 330 px kept free for the longest name */
 @media (orientation:landscape){#signpost{top:calc(max(10px,env(safe-area-inset-top)) + 66px);width:min(400px,72vw);aspect-ratio:880/250}}
 @media (orientation:landscape) and (max-height:500px) and (min-width:660px) and (max-width:1100px){#signpost{top:2px;left:auto;transform:none;right:max(calc(330px + env(safe-area-inset-right)),calc(50% - 100px));width:min(400px,calc(100vw - 396px - env(safe-area-inset-left) - env(safe-area-inset-right)))}}
-#signpost button{position:absolute;pointer-events:auto;background:transparent;border:0;padding:0;margin:0;cursor:pointer}#signpost button:active{background:#fff3;}
-#areaTiles{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 10px}#areaTiles button{position:relative;padding:0;border:0;background:none;cursor:pointer;display:block}#areaTiles img{width:100%;height:auto;display:block}#areaTiles span{position:absolute;left:0;right:0;bottom:0;padding:3px 2px;background:#0c0818e6;border-top:2px solid #ff2fb3;color:#fff6e0;font:900 11px 'Space Grotesk',system-ui,sans-serif;letter-spacing:.06em;text-align:center}#areaTiles button:active img{filter:brightness(1.4)}`;
+#signpost button{position:absolute;pointer-events:auto;background:transparent;border:0;padding:0;margin:0;cursor:pointer}#signpost button:active{background:#fff3;}`;
   doc.head.appendChild(css);
   const sp = doc.createElement('div'); sp.id = 'signpost'; sp.hidden = true; const cv = doc.createElement('canvas'); sp.appendChild(cv); doc.body.appendChild(sp);
   const wide = matchMedia('(orientation:landscape)');
   const hang = () => { sp.querySelectorAll('button').forEach((b) => b.remove()); for (const c of paintSignpost(cv, wide.matches ? BOARD.wide : BOARD.tall)) { const b = doc.createElement('button'); b.type = 'button'; b.dataset.area = c.id; b.setAttribute('aria-label', AREA_SIGNS.find((a) => a.id === c.id).lines.join(' ')); Object.assign(b.style, {left: c.x * 100 + '%', top: c.y * 100 + '%', width: c.w * 100 + '%', height: c.h * 100 + '%'}); b.onclick = () => go(c.to); sp.appendChild(b); } };
   hang(); wide.addEventListener('change', hang);   // the phone is turned: the other board
-  const row = doc.createElement('div'); row.id = 'areaTiles';
-  for (const a of AREA_SIGNS) { const im = doc.createElement('img'); im.src = new URL('./ui/area-' + a.id + '.webp', import.meta.url).href; im.width = 320; im.height = 180; im.loading = 'lazy'; im.alt = a.lines.join(' '); const b = doc.createElement('button'); b.type = 'button'; b.dataset.area = a.id; const cap = doc.createElement('span'); cap.textContent = a.lines.join(' '); b.append(im, cap); b.onclick = () => go(a.to); row.appendChild(b); }
-  menuList.insertAdjacentElement('beforebegin', row);
   setInterval(() => { sp.hidden = !near(); }, 250);
-  return {sp, row};
+  return {sp};
 }

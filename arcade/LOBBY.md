@@ -98,3 +98,7 @@ The server side of the lobby (`void-titan/server/lobby.js`, `void-titan/net.js`)
 - 2026-12-31 COCONUTS (coconuts/): screen = thumbs/coconuts.jpg and ui/cam-coconuts.webp (one stroke through a line, from the game), pitch, sign and greeter line say what it is now. Finished (4.5), no prototype mark any more.
 - 2026-12-31 MINEBOT (minebot/, the Lab): the machine tells the base game it is now: marquee MINEBOT, screen = thumbs/minebot.jpg and ui/cam-minebot.webp (the Captain at the base, from the game), pitch, sign, greeter line, fact sheet. It had no prototype mark.
 - 2026-12-31 GRAB NIGHT (grabnight/): a game of its own now (ten nights, rush, two claws, a wish a day), no tokens; screen = thumbs/grabnight.jpg and ui/cam-grabnight.webp (from the game), pitch, sign and greeter line. The lobby's own claw machine (play3d/claw) is untouched. Prototype mark stays until its 4.5.
+
+## CHOOSE GAME (the one list of every game)
+
+`arcade/choose/` is a page of its own and the same list over the lobby (button CHOOSE GAME, key G, controller Y). `choose/catalog.js` is the one source of truth: the games come from `floor.js`, titles and links from the cabinet rows, and each game has one row there (group, players, devices, age, one line). A new game on the floor needs that row and its pictures: `tests/clip-film.mjs` (real play, through the browser turn), then `tests/clip-strips.py`. Checks: `tests/choose.mjs` and `tests/choose-play.mjs`. Shooting and scary games are always the last group and never appear under JUST PLAYED.

@@ -343,3 +343,13 @@ body.desk.hall #lobby .lbar #hubAct .hc{max-width:290px;margin-top:1px}
 body.desk.hall #lobby .lbar #hubAct[hidden]{display:none}
 @media (max-width:1300px){body.desk.hall .card.lobby #lChat{bottom:104px}}
 
+
+/* CHOOSE GAME: the hall's big image button (gold plate, drawn mark of four screens); a phone's under the thumb, a computer's in the bar with its key and the controller's button */
+body.hall #lobby #hubGames#hubGames{display:flex!important;align-items:center;justify-content:center;gap:7px;border-image:url(ui/plate-choose.svg) 12 fill!important;color:#2a1600!important;font-weight:900!important;font-size:15px!important}
+body.hall #lobby #hubGames#hubGames:hover{border-image-source:url(ui/plate-choose-hover.svg)!important}body.hall #lobby #hubGames#hubGames:active{border-image-source:url(ui/plate-choose-down.svg)!important}
+#hubGames .cgIc{flex:none;width:20px;height:20px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M0 0h9v9H0zm11 0h9v9h-9zM0 11h9v9H0zm11 0l9 4.5-9 4.5z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M0 0h9v9H0zm11 0h9v9h-9zM0 11h9v9H0zm11 0l9 4.5-9 4.5z'/%3E%3C/svg%3E") center/contain no-repeat}
+#hubGames span{white-space:normal;line-height:1.05;text-align:left}
+#hubGames .cgY{display:inline-block;width:20px;height:20px;line-height:20px;border-radius:50%;background:#2a1600;color:#ffd166;font:900 12px/20px system-ui,sans-serif;text-align:center;text-decoration:none}
+body:not(.desk).hall #lobby>#hubGames{min-height:62px!important;bottom:calc(env(safe-area-inset-bottom) + 32px)}
+@media (max-height:500px){body:not(.desk).hall #lobby>#hubGames{bottom:calc(env(safe-area-inset-bottom) + 8px);min-height:58px!important}}
+body.desk #lobby .lbar #hubGames{min-width:230px}body.hall #lobby #hubGames#hubGames *{color:#2a1600}body.hall #lobby #hubGames#hubGames .cgIc{background:#2a1600}body.hall #lobby #hubGames#hubGames .cgY{color:#ffd166}body.hall #lobby #hubGames#hubGames kbd{background:#2a1600;color:#ffd166;border-color:#2a1600;min-width:20px;padding:0 4px;height:20px;line-height:20px;text-align:center}

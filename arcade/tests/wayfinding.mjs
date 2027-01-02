@@ -28,13 +28,12 @@ async function run(fmt, w, h, kind, a) {
   if (kind === 'plate') { await p.waitForFunction(() => !document.querySelector('#signpost').hidden, null, { timeout: 8000 }).catch(() => {}); ok(await p.evaluate(() => !document.querySelector('#signpost').hidden), fmt + ' ' + a.id + ': the signpost shows at the start');
     const r = await p.evaluate((id) => { const e = document.querySelector(`#signpost button[data-area=${id}]`).getBoundingClientRect(); return [e.left + e.width / 2, e.top + e.height / 2, document.elementFromPoint(e.left + e.width / 2, e.top + e.height / 2)?.dataset?.area]; }, a.id);
     ok(r[2] === a.id, fmt + ' ' + a.id + ': the plate is not covered by anything (top element: ' + r[2] + ')'); await p.touchscreen.tap(r[0], r[1]); }
-  else { await p.locator('#hubGames').tap(); await sleep(500); const t = p.locator(`#areaTiles button[data-area=${a.id}]`); await t.scrollIntoViewIfNeeded(); await t.tap(); }
   taps++;
   let got = null; const t0 = Date.now(); while (Date.now() - t0 < 60000) { const m = await p.evaluate(() => { const m = window.__sbfLobby.me; return m && [m.x, m.z]; }); if (m && areaAt(m[0], m[1]) === a.id) { got = m; break; } await sleep(500); }
   ok(got, fmt + ' ' + kind + ' tap ' + a.id + ': you stand in the area' + (got ? ' (after ' + ((Date.now() - t0) / 1000).toFixed(0) + ' s)' : ''));
   ok(p.url().includes('/arcade/'), fmt + ' ' + a.id + ': the page stayed in the arcade (no game opened)');
   await c.close();
 }
-for (const [fmt, w, h] of [['844x390', 844, 390], ['390x844', 390, 844]]) for (const kind of ['plate', 'tile']) await Promise.all(AREA_SIGNS.map((a) => run(fmt, w, h, kind, a)));
+for (const [fmt, w, h] of [['844x390', 844, 390], ['390x844', 390, 844]]) for (const kind of ['plate']) await Promise.all(AREA_SIGNS.map((a) => run(fmt, w, h, kind, a)));
 await b.close(); srv.close();
 console.log(bad ? bad + ' FAILED' : 'wayfinding ok (' + AREA_SIGNS.length + ' areas, ' + taps + ' real taps)'); process.exit(bad ? 1 : 0);
