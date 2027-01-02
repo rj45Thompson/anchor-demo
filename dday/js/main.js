@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import {pass, renderOutput, screenCoordinate, fract, dot, vec2, vec4} from 'three/tsl';
 import {loadFx} from '../../vfx/lib/fx.js';
 import {createQuality, firstLevel} from '../../core/quality/quality.js';
+import {LIGHT} from './weak.js';
 import {shake as camShake, fitFov} from '../../camkit/camkit.js';
 import {makeHits} from './hits.js';
 import {bloom} from 'three/addons/tsl/display/BloomNode.js';
@@ -42,8 +43,8 @@ const $ = (s) => document.querySelector(s);
 const canvas = $('#view');
 // ?perf=nolog,noaa,ts (measuring only): no logarithmic depth, no MSAA, GPU timestamps in renderer.info
 const PERFS = new Set((new URLSearchParams(location.search).get('perf') || '').split(','));
-const renderer = new THREE.WebGPURenderer({canvas, antialias: !PERFS.has('noaa') && (!matchMedia('(pointer:coarse)').matches || PERFS.has('aa')),   // MSAA is off on a phone: measured 33.7 -> 56.8 fps (915x412, quiet GPU); its screens are dense enough that edges hold up
-    logarithmicDepthBuffer: !PERFS.has('nolog') && (!matchMedia('(pointer:coarse)').matches || PERFS.has('log')),   // plain depth on a phone: log depth defeats early-z and writes depth per pixel. Stills of all three turrets and the intro show no z-fighting; ?perf=log forces it back
+const renderer = new THREE.WebGPURenderer({canvas, antialias: !PERFS.has('noaa') && (!LIGHT || PERFS.has('aa')),   // MSAA is off on a phone: measured 33.7 -> 56.8 fps (915x412, quiet GPU); its screens are dense enough that edges hold up
+    logarithmicDepthBuffer: !PERFS.has('nolog') && (!LIGHT || PERFS.has('log')),   // plain depth on a phone: log depth defeats early-z and writes depth per pixel. Stills of all three turrets and the intro show no z-fighting; ?perf=log forces it back
     powerPreference: 'high-performance', trackTimestamp: PERFS.has('ts')});
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -180,7 +181,7 @@ const post = new THREE.PostProcessing(renderer);
 const scenePass = pass(scene, camera);
 const color = scenePass.getTextureNode();
 // the gun camera is a second render of the scene: PC only, a phone that ran the game anyway goes without it
-const phone = matchMedia('(pointer:coarse)').matches;
+const phone = LIGHT;   // a phone, a tablet or a Chromebook (weak.js)
 const guncam = phone ? {hitOn() {}, reset() {}, update() {}, render() {}} : makeGunCam(renderer, scene, $('#guncam'), () => combat.hideOutlines());
 const PERF = [...PERFS].find((p) => ['bare', 'nobloom', 'noglass'].includes(p)) || '';   // measuring: nobloom | noglass | bare
 // the glow: on a phone three of bloom's five blur levels (6 passes instead of 10, wide lobes dropped, the rest a little stronger). ?perf=fullbloom for the full chain.
@@ -774,10 +775,10 @@ function inspect(kind) {
   subject = null;
   if (kind) { subject = makePlane(kind, skin); subject.position.set(9000, 0, 9000); subject.scale.setScalar(kind === 'b17' ? 1 : kind === 'b24' ? 0.8 : kind === 'spitfire' ? 2.1 : 2.4); scene.add(subject); }
 }
-// dynamic resolution (core/quality): a device that cannot hold about 50 frames a second draws fewer pixels, gets them back when it can, and starts there on its next visit. A phone may go
-// below 1.0 when it must; a screen at 1.0 is left alone (?fixedres turns it off).
-const PHONE = matchMedia('(pointer:coarse)').matches, FULL = Math.min(devicePixelRatio, 2);
-const PR = [FULL, ...[1.75, 1.5, 1.25, 1, ...(PHONE ? [0.85, 0.7] : [])].filter((p) => p < FULL - 0.05)], kept = (() => { try { return localStorage; } catch { return null; } })();
+// dynamic resolution (core/quality): a device that cannot hold about 50 frames a second draws fewer pixels, gets them back when it can, and starts there on its next visit. Any device may
+// go below 1.0 when it must: a laptop or Chromebook with a plain screen had only one level here, so nothing ever helped it (?fixedres turns it off).
+const FULL = Math.min(devicePixelRatio, 2);
+const PR = [FULL, ...[1.75, 1.5, 1.25, 1, 0.85, 0.7].filter((p) => p < FULL - 0.05)], kept = (() => { try { return localStorage; } catch { return null; } })();
 const quality = createQuality({levels: PR.length, start: firstLevel(PR.length), key: 'dday-quality', sig: [screen.width, screen.height].sort((a, b) => a - b).join('x') + '@' + devicePixelRatio, store: kept, on: PR.length > 1 && !location.search.includes('fixedres')});
 let shownPR = 0;
 function adaptResolution(ms) {

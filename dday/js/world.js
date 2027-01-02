@@ -2,6 +2,7 @@
 // out underneath over a dark city with searchlights, fires where the bombs land.
 // The sky is a photograph (art/sky-night.jpg, graded from two Poly Haven pure skies, CC0) and so is the city (art/city.jpg, NASA ISS035-E-017335);
 // the cloud and the sea are TSL shaders over three small pictures made by art/clouds.py: how high the cloud is, how the moon lights it, how high the swell is.
+import {LIGHT} from './weak.js';
 import * as THREE from 'three';
 import {Fn, log2, If, Loop, Break, dFdx, dFdy, atan, texture, equirectUV, vec2, vec3, vec4, float, uniform, positionLocal, positionWorld, cameraPosition, normalize, mix, smoothstep, pow, min, max, dot, mx_noise_float, mx_fractal_noise_float, length, abs, exp, sin, floor, fract, uv, normalWorld} from 'three/tsl';
 import {journey, THICK} from './journey.js';
@@ -38,7 +39,7 @@ const moonHaze = Fn(([d]) => {   // the haze's light in direction d
   return vec3(0.085, 0.112, 0.17).mul(m.mul(m).mul(0.75).add(0.72));
 });
 
-const PHONE = !!globalThis.matchMedia?.('(pointer:coarse)').matches;
+const PHONE = LIGHT;
 const SPEED = 95, CITY_W = 30000, CITY_H = CITY_W * 2 / 3;
 const hash = (v) => fract(sin(dot(v, vec2(127.1, 311.7))).mul(43758.5453));
 
