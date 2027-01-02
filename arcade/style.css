@@ -320,3 +320,12 @@ body #amList .amGrp button{display:grid;align-content:center;grid-template-colum
 #amList .amGrp button small{grid-column:2;margin-top:1px}#amList .amGrp button>span{grid-column:2}
 body #amBack button,body #amBroken button{display:grid;grid-template-columns:76px minmax(0,1fr);column-gap:9px;align-items:center;align-content:center;text-align:left;min-height:46px;padding:3px 8px 3px 3px;width:100%}
 #amBack button img,#amBroken button img{grid-row:1/span 2;width:76px;height:43px;object-fit:cover;display:block;border-radius:3px;background:#1b1230}#amBack button small,#amBroken button small,#amBack button>span,#amBroken button>span{grid-column:2}
+/* FIND A GAME on a computer or Chromebook: a wall of pictures as wide as the screen, not a phone's strip (RJ 01-01). Arrow keys, Enter and a gamepad work in it */
+@media (min-width:860px){body.desk #arcMenu.games .in{position:relative;box-sizing:border-box;width:min(1320px,calc(100vw - 136px));max-width:none;max-height:94vh;padding-top:10px}
+body.desk #arcMenu.games .in>.kick{display:none}body.desk #arcMenu.games .in>h2{margin:0 0 8px;padding:6px 0;text-align:center}body.desk #arcMenu.games .in>h2::after{display:none}body.desk #arcMenu.games .in>.row:has(#amResume){position:absolute;right:24px;top:12px;margin:0;z-index:1}body.desk #arcMenu.games #amResume{padding:8px 22px}
+body.desk #arcMenu.games #areaTiles{grid-template-columns:repeat(8,minmax(0,1fr))}body.desk #arcMenu.games #amLast{width:auto;margin:2px auto 8px;padding-left:22px;padding-right:22px}
+body.desk #arcMenu.games #amList .amGrp{grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:9px}
+body.desk #arcMenu.games #amList .amGrp button{grid-template-columns:minmax(0,1fr);align-content:start;gap:2px;padding:4px 4px 7px}
+body.desk #arcMenu.games #amList .amGrp button img{grid-row:auto;width:100%;height:auto;aspect-ratio:16/9}
+body.desk #arcMenu.games #amList .amGrp button>span{grid-column:1;padding:3px 4px 0;font-size:13px}body.desk #arcMenu.games #amList .amGrp button small{grid-column:1;margin:0;padding:0 4px}
+body.desk #arcMenu.games :is(#amList,#areaTiles,.row) button:focus,body.desk #arcMenu.games #amLast:focus{outline:3px solid #ffd166;outline-offset:1px}}

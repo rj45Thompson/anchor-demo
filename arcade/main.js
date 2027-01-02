@@ -184,7 +184,19 @@ function start() {
       location.assign(carry(HERE + 'play.html?g=' + s.cab.id + (ROOM !== 'hall' ? '&room=' + (PARTY ? 'party' : CAMERA ? 'camera' : ROOM) : s === front ? '&room=front' : s.at ? '&room=' + s.at : ''))); }
     else game.open(s.cab);
   }
-  function goCabinet(s) { stuckT = 0; if (s.cab.poster) { play(s); return; } if (s.cab.board && cab !== s) { auto = s; lobby.walkTo(s.front.x, s.front.z); return; } if (s.cab.coin && cab !== s) { auto = s; lobby.walkTo(s.front.x, s.front.z); return; } if (s.cab.slide && cab !== s) { auto = s; lobby.walkTo(s.front.x, s.front.z); return; } if (cab === s) { play(s); return; } auto = s; lobby.walkTo(s.front.x, s.front.z); }   // a click walks there, then plays
+  // straight to a machine, nobody has to walk (RJ 01-01: "doesn't need to walk, can just warp"): a dark blink, the hero stands in front of it, then `then` (play) runs
+  let walkTO = 0;
+  function warp(s, then) {
+    auto = null; clearTimeout(walkTO); lobby.halt(); const f = $('#hubFade'); f.style.transition = 'none'; f.style.opacity = 1;
+    lobby.place(s.front.x, s.front.z, Math.atan2(s.x - s.front.x, s.z - s.front.z) || Math.PI);
+    setTimeout(() => { f.style.transition = ''; if (!leaving) f.style.opacity = 0; if (then) then(s); }, 160);
+  }
+  // a click or tap on a machine: a few steps are walked, anything further (or a walk that hangs on something) warps; then the game starts
+  function goCabinet(s) {
+    stuckT = 0; clearTimeout(walkTO); if (s.cab.poster || cab === s) { play(s); return; }
+    const a = lobby.me; if (!a || Math.hypot(s.front.x - a.x, s.front.z - a.z) > 4.5) { warp(s, play); return; }
+    auto = s; lobby.walkTo(s.front.x, s.front.z); walkTO = setTimeout(() => { if (auto === s) warp(s, play); }, 2500);
+  }
   function pick(ray, at) { const h = ray.intersectObjects(machines.picks.filter((o) => lobby.hall.clear.k(o.userData.cab) > 0.5), false)[0];   // what has faded out of the way takes no tap
     // standing at a game its cabinet fills the view: a tap in the middle of the screen plays it, also where the player's own figure is
     if (cab && PLACED.includes(cab) && at && Math.abs(at.x - 0.5) < 0.3 && at.y > 0.15 && at.y < 0.72 && (!h || h.object.userData.cab === cab)) { play(cab); return true; }
@@ -228,15 +240,15 @@ function start() {
     const el = document.createElement('button'); el.type = 'button'; el.dataset.cab = s.cab.id; { const t = document.createElement('span'); t.textContent = s.cab.title; if (GAME_AREA[s.cab.id] || s.cab.id === 'popstackgarden') { const im = document.createElement('img'); im.src = new URL('./ui/list/' + s.cab.id + '.webp', import.meta.url).href; im.width = 128; im.height = 72; im.loading = 'lazy'; im.alt = ''; im.onerror = () => im.remove(); el.append(im); } el.append(t); }
     if (ROOM === 'hall' && s.cab.machine) PITCH[s.cab.id] = s.cab.about;
     if (ROOM === 'hall' && PITCH[s.cab.id]) { const d = document.createElement('small'); d.textContent = PITCH[s.cab.id]; el.appendChild(d); }
-    el.onclick = () => { menu(false); if (s.extra) { location.assign(carry(new URL(s.cab.url, import.meta.url).href)); return; } goCabinet(s); };
+    el.onclick = () => { menu(false); if (s.extra) { location.assign(carry(new URL(s.cab.url, import.meta.url).href)); return; } if (s.cab.poster || cab === s) play(s); else warp(s, play); };
     if (ROOM === 'hall' && s.cab.corner) { if (!$('#amBack')) $('#amList').insertAdjacentHTML('afterend', '<h3 id="amBackHead">Back room</h3><div id="amBack"></div>'); $('#amBack').appendChild(el); continue; }
     if (s.cab.broken && !$('#amBroken')) $('#amList').insertAdjacentHTML('afterend', '<h3 id="amBrokenHead">Needs a computer</h3><div id="amBroken"></div>');
     if (s.cab.broken) { $('#amBroken').appendChild(el); continue; }
     const g = grp(areaOf(s.cab)); if (!g.d.parentNode) $('#amList').append(g.h, g.d); g.d.appendChild(el);
   }
 
-  // way-finding (phase 4): the signpost over the start picture, the area pictures at the top of FIND A GAME; a tap walks you to that area's first machine
-  if (ROOM === 'hall') mountWayfinding({menuList: $('#amList'), go: (id) => { const s = PLACED.find((q) => q.cab.id === id && !q.twin); if (s) { menu(false); auto = null; lobby.walkTo(s.front.x, s.front.z); } }, near: () => !!lobby.me && $('#arcMenu').hidden && Math.hypot(lobby.me.x - START.x, lobby.me.z - START.z) < 3.2});
+  // way-finding (phase 4): the signpost over the start picture, the area pictures at the top of FIND A GAME; a tap puts you in front of that area's first machine
+  if (ROOM === 'hall') mountWayfinding({menuList: $('#amList'), go: (id) => { const s = PLACED.find((q) => q.cab.id === id && !q.twin); if (s) { menu(false); warp(s); } }, near: () => !!lobby.me && $('#arcMenu').hidden && Math.hypot(lobby.me.x - START.x, lobby.me.z - START.z) < 3.2});
 
   /* ---------------- Boss Ripper's sign, and name tags that do not cover things ---------------- */
   const tp = new view.showcase.THREE.Vector3();
@@ -283,7 +295,7 @@ function start() {
 
   /* ---------------- the menu ---------------- */
   function menu(open, games = false) {
-    $('#arcMenu').classList.toggle('games', games); $('#arcMenu h2').textContent = games ? 'GAMES' : 'MENU';
+    $('#arcMenu').classList.toggle('games', games); $('#arcMenu h2').textContent = games ? 'GAMES' : 'MENU'; $('#amResume').textContent = games ? 'BACK' : 'RESUME';
     $('#arcMenu').hidden = !open; if (open) { lobby.halt(); $('#amResume').focus(); }
     for (const b of document.querySelectorAll('#amSound button')) b.setAttribute('aria-pressed', String((b.dataset.v === '1') === (save.data.settings.sound !== false)));
     for (const b of document.querySelectorAll('#amGfx button')) b.setAttribute('aria-pressed', String(b.dataset.d === DETAIL));
@@ -296,7 +308,7 @@ function start() {
     b.textContent = 'PLAY AGAIN: ' + s.cab.title; b.onclick = () => { menu(false); goCabinet(s); };
   }
   // in the hall the GAMES button stands beside PLAY as MORE GAMES (the same button: a phone's under the thumb, a desktop's in the bottom bar)
-  if (front) { document.body.classList.add('hall'); const g = $('#hubGames'); g.textContent = 'FIND A GAME'; (coarse ? $('#lobby') : $('#lobby .lbar')).appendChild(g); }
+  if (front) { document.body.classList.add('hall'); const g = $('#hubGames'); g.innerHTML = 'FIND A GAME' + (coarse ? '' : ' <kbd>G</kbd>'); (coarse ? $('#lobby') : $('#lobby .lbar')).appendChild(g); }
   // full screen is offered here, not over the hall: a phone's first tap goes full screen by itself anyway (fit.js)
   { const fit = window.arcFit, row = document.createElement('div'); row.className = 'row'; row.id = 'amFull';
     if (fit && fit.ios) row.innerHTML = '<small>For full screen: tap Share, then Add to Home Screen</small>';
@@ -305,7 +317,19 @@ function start() {
     const net = document.createElement('p'); net.id = 'amNet'; $('#amGfx').after(row, net); }
   // 12-24: the Party Room's way in is easy to find: a plank button on the hall's first screen walks you to its door
   // (the PARTY ROOM button is gone: the party games stand on the beach terrace, one floor)
-  $('#hubMenu').onclick = () => menu(true); $('#hubGames').onclick = () => { offerLast(); menu(true, true); $('#amAll').open = true; $('#arcMenu .in').scrollTop = $('#amAll').scrollTop = 0; }; $('#amResume').onclick = () => menu(false);
+  $('#hubMenu').onclick = () => menu(true); $('#hubGames').onclick = () => { offerLast(); menu(true, true); $('#amAll').open = true; $('#arcMenu .in').scrollTop = $('#amAll').scrollTop = 0; if (!coarse) { const b = $('#amLast') || $('#amList button'); if (b) b.focus({preventScroll: true}); } };
+  // the games menu without a mouse (a Chromebook's keys, a gamepad on the couch): arrows go to the nearest card that way, Enter or A takes it
+  function menuStep(dx, dy) {
+    const all = [...document.querySelectorAll('#arcMenu .in button')].filter((b) => b.offsetParent), cur = all.includes(document.activeElement) ? document.activeElement : all[0]; if (!cur) return;
+    const mid = (b) => { const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, [cx, cy] = mid(cur); let best = null, bd = 1e9;
+    for (const b of all) { if (b === cur) continue; const [x, y] = mid(b), on = (x - cx) * dx + (y - cy) * dy, off = Math.abs((x - cx) * dy) + Math.abs((y - cy) * dx); if (on < 8 || dx && off > 30) continue; const d = on + off * 2; if (d < bd) { bd = d; best = b; } }
+    if (best) { best.focus({preventScroll: true}); best.scrollIntoView({block: 'nearest'}); }
+  }
+  addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName || '')) return; const open = !$('#arcMenu').hidden;
+    if (e.code === 'KeyG' && !e.repeat) { if (open) { e.preventDefault(); menu(false); } else if (!leaving && !pushing && !game.cab && !introOpen() && !profile.isOpen() && !openCard()) { e.preventDefault(); $('#hubGames').onclick(); } return; }
+    const d = open && {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]}[e.code]; if (d) { e.preventDefault(); menuStep(...d); }
+  }); $('#amResume').onclick = () => menu(false);
   for (const b of document.querySelectorAll('#amSound button')) b.onclick = () => { save.data.settings.sound = b.dataset.v === '1'; save.save('settings'); if (window.__auMute) window.__auMute.set(!save.data.settings.sound); sound(); menu(true); };
   for (const b of document.querySelectorAll('#amGfx button')) b.onclick = () => chooseDetail(b.dataset.d);
   addEventListener('keydown', (e) => { if (e.code === 'Escape' && !$('#arcMenu').hidden) { e.preventDefault(); e.stopImmediatePropagation(); menu(false); } }, true);
@@ -363,6 +387,8 @@ function start() {
       if (card) { if (b && !pad.b) (card.bpad || card.close)(); else if (a && !pad.a && card.act) card.act(); else if (!a && pad.a && card.rel) card.rel(); pad.a = a; pad.s = st; pad.b = b; continue; }   // a card is up: B closes it, A presses its button, the hero stands still
       if ($('#arcMenu').hidden) { sx += x; sz += z; if (a && !pad.a) $('#hubAct').onclick(); if (st && !pad.s) menu(true); }
       else if (st && !pad.s || B(1)) menu(false);
+      else { const dx = B(15) || x > 0.6 ? 1 : B(14) || x < -0.6 ? -1 : 0, dy = dx ? 0 : B(13) || z > 0.6 ? 1 : B(12) || z < -0.6 ? -1 : 0, k = dx + ',' + dy, t = performance.now();
+        if ((dx || dy) && (k !== pad.k || t > pad.t)) { pad.t = t + (k === pad.k ? 130 : 380); menuStep(dx, dy); } pad.k = k; const f = document.activeElement; if (a && !pad.a && f && f.tagName === 'BUTTON' && $('#arcMenu').contains(f)) f.click(); }
       pad.a = a; pad.s = st; pad.b = b;
     }
     if (sx || sz || padMv) { lobby.setPad(Math.max(-1, Math.min(1, sx)), Math.max(-1, Math.min(1, sz))); padMv = !!(sx || sz); }

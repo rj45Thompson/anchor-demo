@@ -1,5 +1,5 @@
 // way-finding (lobby redo phase 4, RJ 12-30: "right now I can't find them"): a hanging neon SIGNPOST over the START picture and a row of AREA PICTURES at the top of FIND A GAME.
-// Both are images painted here (a bitmap plate with the area names drawn on it, hit zones laid over it): no CSS pill buttons (games-polish/UI_STANDARD.md). A tap walks the visitor to that area's first machine.
+// Both are images painted here (a bitmap plate with the area names drawn on it, hit zones laid over it): no CSS pill buttons (games-polish/UI_STANDARD.md). A tap puts the visitor in front of that area's first machine.
 // Pure data first (AREA_SIGNS), so node can check that every area is on the board and every one leads to a machine (arcade/tests/wayfinding.mjs).
 export const AREA_SIGNS = [   // the board's order, which is also the order of FIND A GAME: family areas first, the dark alley last. id: the floor.js area; to: the machine you land at; dir: where it lies from the start (the arrow); lines: the name on the plate; col: its colour.
   {id: 'beach',  to: 'volley',     dir: 'e',  lines: ['BEACH'],            col: '#ffc24a'},
@@ -40,7 +40,7 @@ export function paintSignpost(canvas, {cols: COLS, W, H} = BOARD.tall) {
     cells.push({id: a.id, to: a.to, x: x / W, y: y / H, w: cw / W, h: ch / H}); });
   return cells;
 }
-// mount: the signpost over the start picture (visible while the walker stands at the start) and the tile row in the FIND A GAME menu. go(machineId) walks there.
+// mount: the signpost over the start picture (visible while the walker stands at the start) and the tile row in the FIND A GAME menu. go(machineId) goes there.
 export function mountWayfinding({doc = document, menuList, go, near}) {
   const css = doc.createElement('style'); css.textContent = `#signpost{position:fixed;left:50%;transform:translateX(-50%);top:98px;width:min(72vw,280px);aspect-ratio:880/400;z-index:6;pointer-events:none}#signpost img,#signpost canvas{width:100%;height:100%;display:block}#signpost[hidden]{display:none}
 /* it hangs UNDER the top bar (name, MENU: 10 to 70 px), never on it; on a phone held sideways the bar stands at the right and the sign beside it, 330 px kept free for the longest name */

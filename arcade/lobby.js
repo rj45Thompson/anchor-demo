@@ -423,9 +423,9 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
       const k = shot.k, sx = ORG[0] + a.x + shot.side;
       eye.lerp(tp.set(sx, shot.ey, ORG[2] + a.z + shot.dist), k); look.lerp(tp.set(sx, shot.ly, ORG[2] + a.z), k); cam.fov += (shot.fov - cam.fov) * k;
     }
-    cam.position.lerp(eye, Math.min(1, dt * 6)); if (cam.position.distanceTo(eye) > 30) cam.position.copy(eye);
-    if (eased.distanceTo(look) > 30) eased.copy(look); else eased.lerp(look, Math.min(1, dt * 7));
-    cam.lookAt(eased); cam.updateProjectionMatrix();
+    cam.position.lerp(eye, Math.min(1, dt * 6)); if (jump || cam.position.distanceTo(eye) > 30) cam.position.copy(eye);
+    if (jump || eased.distanceTo(look) > 30) eased.copy(look); else eased.lerp(look, Math.min(1, dt * 7));
+    jump = false; cam.lookAt(eased); cam.updateProjectionMatrix();
     if (a) hall.clear.tick(dt, a, {x: cam.position.x - ORG[0], y: cam.position.y - ORG[1], z: cam.position.z - ORG[2]});
     V.bloom.strength += ((DETAIL === 'low' ? 0 : 0.3) - V.bloom.strength) * Math.min(1, dt * 4);   // phone-speed: LOW draws no bloom (12 full-screen passes)
     V.tickFx(dt); V.draw();
@@ -467,7 +467,8 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
     if (ride.u >= n) { ride = null; a.x = a.tx = EXIT.x; a.z = a.tz = EXIT.z; a.tf = Math.PI; }
   }
   const walkTo = (x, z) => { target = {x, z}; arrived = false; };
-  function place(x, z, f) { const a = me(); if (!a) return; a.x = a.tx = x; a.z = a.tz = z; a.f = a.tf = f; a.m = 0; target = null; }
+  let jump = false;   // after a warp the camera is there at once, it does not fly through the walls
+  function place(x, z, f) { const a = me(); if (!a) return; a.x = a.tx = x; a.z = a.tz = z; a.f = a.tf = f; a.m = 0; target = null; jump = true; }
   const setFocus = (x, z, k) => { focus.x = x; focus.z = z; focus.k = Math.max(0, Math.min(1, k)); };
   // lobby-cabs: stop walking and drawing while a game covers the town
   const pause = (on) => { paused = on; stop(); if (stickEl) { stickId = null; knob.style.transform = ''; } };

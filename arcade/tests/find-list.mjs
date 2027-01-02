@@ -30,9 +30,9 @@ for (const [nm, w, h] of [['844x390', 844, 390], ['390x844', 390, 844]]) {
   await p.evaluate(() => { for (const e of [document.querySelector('#arcMenu .in'), document.querySelector('#amAll')]) if (e) e.scrollTop = 0; }); await sleep(300);
   await p.screenshot({ path: `${OUT}/p4list-top-${nm}.png` });
   await p.evaluate(() => { const g = document.querySelector('#amList .amGrp[data-area=alley]'); g.scrollIntoView({ block: 'center' }); }); await sleep(600); await p.screenshot({ path: `${OUT}/p4list-alley-${nm}.png` });
-  // a real tap on a row still walks there
+  // a real tap on a row warps to the machine and starts its game (RJ 01-01)
   await p.evaluate(() => { document.querySelector('#amAll').scrollTop = 0; document.querySelector('#arcMenu .in').scrollTop = 0; });
-  const t = p.locator('#amList .amGrp[data-area=beach] button').first(); await t.scrollIntoViewIfNeeded(); await t.tap(); await sleep(1200); ok(await p.evaluate(() => document.querySelector('#arcMenu').hidden), nm + ': a tap on a row closes the list and walks there');
+  const t = p.locator('#amList .amGrp[data-area=beach] button').first(); await t.scrollIntoViewIfNeeded(); await t.tap(); const went = await p.waitForURL((u) => /play\.html\?g=/.test(u.href) || !/\/arcade\//.test(u.pathname), { timeout: 8000 }).then(() => true, () => false); ok(went, nm + ': a tap on a row starts that game at once (nobody walks): ' + p.url().replace(BASE, ''));
   console.log(nm, 'rows', rows.length, 'groups', heads.join(','), 'family-first ok');
   await c.close();
 }
