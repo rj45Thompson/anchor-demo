@@ -28,6 +28,7 @@ import {createGreeter} from './greeter.js';
 import {CABINETS} from './room.js';
 import {MACHINES3D} from './play3d/list.js';
 import {watch as watchVersion} from './version.js';
+import {mountTip} from './tip.js';
 
 const $ = (s) => document.querySelector(s);
 const coarse = matchMedia('(pointer:coarse)').matches; if (!coarse) document.body.classList.add('desk');
@@ -300,7 +301,9 @@ function start() {
     for (const b of document.querySelectorAll('#amSound button')) b.setAttribute('aria-pressed', String((b.dataset.v === '1') === (save.data.settings.sound !== false)));
     for (const b of document.querySelectorAll('#amGfx button')) b.setAttribute('aria-pressed', String(b.dataset.d === DETAIL));
   }
-  if (window.AppHost || window.ARCADE_PC) $('#amGet').hidden = true; else $('#amGet button').onclick = () => { location.href = new URL('download/', location.href).href; };   // the apps are the download
+  // the download page opens in the whole tab: a phone keeps the hall in a frame, in full screen, where nobody sees a download run. The apps are the download: no door there
+  const getPage = (u) => { let w = window; try { if (window.top.__arcShell) w = window.top; } catch { /* framed by another site */ } w.location.href = u; };
+  if (window.AppHost || window.ARCADE_PC) $('#amGet').hidden = true; else $('#amGet button').onclick = () => getPage(new URL('./download/', import.meta.url).href);
   $('#amProfile').onclick = () => { menu(false); profile.open(); };
   function offerLast() {
     const s = ROOM === 'hall' && PLACED.find((p) => p.cab.id === lastPlayed()); let b = $('#amLast');
@@ -416,6 +419,8 @@ function start() {
     const titles = Object.fromEntries([...SCHOOL.map((c) => ({id: c.id, title: c.sign || c.title})), ...CABINETS, ...MACHINES3D].map((c) => [c.id, c.title]));
     createGreeter({find: (id) => SPOTS.find((s) => s.cab.id === id) || null, walk: goCabinet, title: (id) => titles[id] || id, coarse, games: [...CABINETS, ...MACHINES3D].filter((c) => !c.broken).map((c) => ({id: c.id, title: c.title})).sort((a, b) => a.title.localeCompare(b.title)), note: (t) => lobby.note(t)});
   }
+  // one small line, once: a better browser, or what there is for this device (tip.js). Never over a game, a menu, a card or the greeter's words; a test browser asks for it with ?tip
+  if (ROOM === 'hall' && (!navigator.webdriver || q.has('tip'))) mountTip({go: getPage, installed: !!window.arcFit?.installed(), busy: () => !!game.cab || leaving || !$('#arcMenu').hidden || profile.isOpen() || !!openCard() || ['#grSay', '#grPanel', '#lInviteBox', '#lGo'].some((q) => $(q) && !$(q).hidden) || !!$('#lNote').textContent || !!$('#lChat.open')}).then((el) => { if (el) panels.push(el); });
   boardText();
   lobby.enterLocal(profile.pick, at ? {...(at.arrive || at.front), f: at.arrive ? 0 : Math.PI} : START); profile.chip();
   const askProfile = ROOM === 'hall' && q.has('profile');   // only a link that asks for it; a first visit walks in as a guest

@@ -329,3 +329,10 @@ body.desk #arcMenu.games #amList .amGrp button{grid-template-columns:minmax(0,1f
 body.desk #arcMenu.games #amList .amGrp button img{grid-row:auto;width:100%;height:auto;aspect-ratio:16/9}
 body.desk #arcMenu.games #amList .amGrp button>span{grid-column:1;padding:3px 4px 0;font-size:13px}body.desk #arcMenu.games #amList .amGrp button small{grid-column:1;margin:0;padding:0 4px}
 body.desk #arcMenu.games :is(#amList,#areaTiles,.row) button:focus,body.desk #arcMenu.games #amLast:focus{outline:3px solid #ffd166;outline-offset:1px}}
+/* the one small line about this device or browser (tip.js): a plate between the stick and the buttons, only its own two buttons take a tap */
+#arcTip{position:fixed;z-index:8;left:50%;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom));width:min(430px,calc(100vw - 440px));box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 6px;pointer-events:none;border:8px solid transparent;border-image:url(ui/plate.svg) 12 fill;padding:0 2px;color:#fff3d0;font:600 14px/1.3 var(--body)}
+#arcTip p{margin:0;grid-row:1;padding-left:4px}#arcTip button{pointer-events:auto;cursor:pointer;min-height:44px;color:#ffc53d;background:none;border:0;border-radius:0;font:700 14px var(--disp);letter-spacing:.04em;text-decoration:underline;text-underline-offset:4px;text-align:left;padding:0 4px;justify-self:start}
+#arcTip button:hover{color:#fff0b0}#arcTip button:focus-visible{outline:2px solid #22e4ff}#arcTip .x{grid-column:2;grid-row:1/3;align-self:start;width:44px;padding:0;background:url(ui/x.svg) center/22px no-repeat}#arcTip .x:hover{background-image:url(ui/x-hover.svg)}
+body.desk #arcTip{left:auto;right:14px;transform:none;bottom:14px;width:min(400px,calc(50vw - 300px))}@media (max-width:1180px){body.desk #arcTip{bottom:96px;width:min(400px,60vw)}}
+@media (max-width:560px){body:not(.desk) #arcTip{left:10px;right:10px;transform:none;width:auto;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 168px)}}
+#amGet{flex-wrap:wrap}#amGet small{flex-basis:100%;text-align:center;line-height:1.4;color:#e8dcc0;font-size:13px}

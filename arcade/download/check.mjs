@@ -6,7 +6,7 @@
 //   node check.mjs --set <item> <version> <date> <tag> <path>   writes the entry (publish-download.sh does this, after the live check)
 import fs from 'node:fs'; import path from 'node:path'; import { createHash } from 'node:crypto'; import { fileURLToPath } from 'node:url'; import { inflateRawSync } from 'node:zlib';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), VF = process.env.VERSIONS_JSON || HERE + '/versions.json', MAX = 2 * 1024 ** 3, bad = [];
-const KIND = { 'arcade-pc': /^Arcade-Windows-[\d.]+\.zip$/, 'suds-pc': /^SudsAndThunder-Windows-[\d.]+\.zip$/, 'arcade-android': /^Arcade-Android-[\d.]+\.apk$/, 'dday-pc': /^DDay-Windows-[\d.]+\.zip$/ };
+const KIND = { 'arcade-pc': /^Arcade-Windows-[\d.]+\.zip$/, 'suds-pc': /^SudsAndThunder-Windows-[\d.]+\.zip$/, 'arcade-android': /^Arcade-Android-[\d.]+\.apk$/ };
 const V = JSON.parse(fs.readFileSync(VF, 'utf8')), [cmd, item, ...rest] = process.argv.slice(2);
 const urlOf = (i) => `https://github.com/${V.repo}/releases/download/${i.tag}/${i.file}`;
 const shaOf = async (stream) => { const h = createHash('sha256'); let n = 0; for await (const b of stream) { h.update(b); n += b.length; } return { bytes: n, sha256: h.digest('hex') }; };

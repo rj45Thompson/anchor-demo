@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Download the arcade</title>
-<meta name="description" content="The arcade for Windows PCs and Android phones, and Suds &amp; Thunder for Windows. Free, no account, no ads.">
+<title>Downloads and devices: the arcade</title>
+<meta name="description" content="The arcade works on Windows, Android, Chromebook, Mac, iPhone and iPad. Downloads, the best browser for each, and how to start. Free, no account, no ads.">
 <link rel="icon" href="../icon-192.png">
 <link rel="stylesheet" href="download.css">
 </head>
@@ -15,7 +15,30 @@
   <h1>Take the arcade with you</h1>
   <p class="sub">Free. No account, no ads.</p>
   <p class="sub" id="you" role="status"></p>
+  <p id="now" hidden><a class="plate gold" href="../"><b>PLAY HERE</b></a></p>
 </header>
+
+<section class="works" id="works">
+  <h2>Works on</h2>
+  <table>
+    <thead><tr><th scope="col">Your device</th><th scope="col">How you play</th><th scope="col">To download</th><th scope="col">Tested?</th></tr></thead>
+    <tbody>
+      <tr data-on="windows"><th scope="row"><img src="pic/dev-windows.svg" width="100" height="60" alt="">Windows PC</th><td>Here in Chrome or Edge, or as a program.</td><td data-dl="arcade-pc suds-pc">The Arcade, Suds &amp; Thunder</td><td><b>Tested</b> in Chrome. Edge should work.</td></tr>
+      <tr data-on="android"><th scope="row"><img src="pic/dev-android.svg" width="100" height="60" alt="">Android phone or tablet</th><td>Here in Chrome, upright or sideways.</td><td data-dl="arcade-android">The Arcade</td><td><b>Tested</b> on a Pixel phone in Chrome. Others should work.</td></tr>
+      <tr data-on="chromebook"><th scope="row"><img src="pic/dev-chromebook.svg" width="100" height="60" alt="">Chromebook</th><td>Here in Chrome. D-Day draws a lighter picture there.</td><td>Nothing needed</td><td>Should work. Big 3D games can be slow.</td></tr>
+      <tr data-on="iphone"><th scope="row"><img src="pic/dev-iphone.svg" width="100" height="60" alt="">iPhone or iPad</th><td>Here in Safari. <a href="#iphone">Put it on your home screen</a>.</td><td>Nothing needed</td><td>Should work. Not tested on a real one yet.</td></tr>
+      <tr data-on="mac"><th scope="row"><img src="pic/dev-mac.svg" width="100" height="60" alt="">Mac</th><td>Here in Chrome or Edge.</td><td>Nothing needed</td><td>Should work. Not tested yet.</td></tr>
+    </tbody>
+  </table>
+  <h2>Best browser</h2>
+  <p id="yours" class="mark" hidden></p>
+  <dl>
+    <dt>Windows, Android, Chromebook, Mac</dt><dd>Chrome or Edge, up to date.</dd>
+    <dt>iPhone, iPad</dt><dd>Safari, from iOS 26 on.</dd>
+    <dt>Firefox</dt><dd>Should work, we do not test it.</dd>
+  </dl>
+  <p class="fine">Why these: they have the newer graphics called WebGPU (<a href="https://web.dev/blog/webgpu-supported-major-browsers">Google's list</a>). A few pages need it. Most games draw without it too, with a simpler picture.</p>
+</section>
 
 <div class="pass" id="toPhone"><img src="pic/qr.svg" width="132" height="132" alt="QR code of this page"><p><b>For your phone or tablet</b>Point its camera at this code. This page opens there and shows the right download first. Or type:<b class="addr">rj45thompson.github.io/<wbr>anchor-demo/arcade/download</b></p></div>
 <div class="pass" id="toPc" hidden><p><b>For your PC</b>Send this page to yourself and open it on the PC.</p><button class="plate" id="send" type="button"><b>SEND THE LINK</b></button></div>
@@ -48,12 +71,13 @@
 <section class="card" id="suds-pc" data-item="suds-pc" data-for="pc">
   <img class="shot" src="pic/suds-pc.webp" width="1280" height="720" alt="A street fight in Suds and Thunder">
   <div class="say">
-    <p class="kick">Windows PC with a gaming graphics card</p>
+    <p class="kick">Windows PC with a real graphics card</p>
     <h2>Suds &amp; Thunder</h2>
     <p>The street fight, built again for strong PCs. Story, and two players on one PC. No online yet.</p>
     <div class="get"></div>
     <dl>
-      <dt>Needs</dt><dd>Windows 10 or 11 and a graphics card for games (DirectX 12). We tested it on one card only, an NVIDIA RTX 2080. Weaker cards may be slow or may not start it. About 2 GB of free space while you unpack it.</dd>
+      <dt>Needs</dt><dd><b>A real graphics card for games</b> (DirectX 12), and Windows 10 or 11. Graphics built into the processor are not enough: on a laptop that did not use its NVIDIA card it was very slow. It ran well on the one card we tested, an NVIDIA RTX 2080. About 2 GB of free space while you unpack it.</dd>
+      <dt>Laptop</dt><dd>If yours has two graphics chips: Windows Settings, System, Display, Graphics. Add SudsUE.exe there and choose High performance.</dd>
       <dt>Sends</dt><dd>It asks for no account. Your saved game stays on your PC.</dd>
       <dt>Good to know</dt><dd>Violent. No strong card? <a href="../?at=brawler">Play it in the browser</a>.</dd>
     </dl>
@@ -65,8 +89,6 @@
   </ol>
   <p class="fine" data-fine></p>
 </section>
-
-<!-- D-Day for Windows goes here: a section like the one above with data-item="dday-pc" and data-for="pc", its picture in pic/, and its entry in versions.json. -->
 
 <section class="card words" data-for="pc" id="warning">
   <div class="say">
@@ -102,11 +124,11 @@
   <p class="fine" data-fine></p>
 </section>
 
-<section class="card" data-for="iphone">
+<section class="card" data-for="iphone" id="iphone">
   <div class="say">
     <p class="kick">iPhone and iPad</p>
     <h2>Play in the browser</h2>
-    <p>There is no app to download for iPhone. The arcade plays in Safari, and you can put it on your home screen so that it fills the whole screen. It needs internet. We have not tested it on a real iPhone or iPad yet.</p>
+    <p>There is no app to download for iPhone. The arcade should play in Safari, best from iOS 26 on, and you can put it on your home screen so that it fills the whole screen. It needs internet. We have not tested it on a real iPhone or iPad yet.</p>
     <div><a class="plate gold" href="../"><b>OPEN THE ARCADE</b></a></div>
   </div>
   <ol class="steps">
@@ -119,6 +141,6 @@
 </div>
 <noscript><p class="sub">This page needs JavaScript to show the download buttons.</p></noscript>
 </main>
-<script src="download.js"></script>
+<script type="module" src="download.js"></script>
 </body>
 </html>
