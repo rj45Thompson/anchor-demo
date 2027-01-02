@@ -29,6 +29,7 @@ import {CABINETS} from './room.js';
 import {MACHINES3D} from './play3d/list.js';
 import {watch as watchVersion} from './version.js';
 import {mountTip} from './tip.js';
+import {inOwnApp} from './download/offer.js';
 
 const $ = (s) => document.querySelector(s);
 const coarse = matchMedia('(pointer:coarse)').matches; if (!coarse) document.body.classList.add('desk');
@@ -303,7 +304,7 @@ function start() {
   }
   // the download page opens in the whole tab: a phone keeps the hall in a frame, in full screen, where nobody sees a download run. The apps are the download: no door there
   const getPage = (u) => { let w = window; try { if (window.top.__arcShell) w = window.top; } catch { /* framed by another site */ } w.location.href = u; };
-  if (window.AppHost || window.ARCADE_PC) $('#amGet').hidden = true; else $('#amGet button').onclick = () => getPage(new URL('./download/', import.meta.url).href);
+  if (inOwnApp()) $('#amGet').hidden = true; else $('#amGet button').onclick = () => getPage(new URL('./download/', import.meta.url).href);
   $('#amProfile').onclick = () => { menu(false); profile.open(); };
   function offerLast() {
     const s = ROOM === 'hall' && PLACED.find((p) => p.cab.id === lastPlayed()); let b = $('#amLast');

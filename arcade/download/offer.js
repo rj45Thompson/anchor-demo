@@ -25,7 +25,7 @@ export function browserLine(d) {
 }
 
 export const size = (b) => b >= 1e9 ? (b / 1e9).toFixed(1) + ' GB' : Math.round(b / 1e6) + ' MB';
-export const inOwnApp = (win = globalThis) => !!(win.AppHost || win.ARCADE_PC);
+export const inOwnApp = (win = globalThis) => !!(win.AppHost || win.ARCADE_PC) || /\bArcadeApp\b/.test(win.navigator?.userAgent || '');   // our apps, and the live page opened inside them
 
 export async function offer(item, {nav = navigator, win = globalThis, get = (u) => fetch(u, {cache: 'no-cache'})} = {}) {
   if (inOwnApp(win) || device(nav).kind !== FOR[item]) return null;

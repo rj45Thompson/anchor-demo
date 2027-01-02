@@ -23,6 +23,7 @@ assert.equal(await offer('suds-pc', {nav: nav('Chrome on Windows'), win: {}, get
 const ids = async (k, s, more = {}) => (await tipsFor({d: device(nav(k)), win: {}, ready: (i) => ask(k, i, s), ...more})).map((t) => t[0]).join();
 assert.equal(await ids('Chrome on Windows', 'ready'), 'pc'); assert.equal(await ids('Firefox on Windows', 'ready'), 'browser,pc'); assert.equal(await ids('Chrome on Windows', 'coming'), ''); assert.equal(await ids('Chrome on Android', 'ready'), 'android'); assert.equal(await ids('Chrome on Android', 'coming'), '', 'nothing is offered on Android before the app is ready');
 assert.equal(await ids('Chromebook', 'ready'), 'chromebook'); assert.equal(await ids('Safari 26 on an iPhone', 'ready'), 'iphone'); assert.equal(await ids('Safari 26 on an iPhone', 'ready', {installed: true}), ''); assert.equal(await ids('Chrome on a Mac', 'ready'), ''); assert.equal(await ids('Chrome on Android', 'ready', {win: {AppHost: {}}}), '');
+assert.equal(await ids('Chrome on Windows', 'ready', {win: {navigator: {userAgent: UA['Chrome on Windows'][0] + ' ArcadeApp'}}}), '', 'the live page inside our program');
 
 // the words on the page say the same as the code
 const page = fs.readFileSync(new URL('./index.html', import.meta.url), 'utf8'), rows = [...page.matchAll(/<tr data-on="([^"]+)"/g)].map((m) => m[1]); assert.deepEqual(rows.sort(), ['android', 'chromebook', 'iphone', 'mac', 'windows']);
